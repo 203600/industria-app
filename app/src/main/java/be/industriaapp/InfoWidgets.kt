@@ -24,6 +24,7 @@ import be.industriaapp.data.Libraries
 import be.industriaapp.data.Magazine
 import be.industriaapp.data.RecupList
 import be.industriaapp.data.Store
+import be.industriaapp.data.snapshotEvents
 import be.industriaapp.ui.dateText
 import be.industriaapp.ui.relative
 import coil.imageLoader
@@ -111,7 +112,7 @@ enum class InfoWidget(val provider: Class<out AppWidgetProvider>, val hours: Lon
                 )
             }
             ACTIVITY -> {
-                val event = store.events().orEmpty().filter { it.effectiveEnd > now }.minByOrNull { it.start }
+                val event = (store.events() ?: snapshotEvents).filter { it.effectiveEnd > now }.minByOrNull { it.start }
                 save(context, event?.imageUrl)
                 WidgetInfo(
                     event?.title ?: "Industria", listOf(WidgetInfo.Row(event?.dateText() ?: t("No upcoming activities", "Geen komende activiteiten", "Aucune activité à venir"), null)),
