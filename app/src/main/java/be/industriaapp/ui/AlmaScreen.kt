@@ -1,0 +1,107 @@
+package be.industriaapp.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import be.industriaapp.data.Alma
+import be.industriaapp.data.AlmaDay
+import be.industriaapp.data.Dish
+import coil.compose.AsyncImage
+import java.time.LocalDate
+
+@Composable
+fun AlmaScreen(today: LocalDate, onBack: () -> Unit, load: suspend (String, LocalDate) -> AlmaDay = Alma::day) {
+    var restaurant by rememberSaveable { mutableStateOf(Alma.restaurants.first().first) }
+    var chosen by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    // Until the student picks a day, this is the first day with a menu.
+    var next by rememberSaveable(restaurant) { mutableStateOf<LocalDate?>(null) }
+    val day = chosen ?: next ?: today
+    BackHandler(onBack = onBack)
+
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.padding(start = 4.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+            Text("Alma menu", style = MaterialTheme.typography.titleLarge)
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), Arrangement.spacedBy(8.dp)) {
+            Alma.restaurants.forEach { (id, name) -> FilterChip(restaurant == id, { restaurant = id }, { Text(name) }) }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton({ chosen = day.minusDays(1) }, enabled = day > today) {
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Previous day")
+            }
+            Text(day.relative(today), Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+            IconButton({ chosen = day.plusDays(1) }) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Next day") }
+        }
+        val menu: suspend () -> List<Dish> = {
+            chosen?.let { load(restaurant, it).menu } ?: Alma.nextMenu(restaurant, today, load)?.let { (first, dishes) -> next = first; dishes }.orEmpty()
+        }
+        Loaded(restaurant, chosen, load = menu) { menu ->
+            LazyColumn(
+                Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (menu.isEmpty()) item { EmptyNote(if (chosen == null) "No menu planned yet." else "No menu for this day. The restaurant is probably closed.") }
+                if (chosen == null && day != today && menu.isNotEmpty()) item { EmptyNote("No menu until then, so this is the next one.") }
+                menu.groupBy { it.category }.forEach { (category, dishes) ->
+                    item { SectionTitle(category) }
+                    items(dishes) { DishRow(it) }
+                }
+                if (menu.isNotEmpty()) item { EmptyNote("Prices for KU Leuven students and staff. Source: alma.be") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DishRow(dish: Dish) {
+    Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
+        Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            AsyncImage(
+                dish.imageUrl, contentDescription = null,
+                Modifier.size(64.dp).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceVariant),
+                contentScale = ContentScale.Crop,
+            )
+            Column(Modifier.weight(1f)) {
+                Text(dish.name, style = MaterialTheme.typography.titleMedium)
+                if (dish.labels.isNotEmpty()) {
+                    Text(dish.labels.joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            dish.prices.firstOrNull()?.let { Text(it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary) }
+        }
+    }
+}

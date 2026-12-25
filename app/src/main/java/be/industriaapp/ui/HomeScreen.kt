@@ -1,0 +1,165 @@
+package be.industriaapp.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Mail
+import androidx.compose.material.icons.rounded.Restaurant
+import androidx.compose.material.icons.rounded.School
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import be.industriaapp.AppState
+import be.industriaapp.data.IndustriaEvent
+
+val screenPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun HomeScreen(state: AppState, actions: UiActions, onEvent: (Int) -> Unit, onTab: (Tab) -> Unit, onAlma: () -> Unit, onPersonal: (Long) -> Unit) {
+    val upcoming = state.upcoming.take(5)
+    val today = state.dayItems(state.today)
+    PullToRefreshBox(state.refreshing, actions.refresh, Modifier.fillMaxSize()) {
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = screenPadding,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { ScreenTitle("Industria", state.today.long(), logo = true) }
+                    IconButton(actions.toggleDarkMode) {
+                        Icon(
+                            if (state.darkMode) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                            if (state.darkMode) "Switch to light mode" else "Switch to dark mode",
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    IconButton({ onTab(Tab.INDUSTRIA) }) {
+                        Icon(Icons.Rounded.AccountCircle, "Your Industria account", Modifier.size(32.dp), MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+            item {
+                if (upcoming.isEmpty()) {
+                    EmptyNote("No upcoming activities on the website right now.")
+                } else {
+                    val pager = rememberPagerState { upcoming.size }
+                    HorizontalPager(pager, pageSpacing = 12.dp, contentPadding = PaddingValues(end = if (upcoming.size > 1) 28.dp else 0.dp)) {
+                        HeroCard(upcoming[it], state, onEvent)
+                    }
+                }
+            }
+            item {
+                // Two rows when the student uses large text, so the labels still fit.
+                val perRow = if (LocalDensity.current.fontScale > 1.3f) 2 else 4
+                FlowRow(
+                    Modifier.padding(top = 6.dp), Arrangement.spacedBy(10.dp), Arrangement.spacedBy(10.dp),
+                    maxItemsInEachRow = perRow,
+                ) {
+                    Shortcut("Toledo", Icons.Rounded.School, Modifier.weight(1f)) { onTab(Tab.TOLEDO) }
+                    Shortcut("Mail", Icons.Rounded.Mail, Modifier.weight(1f)) { actions.open(Links.MAIL) }
+                    Shortcut("Books", Icons.Rounded.AutoStories, Modifier.weight(1f)) { actions.open(Links.BOOKS) }
+                    Shortcut("Alma", Icons.Rounded.Restaurant, Modifier.weight(1f), onAlma)
+                }
+            }
+            item {
+                TextButton({ actions.open(Links.AUTHENTICATOR) }) {
+                    Icon(Icons.Rounded.Key, contentDescription = null, Modifier.padding(end = 6.dp).size(18.dp))
+                    Text("KU Leuven Authenticator")
+                }
+            }
+            item {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Box(Modifier.weight(1f)) { SectionTitle("Today") }
+                    TextButton({ onTab(Tab.AGENDA) }) { Text("Full agenda") }
+                }
+            }
+            if (today.isEmpty()) {
+                item { EmptyNote(if (state.hasTimetable) "Nothing planned today." else "No Industria activities today.") }
+            }
+            items(today) { DayItemRow(it, state.today, onEvent, onPersonal) }
+            if (!state.hasTimetable) {
+                item {
+                    Card(
+                        onClick = { onTab(Tab.TOLEDO) },
+                        colors = CardDefaults.cardColors(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer),
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                            Text("Add your class timetable", style = MaterialTheme.typography.titleMedium)
+                            Text("See classes and activities together, and which ones overlap.")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeroCard(event: IndustriaEvent, state: AppState, onEvent: (Int) -> Unit) {
+    Card(onClick = { onEvent(event.id) }, shape = MaterialTheme.shapes.large) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 230.dp)) {
+            EventImage(event, Modifier.matchParentSize())
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(banner.copy(alpha = 0.25f), banner.copy(alpha = 0.95f)))))
+            Pill(event.countdown(state.now), LogoRed, Color.White, modifier = Modifier.padding(16.dp))
+            Column(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 16.dp, bottom = 16.dp, top = 64.dp), Arrangement.spacedBy(4.dp)) {
+                Text(event.title, color = Color.White, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    listOfNotNull(event.dateText(), event.location).joinToString("\n"),
+                    color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 3, overflow = TextOverflow.Ellipsis,
+                )
+                ClashPill(event, state)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Shortcut(label: String, icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {
+    Card(onClick, modifier, colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
+        Column(
+            Modifier.fillMaxWidth().padding(vertical = 14.dp, horizontal = 4.dp),
+            Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally,
+        ) {
+            Icon(icon, contentDescription = null, Modifier.size(26.dp), tint = MaterialTheme.colorScheme.primary)
+            Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        }
+    }
+}

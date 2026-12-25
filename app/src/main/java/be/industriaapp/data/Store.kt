@@ -1,0 +1,101 @@
+package be.industriaapp.data
+
+import android.content.Context
+import androidx.core.content.edit
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.time.Instant
+import java.time.LocalDateTime
+
+/** Everything the app keeps on the phone, in app-private storage. */
+class Store(context: Context) {
+    private val prefs = context.getSharedPreferences("industria", Context.MODE_PRIVATE)
+    private val dir = context.filesDir
+
+    var darkMode: Boolean
+        get() = prefs.getBoolean("dark", false)
+        set(value) = prefs.edit { putBoolean("dark", value) }
+
+    /** False after the student removed the timetable, so that it does not come back by itself. */
+    var autoTimetable: Boolean
+        get() = prefs.getBoolean("autoTimetable", true)
+        set(value) = prefs.edit { putBoolean("autoTimetable", value) }
+
+    var savedIds: Set<Int>
+        get() = prefs.getStringSet("saved", emptySet()).orEmpty().mapNotNull { it.toIntOrNull() }.toSet()
+        set(value) = prefs.edit { putStringSet("saved", value.map { it.toString() }.toSet()) }
+
+    /** The academic year in which the student said to be a member, or 0. */
+    var memberYear: Int
+        get() = prefs.getInt("memberYear", 0)
+        set(value) = prefs.edit { putInt("memberYear", value) }
+
+    /** Null when not logged in to Industria. */
+    var signUps: Set<Int>?
+        get() = prefs.getStringSet("signUps", null)?.mapNotNull { it.toIntOrNull() }?.toSet()
+        set(value) = prefs.edit { putStringSet("signUps", value?.map { it.toString() }?.toSet()) }
+
+    var eventsUpdated: Instant?
+        get() = prefs.getLong("eventsUpdated", 0).takeIf { it > 0 }?.let(Instant::ofEpochMilli)
+        set(value) = prefs.edit { putLong("eventsUpdated", value?.toEpochMilli() ?: 0) }
+
+    fun link(source: CalendarSource): String? = prefs.getString("link_$source", null)
+
+    fun setLink(source: CalendarSource, url: String?) {
+        prefs.edit { putString("link_$source", url) }
+        if (url == null) feedFile(source).delete()
+    }
+
+    fun feed(source: CalendarSource): String? = feedFile(source).takeIf { it.exists() }?.readText()
+
+    fun setFeed(source: CalendarSource, ics: String) = feedFile(source).writeText(ics)
+
+    private fun feedFile(source: CalendarSource) = File(dir, "calendar_$source.ics")
+
+    private val personalFile get() = File(dir, "personal.json")
+
+    /** What the student put in the agenda. */
+    var personal: List<PersonalItem>
+        get() = if (personalFile.exists()) PersonalItem.read(personalFile.readText()) else emptyList()
+        set(value) {
+            // Written next to the old file first, so that a crash never loses the student's items.
+            val next = File(dir, "personal.json.new")
+            next.writeText(PersonalItem.write(value))
+            next.renameTo(personalFile)
+        }
+
+    private val eventsFile get() = File(dir, "events.json")
+
+    /** Null before the first successful refresh, or when the file cannot be read. */
+    fun events(): List<IndustriaEvent>? = runCatching {
+        val array = JSONArray(eventsFile.readText())
+        List(array.length()) { i ->
+            val o = array.getJSONObject(i)
+            IndustriaEvent(
+                id = o.getInt("id"),
+                title = o.getString("title"),
+                start = LocalDateTime.parse(o.getString("start")),
+                end = o.text("end")?.let(LocalDateTime::parse),
+                location = o.text("location"),
+                description = o.text("description").orEmpty(),
+                imageUrl = o.text("image"),
+            )
+        }
+    }.getOrNull()
+
+    fun setEvents(events: List<IndustriaEvent>) {
+        val array = JSONArray()
+        events.forEach {
+            array.put(
+                JSONObject()
+                    .put("id", it.id).put("title", it.title).put("start", it.start.toString())
+                    .putOpt("end", it.end?.toString()).putOpt("location", it.location)
+                    .put("description", it.description).putOpt("image", it.imageUrl),
+            )
+        }
+        eventsFile.writeText(array.toString())
+    }
+
+    private fun JSONObject.text(key: String) = if (isNull(key)) null else getString(key)
+}

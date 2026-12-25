@@ -1,0 +1,173 @@
+package be.industriaapp
+
+import be.industriaapp.data.Alma
+import be.industriaapp.data.ContentKind
+import be.industriaapp.data.Course
+import be.industriaapp.data.KuLoket
+import be.industriaapp.data.NotSignedIn
+import be.industriaapp.data.Toledo
+import kotlinx.coroutines.runBlocking
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import org.jsoup.Jsoup
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+/** Answers follow Blackboard's published REST API description. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class ToledoTest {
+    private val server = MockWebServer()
+    private val answers = mutableMapOf<String, MockResponse>()
+    private lateinit var toledo: Toledo
+    private val course = Course("_1_1", "Dynamics", "B-KUL-T1", false, null)
+    private val api = "/learn/api/public"
+
+    @Before fun start() {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse =
+                if (request.getHeader("Cookie") != "session=1") MockResponse().setResponseCode(401)
+                else answers[request.path!!.substringBefore("&since")] ?: MockResponse().setResponseCode(404)
+        }
+        server.start()
+        toledo = Toledo({ "session=1" }, server.url("").toString().trimEnd('/'))
+    }
+
+    @After fun stop() = server.shutdown()
+
+    private fun answer(path: String, json: String) {
+        answers[path] = MockResponse().setBody(json)
+    }
+
+    @Test fun `lists open courses from every page, last opened first`() = runBlocking {
+        answer(
+            "$api/v1/users/_9_1/courses?expand=course&limit=100",
+            """{"results":[
+              {"courseId":"_1_1","lastAccessed":"2026-12-01T10:00:00.000Z","availability":{"available":"Yes"},
+               "course":{"id":"_1_1","courseId":"T1","name":"Dynamics","organization":false,"availability":{"available":"Yes"}}},
+              {"courseId":"_2_1","course":{"id":"_2_1","courseId":"T2","name":"Closed","availability":{"available":"No"}}}],
+              "paging":{"nextPage":"/learn/api/public/v1/users/_9_1/courses?offset=100"}}""",
+        )
+        answer(
+            "$api/v1/users/_9_1/courses?offset=100",
+            """{"results":[{"courseId":"_3_1","lastAccessed":"2026-12-20T10:00:00.000Z",
+              "course":{"id":"_3_1","courseId":"T3","name":"Students","organization":true}}]}""",
+        )
+        val courses = toledo.courses("_9_1")
+        assertEquals(listOf("Students", "Dynamics"), courses.map { it.name })
+        assertEquals(listOf(true, false), courses.map { it.community })
+    }
+
+    @Test fun `tells folders, files, links and tasks apart`() = runBlocking {
+        fun item(id: Int, handler: String, extra: String = "") =
+            """{"id":"_${id}_1","title":"Item $id","contentHandler":{"id":"resource/$handler"$extra},"availability":{"available":"Yes"}}"""
+        answer(
+            "$api/v1/courses/_1_1/contents?limit=100",
+            """{"results":[${item(1, "x-bb-folder")},${item(2, "x-bb-file")},
+              ${item(3, "x-bb-externallink", ""","url":"https://example.org"""")},${item(4, "x-bb-asmt-test-link")},
+              ${item(5, "x-bb-document")},${item(6, "x-bb-blti-link")}]}""",
+        )
+        val items = toledo.contents("_1_1")
+        assertEquals(
+            listOf(ContentKind.FOLDER, ContentKind.FILE, ContentKind.LINK, ContentKind.TASK, ContentKind.DOCUMENT, ContentKind.OTHER),
+            items.map { it.kind },
+        )
+        assertEquals("https://example.org", items[2].url)
+    }
+
+    @Test fun `matches grades to their columns`() = runBlocking {
+        answer(
+            "$api/v2/courses/_1_1/gradebook/columns?limit=100",
+            """{"results":[{"id":"_5_1","name":"Lab","score":{"possible":20},"grading":{"due":"2026-12-10T22:59:00.000Z"}},
+              {"id":"_6_1","name":"Exam","score":{"possible":20}},{"id":"_7_1","name":"Attendance","score":{"possible":0}}]}""",
+        )
+        answer(
+            "$api/v2/courses/_1_1/gradebook/users/_9_1?limit=100",
+            """{"results":[{"columnId":"_5_1","displayGrade":{"scaleType":"Score","score":14.5}},
+              {"columnId":"_7_1","text":"Pass"}]}""",
+        )
+        assertEquals(listOf("14.5 / 20", null, "Pass"), toledo.grades("_1_1", "_9_1").map { it.score })
+    }
+
+    @Test fun `shows deadlines at the time they are due`() = runBlocking {
+        answer(
+            "$api/v1/calendars/items?since=2027-02-01T00:00:00Z&until=2027-05-24T00:00:00Z&limit=200",
+            """{"results":[{"id":"1","type":"GradebookColumn","title":"Report","calendarName":"Dynamics",
+              "start":"2027-02-16T10:00:00.000Z","end":"2027-02-16T22:59:00.000Z"}]}""",
+        )
+        val entry = toledo.calendar(Instant.parse("2027-02-01T00:00:00Z"), ZoneId.of("Europe/Brussels")).single()
+        assertEquals(LocalDateTime.of(2027, 2, 16, 23, 59), entry.start)
+        assertEquals("Dynamics", entry.location)
+    }
+
+    @Test fun `reads announcements and downloads through a redirect`() = runBlocking {
+        answer("$api/v1/courses/_1_1/announcements?limit=50", """{"results":[{"id":"1","title":"Hi","body":"<p>Text</p>","created":"2026-12-01T10:00:00.000Z"}]}""")
+        assertEquals("<p>Text</p>", toledo.announcements(course).single().html)
+        val url = toledo.attachmentUrl("_1_1", "_2_1", "_3_1")
+        answers[url.removePrefix(server.url("").toString().trimEnd('/'))] = MockResponse().setResponseCode(302).setHeader("Location", "/file")
+        answer("/file", "content")
+        val folder = File(System.getProperty("java.io.tmpdir"), "toledo-test")
+        val file = toledo.download(url, folder, "../week 1.pdf")
+        assertEquals("content", file.readText())
+        assertEquals(folder, file.parentFile)
+    }
+
+    @Test fun `says when the login has ended`() {
+        val expired = Toledo({ null }, server.url("").toString().trimEnd('/'))
+        assertThrows(NotSignedIn::class.java) { runBlocking { expired.userId() } }
+    }
+
+    @Test fun `real sites answer as expected`() = runBlocking {
+        assumeTrue(System.getenv("LIVE_SITE") == "1")
+        assertThrows(NotSignedIn::class.java) { runBlocking { Toledo({ null }).userId() } }
+        val (day, menu) = Alma.nextMenu("groep-t", LocalDate.now())!!
+        println("ALMA from $day")
+        menu.take(6).forEach { println("ALMA $it") }
+        println("ALMA total ${menu.size} in ${menu.map { it.category }.distinct()}")
+    }
+
+    @Test fun `finds the timetable link in KU Loket's answer`() {
+        assertEquals(
+            "https://cloud.timeedit.net/s.ics?x=1",
+            KuLoket.link("""{"d":{"results":[{"Studentid":"1","Schedulelink":"https://cloud.timeedit.net/s.ics?x=1"}]}}"""),
+        )
+        assertEquals("", KuLoket.link("""{"d":{"results":[{"Studentid":"1","Schedulelink":""}]}}"""))
+        assertEquals(null, KuLoket.link("Login to KU Loket"))
+        assertEquals(true, KuLoket.isFeed(KuLoket.FEED))
+        assertEquals(false, KuLoket.isFeed("https://idp.kuleuven.be/idp/profile/SAML2/POST/SSO"))
+    }
+
+    @Test fun `reads the days that Alma opens`() = assertEquals(
+        listOf(LocalDate.of(2026, 12, 25), LocalDate.of(2027, 1, 4)),
+        Alma.dates(Jsoup.parse("""<div data-dates="[&quot;2026-12-25&quot;,&quot;2027-01-04&quot;]"></div>""")),
+    )
+
+    @Test fun `reads an Alma menu`() {
+        val dish = Alma.parse(
+            Jsoup.parse(
+                """<div class="text-custom-title" id="1">Warm buffet (6)</div><div class="js-menu" id="2">
+                <picture><source srcset="/files/a.webp 375w"></picture><h4>Lasagne</h4>
+                <div class="js-price" data-type="kul"><span>€6<span> <span>.15</span></span></span></div>
+                <div class="absolute"><img alt="Vegan" src="/files/vegan-label-EN-NL.png"><img alt="Laag" src="/files/B-Laag.png"></div></div>""",
+            ),
+        ).single()
+        assertEquals("Warm buffet", dish.category)
+        assertEquals(listOf("€6.15"), dish.prices)
+        assertEquals(listOf("Vegan"), dish.labels)
+        assertEquals("https://www.alma.be/files/a.webp", dish.imageUrl)
+    }
+}

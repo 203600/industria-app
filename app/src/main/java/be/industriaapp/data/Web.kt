@@ -1,0 +1,77 @@
+package be.industriaapp.data
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import java.time.YearMonth
+
+/** Network access. Only public Industria pages and calendar links the student entered. */
+class Web {
+    /**
+     * Activities from this month and the next [months] - 1.
+     * Throws [IOException] when a page fails or activities are listed but none can be read.
+     */
+    suspend fun events(from: YearMonth, months: Int = 4): List<IndustriaEvent> = withContext(Dispatchers.IO) {
+        val ids = (0 until months).flatMap { offset ->
+            EventParser.listIds(page("https://app.industria.be/activities/?month=${from.plusMonths(offset.toLong())}"))
+        }.distinct()
+        val events = ids.mapNotNull { EventParser.detail(it, page("https://app.industria.be/activities/$it/")) }
+        if (ids.isNotEmpty() && events.isEmpty()) throw IOException("Activity pages could not be read")
+        events.sortedBy { it.start }
+    }
+
+    /**
+     * Ids of the activities the student signed up for, or null when [cookie] is not logged in.
+     * The site sends visitors without a login from this page to its welcome page.
+     */
+    suspend fun signUps(cookie: String): Set<Int>? = withContext(Dispatchers.IO) {
+        val response = Jsoup.connect(SIGN_UPS).header("Cookie", cookie).timeout(15_000).execute()
+        if (response.url().path.trimEnd('/') != URL(SIGN_UPS).path.trimEnd('/')) null
+        else EventParser.listIds(response.parse()).toSet()
+    }
+
+    private fun page(url: String): Document = Jsoup.connect(url).timeout(15_000).get()
+
+    suspend fun calendar(link: String): String = withContext(Dispatchers.IO) {
+        val connection = URL(link).openConnection() as HttpURLConnection
+        connection.connectTimeout = 15_000
+        connection.readTimeout = 20_000
+        try {
+            if (connection.responseCode != 200) throw IOException("HTTP ${connection.responseCode}")
+            val bytes = connection.inputStream.use { it.readUpTo(MAX_FEED_BYTES) }
+            val text = bytes.toString(Charsets.UTF_8)
+            if ("BEGIN:VCALENDAR" !in text) throw IOException("Not a calendar feed")
+            text
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun java.io.InputStream.readUpTo(limit: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(16 * 1024)
+        while (true) {
+            val n = read(buffer)
+            if (n < 0) return out.toByteArray()
+            out.write(buffer, 0, n)
+            if (out.size() > limit) throw IOException("Calendar feed is too large")
+        }
+    }
+
+    companion object {
+        const val ACCOUNT_SITE = "https://app.industria.be"
+        const val SIGN_UPS = "$ACCOUNT_SITE/activities/me/"
+        private const val MAX_FEED_BYTES = 8 * 1024 * 1024
+
+        /** Cleans up a pasted calendar link. Null when it is not a secure web address. */
+        fun normaliseLink(input: String): String? {
+            val link = input.trim().replaceFirst(Regex("^webcals?://", RegexOption.IGNORE_CASE), "https://")
+            val url = runCatching { java.net.URI(link) }.getOrNull() ?: return null
+            return link.takeIf { url.scheme.equals("https", ignoreCase = true) && !url.host.isNullOrEmpty() }
+        }
+    }
+}

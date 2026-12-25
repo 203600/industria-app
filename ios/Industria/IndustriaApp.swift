@@ -1,0 +1,47 @@
+import SwiftUI
+
+@main
+struct IndustriaApp: App {
+    @State private var model = AppModel(demo: ProcessInfo.processInfo.arguments.contains("-demo"))
+
+    var body: some Scene {
+        WindowGroup { RootView().environment(model) }
+    }
+}
+
+enum AppTab: Hashable { case home, events, agenda, toledo, industria }
+
+struct RootView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var phase
+    @State private var tab = AppTab.home
+    @AppStorage("darkMode") private var darkMode = false
+    @State private var toledoPath: [ToledoRoute] = []
+
+    var body: some View {
+        @Bindable var model = model
+        TabView(selection: $tab) {
+            HomeView(tab: $tab, toledoPath: $toledoPath).tabItem { Label("Home", systemImage: "house.fill") }.tag(AppTab.home)
+            EventsView().tabItem { Label("Events", systemImage: "party.popper.fill") }.tag(AppTab.events)
+            AgendaView(tab: $tab).tabItem { Label("Agenda", systemImage: "calendar") }.tag(AppTab.agenda)
+            ToledoView(path: $toledoPath).tabItem { Label("Toledo", systemImage: "graduationcap.fill") }.tag(AppTab.toledo)
+            AssociationView().tabItem { Label("Industria", systemImage: "person.3.fill") }.tag(AppTab.industria)
+        }
+        .alert(model.message ?? "", isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
+            Button("OK", role: .cancel) {}
+        }
+        .background {
+            if model.timetableImport == .loading {
+                TimetableImport { link in Task { await model.timetableFound(link) } }.frame(width: 1, height: 1).opacity(0).accessibilityHidden(true)
+            }
+        }
+        .onChange(of: model.toledo.userId) { _, id in if id != nil { model.importTimetable() } }
+        .preferredColorScheme(darkMode ? .dark : .light)
+        .onChange(of: phase, initial: true) { _, phase in
+            if phase == .active {
+                Task { await model.refreshIfStale() }
+                Task { await model.toledo.resume() }
+            }
+        }
+    }
+}

@@ -1,0 +1,65 @@
+name: iPhone
+
+# Builds the iPhone app and saves it in downloads/. A Mac build uses more of a private
+# repository's free minutes than the Android one, so it only runs when ios/ changes.
+on:
+  push:
+    branches: [main, iphone]
+    paths: ["ios/**", ".github/workflows/iphone.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && xcodegen
+      - name: Test
+        run: |
+          set -o pipefail
+          device=$(xcrun simctl list devices available | grep -oE 'iPhone 1[5-7]( Pro)? \([0-9A-F-]{36}\)' | tail -1 | grep -oE '[0-9A-F-]{36}')
+          xcodebuild test -project Industria.xcodeproj -scheme Industria -destination "id=$device" \
+            -resultBundlePath result.xcresult -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 \
+            | grep -E "error:|LIVE|Test Case|\*\* TEST|xcodebuild: error"
+      - name: Build the app file
+        run: |
+          set -o pipefail
+          # Not signed on purpose: Sideloadly signs it with each person's own Apple ID.
+          xcodebuild build -project Industria.xcodeproj -scheme Industria -configuration Release \
+            -sdk iphoneos -destination generic/platform=iOS -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO 2>&1 | grep -E "error:|warning: |BUILD"
+          mkdir -p Payload ../downloads
+          cp -R build/Build/Products/Release-iphoneos/Industria.app Payload/
+          rm -f ../downloads/Industria-iPhone.ipa
+          zip -qry ../downloads/Industria-iPhone.ipa Payload
+          ls -l ../downloads
+      - name: Keep the pictures
+        if: always()
+        run: |
+          mkdir -p shots ../docs/iphone
+          xcrun xcresulttool export attachments --path result.xcresult --output-path shots || exit 0
+          python3 - <<'PY'
+          import json, shutil
+          for test in json.load(open("shots/manifest.json")):
+              for a in test["attachments"]:
+                  name = a["suggestedHumanReadableName"].split("_")[0]
+                  if a["exportedFileName"].endswith(".png"):
+                      shutil.copy("shots/" + a["exportedFileName"], f"../docs/iphone/{name}.png")
+          PY
+      - name: Save the results in the repository
+        if: always()
+        working-directory: .
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add downloads docs || true
+          git diff --cached --quiet || git commit -m "Update the iPhone download"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"

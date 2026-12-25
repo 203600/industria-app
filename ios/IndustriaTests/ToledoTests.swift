@@ -1,0 +1,143 @@
+import XCTest
+@testable import Industria
+
+/// Answers follow Blackboard's published REST API description, as in ToledoTest.kt.
+final class ToledoTests: XCTestCase {
+    private let course = Course(id: "_1_1", name: "Dynamics", code: "T1", community: false, lastOpened: nil)
+    private let api = "/learn/api/public"
+
+    private func toledo(cookie: String? = "session=1") -> Toledo {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [Stub.self]
+        return Toledo(cookies: { _ in cookie }, configuration: configuration)
+    }
+
+    override func setUp() { Stub.answers = [:] }
+
+    func testListsOpenCoursesFromEveryPage() async throws {
+        Stub.answers["\(api)/v1/users/_9_1/courses?expand=course&limit=100"] = .json("""
+        {"results":[{"lastAccessed":"2026-12-01T10:00:00.000Z","course":{"id":"_1_1","name":"Dynamics","organization":false}},
+        {"course":{"id":"_2_1","name":"Closed","availability":{"available":"No"}}}],
+        "paging":{"nextPage":"/learn/api/public/v1/users/_9_1/courses?offset=100"}}
+        """)
+        Stub.answers["\(api)/v1/users/_9_1/courses?offset=100"] = .json("""
+        {"results":[{"lastAccessed":"2026-12-20T10:00:00.000Z","course":{"id":"_3_1","name":"Students","organization":true}}]}
+        """)
+        let courses = try await toledo().courses("_9_1")
+        XCTAssertEqual(courses.map(\.name), ["Students", "Dynamics"])
+        XCTAssertEqual(courses.map(\.community), [true, false])
+    }
+
+    func testTellsContentApart() async throws {
+        let handlers = ["x-bb-folder", "x-bb-file", "x-bb-externallink", "x-bb-asmt-test-link", "x-bb-document", "x-bb-blti-link"]
+        let items = handlers.enumerated().map { #"{"id":"_\#($0)_1","title":"T","contentHandler":{"id":"resource/\#($1)"}}"# }
+        Stub.answers["\(api)/v1/courses/_1_1/contents?limit=100"] = .json("{\"results\":[\(items.joined(separator: ","))]}")
+        let kinds = try await toledo().contents("_1_1").map(\.kind)
+        XCTAssertEqual(kinds, [.folder, .file, .link, .task, .document, .other])
+    }
+
+    func testMatchesGradesToTheirColumns() async throws {
+        Stub.answers["\(api)/v2/courses/_1_1/gradebook/columns?limit=100"] = .json("""
+        {"results":[{"id":"_5_1","name":"Lab","score":{"possible":20}},{"id":"_6_1","name":"Exam","score":{"possible":20}},
+        {"id":"_7_1","name":"Attendance","score":{"possible":0}}]}
+        """)
+        Stub.answers["\(api)/v2/courses/_1_1/gradebook/users/_9_1?limit=100"] = .json("""
+        {"results":[{"columnId":"_5_1","displayGrade":{"score":14.5}},{"columnId":"_7_1","text":"Pass"}]}
+        """)
+        let grades = try await toledo().grades("_1_1", "_9_1")
+        XCTAssertEqual(grades.map(\.score), ["14.5 / 20", nil, "Pass"])
+    }
+
+    func testShowsDeadlinesWhenTheyAreDue() async throws {
+        Stub.answers["\(api)/v1/calendars/items?since=2027-02-01T00:00:00Z&until=2027-05-24T00:00:00Z&limit=200"] = .json("""
+        {"results":[{"type":"GradebookColumn","title":"Report","calendarName":"Dynamics",
+        "start":"2027-02-16T10:00:00.000Z","end":"2027-02-16T22:59:00.000Z"}]}
+        """)
+        let entries = try await toledo().calendar(from: leuvenDate(2027, 2, 1, 1)!)
+        XCTAssertEqual(entries.first?.start, leuvenDate(2027, 2, 16, 23, 59))
+        XCTAssertEqual(entries.first?.location, "Dynamics")
+    }
+
+    func testDownloadsThroughARedirect() async throws {
+        let toledo = toledo()
+        let url = toledo.attachmentURL("_1_1", "_2_1", "_3_1")!
+        Stub.answers[url.path] = Stub.Answer(status: 302, headers: ["Location": "/file"], body: "")
+        Stub.answers["/file"] = .json("content")
+        let folder = FileManager.default.temporaryDirectory.appending(path: "toledo-test")
+        let file = try await toledo.download(url, to: folder, name: "../week 1.pdf")
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "content")
+        XCTAssertEqual(file.lastPathComponent, ".._week 1.pdf")
+    }
+
+    func testSaysWhenTheLoginHasEnded() async {
+        do {
+            _ = try await toledo(cookie: nil).userId()
+            XCTFail("Should not be signed in")
+        } catch { XCTAssertTrue(error is NotSignedIn) }
+    }
+
+    func testRealSitesAnswerAsExpected() async throws {
+        do {
+            _ = try await Toledo(cookies: { _ in nil }).userId()
+            XCTFail("Should not be signed in")
+        } catch { XCTAssertTrue(error is NotSignedIn, "\(error)") }
+        let (day, menu) = try await Alma.nextMenu("groep-t", from: Date()) ?? (Date(), [])
+        print("LIVE alma \(day.short), \(menu.count) dishes, first: \(String(describing: menu.first))")
+    }
+
+    func testReadsAnAlmaMenu() throws {
+        let dish = try XCTUnwrap(Alma.parse("""
+        <div class="text-custom-title" id="1">Warm buffet (6)</div><div class="js-menu" id="2">
+        <picture><source srcset="/files/a.webp 375w"></picture><h4>Lasagne</h4>
+        <div class="js-price" data-type="kul"><span>€6<span> <span>.15</span></span></span></div>
+        <div class="absolute"><img alt="Vegan" src="/files/vegan-label-EN-NL.png"><img alt="Laag" src="/files/B-Laag.png"></div></div>
+        """).first)
+        XCTAssertEqual(dish, Dish(name: "Lasagne", category: "Warm buffet", prices: ["€6.15"], labels: ["Vegan"],
+                                  imageURL: URL(string: "https://www.alma.be/files/a.webp")))
+    }
+
+    func testReadsTeachersText() {
+        let text = teacherText("""
+        <p>Bring your <b>lab coat</b>.</p>
+        <ul><li>One</li><li>Two</li></ul><a href="/bbcswebdav/x" data-bbfile='{"linkName":"week 2.pdf"}'></a><script>x</script>
+        """)
+        XCTAssertEqual(String(text.characters), "Bring your lab coat.\n\n• One\n• Two\n\nweek 2.pdf")
+        XCTAssertEqual(text.runs.compactMap(\.link), [URL(string: "https://ultra.edu.kuleuven.cloud/bbcswebdav/x")])
+    }
+
+    @MainActor func testKnowsLoginPages() {
+        func url(_ text: String) -> URL { URL(string: text)! }
+        let login = url(Toledo.login)
+        XCTAssertTrue(InAppWeb.loginFinished(login, url("https://ultra.edu.kuleuven.cloud/ultra/course")))
+        XCTAssertFalse(InAppWeb.loginFinished(login, url("https://idp.kuleuven.be/idp/profile/SAML2/POST/SSO")))
+        XCTAssertTrue(InAppWeb.handles(url("https://kd.industria.be/modules/")))
+        XCTAssertFalse(InAppWeb.handles(url("https://notindustria.be/")))
+        XCTAssertFalse(InAppWeb.handles(url("http://industria.be/")))
+    }
+}
+
+private final class Stub: URLProtocol {
+    struct Answer {
+        var status = 200
+        var headers: [String: String] = [:]
+        let body: String
+        static func json(_ body: String) -> Answer { Answer(body: body) }
+    }
+
+    nonisolated(unsafe) static var answers: [String: Answer] = [:]
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        let url = request.url!
+        let key = url.path + (url.query.map { "?" + $0 } ?? "")
+        let signedIn = request.value(forHTTPHeaderField: "Cookie") == "session=1"
+        let answer = signedIn ? Self.answers[key] ?? Answer(status: 404, body: "") : Answer(status: 401, body: "")
+        let response = HTTPURLResponse(url: url, statusCode: answer.status, httpVersion: nil, headerFields: answer.headers)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(answer.body.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+}

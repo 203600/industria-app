@@ -1,0 +1,252 @@
+package be.industriaapp
+
+import android.app.Application
+import android.webkit.CookieManager
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import be.industriaapp.data.CalendarEntry
+import be.industriaapp.data.CalendarParser
+import be.industriaapp.data.CalendarSource
+import be.industriaapp.data.IndustriaEvent
+import be.industriaapp.data.IndustriaPages
+import be.industriaapp.data.PersonalItem
+import be.industriaapp.data.Store
+import be.industriaapp.data.Web
+import be.industriaapp.data.snapshotEvents
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.YearMonth
+
+enum class TimetableImportState { IDLE, LOADING, NO_LINK, FAILED }
+
+data class AppState(
+    val now: LocalDateTime = LocalDateTime.now(),
+    val events: List<IndustriaEvent> = emptyList(),
+    /** Null while the app still shows the activities it was shipped with. */
+    val eventsUpdated: Instant? = null,
+    val savedIds: Set<Int> = emptySet(),
+    /** Activities the student signed up for. Null when not logged in to Industria. */
+    val signUps: Set<Int>? = null,
+    /** The academic year in which the student said to be a member, or 0. */
+    val memberYear: Int = 0,
+    val calendar: List<CalendarEntry> = emptyList(),
+    val personal: List<PersonalItem> = emptyList(),
+    val linked: Set<CalendarSource> = emptySet(),
+    val refreshing: Boolean = false,
+    val connecting: CalendarSource? = null,
+    val message: String? = null,
+    val darkMode: Boolean = false,
+    val timetableImport: TimetableImportState = TimetableImportState.IDLE,
+) {
+    val today: LocalDate get() = now.toLocalDate()
+    val upcoming get() = events.filter { it.effectiveEnd > now }
+    val loggedIn get() = signUps != null
+    /** A membership lasts one academic year. */
+    val member get() = memberYear == academicYear(today)
+    val hasTimetable get() = CalendarSource.TIMETABLE in linked
+}
+
+/** The calendar year in which the academic year of [day] started. */
+fun academicYear(day: LocalDate) = if (day.monthValue >= 9) day.year else day.year - 1
+
+class AppModel(application: Application) : AndroidViewModel(application) {
+    private val store = Store(application)
+    private val web = Web()
+    private val mutable = MutableStateFlow(
+        AppState(
+            events = store.events() ?: snapshotEvents,
+            eventsUpdated = store.eventsUpdated,
+            savedIds = store.savedIds,
+            signUps = store.signUps,
+            memberYear = store.memberYear,
+            personal = store.personal,
+            darkMode = store.darkMode,
+            linked = CalendarSource.entries.filter { store.link(it) != null }.toSet(),
+        ),
+    )
+    val state = mutable.asStateFlow()
+    val pages = IndustriaPages(application.cacheDir)
+
+    init {
+        viewModelScope.launch { loadCalendars() }
+    }
+
+    fun refreshIfStale() {
+        mutable.update { it.copy(now = LocalDateTime.now()) }
+        val updated = store.eventsUpdated
+        if (updated == null || Duration.between(updated, Instant.now()) > Duration.ofHours(6)) {
+            refresh(quiet = true)
+        }
+    }
+
+    fun refresh(quiet: Boolean = false) {
+        if (state.value.refreshing) return
+        mutable.update { it.copy(refreshing = true, now = LocalDateTime.now()) }
+        viewModelScope.launch {
+            val failures = mutableListOf<String>()
+            attempt {
+                val events = web.events(YearMonth.now())
+                val at = Instant.now()
+                withContext(Dispatchers.IO) { store.setEvents(events) }
+                store.eventsUpdated = at
+                mutable.update { it.copy(events = events, eventsUpdated = at) }
+            }.onFailure { failures += "activities" }
+
+            attempt { loadSignUps() }.onFailure { failures += "sign-ups" }
+
+            for (source in state.value.linked) {
+                val link = store.link(source) ?: continue
+                attempt {
+                    val ics = web.calendar(link)
+                    withContext(Dispatchers.IO) { store.setFeed(source, ics) }
+                }.onFailure { failures += source.label }
+            }
+            loadCalendars()
+            mutable.update {
+                it.copy(
+                    refreshing = false,
+                    message = if (failures.isEmpty() || quiet) it.message
+                    else "Couldn't refresh ${failures.joinToString(" and ")}. Showing the last version.",
+                )
+            }
+        }
+    }
+
+    /** Call after the student used Industria's pages, where they may have logged in, out or signed up. */
+    fun accountPageClosed() {
+        val wasLoggedIn = state.value.loggedIn
+        viewModelScope.launch {
+            attempt { loadSignUps() }.onFailure { show("Couldn't check your Industria account. Try again later.") }
+            if (!wasLoggedIn && state.value.loggedIn) show("You're logged in to Industria")
+        }
+    }
+
+    fun logOut() {
+        clearCookies(Web.ACCOUNT_SITE)
+        setSignUps(null)
+    }
+
+    private suspend fun loadSignUps() {
+        val cookie = CookieManager.getInstance().getCookie(Web.ACCOUNT_SITE)
+        setSignUps(if (cookie.isNullOrEmpty()) null else web.signUps(cookie))
+    }
+
+    private fun setSignUps(ids: Set<Int>?) {
+        store.signUps = ids
+        mutable.update { it.copy(signUps = ids) }
+    }
+
+    /** Looks up the timetable in KU Loket, unless there is one or the student removed it. */
+    fun importTimetable() {
+        if (state.value.hasTimetable || !store.autoTimetable) return
+        mutable.update { it.copy(timetableImport = TimetableImportState.LOADING) }
+    }
+
+    /** [link] is empty when KU Loket has none, and null when KU Loket could not be read. */
+    fun timetableFound(link: String?) {
+        val result = when {
+            link == null -> TimetableImportState.FAILED
+            link.isEmpty() -> TimetableImportState.NO_LINK
+            else -> TimetableImportState.IDLE
+        }
+        mutable.update { it.copy(timetableImport = result) }
+        if (!link.isNullOrEmpty()) connect(CalendarSource.TIMETABLE, link)
+    }
+
+    fun toggleDarkMode() {
+        store.darkMode = !state.value.darkMode
+        mutable.update { it.copy(darkMode = store.darkMode) }
+    }
+
+    fun setMember(member: Boolean) {
+        store.memberYear = if (member) academicYear(LocalDate.now()) else 0
+        mutable.update { it.copy(memberYear = store.memberYear) }
+    }
+
+    fun savePersonal(item: PersonalItem) = setPersonal(state.value.personal.filter { it.id != item.id } + item)
+
+    fun deletePersonal(id: Long) = setPersonal(state.value.personal.filter { it.id != id })
+
+    private fun setPersonal(items: List<PersonalItem>) {
+        store.personal = items
+        mutable.update { it.copy(personal = items) }
+    }
+
+    fun toggleSaved(id: Int) {
+        val saved = state.value.savedIds.let { if (id in it) it - id else it + id }
+        store.savedIds = saved
+        mutable.update { it.copy(savedIds = saved) }
+    }
+
+    fun connect(source: CalendarSource, input: String) {
+        val link = Web.normaliseLink(input)
+        if (link == null) {
+            show("That doesn't look like a calendar link. It should start with https://")
+            return
+        }
+        mutable.update { it.copy(connecting = source) }
+        viewModelScope.launch {
+            attempt {
+                val ics = web.calendar(link)
+                parse(source, ics)
+                withContext(Dispatchers.IO) { store.setFeed(source, ics) }
+                store.setLink(source, link)
+                store.autoTimetable = true
+                mutable.update { it.copy(linked = it.linked + source) }
+                loadCalendars()
+            }.onSuccess { show("Your ${source.label} is connected") }
+                .onFailure { show("Couldn't read a calendar from that link. Check that you copied all of it.") }
+            mutable.update { it.copy(connecting = null) }
+        }
+    }
+
+    fun disconnect(source: CalendarSource) {
+        store.autoTimetable = false
+        store.setLink(source, null)
+        mutable.update { s ->
+            s.copy(linked = s.linked - source, calendar = s.calendar.filterNot { it.source == source })
+        }
+    }
+
+    fun messageShown() = mutable.update { it.copy(message = null) }
+
+    fun show(message: String) = mutable.update { it.copy(message = message) }
+
+    private suspend fun loadCalendars() {
+        val entries = withContext(Dispatchers.IO) {
+            CalendarSource.entries.flatMap { source ->
+                store.feed(source)?.let { ics -> attempt { parse(source, ics) }.getOrNull() }.orEmpty()
+            }.sortedBy { it.start }
+        }
+        mutable.update { it.copy(calendar = entries) }
+    }
+
+    private suspend fun parse(source: CalendarSource, ics: String) = withContext(Dispatchers.Default) {
+        val today = LocalDate.now()
+        CalendarParser.parse(ics, source, today.minusDays(14), today.plusMonths(8))
+    }
+
+    /** runCatching that lets coroutine cancellation through. */
+    private inline fun <T> attempt(block: () -> T): Result<T> = try {
+        Result.success(block())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+}
+
+val CalendarSource.label
+    get() = when (this) {
+        CalendarSource.TIMETABLE -> "timetable"
+        CalendarSource.TOLEDO -> "Toledo calendar"
+    }

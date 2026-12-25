@@ -1,0 +1,218 @@
+import QuickLook
+import SwiftUI
+
+/// Shows a spinner, then the result or what went wrong.
+struct Loaded<Value, Content: View>: View {
+    let load: () async throws -> Value
+    @ViewBuilder let content: (Value) -> Content
+    @State private var result: Result<Value, Error>?
+    @State private var attempt = 0
+
+    var body: some View {
+        Group {
+            switch result {
+            case nil: ProgressView().frame(maxWidth: .infinity).padding(30)
+            case .success(let value): content(value)
+            case .failure(let error):
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(error is NotSignedIn ? "Your Toledo login has ended. Go back and log in again."
+                         : error is SiteBusy ? "The website is busy. Wait a minute and try again."
+                         : "Couldn't load this. Check your connection and try again.").foregroundStyle(.secondary)
+                    Button("Try again") { result = nil; attempt += 1 }.buttonStyle(.bordered)
+                }
+            }
+        }
+        .task(id: attempt) {
+            if case .success = result { return }
+            do {
+                result = .success(try await load())
+            } catch {
+                if !Task.isCancelled { result = .failure(error) }
+            }
+        }
+    }
+}
+
+private struct CardList<Entry: Hashable, Row: View>: View {
+    let entries: [Entry]
+    let empty: String
+    @ViewBuilder let row: (Entry) -> Row
+
+    var body: some View {
+        if entries.isEmpty { Text(empty).foregroundStyle(.secondary) }
+        ForEach(entries, id: \.self) { row($0) }
+    }
+}
+
+private struct ScreenBody<Content: View>: View {
+    @ViewBuilder let content: Content
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) { content }
+                .frame(maxWidth: .infinity, alignment: .leading).padding(20)
+        }
+        .background(Color.page)
+    }
+}
+
+struct CourseView: View {
+    private enum Part: String, CaseIterable { case content = "Content", news = "News", grades = "Grades" }
+
+    @Environment(AppModel.self) private var model
+    let course: Course
+    @Binding var page: WebPage?
+    @State private var part = Part.content
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Picker("Part of the course", selection: $part) { ForEach(Part.allCases, id: \.self) { Text($0.rawValue) } }
+                .pickerStyle(.segmented).padding(.horizontal, 20).padding(.vertical, 8)
+            switch part {
+            case .content: ContentList(course: course, folder: nil, page: $page)
+            case .news:
+                ScreenBody {
+                    Loaded { try await model.toledo.announcements(course) } content: {
+                        CardList(entries: $0, empty: "No announcements in this course.") {
+                            AnnouncementCard(announcement: $0, showCourse: false)
+                        }
+                    }
+                }
+            case .grades:
+                ScreenBody {
+                    Loaded { try await model.toledo.grades(course) } content: {
+                        CardList(entries: $0, empty: "No grades in this course yet.") { GradeRow(grade: $0) }
+                    }
+                }
+            }
+        }
+        .background(Color.page)
+        .navigationTitle(course.name).navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// The top level of a course, or the inside of a folder.
+struct ContentList: View {
+    @Environment(AppModel.self) private var model
+    let course: Course
+    let folder: ContentItem?
+    @Binding var page: WebPage?
+
+    var body: some View {
+        ScreenBody {
+            Loaded { try await model.toledo.contents(course, folder) } content: {
+                CardList(entries: $0, empty: "This folder is empty.") { ContentCard(course: course, item: $0, page: $page) }
+            }
+        }
+    }
+}
+
+private struct ContentCard: View {
+    /// The child that holds the text of an Ultra page.
+    private static let pageBody = "ultraDocumentBody"
+
+    @Environment(AppModel.self) private var model
+    @Environment(\.openURL) private var openURL
+    let course: Course
+    let item: ContentItem
+    @Binding var page: WebPage?
+    @State private var open: Bool
+    @State private var file: URL?
+    @State private var opening: String?
+    @State private var problem = false
+
+    init(course: Course, item: ContentItem, page: Binding<WebPage?>) {
+        self.course = course
+        self.item = item
+        _page = page
+        _open = State(initialValue: item.title == Self.pageBody)
+    }
+
+    private var expands: Bool { item.kind == .document || item.kind == .file }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if item.title != Self.pageBody {
+                if item.kind == .folder {
+                    NavigationLink(value: ToledoRoute.folder(course, item)) { title }.buttonStyle(.plain)
+                } else {
+                    Button(action: tap) { title }.buttonStyle(.plain)
+                }
+            }
+            if !item.html.isEmpty && (open || !expands) { Text(teacherText(item.html)) }
+            if open && expands {
+                Loaded { try await model.toledo.attachments(course, item) } content: { files in
+                    ForEach(files) { attachment in
+                        Button { download(attachment) } label: {
+                            Label(opening == attachment.id ? "Opening…" : attachment.name, systemImage: "paperclip")
+                        }
+                        .disabled(opening != nil)
+                    }
+                    if files.isEmpty && item.html.isEmpty {
+                        Button("Open this in Toledo") { page = WebPage(Toledo.courseURL(course.id)) }
+                    }
+                }
+            }
+        }
+        .cardStyle()
+        .quickLookPreview($file)
+        .alert("Couldn't download this file", isPresented: $problem) { Button("OK", role: .cancel) {} }
+    }
+
+    private var title: some View {
+        Label(item.title, systemImage: item.kind.icon).font(.headline).multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+    }
+
+    private func tap() {
+        if expands {
+            withAnimation { open.toggle() }
+        } else if item.kind == .link, let url = item.url.flatMap({ URL(string: $0) }) {
+            openURL(url)
+        } else {
+            // Tests, assignments and discussions need Toledo itself.
+            page = WebPage(Toledo.courseURL(course.id))
+        }
+    }
+
+    private func download(_ attachment: Attachment) {
+        opening = attachment.id
+        Task {
+            do { file = try await model.toledo.download(attachment, course, item) } catch { problem = true }
+            opening = nil
+        }
+    }
+}
+
+private extension ContentKind {
+    var icon: String {
+        switch self {
+        case .folder: return "folder.fill"
+        case .document: return "doc.text.fill"
+        case .file: return "paperclip"
+        case .link: return "link"
+        case .task: return "checklist"
+        case .other: return "puzzlepiece.fill"
+        }
+    }
+}
+
+private struct GradeRow: View {
+    let grade: Grade
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(grade.title).font(.headline)
+                if let due = grade.due { Text("Due \(due.short)").font(.caption).foregroundStyle(.secondary) }
+            }
+            Spacer()
+            if let score = grade.score {
+                Text(score).font(.headline).foregroundStyle(Color.accentColor)
+            } else {
+                Text("No grade yet").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .cardStyle()
+        .accessibilityElement(children: .combine)
+    }
+}

@@ -1,0 +1,37 @@
+package be.industriaapp
+
+import android.graphics.Color
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import be.industriaapp.ui.IndustriaRoot
+import be.industriaapp.ui.IndustriaTheme
+
+class MainActivity : ComponentActivity() {
+    private val model: AppModel by viewModels()
+
+    private val toledo: ToledoModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            val dark = model.state.collectAsStateWithLifecycle().value.darkMode
+            // The icons in the status bar follow the app's mode, not the phone's.
+            LaunchedEffect(dark) {
+                val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+                enableEdgeToEdge(style, style)
+            }
+            IndustriaTheme(dark) { IndustriaRoot(model, toledo) }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        model.refreshIfStale()
+    }
+}

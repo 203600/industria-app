@@ -1,0 +1,250 @@
+import Foundation
+
+struct Course: Identifiable, Hashable {
+    let id: String
+    let name: String
+    let code: String
+    let community: Bool
+    let lastOpened: Date?
+}
+
+struct Announcement: Identifiable, Hashable {
+    let id: String
+    let course: String
+    let title: String
+    let html: String
+    let posted: Date?
+}
+
+enum ContentKind { case folder, document, file, link, task, other }
+
+struct ContentItem: Identifiable, Hashable {
+    let id: String
+    let title: String
+    let html: String
+    let kind: ContentKind
+    let url: String?
+}
+
+struct Attachment: Identifiable, Hashable {
+    let id: String
+    let name: String
+}
+
+/// `score` is what the teacher shows, such as "14 / 20", or nil when there is no grade yet.
+struct Grade: Identifiable, Hashable {
+    let id: String
+    let title: String
+    let score: String?
+    let due: Date?
+}
+
+struct NotSignedIn: Error {}
+
+/// Reads the student's own Toledo data through Blackboard's documented REST API, with the login
+/// that the student did on KU Leuven's page. The Android app has the same code in Toledo.kt.
+struct Toledo {
+    static let site = "https://ultra.edu.kuleuven.cloud"
+    /// Sends the student to KU Leuven's login page, and back here afterwards.
+    static let login = site + "/ultra/course"
+
+    /// Gives the login cookies for an address.
+    var cookies: (URL) async -> String?
+    var configuration = URLSessionConfiguration.ephemeral
+
+    private var api: String { Self.site + "/learn/api/public" }
+
+    func userId() async throws -> String {
+        guard let id = try await get(api + "/v1/users/me").text("id") else { throw Web.Failure() }
+        return id
+    }
+
+    func courses(_ userId: String) async throws -> [Course] {
+        try await pages("\(api)/v1/users/\(userId)/courses?expand=course&limit=100").compactMap { membership in
+            guard let course = membership["course"] as? JSON, membership.isAvailable, course.isAvailable,
+                  let id = course.text("id"), let name = course.text("name") else { return nil }
+            return Course(id: id, name: name, code: course.text("courseId") ?? "",
+                          community: course["organization"] as? Bool ?? false, lastOpened: membership.time("lastAccessed"))
+        }
+        .sorted { ($0.lastOpened ?? .distantPast) > ($1.lastOpened ?? .distantPast) }
+    }
+
+    func announcements(_ course: Course, limit: Int = 50) async throws -> [Announcement] {
+        try await get("\(api)/v1/courses/\(course.id)/announcements?limit=\(limit)").results.compactMap {
+            guard let id = $0.text("id") else { return nil }
+            return Announcement(id: id, course: course.name, title: $0.text("title") ?? "Announcement",
+                                html: $0.html("body"), posted: $0.time("created") ?? $0.time("modified"))
+        }
+        .sorted { ($0.posted ?? .distantPast) > ($1.posted ?? .distantPast) }
+    }
+
+    /// The top level of a course, or the inside of `folder`.
+    func contents(_ courseId: String, folder: String? = nil) async throws -> [ContentItem] {
+        let path = folder.map { "contents/\($0)/children" } ?? "contents"
+        return try await pages("\(api)/v1/courses/\(courseId)/\(path)?limit=100").compactMap { item in
+            guard item.isAvailable, let id = item.text("id") else { return nil }
+            let handler = item["contentHandler"] as? JSON
+            let body = item.html("body")
+            return ContentItem(
+                id: id, title: item.text("title") ?? "Untitled", html: body.isEmpty ? item.html("description") : body,
+                kind: Self.kind(handler?.text("id") ?? "", item["hasChildren"] as? Bool ?? false), url: handler?.text("url"))
+        }
+    }
+
+    private static func kind(_ handler: String, _ hasChildren: Bool) -> ContentKind {
+        func has(_ names: String...) -> Bool { names.contains { handler.contains($0) } }
+        // Ultra stores a page as a folder with one hidden "ultraDocumentBody" child.
+        if has("folder", "lesson") || hasChildren { return .folder }
+        if has("externallink") { return .link }
+        if has("document", "blankpage") { return .document }
+        if has("x-bb-file") { return .file }
+        if has("asmt", "assignment", "test") { return .task }
+        return .other
+    }
+
+    func attachments(_ courseId: String, _ contentId: String) async throws -> [Attachment] {
+        try await get("\(api)/v1/courses/\(courseId)/contents/\(contentId)/attachments").results.compactMap { file in
+            file.text("id").map { Attachment(id: $0, name: file.text("fileName") ?? "File") }
+        }
+    }
+
+    func attachmentURL(_ courseId: String, _ contentId: String, _ attachmentId: String) -> URL? {
+        URL(string: "\(api)/v1/courses/\(courseId)/contents/\(contentId)/attachments/\(attachmentId)/download")
+    }
+
+    func grades(_ courseId: String, _ userId: String) async throws -> [Grade] {
+        var scores: [String: JSON] = [:]
+        for grade in try await pages("\(api)/v2/courses/\(courseId)/gradebook/users/\(userId)?limit=100") {
+            if let column = grade.text("columnId") { scores[column] = grade }
+        }
+        return try await pages("\(api)/v2/courses/\(courseId)/gradebook/columns?limit=100").compactMap { column in
+            guard let id = column.text("id") else { return nil }
+            let possible = (column["score"] as? JSON)?.number("possible")
+            return Grade(id: id, title: column.text("displayName") ?? column.text("name") ?? "Grade",
+                         score: scores[id].flatMap { Self.shownScore($0, possible) },
+                         due: (column["grading"] as? JSON)?.time("due"))
+        }
+    }
+
+    private static func shownScore(_ grade: JSON, _ possible: Double?) -> String? {
+        func short(_ value: Double) -> String { value == value.rounded() ? String(Int(value)) : String(format: "%.1f", value) }
+        let shown = grade["displayGrade"] as? JSON
+        let score = shown?.number("score") ?? grade.number("score")
+        if let score, let possible, possible > 0 { return "\(short(score)) / \(short(possible))" }
+        return shown?.text("text") ?? grade.text("text") ?? score.map(short)
+    }
+
+    /// Deadlines and other calendar items. Blackboard allows at most 16 weeks per request.
+    func calendar(from: Date) async throws -> [CalendarEntry] {
+        let format = ISO8601DateFormatter()
+        let since = format.string(from: from), until = format.string(from: from.addingTimeInterval(16 * 7 * 86_400))
+        return try await pages("\(api)/v1/calendars/items?since=\(since)&until=\(until)&limit=200").compactMap {
+            guard let end = $0.time("end") else { return nil }
+            let deadline = $0.text("type") == "GradebookColumn"
+            return CalendarEntry(title: $0.text("title") ?? "Untitled", start: deadline ? end : $0.time("start") ?? end, end: end,
+                                 location: $0.text("location") ?? $0.text("calendarName"), source: .toledo)
+        }
+        .sorted { $0.start < $1.start }
+    }
+
+    /// Saves the file at `url` in `folder`. Follows redirects itself, so cookies only go to their own site.
+    func download(_ url: URL, to folder: URL, name: String? = nil) async throws -> URL {
+        var address = url
+        for _ in 0..<6 {
+            let (file, response) = try await session.download(for: request(address))
+            guard let response = response as? HTTPURLResponse else { throw Web.Failure() }
+            switch response.statusCode {
+            case 200:
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let target = folder.appending(path: Self.safeName(name ?? response.suggestedFilename ?? "file"))
+                try? FileManager.default.removeItem(at: target)
+                try FileManager.default.moveItem(at: file, to: target)
+                return target
+            case 301...308:
+                guard let next = response.value(forHTTPHeaderField: "Location").flatMap({ URL(string: $0, relativeTo: address)?.absoluteURL }),
+                      next.scheme == "https" else { throw Web.Failure() }
+                address = next
+            case 401: throw NotSignedIn()
+            default: throw Web.Failure()
+            }
+        }
+        throw Web.Failure()
+    }
+
+    static func safeName(_ name: String) -> String {
+        let clean = name.replacingOccurrences(of: #"[\\/:*?"<>|\p{Cntrl}]"#, with: "_", options: .regularExpression)
+        return clean.isEmpty ? "file" : String(clean.suffix(120))
+    }
+
+    static func courseURL(_ courseId: String) -> String { "\(site)/ultra/courses/\(courseId)/outline" }
+
+    /// Files on Toledo need the login, so the app downloads them instead of opening a page.
+    static func isFile(_ url: URL) -> Bool {
+        url.absoluteString.hasPrefix(site + "/") && (url.path.contains("/bbcswebdav/") || url.path.contains("/attachments/"))
+    }
+
+    // MARK: Requests
+
+    private var session: URLSession { URLSession(configuration: configuration, delegate: NoRedirects(), delegateQueue: nil) }
+
+    private func request(_ url: URL) async -> URLRequest {
+        var request = URLRequest(url: url, timeoutInterval: 30)
+        request.httpShouldHandleCookies = false
+        request.setValue(await cookies(url), forHTTPHeaderField: "Cookie")
+        return request
+    }
+
+    private func get(_ link: String) async throws -> JSON {
+        guard let url = URL(string: link) else { throw Web.Failure() }
+        let session = session
+        defer { session.finishTasksAndInvalidate() }
+        let (data, response) = try await session.data(for: request(url))
+        switch (response as? HTTPURLResponse)?.statusCode {
+        case 200:
+            guard let json = try JSONSerialization.jsonObject(with: data) as? JSON else { throw Web.Failure() }
+            return json
+        case 401: throw NotSignedIn()
+        default: throw Web.Failure()
+        }
+    }
+
+    private func pages(_ first: String) async throws -> [JSON] {
+        var all: [JSON] = []
+        var next: String? = first
+        for _ in 0..<10 {
+            guard let link = next else { break }
+            let page = try await get(link)
+            all += page.results
+            next = (page["paging"] as? JSON)?.text("nextPage")
+                .flatMap { URL(string: $0, relativeTo: URL(string: Self.site))?.absoluteString }
+                .flatMap { $0.hasPrefix(Self.site + "/") ? $0 : nil }
+        }
+        return all
+    }
+}
+
+private final class NoRedirects: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest) async -> URLRequest? { nil }
+}
+
+private typealias JSON = [String: Any]
+
+private extension JSON {
+    var results: [JSON] { self["results"] as? [JSON] ?? [] }
+    var isAvailable: Bool { !["No", "Disabled"].contains((self["availability"] as? JSON)?.text("available") ?? "") }
+
+    func text(_ key: String) -> String? { (self[key] as? String).flatMap { $0.isEmpty ? nil : $0 } }
+    func number(_ key: String) -> Double? { (self[key] as? NSNumber)?.doubleValue }
+
+    func time(_ key: String) -> Date? {
+        guard let text = text(key) else { return nil }
+        let format = ISO8601DateFormatter()
+        if let date = format.date(from: text) { return date }
+        format.formatOptions.insert(.withFractionalSeconds)
+        return format.date(from: text)
+    }
+
+    /// Text fields are plain HTML, or an object with the HTML in "rawText" in some versions.
+    func html(_ key: String) -> String { (self[key] as? JSON)?.text("rawText") ?? text(key) ?? "" }
+}

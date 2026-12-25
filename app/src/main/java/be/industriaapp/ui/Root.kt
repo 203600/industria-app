@@ -1,0 +1,282 @@
+package be.industriaapp.ui
+
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Celebration
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.School
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import be.industriaapp.AppModel
+import be.industriaapp.AppState
+import be.industriaapp.TimetableImportState
+import be.industriaapp.ToledoModel
+import be.industriaapp.ToledoState
+import be.industriaapp.data.Attachment
+import be.industriaapp.data.CalendarSource
+import be.industriaapp.data.Course
+import be.industriaapp.data.IndustriaEvent
+import be.industriaapp.data.IndustriaPage
+import be.industriaapp.data.KuLoket
+import be.industriaapp.data.NotSignedIn
+import be.industriaapp.data.PersonalItem
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+enum class Tab(val label: String, val icon: ImageVector) {
+    HOME("Home", Icons.Rounded.Home),
+    EVENTS("Events", Icons.Rounded.Celebration),
+    AGENDA("Agenda", Icons.Rounded.CalendarMonth),
+    TOLEDO("Toledo", Icons.Rounded.School),
+    INDUSTRIA("Industria", Icons.Rounded.Groups),
+}
+
+/** What the screens can ask for. */
+class UiActions(
+    val open: (String) -> Unit,
+    val email: (String) -> Unit,
+    val dial: (String) -> Unit,
+    val map: (String) -> Unit,
+    val share: (IndustriaEvent) -> Unit,
+    val addToCalendar: (IndustriaEvent) -> Unit,
+    val toggleSaved: (Int) -> Unit,
+    val toggleDarkMode: () -> Unit,
+    val setMember: (Boolean) -> Unit,
+    val savePersonal: (PersonalItem) -> Unit,
+    val deletePersonal: (Long) -> Unit,
+    val refresh: () -> Unit,
+    val connect: (CalendarSource, String) -> Unit,
+    val disconnect: (CalendarSource) -> Unit,
+    val logOut: () -> Unit,
+    val refreshToledo: () -> Unit,
+    val logOutToledo: () -> Unit,
+    /** A link in a text: a Toledo file is downloaded, anything else is opened. */
+    val openLink: (String) -> Unit,
+    val openFile: (courseId: String, contentId: String, file: Attachment) -> Unit,
+)
+
+@Composable
+fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
+    val state by model.state.collectAsStateWithLifecycle()
+    val toledoState by toledo.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var page by rememberSaveable { mutableStateOf<String?>(null) }
+
+    // The page inside the app covers the message bar, so these messages use the system's own.
+    fun tell(message: String) = Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+    val download: (String, String?) -> Unit = { url, name ->
+        tell("Opening ${name ?: "file"}…")
+        scope.launch {
+            val opened = try {
+                Actions.file(context, toledo.download(url, name))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                tell("Couldn't download ${name ?: "this file"}")
+                true
+            }
+            if (!opened) tell("No app on this phone can open this file")
+        }
+    }
+    val actions = remember(model, toledo, context) {
+        fun check(opened: Boolean) {
+            if (!opened) model.show("No app on this phone can open that")
+        }
+        fun open(url: String) {
+            when {
+                url == Links.AUTHENTICATOR && openApp(context, AUTHENTICATOR) -> Unit
+                url == Links.MAIL && openApp(context, "com.microsoft.office.outlook") -> Unit
+                opensInApp(url) -> page = url
+                else -> check(Actions.web(context, url))
+            }
+        }
+        UiActions(
+            open = ::open,
+            email = { check(Actions.email(context, it)) },
+            dial = { check(Actions.dial(context, it)) },
+            map = { check(Actions.map(context, it)) },
+            share = { check(Actions.share(context, it)) },
+            addToCalendar = { check(Actions.addToCalendar(context, it)) },
+            toggleSaved = model::toggleSaved,
+            toggleDarkMode = model::toggleDarkMode,
+            setMember = model::setMember,
+            savePersonal = model::savePersonal,
+            deletePersonal = model::deletePersonal,
+            refresh = { model.refresh() },
+            connect = model::connect,
+            disconnect = model::disconnect,
+            logOut = model::logOut,
+            refreshToledo = toledo::refresh,
+            logOutToledo = toledo::logOut,
+            openLink = { url ->
+                when {
+                    isToledoFile(url) -> download(url, null)
+                    // The page inside the app cannot show these.
+                    url.endsWith(".pdf") && url.startsWith("https://") -> check(Actions.web(context, url))
+                    url.startsWith("https://") || url.startsWith("http://") -> open(url)
+                    url.startsWith("mailto:") -> check(Actions.email(context, url.removePrefix("mailto:").substringBefore('?')))
+                    url.startsWith("tel:") -> check(Actions.dial(context, url.removePrefix("tel:")))
+                }
+            },
+            openFile = { course, content, file -> download(toledo.api.attachmentUrl(course, content, file.id), file.name) },
+        )
+    }
+    val source = remember(toledo) {
+        object : CourseSource {
+            override suspend fun contents(courseId: String, folder: String?) = toledo.api.contents(courseId, folder)
+            override suspend fun attachments(courseId: String, contentId: String) = toledo.api.attachments(courseId, contentId)
+            override suspend fun announcements(course: Course) = toledo.api.announcements(course)
+            override suspend fun grades(courseId: String) =
+                toledo.api.grades(courseId, toledo.state.value.userId ?: throw NotSignedIn())
+        }
+    }
+
+    // Toledo's deadlines join the agenda.
+    val combined = remember(state, toledoState.calendar) {
+        state.copy(calendar = (state.calendar.filter { it.source != CalendarSource.TOLEDO } + toledoState.calendar).sortedBy { it.start })
+    }
+    val colors = remember(toledoState.courses, state.calendar) {
+        CourseColors(toledoState.courses.sortedBy { it.id }.map { it.name }, state.calendar.filter { !it.allDay }.map { it.title })
+    }
+    CompositionLocalProvider(LocalCourseColors provides colors) {
+        IndustriaScaffold(combined, toledoState, source, actions, model.pages::page, model::messageShown)
+    }
+
+    LaunchedEffect(toledoState.userId) { if (toledoState.signedIn) model.importTimetable() }
+    if (state.timetableImport == TimetableImportState.LOADING) TimetableImport(model::timetableFound)
+    page?.let { url ->
+        // A dialog, so that it also covers an open activity sheet.
+        Dialog(
+            onDismissRequest = {},
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        ) {
+            InAppWeb(
+                url, onDownload = download,
+                onTimetable = { page = null; model.timetableFound(it) },
+            ) {
+                page = null
+                if ("kuleuven" in url) toledo.refresh() else model.accountPageClosed()
+                if (url == KuLoket.AGENDA_SYNC) model.importTimetable()
+            }
+        }
+    }
+}
+
+@Composable
+fun IndustriaScaffold(
+    state: AppState,
+    toledo: ToledoState,
+    source: CourseSource,
+    actions: UiActions,
+    industriaPages: suspend (String) -> IndustriaPage,
+    onMessageShown: () -> Unit = {},
+    startTab: Tab = Tab.HOME,
+) {
+    var tab by rememberSaveable { mutableStateOf(startTab) }
+    var openEvent by rememberSaveable { mutableStateOf<Int?>(null) }
+    // The own agenda item that is being changed, or the day to add one on.
+    var openPersonal by rememberSaveable { mutableStateOf<Long?>(null) }
+    var addOn by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    // Inside the Toledo tab: a course id, ALMA, or null for the overview.
+    var toledoPage by rememberSaveable { mutableStateOf<String?>(null) }
+    var industriaPath by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val snackbar = remember { SnackbarHostState() }
+
+    LaunchedEffect(state.message) {
+        state.message?.let {
+            snackbar.showSnackbar(it)
+            onMessageShown()
+        }
+    }
+    BackHandler(enabled = tab != Tab.HOME) { tab = Tab.HOME }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
+        bottomBar = {
+            // Five labels only fit side by side up to a point, so very large text is capped here.
+            val density = LocalDensity.current
+            val labelDensity = Density(density.density, density.fontScale.coerceAtMost(1.1f))
+            NavigationBar {
+                Tab.entries.forEach {
+                    NavigationBarItem(
+                        selected = tab == it,
+                        onClick = {
+                            // Tapping the open tab again returns to its first screen.
+                            if (it == Tab.TOLEDO && tab == it) toledoPage = null
+                            if (it == Tab.INDUSTRIA && tab == it) industriaPath = emptyList()
+                            tab = it
+                        },
+                        icon = { Icon(it.icon, contentDescription = null) },
+                        label = { CompositionLocalProvider(LocalDensity provides labelDensity) { Text(it.label, maxLines = 1) } },
+                    )
+                }
+            }
+        },
+    ) { padding ->
+        Crossfade(tab, Modifier.fillMaxSize().padding(padding), label = "tab") { current ->
+            when (current) {
+                Tab.HOME -> HomeScreen(
+                    state, actions, onEvent = { openEvent = it }, onTab = { tab = it },
+                    onAlma = { toledoPage = ALMA; tab = Tab.TOLEDO }, onPersonal = { openPersonal = it },
+                )
+                Tab.EVENTS -> EventsScreen(state, actions, onEvent = { openEvent = it })
+                Tab.AGENDA -> AgendaScreen(
+                    state, onEvent = { openEvent = it }, onPersonal = { openPersonal = it }, onAdd = { addOn = it },
+                    onConnect = { tab = Tab.TOLEDO },
+                )
+                Tab.TOLEDO -> {
+                    val course = toledo.courses.find { it.id == toledoPage }
+                    when {
+                        toledoPage == ALMA -> AlmaScreen(state.today, onBack = { toledoPage = null })
+                        course != null -> key(course.id) { CourseScreen(course, source, actions, onBack = { toledoPage = null }) }
+                        else -> ToledoScreen(state, toledo, actions, onCourse = { toledoPage = it }, onAlma = { toledoPage = ALMA })
+                    }
+                }
+                Tab.INDUSTRIA -> AssociationScreen(
+                    state, actions, industriaPages, industriaPath, onPath = { industriaPath = it }, onEvent = { openEvent = it },
+                )
+            }
+        }
+    }
+
+    state.events.find { it.id == openEvent }?.let {
+        EventSheet(it, state, actions, onDismiss = { openEvent = null })
+    }
+    addOn?.let { PersonalItemSheet(null, it, actions, onDismiss = { addOn = null }) }
+    state.personal.find { it.id == openPersonal }?.let {
+        PersonalItemSheet(it, it.start.toLocalDate(), actions, onDismiss = { openPersonal = null })
+    }
+}
+
+private const val ALMA = "alma"

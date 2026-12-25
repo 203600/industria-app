@@ -1,0 +1,156 @@
+package be.industriaapp.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.dp
+import be.industriaapp.AppState
+import kotlinx.coroutines.launch
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import java.time.temporal.TemporalAdjusters
+
+private const val WEEKS_BACK = 2
+private const val WEEKS = WEEKS_BACK + 30
+
+@Composable
+fun AgendaScreen(state: AppState, onEvent: (Int) -> Unit, onPersonal: (Long) -> Unit, onAdd: (LocalDate) -> Unit, onConnect: () -> Unit) {
+    var selected by rememberSaveable { mutableStateOf(state.today) }
+    var classes by rememberSaveable { mutableStateOf(true) }
+    var activities by rememberSaveable { mutableStateOf(true) }
+    var personal by rememberSaveable { mutableStateOf(true) }
+    val firstMonday = state.today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusWeeks(WEEKS_BACK.toLong())
+    val pager = rememberPagerState(ChronoUnit.WEEKS.between(firstMonday, selected).toInt().coerceIn(0, WEEKS - 1)) { WEEKS }
+    val scope = rememberCoroutineScope()
+    fun go(day: LocalDate) {
+        selected = day
+        scope.launch { pager.animateScrollToPage(ChronoUnit.WEEKS.between(firstMonday, day).toInt().coerceIn(0, WEEKS - 1)) }
+    }
+    fun visible(day: LocalDate) = state.dayItems(day).filter {
+        when (it) {
+            is DayItem.Activity -> activities
+            is DayItem.Entry -> classes
+            is DayItem.Personal -> personal
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { ScreenTitle("Agenda") }
+                if (selected != state.today) TextButton({ go(state.today) }) { Text("Today") }
+            }
+            HorizontalPager(pager, Modifier.fillMaxWidth()) { week ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+                    repeat(7) { i ->
+                        val day = firstMonday.plusDays(week * 7L + i)
+                        DayCell(day, day == selected, day == state.today, visible(day), Modifier.weight(1f)) { selected = day }
+                    }
+                }
+            }
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = screenPadding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                item {
+                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(activities, { activities = !activities }, { Text("Industria") })
+                        FilterChip(classes, { classes = !classes }, { Text("Classes") })
+                        FilterChip(personal, { personal = !personal }, { Text("Personal") })
+                    }
+                }
+                item { SectionTitle(selected.relative(state.today)) }
+                val items = visible(selected)
+                items(items) { DayItemRow(it, selected, onEvent, onPersonal) }
+                if (items.isEmpty()) {
+                    item { EmptyNote("Nothing planned.") }
+                    state.upcoming.firstOrNull { it.start.toLocalDate() > selected }?.takeIf { activities }?.let { next ->
+                        item {
+                            TextButton({ go(next.start.toLocalDate()) }) {
+                                Text("Go to ${next.title}, ${next.start.toLocalDate().short()}")
+                            }
+                        }
+                    }
+                }
+                if (!state.hasTimetable) item {
+                    TextButton(onConnect) { Text("Add your class timetable") }
+                }
+                // Room to scroll the last item above the button.
+                item { Spacer(Modifier.height(72.dp)) }
+            }
+        }
+        ExtendedFloatingActionButton(
+            { onAdd(selected) }, Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
+        ) {
+            Icon(Icons.Rounded.Add, contentDescription = null)
+            Text("Add", Modifier.padding(start = 8.dp))
+        }
+    }
+}
+
+@Composable
+private fun DayCell(
+    day: LocalDate, selected: Boolean, today: Boolean, items: List<DayItem>, modifier: Modifier, onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val content = when {
+        selected -> colors.onPrimary
+        today -> colors.primary
+        else -> colors.onSurface
+    }
+    Column(
+        modifier.padding(2.dp).clip(MaterialTheme.shapes.medium)
+            .background(if (selected) colors.primary else Color.Transparent)
+            .selectable(selected, role = Role.Tab, onClick = onClick)
+            .clearAndSetSemantics {
+                contentDescription = "${day.long()}, ${items.size} planned"
+            }
+            .padding(vertical = 10.dp),
+        Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally,
+    ) {
+        Text(day.short().take(3), color = content, style = MaterialTheme.typography.labelMedium)
+        Text("${day.dayOfMonth}", color = content, style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.height(6.dp), Arrangement.spacedBy(3.dp)) {
+            if (items.any { it is DayItem.Activity }) Dot(LogoRed)
+            if (items.any { it is DayItem.Personal }) Dot(PersonalColor)
+            if (items.any { it is DayItem.Entry }) Dot(if (selected) colors.onPrimary else colors.primary)
+        }
+    }
+}
+
+@Composable
+private fun Dot(color: Color) = Box(Modifier.size(6.dp).clip(CircleShape).background(color))

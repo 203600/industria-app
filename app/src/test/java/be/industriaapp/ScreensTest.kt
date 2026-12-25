@@ -1,0 +1,298 @@
+package be.industriaapp
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import be.industriaapp.data.CalendarEntry
+import be.industriaapp.data.CalendarSource
+import be.industriaapp.data.Announcement
+import be.industriaapp.data.Attachment
+import be.industriaapp.data.ContentItem
+import be.industriaapp.data.ContentKind
+import be.industriaapp.data.Course
+import be.industriaapp.data.AlmaDay
+import be.industriaapp.data.Dish
+import be.industriaapp.data.Grade
+import be.industriaapp.data.IndustriaPages
+import be.industriaapp.data.PersonalItem
+import be.industriaapp.data.Toledo
+import be.industriaapp.data.snapshotEvents
+import androidx.compose.runtime.CompositionLocalProvider
+import be.industriaapp.ui.AlmaScreen
+import be.industriaapp.ui.CourseColors
+import be.industriaapp.ui.LocalCourseColors
+import be.industriaapp.ui.CourseSource
+import be.industriaapp.ui.loginFinished
+import be.industriaapp.ui.opensInApp
+import be.industriaapp.ui.readableHtml
+import be.industriaapp.ui.IndustriaScaffold
+import be.industriaapp.ui.IndustriaTheme
+import be.industriaapp.ui.Tab
+import be.industriaapp.ui.UiActions
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.Instant
+import java.time.LocalDateTime
+
+@OptIn(ExperimentalRoborazziApi::class)
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-420dpi")
+class ScreensTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val opened = mutableListOf<String>()
+    private val saved = mutableListOf<Int>()
+    private val connected = mutableListOf<String>()
+    private val personal = mutableListOf<PersonalItem>()
+    private val actions = UiActions(
+        open = { opened += it }, email = {}, dial = {}, map = {}, share = {}, addToCalendar = {},
+        toggleSaved = { saved += it }, toggleDarkMode = { opened += "dark" }, savePersonal = { personal += it }, deletePersonal = { opened += "delete $it" }, setMember = { opened += "member $it" }, refresh = {}, connect = { _, link -> connected += link }, disconnect = {}, logOut = {}, refreshToledo = {}, logOutToledo = {},
+        openLink = { opened += it }, openFile = { _, _, file -> opened += file.name },
+    )
+
+    private fun lesson(title: String, day: Int, from: Int, to: Int) = CalendarEntry(
+        title, LocalDateTime.of(2027, 2, day, from, 0), LocalDateTime.of(2027, 2, day, to, 0), "GT 03.14.01", CalendarSource.TIMETABLE,
+    )
+
+    private val fresh = AppState(now = LocalDateTime.of(2027, 2, 9, 8, 0), events = snapshotEvents)
+    private val connectedState = fresh.copy(
+        linked = setOf(CalendarSource.TIMETABLE),
+        calendar = listOf(lesson("Example class A", 9, 9, 11), lesson("Example class B", 9, 13, 15), lesson("Example class C", 11, 14, 16)),
+    )
+
+    private val industriaPage = IndustriaPages.parse(
+        javaClass.getResource("/industria-page.json")!!.readText(),
+    )!!
+
+    private fun show(state: AppState, tab: Tab = Tab.HOME, toledo: ToledoState = ToledoState()) =
+        compose.setContent { IndustriaTheme(state.darkMode) {
+            val colors = CourseColors(toledo.courses.map { it.name }, state.calendar.map { it.title })
+            CompositionLocalProvider(LocalCourseColors provides colors) { IndustriaScaffold(state, toledo, source, actions, { industriaPage }, startTab = tab) }
+        } }
+
+    private fun shot(name: String) = captureScreenRoboImage("build/screens/$name.png")
+
+    @Test fun home() {
+        show(connectedState)
+        compose.onNodeWithText("Example class A").assertIsDisplayed()
+        shot("home")
+        compose.onNodeWithContentDescription("Switch to dark mode").performClick()
+        assertEquals(listOf("dark"), opened)
+    }
+
+    @Test fun homeBeforeSetup() {
+        show(fresh)
+        shot("home-new")
+    }
+
+    @Test fun homeDark() {
+        show(connectedState.copy(darkMode = true))
+        compose.onNodeWithContentDescription("Switch to light mode").assertExists()
+        shot("home-dark")
+    }
+
+    @Test fun eventsSearchSaveAndOpen() {
+        show(connectedState, Tab.EVENTS)
+        shot("events")
+        compose.onNodeWithText("Search activities").performClick()
+        compose.onNode(hasText("Search activities")).performTextInput("brabant")
+        compose.onNodeWithText("Croque bevraging").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Save Group T Jobfair by Industria 2027").performClick()
+        assertEquals(listOf(94), saved)
+        compose.onNodeWithText("Group T Jobfair by Industria 2027").performClick()
+        compose.onNodeWithText("Details and sign-up on Industria").performClick()
+        assertEquals(listOf("https://app.industria.be/activities/94/"), opened)
+        shot("event")
+    }
+
+    @Test fun agenda() {
+        show(connectedState, Tab.AGENDA)
+        compose.onNodeWithContentDescription("Tuesday 9 February, 3 planned").assertExists()
+        shot("agenda")
+        compose.onNodeWithContentDescription("Wednesday 10 February, 0 planned").performClick()
+        compose.onNodeWithText("Nothing planned.").assertIsDisplayed()
+    }
+
+    private val source = object : CourseSource {
+        override suspend fun contents(courseId: String, folder: String?) = if (folder == null) listOf(
+            ContentItem("_1", "Slides", "", ContentKind.FOLDER, null),
+            ContentItem("_2", "Practical information", "<p>Bring your <b>lab coat</b>. <a href='https://example.org'>Safety rules</a></p>", ContentKind.DOCUMENT, null),
+            ContentItem("_3", "Quiz 1", "", ContentKind.TASK, null),
+        ) else listOf(ContentItem("_4", "Week 1", "", ContentKind.FILE, null))
+
+        override suspend fun attachments(courseId: String, contentId: String) =
+            if (contentId == "_4") listOf(Attachment("_9", "week1.pdf", "application/pdf")) else emptyList()
+
+        override suspend fun announcements(course: Course) = news
+        override suspend fun grades(courseId: String) = listOf(Grade("1", "Lab report", "14.5 / 20", null), Grade("2", "Exam", null, null))
+    }
+    private val news = listOf(Announcement("1", "Example course A", "Room change", "<p>We meet in <i>03.14</i>.</p>", Instant.parse("2027-02-08T10:00:00Z")))
+    private val signedIn = ToledoState(
+        userId = "_9_1", news = news,
+        courses = listOf(Course("_1_1", "Example course A", "A", false, null), Course("_2_1", "Example community", "B", true, null), Course("_3_1", "Example course C", "C", false, null), Course("_4_1", "Example course D", "D", false, null)),
+        calendar = listOf(
+            CalendarEntry("Example report", LocalDateTime.of(2027, 2, 12, 23, 59), LocalDateTime.of(2027, 2, 12, 23, 59), "Example course A", CalendarSource.TOLEDO),
+        ),
+    )
+
+    @Test fun toledoLogin() {
+        show(fresh, Tab.TOLEDO)
+        shot("toledo-login")
+        compose.onNodeWithText("Log in with KU Leuven").performClick()
+        assertEquals(listOf(Toledo.LOGIN), opened)
+    }
+
+    @Test fun toledoCourse() {
+        show(connectedState, Tab.TOLEDO, signedIn)
+        shot("toledo")
+        compose.onNodeWithText("Example community").assertExists()
+        compose.onNode(hasText("Example course A") and hasClickAction()).performClick()
+        compose.onNodeWithText("Practical information").performClick()
+        shot("course")
+        compose.onNodeWithText("Slides").performClick()
+        compose.onNodeWithText("Week 1").performClick()
+        compose.onNodeWithText("week1.pdf").performClick()
+        assertEquals(listOf("week1.pdf"), opened)
+        compose.onNodeWithText("Grades").performClick()
+        compose.onNodeWithText("14.5 / 20").assertIsDisplayed()
+        shot("grades")
+        compose.onNodeWithText("News").performClick()
+        compose.onNodeWithText("Room change").performClick()
+        compose.onNodeWithText("We meet in 03.14.", substring = true).assertIsDisplayed()
+    }
+
+    @Test fun readsTeachersText() {
+        assertEquals(
+            "<a href=\"https://ultra.edu.kuleuven.cloud/bbcswebdav/x\">week 2.pdf</a>" +
+                "<a href=\"https://ultra.edu.kuleuven.cloud/i.png\">Picture: Plan</a>",
+            readableHtml("""<a href="/bbcswebdav/x" data-bbfile='{"linkName":"week 2.pdf"}'></a><img src="/i.png" alt="Plan">"""),
+        )
+    }
+
+    @Test fun loginPages() {
+        assertEquals(true, loginFinished(Toledo.LOGIN, "https://ultra.edu.kuleuven.cloud/ultra/course"))
+        assertEquals(false, loginFinished(Toledo.LOGIN, "https://idp.kuleuven.be/idp/profile/SAML2/POST/SSO"))
+        assertEquals(false, loginFinished(Toledo.LOGIN, "https://ultra.edu.kuleuven.cloud/auth-saml/saml/login"))
+        assertEquals(true, opensInApp("https://kd.industria.be/modules/"))
+        assertEquals(false, opensInApp("https://notindustria.be/"))
+        assertEquals(false, opensInApp("http://industria.be/"))
+    }
+
+    @Test fun alma() {
+        compose.setContent {
+            IndustriaTheme {
+                AlmaScreen(fresh.today, onBack = {}) { _, day ->
+                    AlmaDay(if (day == fresh.today.plusDays(9)) listOf(Dish("Example lasagne", "Warm buffet", listOf("€6.15"), listOf("Vegan"), null)) else emptyList(), listOf(fresh.today, fresh.today.plusDays(8), fresh.today.plusDays(9)))
+                }
+            }
+        }
+        compose.onNodeWithText("Thursday 18 February").assertIsDisplayed()
+        compose.onNodeWithText("Example lasagne").assertIsDisplayed()
+        shot("alma")
+        compose.onNodeWithContentDescription("Next day").performClick()
+        compose.onNodeWithText("No menu for this day. The restaurant is probably closed.").assertIsDisplayed()
+    }
+
+    @Test fun addPersonalItem() {
+        show(connectedState, Tab.AGENDA)
+        compose.onNodeWithText("Add").performClick()
+        compose.onNodeWithText("Save").assertIsNotEnabled()
+        compose.onNodeWithText("What").performTextInput("Example training")
+        compose.onNodeWithText("Repeat every week").performClick()
+        shot("personal")
+        compose.onNodeWithText("Save").performClick()
+        val item = personal.single()
+        assertEquals("Example training", item.title)
+        assertEquals(LocalDateTime.of(2027, 2, 9, 18, 0), item.start)
+        assertEquals(LocalDateTime.of(2027, 2, 9, 19, 0), item.end)
+        assertEquals(true, item.weekly)
+    }
+
+    @Test fun changePersonalItem() {
+        val start = LocalDateTime.of(2027, 2, 2, 18, 0)
+        show(connectedState.copy(personal = listOf(PersonalItem(7, "Example training", start, start.plusHours(2), "Example hall", weekly = true))), Tab.AGENDA)
+        compose.onNodeWithContentDescription("Tuesday 9 February, 4 planned").assertExists()
+        shot("agenda-personal")
+        compose.onNodeWithText("Example training").performClick()
+        compose.onNodeWithText("From 18:00").assertExists()
+        compose.onNodeWithText("Delete every week").performScrollTo().performClick()
+        assertEquals(listOf("delete 7"), opened)
+    }
+
+    @Test fun industriaAccount() {
+        show(fresh)
+        compose.onNodeWithContentDescription("Your Industria account").performClick()
+        compose.onNodeWithText("Log in").performClick()
+        assertEquals(listOf("https://app.industria.be/user/login/?next=/activities/me/"), opened)
+        shot("account")
+    }
+
+    @Test fun signedUp() {
+        show(connectedState.copy(signUps = setOf(76)), Tab.EVENTS)
+        compose.onNodeWithText("Signed up").performClick()
+        compose.onNodeWithText("You're signed up").assertIsDisplayed()
+        compose.onNodeWithText("Group T Jobfair by Industria 2027").assertDoesNotExist()
+        shot("signed-up")
+    }
+
+    @Test fun association() {
+        show(fresh, Tab.INDUSTRIA)
+        shot("industria")
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("I'm already a member"))
+        compose.onNodeWithText("I'm already a member").performClick()
+        assertEquals(listOf("member true"), opened)
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("PAL sessions"))
+        compose.onNodeWithText("PAL sessions").performClick()
+        compose.onNodeWithText("Studying together").assertIsDisplayed()
+        shot("industria-page")
+        compose.onNodeWithText("Is it free?").performClick()
+        compose.onNodeWithText("Yes, always.").assertIsDisplayed()
+        compose.onNodeWithText("Email us").performClick()
+        assertEquals("mailto:someone@example.com", opened.last())
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("PAL sessions").assertIsDisplayed()
+    }
+
+    @Test fun associationDark() {
+        show(fresh.copy(signUps = setOf(76), memberYear = 2026, darkMode = true), Tab.INDUSTRIA)
+        compose.onNodeWithText("Your sign-ups").assertIsDisplayed()
+        shot("industria-dark")
+    }
+
+    @Test fun associationForMember() {
+        show(fresh.copy(signUps = setOf(76), memberYear = 2026), Tab.INDUSTRIA)
+        compose.onNodeWithText("Your sign-ups").assertIsDisplayed()
+        compose.onNodeWithText("You're signed up").assertIsDisplayed()
+        shot("industria-member")
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("You're a member"))
+        compose.onNodeWithText("Become a member").assertDoesNotExist()
+        shot("industria-member2")
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("PAL sessions"))
+        compose.onNodeWithText("PAL sessions").performClick()
+        compose.onNodeWithText("Save on books").assertDoesNotExist()
+    }
+
+    @Config(qualifiers = "w320dp-h640dp", fontScale = 1.5f)
+    @Test fun smallPhoneWithLargeText() {
+        show(connectedState)
+        shot("home-small")
+    }
+}

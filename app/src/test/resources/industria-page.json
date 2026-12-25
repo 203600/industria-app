@@ -1,0 +1,11 @@
+[
+ {
+  "title": {
+   "rendered": "PAL"
+  },
+  "link": "https://industria.be/en/peer-assisted-learning/",
+  "content": {
+   "rendered": "<div class=\"fp-section fp-hero\"><p class=\"fp-eyebrow\">Studies</p><h1>PAL &#8211; Example</h1><p class=\"fp-lead\">Example of a page with <strong>text</strong>.</p>\n<div class=\"wp-block-button\"><a href=\"mailto:someone@example.com\"><span>Email us</span></a></div><div class=\"wp-block-button\"><a href=\"#contact\">Jump</a></div>\n<p class=\"fp-link\"><a href=\"/en/pal-tutor/\">Become a tutor</a></p></div>\n<p class=\"fp-jump\"><a href=\"#a\">Jump here</a></p>\n<h2>Studying together</h2>\n<div class=\"fp-card\"><h3>Example card</h3><ul><li>First</li><li>Second</li></ul></div>\n<div class=\"fp-callout\"><h3>Save on books</h3><div class=\"wp-block-button\"><a href=\"https://kd.industria.be/nl/winkelkarretje/?selected_modules%5B%5D=15\">Buy your membership</a></div></div>\n<div class=\"fp-member\"><figure><img src=\"/wp-content/uploads/a.jpg\" alt=\"Example\" width=\"300\" height=\"200\"></figure><p>Example Person</p></div>\n<details><summary>Is it free?</summary><p>Yes, always.</p></details>"
+  }
+ }
+]

@@ -1,0 +1,146 @@
+package be.industriaapp.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import be.industriaapp.data.PersonalItem
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+
+private enum class Picking { DATE, FROM, TO }
+
+private val clock = DateTimeFormatter.ofPattern("HH:mm")
+
+/** Adds an item on [day], or changes [item]. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PersonalItemSheet(item: PersonalItem?, day: LocalDate, actions: UiActions, onDismiss: () -> Unit) {
+    var title by rememberSaveable { mutableStateOf(item?.title.orEmpty()) }
+    var place by rememberSaveable { mutableStateOf(item?.location.orEmpty()) }
+    var date by rememberSaveable { mutableStateOf(item?.start?.toLocalDate() ?: day) }
+    var from by rememberSaveable { mutableStateOf(item?.start?.toLocalTime() ?: LocalTime.of(18, 0)) }
+    var to by rememberSaveable { mutableStateOf(item?.end?.toLocalTime() ?: LocalTime.of(19, 0)) }
+    var allDay by rememberSaveable { mutableStateOf(item?.allDay ?: false) }
+    var weekly by rememberSaveable { mutableStateOf(item?.weekly ?: false) }
+    var picking by rememberSaveable { mutableStateOf<Picking?>(null) }
+
+    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
+            Arrangement.spacedBy(12.dp),
+        ) {
+            Text(if (item == null) "New agenda item" else "Change agenda item", style = MaterialTheme.typography.headlineSmall)
+            val sentences = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
+            OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("What") }, singleLine = true, keyboardOptions = sentences)
+            OutlinedTextField(place, { place = it }, Modifier.fillMaxWidth(), label = { Text("Where (optional)") }, singleLine = true, keyboardOptions = sentences)
+            OutlinedButton({ picking = Picking.DATE }, Modifier.fillMaxWidth()) { Text(date.long()) }
+            if (!allDay) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton({ picking = Picking.FROM }, Modifier.weight(1f)) { Text("From ${from.format(clock)}") }
+                OutlinedButton({ picking = Picking.TO }, Modifier.weight(1f)) { Text("To ${to.format(clock)}") }
+            }
+            if (!allDay && to < from) Text("Ends the next day", style = MaterialTheme.typography.bodySmall)
+            Toggle("All day", allDay) { allDay = it }
+            Toggle("Repeat every week", weekly) { weekly = it }
+            Button(
+                {
+                    val start = if (allDay) date.atStartOfDay() else date.atTime(from)
+                    val end = if (allDay) date.atTime(23, 59) else date.atTime(to).let { if (it < start) it.plusDays(1) else it }
+                    actions.savePersonal(
+                        PersonalItem(item?.id ?: System.currentTimeMillis(), title.trim(), start, end, place.trim().ifEmpty { null }, allDay, weekly),
+                    )
+                    onDismiss()
+                },
+                Modifier.fillMaxWidth(), enabled = title.isNotBlank(),
+            ) { Text("Save") }
+            if (item != null) {
+                TextButton({ actions.deletePersonal(item.id); onDismiss() }, Modifier.fillMaxWidth()) {
+                    Text(if (item.weekly) "Delete every week" else "Delete", color = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
+    }
+
+    when (val field = picking) {
+        null -> Unit
+        Picking.DATE -> {
+            // The date picker counts in UTC days.
+            val state = rememberDatePickerState(date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+            DatePickerDialog(
+                { picking = null },
+                confirmButton = {
+                    TextButton({
+                        state.selectedDateMillis?.let { date = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
+                        picking = null
+                    }) { Text("OK") }
+                },
+                dismissButton = { TextButton({ picking = null }) { Text("Cancel") } },
+            ) { DatePicker(state) }
+        }
+        else -> {
+            val time = if (field == Picking.FROM) from else to
+            val state = rememberTimePickerState(time.hour, time.minute, is24Hour = true)
+            AlertDialog(
+                { picking = null },
+                confirmButton = {
+                    TextButton({
+                        val chosen = LocalTime.of(state.hour, state.minute)
+                        if (field == Picking.FROM) {
+                            // Moving the start keeps the length.
+                            to = chosen.plusSeconds((to.toSecondOfDay() - from.toSecondOfDay()).toLong())
+                            from = chosen
+                        } else {
+                            to = chosen
+                        }
+                        picking = null
+                    }) { Text("OK") }
+                },
+                dismissButton = { TextButton({ picking = null }) { Text("Cancel") } },
+                title = { Text(if (field == Picking.FROM) "From" else "To") },
+                text = { TimePicker(state) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun Toggle(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f))
+        Switch(on, onCheckedChange = null)
+    }
+}

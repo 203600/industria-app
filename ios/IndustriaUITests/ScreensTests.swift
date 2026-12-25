@@ -1,0 +1,124 @@
+import XCTest
+
+/// Walks through the app with fixed example content and keeps a picture of each screen.
+final class ScreensTests: XCTestCase {
+    private let app = XCUIApplication()
+
+    override func setUp() {
+        continueAfterFailure = false
+        app.launchArguments = ["-demo"]
+        app.launch()
+    }
+
+    private func shot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    func testEveryTab() {
+        XCTAssertTrue(app.staticTexts["Tuesday 9 February"].waitForExistence(timeout: 20))
+        shot("home")
+        app.buttons["Switch to dark mode"].tap()
+        XCTAssertTrue(app.buttons["Switch to light mode"].waitForExistence(timeout: 5))
+        shot("home-dark")
+        app.buttons["Switch to light mode"].tap()
+
+        app.tabBars.buttons["Events"].tap()
+        XCTAssertTrue(app.staticTexts["Croque bevraging"].waitForExistence(timeout: 5))
+        shot("events")
+        let search = app.textFields["Search activities"]
+        search.tap()
+        search.typeText("brabant")
+        XCTAssertFalse(app.staticTexts["Croque bevraging"].exists)
+        app.buttons["Save Group T Jobfair by Industria 2027"].tap()
+        XCTAssertTrue(app.buttons["Remove Group T Jobfair by Industria 2027 from saved"].waitForExistence(timeout: 5))
+        app.staticTexts["Group T Jobfair by Industria 2027"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Details and sign-up on Industria"].waitForExistence(timeout: 5))
+        shot("event")
+        app.buttons["Done"].tap()
+
+        app.tabBars.buttons["Agenda"].tap()
+        XCTAssertTrue(app.buttons["Tuesday 9 February, 3 planned"].waitForExistence(timeout: 5))
+        shot("agenda")
+        app.buttons["Wednesday 10 February, 0 planned"].tap()
+        XCTAssertTrue(app.staticTexts["Nothing planned."].waitForExistence(timeout: 5))
+
+        app.buttons["Add"].tap()
+        let what = app.textFields["What"]
+        XCTAssertTrue(what.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Save"].isEnabled)
+        what.tap()
+        what.typeText("Example training")
+        shot("personal")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.buttons["Wednesday 10 February, 1 planned"].waitForExistence(timeout: 5))
+        shot("agenda-personal")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Example training'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5))
+        app.buttons["Delete"].tap()
+        XCTAssertTrue(app.staticTexts["Nothing planned."].waitForExistence(timeout: 5))
+
+        app.tabBars.buttons["Toledo"].tap()
+        XCTAssertTrue(app.buttons["Log in with KU Leuven"].waitForExistence(timeout: 5))
+        shot("toledo-login")
+        // KU Leuven's real login page opens inside the app.
+        app.buttons["Log in with KU Leuven"].tap()
+        let password = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Log in with password' OR label CONTAINS 'Inloggen met wachtwoord'")).firstMatch
+        let loaded = password.waitForExistence(timeout: 60)
+        shot("kuleuven")
+        XCTAssertTrue(loaded)
+        app.buttons["Close"].tap()
+        app.buttons["Alma menu"].tap()
+        XCTAssertTrue(app.staticTexts["Prices for KU Leuven students and staff. Source: alma.be"].waitForExistence(timeout: 30)
+            || app.staticTexts["No menu planned yet."].exists)
+        shot("alma")
+
+        app.tabBars.buttons["Industria"].tap()
+        XCTAssertTrue(app.buttons["Log in"].waitForExistence(timeout: 5))
+        shot("industria")
+        // Industria's real login page opens inside the app.
+        app.buttons["Log in"].tap()
+        XCTAssertTrue(app.webViews.textFields.firstMatch.waitForExistence(timeout: 30))
+        shot("login")
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.buttons["Log in"].waitForExistence(timeout: 5))
+    }
+
+    func testIndustriaTab() {
+        app.tabBars.buttons["Industria"].tap()
+        app.buttons["I'm already a member"].tap()
+        XCTAssertTrue(app.staticTexts["You're a member"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Become a member"].exists)
+        shot("member")
+        app.swipeUp()
+        app.buttons["PAL sessions, Free help with first-year courses"].tap()
+        // The real page of industria.be.
+        XCTAssertTrue(app.buttons["Email onderwijs@industria.be"].waitForExistence(timeout: 30))
+        shot("page")
+        app.buttons["Become a PAL tutor yourself"].tap()
+        XCTAssertTrue(app.navigationBars["Pal Tutor"].waitForExistence(timeout: 10))
+    }
+
+    func testToledoCourse() {
+        app.terminate()
+        app.launchArguments = ["-demo", "-toledo"]
+        app.launch()
+        app.tabBars.buttons["Toledo"].tap()
+        XCTAssertTrue(app.staticTexts["Example report"].waitForExistence(timeout: 10))
+        shot("toledo")
+        app.buttons["Example course A"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Practical information"].waitForExistence(timeout: 5))
+        app.buttons["Practical information"].tap()
+        XCTAssertTrue(app.buttons["example.pdf"].waitForExistence(timeout: 5))
+        shot("course")
+        app.buttons["Grades"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '14.5 / 20'")).firstMatch.waitForExistence(timeout: 5)
+            || app.otherElements.matching(NSPredicate(format: "label CONTAINS '14.5 / 20'")).firstMatch.exists)
+        shot("grades")
+        app.buttons["Content"].tap()
+        app.buttons["Slides"].tap()
+        XCTAssertTrue(app.buttons["Week 1"].waitForExistence(timeout: 5))
+    }
+}
