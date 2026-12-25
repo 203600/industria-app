@@ -20,7 +20,8 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 - Find free shifts at Recup and ask for one.
 - Get reminders for classes, shifts and deadlines. Android also has a widget.
 - See how busy the libraries are and find your classroom.
-- Use the app in English, Dutch or French.
+- Read the T-magazine.
+- Use the app in English, Dutch or French. It follows your phone, or you choose one.
 - Find information about course books, study help, Recup, the ski trip and more.
 
 # How to install it

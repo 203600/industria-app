@@ -30,6 +30,22 @@ import java.time.LocalDateTime
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class PlanTest {
+    @Test fun followsThePhonesLanguage() {
+        val phone = java.util.Locale.getDefault()
+        try {
+            for ((locale, code) in listOf("nl-BE" to "nl", "fr-FR" to "fr", "en-US" to "en", "de-DE" to "en")) {
+                java.util.Locale.setDefault(java.util.Locale.forLanguageTag(locale))
+                Lang.use(null)
+                assertEquals(code, Lang.code)
+            }
+            Lang.use("fr")
+            assertEquals("fr", Lang.code)
+        } finally {
+            java.util.Locale.setDefault(phone)
+            Lang.use("en")
+        }
+    }
+
     private val now = LocalDateTime.of(2027, 2, 9, 8, 0)
     private val lesson = CalendarEntry("Example class", now.plusHours(1), now.plusHours(3), "GT 03", CalendarSource.TIMETABLE)
     private val past = lesson.copy(title = "Past class", start = now.minusHours(3), end = now.minusHours(1))

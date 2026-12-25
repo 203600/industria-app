@@ -9,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,7 +40,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import be.industriaapp.AppState
-import be.industriaapp.Lang
 import be.industriaapp.data.HomeSection
 import be.industriaapp.data.PlanKind
 import be.industriaapp.t
@@ -93,12 +93,13 @@ fun SettingsScreen(state: AppState, actions: UiActions, onBack: () -> Unit) {
         }
         item { SectionTitle(t("Language", "Taal", "Langue")) }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("en" to "English", "nl" to "Nederlands", "fr" to "Français").forEach { (code, name) ->
-                    FilterChip(Lang.code == code, { actions.changeSettings(settings.copy(language = code)) }, { Text(name) })
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(null to t("Phone", "Telefoon", "Téléphone"), "en" to "English", "nl" to "Nederlands", "fr" to "Français").forEach { (code, name) ->
+                    FilterChip(settings.language == code, { actions.changeSettings(settings.copy(language = code)) }, { Text(name) })
                 }
             }
         }
+        item { Text(t("Phone uses your phone's language, or English when the app doesn't have it.", "Telefoon gebruikt de taal van je telefoon, of Engels als de app die niet heeft.", "Téléphone utilise la langue de ton téléphone, ou l'anglais si l'appli ne l'a pas.")) }
         item { SectionTitle(t("Reminders", "Herinneringen", "Rappels")) }
         item { Text(t("A notification before something starts.", "Een melding voor iets begint.", "Une notification avant que quelque chose commence.")) }
         if (refused) item {

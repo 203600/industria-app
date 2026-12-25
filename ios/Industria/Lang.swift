@@ -9,8 +9,8 @@ final class Lang {
     private(set) var code = "en"
 
     /// `choice` is a language code, or nil to follow the phone.
-    static func use(_ choice: String?) {
-        let code = String((choice ?? Locale.preferredLanguages.first ?? "en").prefix(2))
+    static func use(_ choice: String?, phone: String? = Locale.preferredLanguages.first) {
+        let code = String((choice ?? phone ?? "en").prefix(2))
         let known = ["nl", "fr"].contains(code) ? code : "en"
         if shared.code != known { shared.code = known }
     }

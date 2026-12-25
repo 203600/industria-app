@@ -30,6 +30,15 @@ final class PlanTests: XCTestCase {
         }
     }
 
+    func testFollowsThePhonesLanguage() {
+        for (phone, code) in ["nl-BE": "nl", "fr-FR": "fr", "en-US": "en", "de-DE": "en"] {
+            Lang.use(nil, phone: phone)
+            XCTAssertEqual(Lang.shared.code, code)
+        }
+        Lang.use("fr", phone: "nl-BE")
+        XCTAssertEqual(Lang.shared.code, "fr")
+    }
+
     func testReadsPrintCredit() {
         XCTAssertEqual(PrintCredit.amount("Balance €2.35"), "€2.35")
         XCTAssertEqual(PrintCredit.amount("Overzicht\nSaldo:\n€ 1.002,35\nAfdrukken 12"), "€ 1.002,35")

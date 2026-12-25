@@ -101,14 +101,19 @@ struct SettingsView: View {
         @Bindable var model = model
         NavigationStack {
             Form {
-                Section(t("Language", "Taal", "Langue")) {
+                Section {
                     Picker(t("Language", "Taal", "Langue"), selection: Binding(
-                        get: { Lang.shared.code }, set: { model.settings.language = $0 })) {
+                        get: { model.settings.language ?? "" }, set: { model.settings.language = $0.isEmpty ? nil : $0 })) {
+                        Text(t("Phone", "Telefoon", "Téléphone")).tag("")
                         Text("English").tag("en")
                         Text("Nederlands").tag("nl")
                         Text("Français").tag("fr")
                     }
                     .pickerStyle(.segmented)
+                } header: {
+                    Text(t("Language", "Taal", "Langue"))
+                } footer: {
+                    Text(t("Phone uses your phone's language, or English when the app doesn't have it.", "Telefoon gebruikt de taal van je telefoon, of Engels als de app die niet heeft.", "Téléphone utilise la langue de ton téléphone, ou l'anglais si l'appli ne l'a pas."))
                 }
                 Section {
                     ForEach(reminderChoices, id: \.0) { kind, choices in
