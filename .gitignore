@@ -12,6 +12,7 @@ local.properties
 signing.properties
 ios/*.xcodeproj/
 ios/Industria/Info.plist
+ios/Widgets/Info.plist
 ios/build/
 ios/Payload/
 ios/shots/
