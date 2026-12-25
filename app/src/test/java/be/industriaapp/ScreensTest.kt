@@ -1,5 +1,8 @@
 package be.industriaapp
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -362,6 +365,16 @@ class ScreensTest {
         shot("print")
         compose.onNodeWithText("Print a document").performClick()
         assertEquals(listOf("https://print.kuleuven.be"), opened)
+    }
+
+    @Test fun startsWhereAWidgetPoints() {
+        var start by mutableStateOf<String?>(StartPage.RECUP)
+        compose.setContent { IndustriaTheme { IndustriaScaffold(fresh, ToledoState(), source, actions, { industriaPage }, { recup }, start = start, onStarted = { start = null }) } }
+        compose.onNodeWithText("Our prices").assertIsDisplayed()
+        start = StartPage.PRINT
+        compose.onNodeWithText("Print a document").assertIsDisplayed()
+        start = StartPage.EVENT + 76
+        compose.onNodeWithText("Details and sign-up on Industria").assertExists()
     }
 
     @Test fun homeCards() {

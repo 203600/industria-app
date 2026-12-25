@@ -1,5 +1,6 @@
 package be.industriaapp
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -22,6 +23,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Before the first screen is drawn, so that background work never reads a language that is still being set.
         Lang.use(Store(this).settings.language)
+        if (savedInstanceState == null) model.start.value = intent.getStringExtra(StartPage.EXTRA)
         setContent {
             val dark = model.state.collectAsStateWithLifecycle().value.darkMode
             // The icons in the status bar follow the app's mode, not the phone's.
@@ -31,6 +33,11 @@ class MainActivity : ComponentActivity() {
             }
             IndustriaTheme(dark) { IndustriaRoot(model, toledo) }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.getStringExtra(StartPage.EXTRA)?.let { model.start.value = it }
     }
 
     override fun onStart() {

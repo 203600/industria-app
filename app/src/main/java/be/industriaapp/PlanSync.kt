@@ -184,7 +184,7 @@ private val PlanKind.color
         PlanKind.PERSONAL -> 0xFF9333EA
     }.toInt()
 
-private fun BroadcastReceiver.inBackground(block: () -> Unit) {
+fun BroadcastReceiver.inBackground(block: () -> Unit) {
     val pending = goAsync()
     CoroutineScope(Dispatchers.IO).launch {
         try {

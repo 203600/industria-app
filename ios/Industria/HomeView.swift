@@ -14,15 +14,8 @@ struct HomeView: View {
     @State private var settingsOpen = false
 
     var body: some View {
-        Page(title: "Industria", subtitle: model.today.long, logo: true) {
+        Page(title: "Industria", subtitle: model.today.long, logo: true, corner: AnyView(buttons)) {
             ForEach(model.settings.home.filter { !model.settings.hidden.contains($0) }, id: \.self) { part($0) }
-        }
-        .overlay(alignment: .topTrailing) {
-            HStack(spacing: 8) {
-                round(t("Settings", "Instellingen", "Réglages"), "gearshape.fill") { settingsOpen = true }
-                round(darkMode ? t("Switch to light mode", "Lichte modus", "Passer en mode clair") : t("Switch to dark mode", "Donkere modus", "Passer en mode sombre"), darkMode ? "sun.max.fill" : "moon.fill") { darkMode.toggle() }
-            }
-            .padding(.top, 16).padding(.trailing, 20)
         }
         .refreshable { await model.refresh() }
         .opens($page)
@@ -31,6 +24,13 @@ struct HomeView: View {
             PrintView().overlay(alignment: .topTrailing) { Button(t("Done", "Klaar", "OK")) { printing = false }.padding(20) }
         }
         .sheet(item: $selected) { EventDetail(event: $0) }
+    }
+
+    private var buttons: some View {
+        HStack(spacing: 8) {
+            round(t("Settings", "Instellingen", "Réglages"), "gearshape.fill") { settingsOpen = true }
+            round(darkMode ? t("Switch to light mode", "Lichte modus", "Passer en mode clair") : t("Switch to dark mode", "Donkere modus", "Passer en mode sombre"), darkMode ? "sun.max.fill" : "moon.fill") { darkMode.toggle() }
+        }
     }
 
     private func round(_ label: String, _ icon: String, _ action: @escaping () -> Void) -> some View {

@@ -70,6 +70,11 @@ class Store(context: Context) {
         get() = prefs.getString("shifts", null)?.let(MyShifts::read)
         set(value) = prefs.edit { putString("shifts", value?.write()) }
 
+    /** What a widget shows, by the name of the widget. */
+    fun widget(name: String): String? = prefs.getString("widget_$name", null)
+
+    fun setWidget(name: String, info: String) = prefs.edit { putString("widget_$name", info) }
+
     var printCredit: PrintCredit?
         get() {
             val at = prefs.getString("printCreditAt", null) ?: return null

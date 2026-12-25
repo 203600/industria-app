@@ -1,4 +1,16 @@
 <resources>
     <string name="widget_name">Volgende in je agenda</string>
     <string name="widget_description">Je volgende lessen, shiften en deadlines</string>
+    <string name="widget_alma">Menu van Alma</string>
+    <string name="widget_alma_description">Wat jouw Alma serveert</string>
+    <string name="widget_activity">Volgende activiteit</string>
+    <string name="widget_activity_description">De volgende activiteit van Industria</string>
+    <string name="widget_recup">Feestjes in Recup</string>
+    <string name="widget_recup_description">De volgende feestjes in Recup</string>
+    <string name="widget_library">Bibliotheken</string>
+    <string name="widget_library_description">Hoe druk het is in de bibliotheken</string>
+    <string name="widget_magazine">T-magazine</string>
+    <string name="widget_magazine_description">De nieuwste editie</string>
+    <string name="widget_shortcuts">Snelkoppelingen</string>
+    <string name="widget_shortcuts_description">Toledo, agenda, Alma en printen</string>
 </resources>

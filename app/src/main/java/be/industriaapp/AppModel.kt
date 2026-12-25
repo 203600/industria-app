@@ -87,6 +87,10 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         ),
     )
     val state = mutable.asStateFlow()
+
+    /** The screen that a widget asked for. */
+    val start = MutableStateFlow<String?>(null)
+
     val pages = IndustriaPages(application.cacheDir)
 
     init {
@@ -206,13 +210,19 @@ class AppModel(application: Application) : AndroidViewModel(application) {
 
     /** Also call when Toledo's deadlines changed, which this model doesn't hold. */
     suspend fun syncPlan() {
-        withContext(Dispatchers.IO) { attempt { PlanSync.update(getApplication()) } }
+        withContext(Dispatchers.IO) {
+            attempt { PlanSync.update(getApplication()) }
+            attempt { InfoWidget.drawAll(getApplication()) }
+            attempt { WidgetJob.schedule(getApplication(), all = false) }
+        }
     }
 
     fun changeSettings(settings: Settings) {
         store.settings = settings
         Lang.use(settings.language)
         mutable.update { it.copy(settings = settings) }
+        // The restaurant, the library or the language can be another one.
+        WidgetJob.schedule(getApplication(), all = true)
     }
 
     fun toggleDarkMode() {

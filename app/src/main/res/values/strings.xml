@@ -2,4 +2,16 @@
     <string name="app_name" translatable="false">Industria</string>
     <string name="widget_name">Next in your agenda</string>
     <string name="widget_description">Your next classes, shifts and deadlines</string>
+    <string name="widget_alma">Alma menu</string>
+    <string name="widget_alma_description">What your Alma restaurant serves</string>
+    <string name="widget_activity">Next activity</string>
+    <string name="widget_activity_description">Industria\'s next activity</string>
+    <string name="widget_recup">Recup parties</string>
+    <string name="widget_recup_description">The next parties at Recup</string>
+    <string name="widget_library">Libraries</string>
+    <string name="widget_library_description">How busy the libraries are</string>
+    <string name="widget_magazine">T-magazine</string>
+    <string name="widget_magazine_description">The newest issue</string>
+    <string name="widget_shortcuts">Shortcuts</string>
+    <string name="widget_shortcuts_description">Toledo, agenda, Alma and printing</string>
 </resources>

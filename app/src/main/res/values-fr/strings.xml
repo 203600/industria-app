@@ -1,0 +1,16 @@
+<resources>
+    <string name="widget_name">À venir dans ton agenda</string>
+    <string name="widget_description">Tes prochains cours, shifts et échéances</string>
+    <string name="widget_alma">Menu d\'Alma</string>
+    <string name="widget_alma_description">Ce que sert ton restaurant Alma</string>
+    <string name="widget_activity">Prochaine activité</string>
+    <string name="widget_activity_description">La prochaine activité d\'Industria</string>
+    <string name="widget_recup">Soirées au Recup</string>
+    <string name="widget_recup_description">Les prochaines soirées au Recup</string>
+    <string name="widget_library">Bibliothèques</string>
+    <string name="widget_library_description">L\'affluence dans les bibliothèques</string>
+    <string name="widget_magazine">T-magazine</string>
+    <string name="widget_magazine_description">Le dernier numéro</string>
+    <string name="widget_shortcuts">Raccourcis</string>
+    <string name="widget_shortcuts_description">Toledo, agenda, Alma et impression</string>
+</resources>

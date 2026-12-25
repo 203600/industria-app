@@ -89,8 +89,9 @@ final class ScreensTests: XCTestCase {
         shot("industria")
         // Industria's real login page opens inside the app.
         app.buttons["Log in"].tap()
-        XCTAssertTrue(app.webViews.textFields.firstMatch.waitForExistence(timeout: 30))
+        let form = app.webViews.textFields.firstMatch.waitForExistence(timeout: 60)
         shot("login")
+        XCTAssertTrue(form)
         app.buttons["Close"].tap()
         XCTAssertTrue(app.buttons["Log in"].waitForExistence(timeout: 5))
     }

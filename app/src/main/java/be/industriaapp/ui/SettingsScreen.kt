@@ -1,6 +1,8 @@
 package be.industriaapp.ui
 
 import android.Manifest
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.BackHandler
@@ -28,6 +30,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,7 +42,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import be.industriaapp.ActivityWidget
+import be.industriaapp.AlmaWidget
 import be.industriaapp.AppState
+import be.industriaapp.LibraryWidget
+import be.industriaapp.MagazineWidget
+import be.industriaapp.PlanWidget
+import be.industriaapp.RecupWidget
+import be.industriaapp.ShortcutsWidget
 import be.industriaapp.data.HomeSection
 import be.industriaapp.data.PlanKind
 import be.industriaapp.t
@@ -166,18 +176,44 @@ fun SettingsScreen(state: AppState, actions: UiActions, onBack: () -> Unit) {
                 }
             }
         }
-        item { SectionTitle("Widget") }
+        item { SectionTitle("Widgets") }
         item {
             Text(
                 t(
-                    "To see your next classes and shifts without opening the app, hold an empty spot on your phone's home screen, tap Widgets and choose Industria.",
-                    "Wil je je volgende lessen en shiften zien zonder de app te openen? Houd een lege plek op het startscherm van je telefoon ingedrukt, tik op Widgets en kies Industria.",
-                    "Pour voir tes prochains cours et shifts sans ouvrir l'appli, maintiens un endroit vide de l'écran d'accueil de ton téléphone, touche Widgets et choisis Industria.",
+                    "Put these on your phone's home screen. You can also hold an empty spot there, tap Widgets and choose Industria.",
+                    "Zet deze op het startscherm van je telefoon. Je kunt daar ook een lege plek ingedrukt houden, op Widgets tikken en Industria kiezen.",
+                    "Mets-les sur l'écran d'accueil de ton téléphone. Tu peux aussi y maintenir un endroit vide, toucher Widgets et choisir Industria.",
                 ),
             )
         }
+        item {
+            val manager = AppWidgetManager.getInstance(context)
+            SettingsCard {
+                widgets().forEach { (name, provider) ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(name, Modifier.weight(1f))
+                        if (manager.isRequestPinAppWidgetSupported) {
+                            TextButton(
+                                { manager.requestPinAppWidget(ComponentName(context, provider), null, null) },
+                                Modifier.semantics { contentDescription = t("Add widget $name", "Widget $name toevoegen", "Ajouter le widget $name") },
+                            ) { Text(t("Add", "Toevoegen", "Ajouter")) }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
+
+private fun widgets() = listOf(
+    t("Your agenda", "Je agenda", "Ton agenda") to PlanWidget::class.java,
+    t("Alma menu", "Menu van Alma", "Menu d'Alma") to AlmaWidget::class.java,
+    t("Next activity", "Volgende activiteit", "Prochaine activité") to ActivityWidget::class.java,
+    t("Recup parties", "Feestjes in Recup", "Soirées au Recup") to RecupWidget::class.java,
+    t("Libraries", "Bibliotheken", "Bibliothèques") to LibraryWidget::class.java,
+    "T-magazine" to MagazineWidget::class.java,
+    t("Shortcuts", "Snelkoppelingen", "Raccourcis") to ShortcutsWidget::class.java,
+)
 
 @Composable
 private fun SettingsCard(content: @Composable () -> Unit) =

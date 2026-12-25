@@ -40,6 +40,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import be.industriaapp.AppModel
 import be.industriaapp.AppState
+import be.industriaapp.StartPage
 import be.industriaapp.TimetableImportState
 import be.industriaapp.ToledoModel
 import be.industriaapp.ToledoState
@@ -98,6 +99,7 @@ class UiActions(
 @Composable
 fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
     val state by model.state.collectAsStateWithLifecycle()
+    val start by model.start.collectAsStateWithLifecycle()
     val toledoState by toledo.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -181,7 +183,7 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
         CourseColors(toledoState.courses.sortedBy { it.id }.map { it.name }, state.calendar.filter { !it.allDay }.map { it.title })
     }
     CompositionLocalProvider(LocalCourseColors provides colors) {
-        IndustriaScaffold(combined, toledoState, source, actions, model.pages::page, RecupList::recent, model::messageShown)
+        IndustriaScaffold(combined, toledoState, source, actions, model.pages::page, RecupList::recent, model::messageShown, start = start, onStarted = { model.start.value = null })
     }
 
     LaunchedEffect(toledoState.calendar) { model.syncPlan() }
@@ -216,6 +218,8 @@ fun IndustriaScaffold(
     recup: suspend (LocalDate) -> Recup,
     onMessageShown: () -> Unit = {},
     startTab: Tab = Tab.HOME,
+    start: String? = null,
+    onStarted: () -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableStateOf(startTab) }
     var openEvent by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -231,6 +235,29 @@ fun IndustriaScaffold(
     val home = rememberLazyListState()
     val snackbar = remember { SnackbarHostState() }
 
+    LaunchedEffect(start) {
+        if (start == null) return@LaunchedEffect
+        settingsOpen = false
+        openEvent = null
+        fromHome = false
+        when (start) {
+            StartPage.ALMA, StartPage.LIBRARIES, StartPage.TOLEDO -> {
+                toledoPage = if (start == StartPage.ALMA) ALMA else if (start == StartPage.LIBRARIES) LIBRARIES else null
+                tab = Tab.TOLEDO
+            }
+            StartPage.RECUP, StartPage.MAGAZINE -> {
+                industriaPath = listOf(if (start == StartPage.RECUP) RECUP else MAGAZINE)
+                tab = Tab.INDUSTRIA
+            }
+            StartPage.AGENDA -> tab = Tab.AGENDA
+            StartPage.PRINT -> tab = Tab.PRINT
+            else -> {
+                openEvent = start.removePrefix(StartPage.EVENT).toIntOrNull()
+                tab = Tab.EVENTS
+            }
+        }
+        onStarted()
+    }
     LaunchedEffect(state.message) {
         state.message?.let {
             snackbar.showSnackbar(it)

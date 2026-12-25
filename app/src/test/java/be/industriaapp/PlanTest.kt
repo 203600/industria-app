@@ -79,6 +79,27 @@ class PlanTest {
         assertNull(empty.findViewById<View>(R.id.title))
     }
 
+    @Test fun `draws the information widgets`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val info = WidgetInfo("Groep T, Today", listOf(WidgetInfo.Row("Example soup", "Soup · €1.00"), WidgetInfo.Row("Example dish", null)), StartPage.ALMA, now)
+        assertEquals(info, WidgetInfo.read(info.write()))
+        for (kind in InfoWidget.entries) for (shown in listOf(info, info.copy(rows = emptyList()), null)) {
+            kind.draw(context, shown, true, Bundle()).apply(context, FrameLayout(context))
+        }
+        val view = InfoWidget.ALMA.draw(context, info, false, Bundle()).apply(context, FrameLayout(context))
+        assertEquals("Groep T, Today", view.findViewById<TextView>(R.id.day).text)
+        assertEquals("Soup · €1.00", view.findViewById<TextView>(R.id.place).text)
+        InfoWidget.shortcuts(context, false).apply(context, FrameLayout(context))
+        InfoWidget.drawAll(context)
+    }
+
+    @Test fun `loads the real information for the widgets`() = kotlinx.coroutines.runBlocking {
+        org.junit.Assume.assumeTrue(System.getenv("LIVE_SITE") != null)
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        // Pictures need a running app, and KU Leuven's library site refuses connections from the test machine.
+        for (kind in listOf(InfoWidget.ALMA, InfoWidget.RECUP)) println("LIVE $kind ${kind.load(context, Store(context), LocalDateTime.now())}")
+    }
+
     @Test fun `sets an alarm and shows the reminder once`() {
         val context = ApplicationProvider.getApplicationContext<Application>()
         shadowOf(context).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)

@@ -69,12 +69,15 @@ struct Page<Content: View>: View {
     let title: String
     let subtitle: String
     var logo = false
+    /// Buttons next to the title.
+    var corner = AnyView(EmptyView())
     @ViewBuilder let content: Content
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 PageTitle(title: title, subtitle: subtitle, logo: logo)
+                    .frame(maxWidth: .infinity, alignment: .leading).overlay(alignment: .trailing) { corner }
                 content
             }
             .padding(.horizontal, 20).padding(.bottom, 24)
