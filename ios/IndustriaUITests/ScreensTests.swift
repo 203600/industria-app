@@ -114,8 +114,12 @@ final class ScreensTests: XCTestCase {
         recup.tap()
         // Recup's real shift list.
         let loaded = app.staticTexts["Free shifts"].waitForExistence(timeout: 40)
+        sleep(3) // The photos of Recup's site.
         shot("recup")
         XCTAssertTrue(loaded)
+        app.swipeUp()
+        app.buttons["DJ"].firstMatch.tap()
+        shot("recup-shifts")
     }
 
     func testSettings() {

@@ -276,5 +276,5 @@ private fun MembershipCard(state: AppState, actions: UiActions) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun Buttons(content: @Composable () -> Unit) =
+private fun Buttons(content: @Composable () -> Unit) =
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }

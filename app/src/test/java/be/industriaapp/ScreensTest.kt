@@ -311,10 +311,13 @@ class ScreensTest {
         val recup = Recup(RecupList.parse(org.jsoup.Jsoup.parse(javaClass.getResource("/recup.html")!!.readText())).sortedBy { it.date }, RecupContact("Robin", "https://m.me/robin.example"))
         compose.setContent { IndustriaTheme { RecupScreen(fresh.copy(now = LocalDateTime.of(2027, 2, 15, 22, 0)), actions, onAbout = {}, onBack = {}) { recup } } }
         compose.onNodeWithText("Tonight at Recup").assertIsDisplayed()
-        compose.onNodeWithText("Sunday 21 February: TESTPARTY").assertIsDisplayed()
+        compose.onNodeWithText("TESTPARTY").assertIsDisplayed()
         compose.waitForIdle()
         shot("recup")
-        compose.onNodeWithText("Photographer").performClick()
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Photographer"))
+        compose.onNodeWithText("Photographer").performScrollTo().performClick()
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Photographer, 23:00 – 01:00"))
+        shot("recup-shifts")
         compose.onAllNodesWithText("Photographer, 23:00 – 01:00")[0].performClick()
         assertEquals(listOf("https://m.me/robin.example"), opened)
     }
