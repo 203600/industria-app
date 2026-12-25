@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -55,8 +56,8 @@ import be.industriaapp.data.IndustriaEvent
 import be.industriaapp.data.Libraries
 import be.industriaapp.data.Library
 import be.industriaapp.t
-import kotlinx.coroutines.CancellationException
 import java.time.LocalDate
+import kotlinx.coroutines.CancellationException
 
 val screenPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)
 
@@ -72,8 +73,7 @@ fun HomeScreen(state: AppState, actions: UiActions, onEvent: (Int) -> Unit, onTa
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) { ScreenTitle("Industria", state.today.long(), logo = true) }
+                val buttons = @Composable {
                     IconButton(actions.toggleDarkMode) {
                         Icon(
                             if (state.darkMode) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
@@ -84,6 +84,19 @@ fun HomeScreen(state: AppState, actions: UiActions, onEvent: (Int) -> Unit, onTa
                     IconButton(onSettings) { Icon(Icons.Rounded.Settings, t("Settings", "Instellingen", "Réglages"), tint = MaterialTheme.colorScheme.primary) }
                     IconButton({ onTab(Tab.INDUSTRIA) }) {
                         Icon(Icons.Rounded.AccountCircle, t("Your Industria account", "Je Industria-account", "Ton compte Industria"), Modifier.size(32.dp), MaterialTheme.colorScheme.primary)
+                    }
+                }
+                val screen = LocalConfiguration.current
+                // Next to the buttons there is no room for the title on a small screen or with large text.
+                if (screen.screenWidthDp / screen.fontScale < 340) {
+                    Column {
+                        Row(Modifier.fillMaxWidth(), Arrangement.End) { buttons() }
+                        ScreenTitle("Industria", state.today.long(), logo = true)
+                    }
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) { ScreenTitle("Industria", state.today.long(), logo = true) }
+                        buttons()
                     }
                 }
             }

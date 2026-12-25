@@ -411,6 +411,18 @@ class ScreensTest {
         compose.onNodeWithText("Save on books").assertDoesNotExist()
     }
 
+    @Config(qualifiers = "w360dp-h740dp")
+    @Test fun narrowPhone() {
+        show(connectedState)
+        shot("home-narrow")
+    }
+
+    @Config(qualifiers = "w384dp-h800dp", fontScale = 1.1f)
+    @Test fun phoneWithSlightlyLargerText() {
+        show(connectedState)
+        shot("home-larger")
+    }
+
     @Config(qualifiers = "w320dp-h640dp", fontScale = 1.5f)
     @Test fun smallPhoneWithLargeText() {
         show(connectedState)
