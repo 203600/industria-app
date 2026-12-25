@@ -26,21 +26,29 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
@@ -51,6 +59,10 @@ import androidx.compose.ui.unit.sp
 import be.industriaapp.data.PickMode
 import be.industriaapp.data.WiezenGame
 import be.industriaapp.t
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.sin
 import kotlinx.coroutines.delay
 
 const val PICKER = "picker"
@@ -66,7 +78,7 @@ fun GamesScreen(wiezen: WiezenGame, onWiezen: (WiezenGame) -> Unit, page: String
         else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = screenPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { ScreenTitle(t("Games", "Spelletjes", "Jeux"), t("For Recup, your kot or a break between classes", "Voor in Recup, op kot of tussen de lessen", "Pour Recup, le kot ou entre deux cours")) }
             item { GameCard(t("Finger picker", "Vingerkiezer", "Doigt au hasard"), t("Everyone puts a finger on the screen, and the app picks someone, makes teams or decides the order.", "Iedereen legt een vinger op het scherm en de app kiest iemand, maakt teams of bepaalt de volgorde.", "Chacun pose un doigt sur l'écran, et l'appli choisit quelqu'un, forme des équipes ou décide de l'ordre."), Icons.Rounded.TouchApp, LogoRed) { onPage(PICKER) } }
-            item { GameCard(t("Wiezen", "Wiezen", "Whist (wiezen)"), t("Keeps the score of kleurenwiezen for four players, with your own points.", "Houdt de punten bij van kleurenwiezen met vier, met je eigen puntentelling.", "Compte les points du whist à la couleur à quatre, avec tes propres valeurs."), Icons.Rounded.Style, NavyBright) { onPage(WIEZEN) } }
+            item { GameCard(t("Wiezen", "Wiezen", "Whist (wiezen)"), t("Keeps the score of kleurenwiezen or plain wiezen, with your own points.", "Houdt de punten bij van kleurenwiezen of gewoon wiezen, met je eigen puntentelling.", "Compte les points du whist à la couleur ou classique, avec tes propres valeurs."), Icons.Rounded.Style, NavyBright) { onPage(WIEZEN) } }
         }
     }
 }
@@ -87,26 +99,46 @@ private val fingerColors = listOf(
     0xFFD23850, 0xFF3B66E0, 0xFF16A34A, 0xFFDB2777, 0xFF0D9488, 0xFF9333EA, 0xFF64748B, 0xFF0284C7, 0xFF65A30D, 0xFFE0DE4C,
 ).map { Color(it) }
 
-/** How long the fingers have to stay before the app picks. */
-private const val PICK_AFTER = 2500L
+/** The pauses between the ticks before the app picks, shorter and shorter. */
+private val ticks = listOf(500L, 450, 400, 350, 300, 200, 150, 100, 50)
+private val pickAfter = ticks.sum()
 
-private class Finger(val at: Offset, val color: Int)
+/** How long the result moves before it stands still. */
+private const val BURST = 900L
+
+private class Finger(val at: Offset, val color: Int, val since: Long)
+
+private class Picked(val fingers: Map<PointerId, Finger>, val numbers: Map<PointerId, Int>, val at: Long)
+
+/** From 0 to 1 while [from] turns into [from] + [length], quick at first. */
+private fun ease(now: Long, from: Long, length: Long) = 1 - (1 - ((now - from).toFloat() / length).coerceIn(0f, 1f)).pow(3)
 
 @Composable
 fun PickerScreen(onBack: () -> Unit) {
     var mode by rememberSaveable { mutableStateOf(PickMode.ONE) }
     var fingers by remember { mutableStateOf(emptyMap<PointerId, Finger>()) }
     // The fingers at the moment of picking, so that the result stays after they are lifted.
-    var picked by remember { mutableStateOf<List<Pair<Finger, Int>>?>(null) }
+    var picked by remember { mutableStateOf<Picked?>(null) }
+    // The time of the frame on screen, which only runs while something moves.
+    var now by remember { mutableLongStateOf(0L) }
+    var countingSince by remember { mutableStateOf<Long?>(null) }
     val haptics = LocalHapticFeedback.current
     val measurer = rememberTextMeasurer()
 
+    LaunchedEffect(fingers.isEmpty(), picked) {
+        while (fingers.isNotEmpty() || picked.let { it != null && now < it.at + BURST }) withFrameMillis { now = it }
+    }
     LaunchedEffect(fingers.keys, mode) {
-        if (picked == null && fingers.size >= mode.minimum) {
-            delay(PICK_AFTER)
-            picked = mode.pick(fingers.keys).map { (id, number) -> fingers.getValue(id) to number }
-            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        countingSince = null
+        if (picked != null || fingers.size < mode.minimum) return@LaunchedEffect
+        countingSince = withFrameMillis { it }
+        ticks.forEach {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            delay(it)
         }
+        picked = Picked(fingers, mode.pick(fingers.keys), withFrameMillis { it })
+        countingSince = null
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -123,7 +155,7 @@ fun PickerScreen(onBack: () -> Unit) {
             }
         }
         Box(
-            Modifier.weight(1f).fillMaxWidth().background(Color.Black).testTag("fingers").pointerInput(Unit) {
+            Modifier.weight(1f).fillMaxWidth().clipToBounds().background(Color.Black).testTag("fingers").pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
                         val event = awaitPointerEvent()
@@ -132,9 +164,10 @@ fun PickerScreen(onBack: () -> Unit) {
                         if (fingers.isEmpty() && down.isNotEmpty()) picked = null
                         val next = LinkedHashMap<PointerId, Finger>()
                         down.forEach { change ->
+                            val before = fingers[change.id]
                             val used = fingers.filterKeys { it != change.id }.values.map { it.color } + next.values.map { it.color }
-                            val color = fingers[change.id]?.color ?: fingerColors.indices.first { it !in used || it == fingerColors.lastIndex }
-                            next[change.id] = Finger(change.position, color)
+                            val color = before?.color ?: fingerColors.indices.first { it !in used || it == fingerColors.lastIndex }
+                            next[change.id] = Finger(change.position, color, before?.since ?: change.uptimeMillis)
                             change.consume()
                         }
                         fingers = next
@@ -146,24 +179,10 @@ fun PickerScreen(onBack: () -> Unit) {
             val result = picked
             Canvas(Modifier.fillMaxSize()) {
                 if (result == null) {
-                    fingers.values.forEach {
-                        drawCircle(fingerColors[it.color], 44.dp.toPx(), it.at)
-                        drawCircle(fingerColors[it.color], 60.dp.toPx(), it.at, style = Stroke(6.dp.toPx()))
-                    }
+                    val progress = countingSince?.let { ((now - it).toFloat() / pickAfter).coerceIn(0f, 1f) } ?: 0f
+                    fingers.values.forEach { waiting(it, now, progress) }
                 } else {
-                    if (mode == PickMode.ONE) drawRect(fingerColors[result.first().first.color].copy(alpha = 0.35f))
-                    result.forEach { (finger, number) ->
-                        val color = fingerColors[if (mode.teams > 0) number else finger.color]
-                        drawCircle(color, 52.dp.toPx(), finger.at)
-                        drawCircle(color, 74.dp.toPx(), finger.at, style = Stroke(8.dp.toPx()))
-                        if (mode != PickMode.ONE) {
-                            // Above the finger, which covers the circle itself.
-                            val text = measurer.measure(if (mode.teams > 0) "ABC"[number].toString() else "$number", TextStyle(Color.White, 44.sp, FontWeight.Bold))
-                            val x = (finger.at.x - text.size.width / 2).coerceIn(0f, size.width - text.size.width)
-                            val above = finger.at.y - 80.dp.toPx() - text.size.height
-                            drawText(text, topLeft = Offset(x, if (above > 0) above else finger.at.y + 80.dp.toPx()))
-                        }
-                    }
+                    result(result, mode, now, measurer)
                 }
             }
             if (fingers.isEmpty() && result == null) {
@@ -177,6 +196,54 @@ fun PickerScreen(onBack: () -> Unit) {
                     Modifier.align(Alignment.BottomCenter).padding(24.dp), Color.White,
                 )
             }
+        }
+    }
+}
+
+/** A finger that waits: it pops up, sends out waves and beats faster while its ring fills up. */
+private fun DrawScope.waiting(finger: Finger, now: Long, progress: Float) {
+    val color = fingerColors[finger.color]
+    val age = (now - finger.since).coerceAtLeast(0)
+    val grow = ease(age, 0, 300)
+    // The square makes the beat speed up towards the end.
+    val beat = 1 + (0.04f + 0.10f * progress) * sin(age / 160f + 28f * progress * progress)
+    val shake = 5.dp.toPx() * ((progress - 0.6f) / 0.4f).coerceAtLeast(0f)
+    val at = finger.at + Offset(shake * sin(now / 13f + finger.color), shake * cos(now / 11f + finger.color))
+    val wave = age % 1200 / 1200f
+    drawCircle(color.copy(alpha = 0.5f * (1 - wave)), (50 + 60 * wave).dp.toPx() * grow, at, style = Stroke(3.dp.toPx()))
+    drawCircle(color, 44.dp.toPx() * grow * beat, at)
+    val ring = 62.dp.toPx() * grow
+    drawCircle(color.copy(alpha = 0.35f), ring, at, style = Stroke(8.dp.toPx()))
+    if (progress > 0) drawArc(
+        Color.White, -90f, 360 * progress, false, at - Offset(ring, ring), Size(ring * 2, ring * 2), style = Stroke(8.dp.toPx(), cap = StrokeCap.Round),
+    )
+}
+
+private fun DrawScope.result(result: Picked, mode: PickMode, now: Long, measurer: TextMeasurer) {
+    val burst = ease(now, result.at, BURST)
+    // Whoever isn't picked shrinks away.
+    (result.fingers - result.numbers.keys).values.forEach { drawCircle(fingerColors[it.color], 44.dp.toPx() * (1 - ease(now, result.at, 350)), it.at) }
+    result.numbers.forEach { (id, number) ->
+        val finger = result.fingers.getValue(id)
+        val color = if (mode.teams > 0) lerp(fingerColors[finger.color], fingerColors[number], burst) else fingerColors[finger.color]
+        val alone = mode == PickMode.ONE
+        // One winner's colour floods the screen.
+        if (alone) drawCircle(color, size.maxDimension * 1.3f * burst, finger.at)
+        val spark = if (alone) Color.White else color
+        if (burst < 1) repeat(12) {
+            val angle = it * PI.toFloat() / 6
+            drawCircle(spark.copy(alpha = 1 - burst), 7.dp.toPx() * (1 - burst / 2), finger.at + Offset(cos(angle), sin(angle)) * ((60 + 110 * burst).dp.toPx()))
+        }
+        // Grows past its size first and then settles.
+        val pop = 1 + 0.35f * sin(burst * PI.toFloat())
+        drawCircle(spark, 52.dp.toPx() * pop, finger.at)
+        drawCircle(spark, 74.dp.toPx() * pop, finger.at, style = Stroke(8.dp.toPx()))
+        if (!alone) {
+            // Above the finger, which covers the circle itself.
+            val text = measurer.measure(if (mode.teams > 0) "ABC"[number].toString() else "$number", TextStyle(Color.White, 44.sp, FontWeight.Bold))
+            val x = (finger.at.x - text.size.width / 2).coerceIn(0f, size.width - text.size.width)
+            val above = finger.at.y - 80.dp.toPx() - text.size.height
+            drawText(text, topLeft = Offset(x, if (above > 0) above else finger.at.y + 80.dp.toPx()), alpha = burst)
         }
     }
 }
