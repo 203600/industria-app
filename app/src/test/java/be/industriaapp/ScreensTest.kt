@@ -237,6 +237,23 @@ class ScreensTest {
         assertEquals(listOf("delete 7"), opened)
     }
 
+    @Test fun printing() {
+        show(fresh, Tab.PRINT)
+        shot("print")
+        compose.onNodeWithText("Print a document").performClick()
+        assertEquals(listOf("https://print.kuleuven.be"), opened)
+    }
+
+    @Test fun shiftInAgenda() {
+        val start = LocalDateTime.of(2027, 2, 9, 18, 0)
+        val shift = be.industriaapp.data.Shift("Example shift", start, start.plusHours(2), "Atrium")
+        show(connectedState.copy(shifts = be.industriaapp.data.MyShifts(11, listOf(shift))), Tab.AGENDA)
+        compose.onNodeWithText("Your shift · Atrium").assertIsDisplayed()
+        shot("agenda-shift")
+        compose.onNodeWithText("Example shift").performClick()
+        assertEquals(listOf("https://app.industria.be/shifts/me/"), opened)
+    }
+
     @Test fun industriaAccount() {
         show(fresh)
         compose.onNodeWithContentDescription("Your Industria account").performClick()

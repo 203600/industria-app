@@ -15,6 +15,8 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 - See your classes, deadlines, activities and your own plans in one agenda.
 - Open your Toledo courses, files, announcements and grades.
 - Check the Alma menu.
+- See your Industria shifts in your agenda.
+- Send a document to a KU Leuven printer.
 - Find information about course books, study help, Recup, the ski trip and more.
 
 # How to install it

@@ -9,6 +9,8 @@ enum Links {
     static let accountLogin = "https://app.industria.be/user/login/?next=/activities/me/"
     static let accountRegister = "https://app.industria.be/user/register/"
     static let mySignUps = "https://app.industria.be/activities/me/"
+    static let print = "https://print.kuleuven.be"
+    static let printHelp = "https://www.kuleuven.be/print"
     static let myShifts = "https://app.industria.be/shifts/me/"
     static let allShifts = "https://app.industria.be/shifts/"
     static let myRewards = "https://app.industria.be/shifts/rewards/"

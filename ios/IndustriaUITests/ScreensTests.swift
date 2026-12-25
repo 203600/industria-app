@@ -25,6 +25,11 @@ final class ScreensTests: XCTestCase {
         shot("home-dark")
         app.buttons["Switch to light mode"].tap()
 
+        app.buttons["Print"].tap()
+        XCTAssertTrue(app.buttons["Print a document"].waitForExistence(timeout: 5))
+        shot("print")
+        app.buttons["Done"].tap()
+
         app.tabBars.buttons["Events"].tap()
         XCTAssertTrue(app.staticTexts["Croque bevraging"].waitForExistence(timeout: 5))
         shot("events")

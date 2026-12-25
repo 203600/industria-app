@@ -10,6 +10,7 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -58,6 +59,7 @@ enum class Tab(val label: String, val icon: ImageVector) {
     EVENTS("Events", Icons.Rounded.Celebration),
     AGENDA("Agenda", Icons.Rounded.CalendarMonth),
     TOLEDO("Toledo", Icons.Rounded.School),
+    PRINT("Print", Icons.Rounded.Print),
     INDUSTRIA("Industria", Icons.Rounded.Groups),
 }
 
@@ -224,7 +226,7 @@ fun IndustriaScaffold(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            // Five labels only fit side by side up to a point, so very large text is capped here.
+            // Six labels only fit side by side up to a point, so very large text is capped here.
             val density = LocalDensity.current
             val labelDensity = Density(density.density, density.fontScale.coerceAtMost(1.1f))
             NavigationBar {
@@ -264,6 +266,7 @@ fun IndustriaScaffold(
                         else -> ToledoScreen(state, toledo, actions, onCourse = { toledoPage = it }, onAlma = { toledoPage = ALMA })
                     }
                 }
+                Tab.PRINT -> PrintScreen(actions)
                 Tab.INDUSTRIA -> AssociationScreen(
                     state, actions, industriaPages, industriaPath, onPath = { industriaPath = it }, onEvent = { openEvent = it },
                 )

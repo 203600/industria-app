@@ -62,6 +62,8 @@ object Links {
     const val KU_LOKET = "https://www.kuleuven.be/kuloket"
     const val AUTHENTICATOR = "https://play.google.com/store/apps/details?id=be.kuleuven.icts.authenticator"
     const val MAIL = "https://outlook.office.com/mail/"
+    const val PRINT = "https://print.kuleuven.be"
+    const val PRINT_HELP = "https://www.kuleuven.be/print"
     const val ACCOUNT = "https://app.industria.be/user/"
     const val ACCOUNT_LOGIN = "https://app.industria.be/user/login/?next=/activities/me/"
     const val ACCOUNT_REGISTER = "https://app.industria.be/user/register/"

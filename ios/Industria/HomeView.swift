@@ -8,6 +8,7 @@ struct HomeView: View {
     @Environment(\.openURL) private var openURL
     @State private var page: WebPage?
     @State private var selected: IndustriaEvent?
+    @State private var printing = false
 
     var body: some View {
         let today = model.items(on: model.today)
@@ -36,7 +37,7 @@ struct HomeView: View {
                     toledoPath = [.alma]
                     tab = .toledo
                 }
-                Tile(label: "Account", icon: "person.crop.circle.fill") { tab = .industria }
+                Tile(label: "Print", icon: "printer.fill") { printing = true }
             }
             Button("KU Leuven Authenticator", systemImage: "key.fill") { openURL(URL(string: Links.authenticator)!) }
                 .font(.footnote)
@@ -69,6 +70,9 @@ struct HomeView: View {
         }
         .refreshable { await model.refresh() }
         .opens($page)
+        .sheet(isPresented: $printing) {
+            PrintView().overlay(alignment: .topTrailing) { Button("Done") { printing = false }.padding(20) }
+        }
         .sheet(item: $selected) { EventDetail(event: $0) }
     }
 }
