@@ -18,8 +18,9 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 - See your Industria shifts in your agenda.
 - Send a document to a KU Leuven printer.
 - Find free shifts at Recup and ask for one.
-- Get reminders and a widget with your next classes, shifts and deadlines (Android).
-- See how busy the libraries are and find your classroom (Android).
+- Get reminders for classes, shifts and deadlines. Android also has a widget.
+- See how busy the libraries are and find your classroom.
+- Use the app in English or Dutch.
 - Find information about course books, study help, Recup, the ski trip and more.
 
 # How to install it
