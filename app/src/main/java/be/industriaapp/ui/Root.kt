@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Celebration
@@ -47,11 +48,11 @@ import be.industriaapp.data.CalendarSource
 import be.industriaapp.data.Course
 import be.industriaapp.data.IndustriaEvent
 import be.industriaapp.data.IndustriaPage
-import be.industriaapp.data.Recup
-import be.industriaapp.data.RecupList
 import be.industriaapp.data.KuLoket
 import be.industriaapp.data.NotSignedIn
 import be.industriaapp.data.PersonalItem
+import be.industriaapp.data.Recup
+import be.industriaapp.data.RecupList
 import be.industriaapp.data.Settings
 import be.industriaapp.t
 import java.time.LocalDate
@@ -225,6 +226,9 @@ fun IndustriaScaffold(
     var toledoPage by rememberSaveable { mutableStateOf<String?>(null) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var industriaPath by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    // Home opened the page in the Industria tab, so going back returns there.
+    var fromHome by rememberSaveable { mutableStateOf(false) }
+    val home = rememberLazyListState()
     val snackbar = remember { SnackbarHostState() }
 
     LaunchedEffect(state.message) {
@@ -250,6 +254,7 @@ fun IndustriaScaffold(
                             if (it == Tab.TOLEDO && tab == it) toledoPage = null
                             if (it == Tab.HOME) settingsOpen = false
                             if (it == Tab.INDUSTRIA && tab == it) industriaPath = emptyList()
+                            fromHome = false
                             tab = it
                         },
                         icon = { Icon(it.icon, contentDescription = null) },
@@ -264,7 +269,8 @@ fun IndustriaScaffold(
                 Tab.HOME -> if (settingsOpen) SettingsScreen(state, actions, onBack = { settingsOpen = false }) else HomeScreen(
                     state, actions, onSettings = { settingsOpen = true }, onEvent = { openEvent = it }, onTab = { tab = it },
                     onAlma = { toledoPage = ALMA; tab = Tab.TOLEDO }, onPersonal = { openPersonal = it },
-                    onIndustria = { industriaPath = listOf(it); tab = Tab.INDUSTRIA }, pages = industriaPages, recup = recup,
+                    list = home,
+                    onIndustria = { industriaPath = listOf(it); fromHome = true; tab = Tab.INDUSTRIA }, pages = industriaPages, recup = recup,
                 )
                 Tab.EVENTS -> EventsScreen(state, actions, onEvent = { openEvent = it })
                 Tab.AGENDA -> AgendaScreen(
@@ -283,7 +289,11 @@ fun IndustriaScaffold(
                 }
                 Tab.PRINT -> PrintScreen(state, actions)
                 Tab.INDUSTRIA -> AssociationScreen(
-                    state, actions, industriaPages, industriaPath, onPath = { industriaPath = it }, onEvent = { openEvent = it },
+                    state, actions, industriaPages, industriaPath, onEvent = { openEvent = it },
+                    onPath = {
+                        if (it.isEmpty() && fromHome) tab = Tab.HOME
+                        industriaPath = it
+                    },
                 )
             }
         }

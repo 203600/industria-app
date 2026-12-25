@@ -1,66 +1,71 @@
 package be.industriaapp
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.center
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.center
-import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
-import be.industriaapp.data.CalendarEntry
-import be.industriaapp.data.CalendarSource
+import be.industriaapp.data.AlbumPart
+import be.industriaapp.data.AlmaDay
 import be.industriaapp.data.Announcement
 import be.industriaapp.data.Attachment
+import be.industriaapp.data.CalendarEntry
+import be.industriaapp.data.CalendarSource
 import be.industriaapp.data.ContentItem
 import be.industriaapp.data.ContentKind
 import be.industriaapp.data.Course
-import be.industriaapp.data.AlmaDay
 import be.industriaapp.data.Dish
 import be.industriaapp.data.Grade
-import be.industriaapp.data.IndustriaPages
 import be.industriaapp.data.HomeSection
+import be.industriaapp.data.IndustriaPages
 import be.industriaapp.data.Libraries
 import be.industriaapp.data.PersonalItem
+import be.industriaapp.data.Photo
 import be.industriaapp.data.PlanKind
-import be.industriaapp.data.Settings
-import be.industriaapp.data.Toledo
-import be.industriaapp.data.snapshotEvents
-import androidx.compose.runtime.CompositionLocalProvider
-import be.industriaapp.ui.AlmaScreen
-import be.industriaapp.ui.CourseColors
 import be.industriaapp.data.Recup
 import be.industriaapp.data.RecupContact
 import be.industriaapp.data.RecupList
+import be.industriaapp.data.Settings
+import be.industriaapp.data.Toledo
+import be.industriaapp.data.snapshotEvents
+import be.industriaapp.ui.AlbumScreen
+import be.industriaapp.ui.AlmaScreen
+import be.industriaapp.ui.CourseColors
+import be.industriaapp.ui.CourseSource
+import be.industriaapp.ui.IndustriaScaffold
+import be.industriaapp.ui.IndustriaTheme
 import be.industriaapp.ui.LibrariesScreen
+import be.industriaapp.ui.LocalCourseColors
 import be.industriaapp.ui.MagazineScreen
 import be.industriaapp.ui.Pages
 import be.industriaapp.ui.ReaderScreen
 import be.industriaapp.ui.RecupScreen
 import be.industriaapp.ui.RoomForm
-import be.industriaapp.ui.LocalCourseColors
-import be.industriaapp.ui.CourseSource
+import be.industriaapp.ui.Tab
+import be.industriaapp.ui.UiActions
 import be.industriaapp.ui.loginFinished
 import be.industriaapp.ui.opensInApp
 import be.industriaapp.ui.readableHtml
-import be.industriaapp.ui.IndustriaScaffold
-import be.industriaapp.ui.IndustriaTheme
-import be.industriaapp.ui.Tab
-import be.industriaapp.ui.UiActions
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import java.time.Instant
+import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -68,8 +73,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.time.Instant
-import java.time.LocalDateTime
 
 @OptIn(ExperimentalRoborazziApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -372,14 +375,38 @@ class ScreensTest {
         compose.waitForIdle()
         shot("home-photos")
         compose.onNode(hasText("Monday 15 February: BIG QUIZ")).assertIsDisplayed()
-        compose.onNodeWithText("Example party").performScrollTo().performClick()
-        assertEquals(listOf("https://media.industria.be/example/"), opened)
         compose.onNodeWithText("Recup").performClick()
+        // Back to the same place on Home.
         compose.onNodeWithContentDescription("Back").performClick()
-        compose.onNodeWithText("Home").performClick()
+        compose.onNodeWithText("Example party").assertIsDisplayed()
         compose.onNode(hasScrollToIndexAction() and hasAnyDescendant(hasText("KU Leuven Authenticator"))).performScrollToNode(hasText("Newest issue: Week 3 & 4"))
         compose.onNodeWithText("Newest issue: Week 3 & 4").performClick()
         compose.onNodeWithText("Industria's student magazine, every two weeks.").assertIsDisplayed()
+    }
+
+    @Test fun album() {
+        var asked = 0
+        fun photos(range: IntRange) = range.map { Photo("https://images.example/$it-medium.jpg", "https://images.example/$it-xxlarge.jpg") }
+        compose.setContent { IndustriaTheme { AlbumScreen({
+            asked++
+            AlbumPart("Example party", if (asked == 2) throw java.io.IOException() else if (asked > 6) emptyList() else photos(asked * 8..asked * 8 + 7))
+        }, { opened += "website" }, { opened += "back" }) } }
+        compose.onNodeWithText("Couldn't load the photos", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Open the website").performClick()
+        compose.onNodeWithText("Try again").performClick()
+        compose.waitForIdle()
+        shot("album")
+        val grid = compose.onNode(hasScrollToIndexAction())
+        grid.performScrollToIndex(20)
+        compose.waitForIdle()
+        grid.performScrollToNode(hasContentDescription("Photo 40"))
+        compose.onNodeWithContentDescription("Photo 40").performClick()
+        compose.onNodeWithText("40").assertIsDisplayed()
+        shot("photo")
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithContentDescription("Photo 40").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").performClick()
+        assertEquals(listOf("website", "back"), opened)
     }
 
     @Test fun magazine() {

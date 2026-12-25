@@ -34,6 +34,8 @@ private let blue = 0x2747A8, red = 0xB4233C, teal = 0x0F766E, purple = 0x7C3AED,
 /// Not a page of industria.be but the app's own screen, which links to that page.
 let recupPage = "@recup"
 let magazinePage = "@magazine"
+/// Before the address of a photo album.
+let albumPage = "@album "
 
 /// AssociationScreen.kt has the same tiles.
 private var sections: [(String, [Topic])] { [
@@ -84,6 +86,8 @@ struct AssociationView: View {
     private func open(_ url: URL) {
         if let slug = IndustriaPages.slug(url) {
             path.append(slug)
+        } else if Albums.isAlbum(url.absoluteString) {
+            path.append(albumPage + url.absoluteString)
         } else if url.scheme == "https", url.host != "maps.apple.com" {
             page = WebPage(url: url)
         } else {
@@ -102,6 +106,8 @@ struct AssociationView: View {
                         RecupView { path.append(t("recup-en", "recup")) }
                     } else if slug == magazinePage {
                         MagazineView { path.append(t("t-magazine-en", "t-magazine")) }
+                    } else if slug.hasPrefix(albumPage), let url = URL(string: String(slug.dropFirst(albumPage.count))) {
+                        AlbumView(url: url)
                     } else {
                         IndustriaPageView(slug: slug)
                             .navigationTitle(title(of: slug)).navigationBarTitleDisplayMode(.inline)

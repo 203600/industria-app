@@ -48,6 +48,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -56,6 +57,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import be.industriaapp.AppState
 import be.industriaapp.academicYear
+import be.industriaapp.data.Album
+import be.industriaapp.data.Albums
 import be.industriaapp.data.IndustriaPage
 import be.industriaapp.data.IndustriaPages
 import be.industriaapp.data.Magazine
@@ -127,6 +130,9 @@ private val sections get() = listOf(
 const val RECUP = "@recup"
 const val MAGAZINE = "@magazine"
 
+/** Before the address of a photo album. */
+const val ALBUM = "@album "
+
 /** Before the address and title of an issue. */
 private const val ISSUE = "@issue "
 
@@ -153,6 +159,10 @@ fun AssociationScreen(
             actions, load = { pages(about) }, onIssue = { onPath(path + "$ISSUE${it.pdf} ${it.title}") },
             onAbout = { onPath(path + about) }, onBack = { onPath(path.dropLast(1)) },
         )
+    } else if (page.startsWith(ALBUM)) {
+        val url = page.removePrefix(ALBUM)
+        val album = remember(url) { Album(url) }
+        AlbumScreen(album::next, onWebsite = { actions.open(url) }) { onPath(path.dropLast(1)) }
     } else if (page.startsWith(ISSUE)) {
         val (pdf, title) = page.removePrefix(ISSUE).split(" ", limit = 2)
         val cache = LocalContext.current.cacheDir
@@ -165,7 +175,7 @@ fun AssociationScreen(
                 topic?.color ?: NavyBright, state.member, pages,
                 onLink = { url ->
                     val next = IndustriaPages.slug(url).takeIf { !url.endsWith(BROWSER) }
-                    if (next != null) onPath(path + next) else actions.openLink(url.removeSuffix(BROWSER))
+                    if (next != null) onPath(path + next) else if (Albums.isAlbum(url)) onPath(path + (ALBUM + url)) else actions.openLink(url.removeSuffix(BROWSER))
                 },
                 onBack = { onPath(path.dropLast(1)) },
             )

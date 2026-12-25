@@ -130,9 +130,24 @@ final class ScreensTests: XCTestCase {
         let recup = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Recup, '")).firstMatch
         XCTAssertTrue(app.staticTexts["Tuesday 9 February"].waitForExistence(timeout: 20))
         for _ in 0..<5 { app.swipeUp() }
-        XCTAssertTrue(app.staticTexts["International Halloweenfak"].waitForExistence(timeout: 30) || app.staticTexts["Photos"].exists)
+        // The newest real album.
+        let album = app.buttons.matching(NSPredicate(format: "label MATCHES '.* 20[0-9][0-9]'")).firstMatch
+        XCTAssertTrue(album.waitForExistence(timeout: 30))
         sleep(5) // The pictures and Recup's list.
         shot("home-cards")
+        album.tap()
+        XCTAssertTrue(app.buttons["Photo 5"].waitForExistence(timeout: 40))
+        sleep(4) // The photos.
+        shot("album")
+        app.buttons["Photo 5"].tap()
+        XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 5))
+        sleep(4) // The large photo.
+        shot("photo")
+        app.buttons["Close"].tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        // Back to the same place on Home.
+        XCTAssertTrue(app.staticTexts["Photos"].waitForExistence(timeout: 5))
+        XCTAssertTrue(album.isHittable)
         for _ in 0..<4 where !recup.isHittable { app.swipeDown() }
         recup.tap()
         XCTAssertTrue(app.navigationBars["Recup"].waitForExistence(timeout: 10))

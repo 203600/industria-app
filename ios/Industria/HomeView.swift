@@ -5,6 +5,7 @@ struct HomeView: View {
     @Binding var tab: AppTab
     @Binding var toledoPath: [ToledoRoute]
     @Binding var industriaPath: [String]
+    @Binding var fromHome: Bool
     @AppStorage("darkMode") private var darkMode = false
     @Environment(\.openURL) private var openURL
     @State private var page: WebPage?
@@ -44,6 +45,7 @@ struct HomeView: View {
 
     private func openIndustria(_ screen: String) {
         industriaPath = [screen]
+        fromHome = true
         tab = .industria
     }
 
@@ -55,7 +57,7 @@ struct HomeView: View {
         case .today: todayList
         case .magazine: MagazineCard { openIndustria(magazinePage) }
         case .recup: RecupCard { openIndustria(recupPage) }
-        case .photos: Photos { page = WebPage($0) }
+        case .photos: Photos(open: openIndustria)
         case .alma: if !model.settings.favouriteDishes.isEmpty { FavouriteDishes(open: openAlma).id(model.settings.almaRestaurant) }
         case .library: if let id = model.settings.favouriteLibrary { FavouriteLibrary(id: id).id(id) }
         }
@@ -194,12 +196,12 @@ private struct Photos: View {
             HStack(alignment: .lastTextBaseline) {
                 SectionTitle(t("Photos", "Foto's", "Photos"))
                 Spacer()
-                Button(t("All albums", "Alle albums", "Tous les albums")) { open(Albums.all) }
+                Button(t("All albums", "Alle albums", "Tous les albums")) { open(t("media-en", "media")) }
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 12) {
                     ForEach(albums, id: \.self) { album in
-                        Button { open(album.url.absoluteString) } label: {
+                        Button { open(albumPage + album.url.absoluteString) } label: {
                             VStack(alignment: .leading, spacing: 2) {
                                 Color.card.frame(width: 220, height: 147)
                                     .overlay { AsyncImage(url: album.picture) { $0.resizable().scaledToFill() } placeholder: { ProgressView() } }

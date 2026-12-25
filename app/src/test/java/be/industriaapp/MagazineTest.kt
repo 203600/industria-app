@@ -1,10 +1,13 @@
 package be.industriaapp
 
+import be.industriaapp.data.Album
 import be.industriaapp.data.Albums
 import be.industriaapp.data.IndustriaPages
 import be.industriaapp.data.Issue
 import be.industriaapp.data.Magazine
+import be.industriaapp.data.Photo
 import be.industriaapp.data.PictureCard
+import java.nio.file.Files
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -14,7 +17,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.nio.file.Files
 
 const val MAGAZINE_PAGE = """[{"title":{"rendered":"T-magazine"},"link":"https://industria.be/en/t-magazine-en/","content":{"rendered":"<h1>T-magazine</h1><p>Example</p><div class=\"fp-albums\"><div class=\"fp-album\"><figure><a href=\"https://industria.be/a.jpg\"><img src=\"https://industria.be/a.jpg\" alt=\"\"></a></figure><h3>Week 3 &amp; 4</h3><p class=\"fp-album-more\"><a href=\"https://industria.be/a.pdf\">Read edition →</a></p></div><div class=\"fp-album\"><figure><img src=\"https://industria.be/b.jpg\" alt=\"\"></figure><h3>Week 1 &amp; 2</h3><p><a href=\"https://industria.be/b.pdf\">Read edition →</a></p></div></div><div class=\"fp-card\"><h3>Write with us</h3><p>Example</p></div>"}}]"""
 
@@ -38,6 +40,26 @@ class MagazineTest {
         ),
         Albums.on(IndustriaPages.parse(MEDIA_PAGE)!!),
     )
+
+    @Test fun readsAnAlbum() {
+        assertEquals(
+            Album.Info("Example party", "12", "example2026", listOf("highlights", "bar")),
+            Album.parse("""<h1 class="cover">Example party</h1><script>init({'collectionId':12,'collectionUrlKey':'example2026','allGalleries':[{'rank':0,'slug':'highlights'},{'rank':1,'slug':'bar'}],'a':[{'slug':'no'}]})</script>"""),
+        )
+        assertEquals(null, Album.parse("<h1>Password</h1>"))
+        assertEquals(
+            listOf(Photo("https://images.example/a-medium.jpg", "https://images.example/a-xxlarge.jpg")) to false,
+            Album.photos("""{"status":"success","content":"[{\"pathMedium\":\"\/\/images.example\/a-medium.jpg\",\"pathXxlarge\":\"\/\/images.example\/a-xxlarge.jpg\"}]","isLastPage":false}"""),
+        )
+    }
+
+    @Test fun readsARealAlbum() = runBlocking {
+        assumeTrue(System.getenv("LIVE_SITE") != null)
+        val album = Album("https://media.industria.be/goldents2025/")
+        val parts = generateSequence { runBlocking { album.next() }.takeIf { it.photos.isNotEmpty() } }.toList()
+        println("LIVE album ${parts.map { it.photos.size }} ${parts.first().title} ${parts.first().photos.first()}")
+        assertEquals(21, parts.flatMap { it.photos }.distinct().size)
+    }
 
     @Test fun readsTheRealAlbums() = runBlocking {
         assumeTrue(System.getenv("LIVE_SITE") != null)

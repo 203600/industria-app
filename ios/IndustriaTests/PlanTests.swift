@@ -30,6 +30,24 @@ final class PlanTests: XCTestCase {
         }
     }
 
+    func testReadsAnAlbum() throws {
+        XCTAssertEqual(
+            Album.parse("<h1>Example party</h1><script>init({'collectionId':12,'collectionUrlKey':'example2026','allGalleries':[{'rank':0,'slug':'highlights'},{'rank':1,'slug':'bar'}],'a':[{'slug':'no'}]})</script>"),
+            Album.Info(title: "Example party", id: "12", key: "example2026", sets: ["highlights", "bar"]))
+        XCTAssertNil(Album.parse("<h1>Password</h1>"))
+        let (photos, last) = try Album.photos(Data(#"{"content":"[{\"pathMedium\":\"\/\/images.example\/a-medium.jpg\",\"pathXxlarge\":\"\/\/images.example\/a-xxlarge.jpg\"}]","isLastPage":false}"#.utf8))
+        XCTAssertEqual(photos, [Photo(small: URL(string: "https://images.example/a-medium.jpg")!, large: URL(string: "https://images.example/a-xxlarge.jpg")!)])
+        XCTAssertFalse(last)
+    }
+
+    @MainActor func testReadsARealAlbum() async throws {
+        let album = Album(URL(string: "https://media.industria.be/goldents2025/")!)
+        var photos: [Photo] = []
+        while case let part = try await album.next(), !part.isEmpty { photos += part }
+        print("LIVE", album.title, photos.count)
+        XCTAssertEqual(photos.count, 21)
+    }
+
     func testReadsTheRealAlbums() async throws {
         for slug in ["media", "media-en"] {
             let albums = Albums.on(try await IndustriaPages.page(slug))

@@ -166,6 +166,14 @@ private fun Page(pages: Pages, index: Int, visible: Boolean) = BoxWithConstraint
     // Sharper than the screen, for zooming in.
     val width = (constraints.maxWidth * 3 / 2).coerceAtMost(2000)
     val image by produceState<Bitmap?>(null, pages, index, width) { value = runCatching { pages.draw(index, width) }.getOrNull() }
+    Zoomable(visible) { zoomed ->
+        image?.let { Image(it.asImageBitmap(), t("Page ${index + 1}", "Pagina ${index + 1}", "Page ${index + 1}"), zoomed) } ?: CircularProgressIndicator()
+    }
+}
+
+/** Pinch or double-tap to zoom. [content] gets the modifier that zooms it. */
+@Composable
+fun Zoomable(visible: Boolean, content: @Composable (Modifier) -> Unit) = BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), Alignment.Center) {
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     val limit = Offset(constraints.maxWidth / 2f, constraints.maxHeight / 2f)
@@ -195,22 +203,19 @@ private fun Page(pages: Pages, index: Int, visible: Boolean) = BoxWithConstraint
             .transformable(zoom, canPan = { scale > 1f }),
         Alignment.Center,
     ) {
-        image?.let {
-            Image(
-                it.asImageBitmap(), t("Page ${index + 1}", "Pagina ${index + 1}", "Page ${index + 1}"),
-                Modifier.fillMaxSize().graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                    translationX = offset.x
-                    translationY = offset.y
-                },
-            )
-        } ?: CircularProgressIndicator()
+        content(
+            Modifier.fillMaxSize().graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                translationX = offset.x
+                translationY = offset.y
+            },
+        )
     }
 }
 
 @Composable
-private fun ReaderBar(title: String, detail: String?, onBack: () -> Unit) =
+fun ReaderBar(title: String, detail: String?, onBack: () -> Unit) =
     Row(Modifier.padding(horizontal = 8.dp, vertical = 12.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Back", "Terug", "Retour")) }
         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)

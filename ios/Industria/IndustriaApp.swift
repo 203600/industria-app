@@ -18,16 +18,20 @@ struct RootView: View {
     @AppStorage("darkMode") private var darkMode = false
     @State private var toledoPath: [ToledoRoute] = []
     @State private var industriaPath: [String] = []
+    /// Home opened the page in the Industria tab, so going back returns there.
+    @State private var fromHome = false
 
     var body: some View {
         @Bindable var model = model
         TabView(selection: $tab) {
-            HomeView(tab: $tab, toledoPath: $toledoPath, industriaPath: $industriaPath).tabItem { Label("Home", systemImage: "house.fill") }.tag(AppTab.home)
+            HomeView(tab: $tab, toledoPath: $toledoPath, industriaPath: $industriaPath, fromHome: $fromHome).tabItem { Label("Home", systemImage: "house.fill") }.tag(AppTab.home)
             EventsView().tabItem { Label("Events", systemImage: "party.popper.fill") }.tag(AppTab.events)
             AgendaView(tab: $tab).tabItem { Label("Agenda", systemImage: "calendar") }.tag(AppTab.agenda)
             ToledoView(path: $toledoPath).tabItem { Label("Toledo", systemImage: "graduationcap.fill") }.tag(AppTab.toledo)
             AssociationView(path: $industriaPath).tabItem { Label("Industria", systemImage: "person.3.fill") }.tag(AppTab.industria)
         }
+        .onChange(of: industriaPath) { _, path in if path.isEmpty, fromHome { tab = .home } }
+        .onChange(of: tab) { _, tab in if tab != .industria { fromHome = false } }
         .alert(model.message ?? "", isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
             Button("OK", role: .cancel) {}
         }

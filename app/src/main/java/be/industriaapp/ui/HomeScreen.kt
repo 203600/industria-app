@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -80,13 +81,13 @@ val screenPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)
 @Composable
 fun HomeScreen(
     state: AppState, actions: UiActions, onEvent: (Int) -> Unit, onTab: (Tab) -> Unit, onAlma: () -> Unit, onPersonal: (Long) -> Unit, onSettings: () -> Unit,
-    onIndustria: (String) -> Unit, pages: suspend (String) -> IndustriaPage, recup: suspend (LocalDate) -> Recup,
+    list: LazyListState, onIndustria: (String) -> Unit, pages: suspend (String) -> IndustriaPage, recup: suspend (LocalDate) -> Recup,
 ) {
     val upcoming = state.upcoming.take(5)
     val today = state.dayItems(state.today)
     PullToRefreshBox(state.refreshing, actions.refresh, Modifier.fillMaxSize()) {
         LazyColumn(
-            Modifier.fillMaxSize(),
+            Modifier.fillMaxSize(), list,
             contentPadding = screenPadding,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -182,7 +183,7 @@ fun HomeScreen(
                     HomeSection.RECUP -> item { RecupCard(state, recup) { onIndustria(RECUP) } }
                     HomeSection.ALMA -> if (state.settings.favouriteDishes.isNotEmpty()) item { FavouriteDishes(state, onAlma) }
                     HomeSection.LIBRARY -> state.settings.favouriteLibrary?.let { id -> item { FavouriteLibrary(id, state, actions) } }
-                    HomeSection.PHOTOS -> item { Photos(pages, actions.open) }
+                    HomeSection.PHOTOS -> item { Photos(pages, onIndustria) }
                 }
             }
         }
@@ -242,11 +243,11 @@ private fun Photos(pages: suspend (String) -> IndustriaPage, onOpen: (String) ->
     Column {
         Row(verticalAlignment = Alignment.Bottom) {
             Box(Modifier.weight(1f)) { SectionTitle(t("Photos", "Foto's", "Photos")) }
-            TextButton({ onOpen(Albums.ALL) }) { Text(t("All albums", "Alle albums", "Tous les albums")) }
+            TextButton({ onOpen(slug) }) { Text(t("All albums", "Alle albums", "Tous les albums")) }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
             albums.forEach { album ->
-                Column(Modifier.width(220.dp).clip(MaterialTheme.shapes.medium).clickable { onOpen(album.url) }) {
+                Column(Modifier.width(220.dp).clip(MaterialTheme.shapes.medium).clickable { onOpen(ALBUM + album.url) }) {
                     AsyncImage(
                         album.picture, contentDescription = null,
                         Modifier.fillMaxWidth().aspectRatio(1.5f).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainerHigh),
