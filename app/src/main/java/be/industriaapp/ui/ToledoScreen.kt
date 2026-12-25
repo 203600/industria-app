@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.LocalLibrary
 import androidx.compose.material.icons.rounded.Mail
 import androidx.compose.material.icons.rounded.MeetingRoom
 import androidx.compose.material.icons.rounded.ManageAccounts
+import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -60,7 +61,7 @@ fun Instant.day(): String = atZone(ZoneId.systemDefault()).toLocalDate().short()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ToledoScreen(state: AppState, toledo: ToledoState, actions: UiActions, onCourse: (String) -> Unit, onAlma: () -> Unit, onLibraries: () -> Unit) {
+fun ToledoScreen(state: AppState, toledo: ToledoState, actions: UiActions, onCourse: (String) -> Unit, onAlma: () -> Unit, onLibraries: () -> Unit, onPrint: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var findRoom by rememberSaveable { mutableStateOf(false) }
     if (findRoom) RoomDialog(actions) { findRoom = false }
@@ -81,6 +82,7 @@ fun ToledoScreen(state: AppState, toledo: ToledoState, actions: UiActions, onCou
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     ToledoTile(t("Libraries", "Bibliotheken", "Bibliothèques"), Icons.Rounded.LocalLibrary, Modifier.weight(1f), onLibraries)
+                    ToledoTile(t("Print", "Printen", "Imprimer"), Icons.Rounded.Print, Modifier.weight(1f), onPrint)
                     ToledoTile(t("Find a room", "Lokaal zoeken", "Trouver un local"), Icons.Rounded.MeetingRoom, Modifier.weight(1f)) { findRoom = true }
                 }
             }

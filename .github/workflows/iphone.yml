@@ -61,7 +61,8 @@ jobs:
           for test in json.load(open("shots/manifest.json")):
               for a in test["attachments"]:
                   name = a["suggestedHumanReadableName"].split("_")[0]
-                  if a["exportedFileName"].endswith(".png"):
+                  # These show photos of people, which don't belong in the repository.
+                  if a["exportedFileName"].endswith(".png") and name not in ("album", "photo", "home-cards"):
                       shutil.copy("shots/" + a["exportedFileName"], f"../docs/iphone/{name}.png")
           PY
       - name: Save the results in the repository

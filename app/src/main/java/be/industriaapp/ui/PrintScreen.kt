@@ -1,5 +1,6 @@
 package be.industriaapp.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,54 +40,58 @@ private val steps get() = listOf(
 )
 
 @Composable
-fun PrintScreen(state: AppState, actions: UiActions) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = screenPadding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { ScreenTitle(t("Print", "Printen", "Imprimer"), t("Send a document to a KU Leuven printer", "Stuur een document naar een printer van KU Leuven", "Envoie un document à une imprimante de KU Leuven")) }
-        item {
-            Button({ actions.open(Links.PRINT) }, Modifier.fillMaxWidth()) {
-                Icon(Icons.Rounded.Print, contentDescription = null, Modifier.padding(end = 8.dp))
-                Text(t("Print a document", "Document printen", "Imprimer un document"))
-            }
-        }
-        item {
-            InfoCard {
-                val credit = state.printCredit
-                Text(t("Print credit", "Printkrediet", "Crédit d'impression"), style = MaterialTheme.typography.titleMedium)
-                if (credit == null) {
-                    Text(t("Your credit shows up here once you've logged in through Print a document.", "Je krediet verschijnt hier zodra je bent ingelogd via Document printen.", "Ton crédit apparaît ici une fois que tu t'es connecté via Imprimer un document."))
-                } else {
-                    Text(credit.amount, style = MaterialTheme.typography.headlineMedium)
-                    val day = credit.at.toLocalDate().relative(state.today)
-                    Text(t("Last checked: $day, ${credit.at.clock()}", "Laatst bekeken: $day, ${credit.at.clock()}", "Dernière vérification : $day, ${credit.at.clock()}"))
-                    Text(t("To update it, tap Print a document on KU Leuven's Wi-Fi.", "Tik op Document printen op de wifi van KU Leuven om het bij te werken.", "Pour l'actualiser, touche Imprimer un document sur le Wi-Fi de KU Leuven."))
+fun PrintScreen(state: AppState, actions: UiActions, onBack: () -> Unit) {
+    BackHandler(onBack = onBack)
+    Column(Modifier.fillMaxSize()) {
+        ReaderBar(t("Print", "Printen", "Imprimer"), null, onBack)
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = screenPadding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item { Text(t("Send a document to a KU Leuven printer", "Stuur een document naar een printer van KU Leuven", "Envoie un document à une imprimante de KU Leuven")) }
+            item {
+                Button({ actions.open(Links.PRINT) }, Modifier.fillMaxWidth()) {
+                    Icon(Icons.Rounded.Print, contentDescription = null, Modifier.padding(end = 8.dp))
+                    Text(t("Print a document", "Document printen", "Imprimer un document"))
                 }
             }
-        }
-        item { SectionTitle(t("How it works", "Hoe het werkt", "Comment ça marche")) }
-        item {
-            InfoCard {
-                steps.forEachIndexed { i, step ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Surface(Modifier.size(28.dp), CircleShape, LogoRed, Color.White) {
-                            Text("${i + 1}", Modifier.padding(top = 3.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
-                        }
-                        Text(step, Modifier.weight(1f).align(Alignment.CenterVertically))
+            item {
+                InfoCard {
+                    val credit = state.printCredit
+                    Text(t("Print credit", "Printkrediet", "Crédit d'impression"), style = MaterialTheme.typography.titleMedium)
+                    if (credit == null) {
+                        Text(t("Your credit shows up here once you've logged in through Print a document.", "Je krediet verschijnt hier zodra je bent ingelogd via Document printen.", "Ton crédit apparaît ici une fois que tu t'es connecté via Imprimer un document."))
+                    } else {
+                        Text(credit.amount, style = MaterialTheme.typography.headlineMedium)
+                        val day = credit.at.toLocalDate().relative(state.today)
+                        Text(t("Last checked: $day, ${credit.at.clock()}", "Laatst bekeken: $day, ${credit.at.clock()}", "Dernière vérification : $day, ${credit.at.clock()}"))
+                        Text(t("To update it, tap Print a document on KU Leuven's Wi-Fi.", "Tik op Document printen op de wifi van KU Leuven om het bij te werken.", "Pour l'actualiser, touche Imprimer un document sur le Wi-Fi de KU Leuven."))
                     }
                 }
             }
-        }
-        item { SectionTitle(t("Good to know", "Goed om te weten", "Bon à savoir")) }
-        item {
-            InfoCard {
-                Text(t("Files", "Bestanden", "Fichiers"), style = MaterialTheme.typography.titleMedium)
-                Text(t("PDF, Word and RTF work. Photos, Excel and PowerPoint don't, so save those as a PDF first.", "PDF, Word en RTF werken. Foto's, Excel en PowerPoint niet, dus sla die eerst op als PDF.", "PDF, Word et RTF fonctionnent. Pas les photos, Excel ni PowerPoint : enregistre-les d'abord en PDF."))
-                Text(t("Price", "Prijs", "Prix"), style = MaterialTheme.typography.titleMedium)
-                Text(t("KULeuvenBlack costs €0.05 per page. The printer shows the price of colour pages before you print.", "KULeuvenBlack kost €0,05 per pagina. De printer toont de prijs van kleurenpagina's voor je print.", "KULeuvenBlack coûte 0,05 € par page. L'imprimante affiche le prix des pages en couleur avant d'imprimer."))
-                Text(t("Credit", "Krediet", "Crédit"), style = MaterialTheme.typography.titleMedium)
-                Text(t("Check your balance under Summary, and add €2, €5, €10 or €25 under Print Credit Top-Up. Both are in the menu after you log in.", "Bekijk je saldo bij Overzicht en voeg €2, €5, €10 of €25 toe bij Print Credit Top-Up. Beide staan in het menu nadat je bent ingelogd.", "Vérifie ton solde sous Summary et ajoute 2, 5, 10 ou 25 € sous Print Credit Top-Up. Les deux sont dans le menu une fois connecté."))
+            item { SectionTitle(t("How it works", "Hoe het werkt", "Comment ça marche")) }
+            item {
+                InfoCard {
+                    steps.forEachIndexed { i, step ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Surface(Modifier.size(28.dp), CircleShape, LogoRed, Color.White) {
+                                Text("${i + 1}", Modifier.padding(top = 3.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
+                            }
+                            Text(step, Modifier.weight(1f).align(Alignment.CenterVertically))
+                        }
+                    }
+                }
             }
+            item { SectionTitle(t("Good to know", "Goed om te weten", "Bon à savoir")) }
+            item {
+                InfoCard {
+                    Text(t("Files", "Bestanden", "Fichiers"), style = MaterialTheme.typography.titleMedium)
+                    Text(t("PDF, Word and RTF work. Photos, Excel and PowerPoint don't, so save those as a PDF first.", "PDF, Word en RTF werken. Foto's, Excel en PowerPoint niet, dus sla die eerst op als PDF.", "PDF, Word et RTF fonctionnent. Pas les photos, Excel ni PowerPoint : enregistre-les d'abord en PDF."))
+                    Text(t("Price", "Prijs", "Prix"), style = MaterialTheme.typography.titleMedium)
+                    Text(t("KULeuvenBlack costs €0.05 per page. The printer shows the price of colour pages before you print.", "KULeuvenBlack kost €0,05 per pagina. De printer toont de prijs van kleurenpagina's voor je print.", "KULeuvenBlack coûte 0,05 € par page. L'imprimante affiche le prix des pages en couleur avant d'imprimer."))
+                    Text(t("Credit", "Krediet", "Crédit"), style = MaterialTheme.typography.titleMedium)
+                    Text(t("Check your balance under Summary, and add €2, €5, €10 or €25 under Print Credit Top-Up. Both are in the menu after you log in.", "Bekijk je saldo bij Overzicht en voeg €2, €5, €10 of €25 toe bij Print Credit Top-Up. Beide staan in het menu nadat je bent ingelogd.", "Vérifie ton solde sous Summary et ajoute 2, 5, 10 ou 25 € sous Print Credit Top-Up. Les deux sont dans le menu une fois connecté."))
+                }
+            }
+            item { OutlinedButton({ actions.open(Links.PRINT_HELP) }) { Text(t("KU Leuven's printing help", "Printhulp van KU Leuven", "Aide à l'impression de KU Leuven")) } }
         }
-        item { OutlinedButton({ actions.open(Links.PRINT_HELP) }) { Text(t("KU Leuven's printing help", "Printhulp van KU Leuven", "Aide à l'impression de KU Leuven")) } }
     }
 }
 

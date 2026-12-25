@@ -11,7 +11,7 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -55,6 +55,7 @@ import be.industriaapp.data.PersonalItem
 import be.industriaapp.data.Recup
 import be.industriaapp.data.RecupList
 import be.industriaapp.data.Settings
+import be.industriaapp.data.WiezenGame
 import be.industriaapp.t
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
@@ -65,7 +66,7 @@ enum class Tab(private val text: () -> String, val icon: ImageVector) {
     EVENTS({ "Events" }, Icons.Rounded.Celebration),
     AGENDA({ "Agenda" }, Icons.Rounded.CalendarMonth),
     TOLEDO({ "Toledo" }, Icons.Rounded.School),
-    PRINT({ t("Print", "Printen", "Imprimer") }, Icons.Rounded.Print),
+    GAMES({ t("Games", "Spellen", "Jeux") }, Icons.Rounded.Casino),
     INDUSTRIA({ "Industria" }, Icons.Rounded.Groups);
 
     val label get() = text()
@@ -85,6 +86,7 @@ class UiActions(
     val setMember: (Boolean) -> Unit,
     val savePersonal: (PersonalItem) -> Unit,
     val deletePersonal: (Long) -> Unit,
+    val setWiezen: (WiezenGame) -> Unit,
     val refresh: () -> Unit,
     val connect: (CalendarSource, String) -> Unit,
     val disconnect: (CalendarSource) -> Unit,
@@ -146,6 +148,7 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
             setMember = model::setMember,
             savePersonal = model::savePersonal,
             deletePersonal = model::deletePersonal,
+            setWiezen = model::setWiezen,
             refresh = { model.refresh() },
             connect = model::connect,
             disconnect = model::disconnect,
@@ -226,8 +229,9 @@ fun IndustriaScaffold(
     // The own agenda item that is being changed, or the day to add one on.
     var openPersonal by rememberSaveable { mutableStateOf<Long?>(null) }
     var addOn by rememberSaveable { mutableStateOf<LocalDate?>(null) }
-    // Inside the Toledo tab: a course id, ALMA, LIBRARIES, or null for the overview.
+    // Inside the Toledo tab: a course id, ALMA, LIBRARIES, PRINT, or null for the overview.
     var toledoPage by rememberSaveable { mutableStateOf<String?>(null) }
+    var game by rememberSaveable { mutableStateOf<String?>(null) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var industriaPath by rememberSaveable { mutableStateOf(emptyList<String>()) }
     // Home opened the page in the Industria tab, so going back returns there.
@@ -241,8 +245,13 @@ fun IndustriaScaffold(
         openEvent = null
         fromHome = false
         when (start) {
-            StartPage.ALMA, StartPage.LIBRARIES, StartPage.TOLEDO -> {
-                toledoPage = if (start == StartPage.ALMA) ALMA else if (start == StartPage.LIBRARIES) LIBRARIES else null
+            StartPage.ALMA, StartPage.LIBRARIES, StartPage.PRINT, StartPage.TOLEDO -> {
+                toledoPage = when (start) {
+                    StartPage.ALMA -> ALMA
+                    StartPage.LIBRARIES -> LIBRARIES
+                    StartPage.PRINT -> PRINT
+                    else -> null
+                }
                 tab = Tab.TOLEDO
             }
             StartPage.RECUP, StartPage.MAGAZINE -> {
@@ -250,7 +259,6 @@ fun IndustriaScaffold(
                 tab = Tab.INDUSTRIA
             }
             StartPage.AGENDA -> tab = Tab.AGENDA
-            StartPage.PRINT -> tab = Tab.PRINT
             else -> {
                 openEvent = start.removePrefix(StartPage.EVENT).toIntOrNull()
                 tab = Tab.EVENTS
@@ -279,6 +287,7 @@ fun IndustriaScaffold(
                         onClick = {
                             // Tapping the open tab again returns to its first screen.
                             if (it == Tab.TOLEDO && tab == it) toledoPage = null
+                            if (it == Tab.GAMES && tab == it) game = null
                             if (it == Tab.HOME) settingsOpen = false
                             if (it == Tab.INDUSTRIA && tab == it) industriaPath = emptyList()
                             fromHome = false
@@ -310,11 +319,12 @@ fun IndustriaScaffold(
                     when {
                         toledoPage == ALMA -> AlmaScreen(state.today, state.settings, actions.changeSettings, onBack = { toledoPage = null })
                         toledoPage == LIBRARIES -> LibrariesScreen(state, actions, onBack = { toledoPage = null })
+                        toledoPage == PRINT -> PrintScreen(state, actions, onBack = { toledoPage = null })
                         course != null -> key(course.id) { CourseScreen(course, source, actions, onBack = { toledoPage = null }) }
-                        else -> ToledoScreen(state, toledo, actions, onCourse = { toledoPage = it }, onAlma = { toledoPage = ALMA }, onLibraries = { toledoPage = LIBRARIES })
+                        else -> ToledoScreen(state, toledo, actions, onCourse = { toledoPage = it }, onAlma = { toledoPage = ALMA }, onLibraries = { toledoPage = LIBRARIES }, onPrint = { toledoPage = PRINT })
                     }
                 }
-                Tab.PRINT -> PrintScreen(state, actions)
+                Tab.GAMES -> GamesScreen(state.wiezen, actions.setWiezen, game) { game = it }
                 Tab.INDUSTRIA -> AssociationScreen(
                     state, actions, industriaPages, industriaPath, onEvent = { openEvent = it },
                     onPath = {
@@ -337,3 +347,4 @@ fun IndustriaScaffold(
 
 private const val ALMA = "alma"
 private const val LIBRARIES = "libraries"
+private const val PRINT = "print"

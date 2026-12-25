@@ -25,11 +25,17 @@ final class ScreensTests: XCTestCase {
         shot("home-dark")
         app.buttons["Switch to light mode"].tap()
 
+        app.buttons["Games"].tap()
+        XCTAssertTrue(app.staticTexts["Finger picker"].waitForExistence(timeout: 5))
+        shot("games")
+        app.buttons["Done"].tap()
+
+        app.tabBars.buttons["Toledo"].tap()
         app.buttons["Print"].tap()
         XCTAssertTrue(app.buttons["Print a document"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["€2.35"].exists)
         shot("print")
-        app.buttons["Done"].tap()
+        app.navigationBars.buttons.firstMatch.tap()
 
         app.tabBars.buttons["Events"].tap()
         XCTAssertTrue(app.staticTexts["Croque bevraging"].waitForExistence(timeout: 5))
@@ -196,6 +202,33 @@ final class ScreensTests: XCTestCase {
         shot("home-french")
         app.tabBars.buttons["Industria"].tap()
         XCTAssertTrue(app.buttons["Se connecter"].waitForExistence(timeout: 5))
+    }
+
+    func testGames() {
+        app.buttons["Games"].tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Finger picker'")).firstMatch.tap()
+        let hint = app.staticTexts["Everyone puts one finger here and holds it still"]
+        XCTAssertTrue(hint.waitForExistence(timeout: 5))
+        // Two fingers that stay long enough to be picked, moving a little.
+        app.buttons["Order"].tap()
+        app.pinch(withScale: 1.3, velocity: 0.05)
+        XCTAssertTrue(app.staticTexts["Touch the screen to go again"].waitForExistence(timeout: 5))
+        shot("picker")
+        app.navigationBars.buttons.firstMatch.tap()
+
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Wiezen'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["Add a round"].waitForExistence(timeout: 5))
+        app.buttons["Add a round"].tap()
+        XCTAssertTrue(app.buttons["Player 1"].waitForExistence(timeout: 5))
+        app.buttons["Player 1"].tap()
+        app.buttons["Player 3"].tap()
+        shot("wiezen-add")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.staticTexts["1. Ask and join 8: Player 1, Player 3"].waitForExistence(timeout: 5))
+        shot("wiezen")
+        app.buttons["Names and points"].tap()
+        XCTAssertTrue(app.textFields["Player 1"].waitForExistence(timeout: 5))
+        shot("wiezen-points")
     }
 
     func testToledoCourse() {

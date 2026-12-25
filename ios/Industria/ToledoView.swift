@@ -5,7 +5,7 @@ import SwiftUI
 enum ToledoRoute: Hashable {
     case course(Course)
     case folder(Course, ContentItem)
-    case alma, libraries, room
+    case alma, libraries, printing, room
 }
 
 struct ToledoView: View {
@@ -30,6 +30,7 @@ struct ToledoView: View {
                             .navigationTitle(folder.title).navigationBarTitleDisplayMode(.inline)
                     case .alma: AlmaView()
                     case .libraries: LibrariesView()
+                    case .printing: PrintView().navigationBarTitleDisplayMode(.inline)
                     case .room: RoomView()
                     }
                 }
@@ -64,6 +65,7 @@ struct ToledoView: View {
             }
             HStack(spacing: 10) {
                 Tile(label: t("Libraries", "Bibliotheken", "Bibliothèques"), icon: "books.vertical.fill") { path.append(.libraries) }
+                Tile(label: t("Print", "Printen", "Imprimer"), icon: "printer.fill") { path.append(.printing) }
                 Tile(label: t("Find a room", "Zoek een lokaal", "Trouver un local"), icon: "mappin.and.ellipse") { path.append(.room) }
             }
             if toledo.signedIn {

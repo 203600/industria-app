@@ -10,7 +10,7 @@ struct HomeView: View {
     @Environment(\.openURL) private var openURL
     @State private var page: WebPage?
     @State private var selected: IndustriaEvent?
-    @State private var printing = false
+    @State private var gamesOpen = false
     @State private var settingsOpen = false
 
     var body: some View {
@@ -20,9 +20,8 @@ struct HomeView: View {
         .refreshable { await model.refresh() }
         .opens($page)
         .sheet(isPresented: $settingsOpen) { SettingsView() }
-        .sheet(isPresented: $printing) {
-            PrintView().overlay(alignment: .topTrailing) { Button(t("Done", "Klaar", "OK")) { printing = false }.padding(20) }
-        }
+        // Not a sheet, because fingers on the picker would pull that down.
+        .fullScreenCover(isPresented: $gamesOpen) { GamesView() }
         .sheet(item: $selected) { EventDetail(event: $0) }
     }
 
@@ -90,7 +89,7 @@ struct HomeView: View {
             Tile(label: "Mail", icon: "envelope.fill") { openMail($page) }
             Tile(label: t("Books", "Boeken", "Livres"), icon: "books.vertical.fill") { page = WebPage(Links.books) }
             Tile(label: "Alma", icon: "fork.knife", action: openAlma)
-            Tile(label: t("Print", "Printen", "Imprimer"), icon: "printer.fill") { printing = true }
+            Tile(label: t("Games", "Spellen", "Jeux"), icon: "dice.fill") { gamesOpen = true }
         }
         Button("KU Leuven Authenticator", systemImage: "key.fill") { openURL(URL(string: Links.authenticator)!) }
             .font(.footnote)

@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -89,9 +90,10 @@ class ScreensTest {
     private val connected = mutableListOf<String>()
     private val personal = mutableListOf<PersonalItem>()
     private var settings = Settings()
+    private var wiezen by mutableStateOf(be.industriaapp.data.WiezenGame())
     private val actions = UiActions(
         open = { opened += it }, email = {}, dial = {}, map = {}, share = {}, addToCalendar = {},
-        toggleSaved = { saved += it }, toggleDarkMode = { opened += "dark" }, changeSettings = { settings = it }, savePersonal = { personal += it }, deletePersonal = { opened += "delete $it" }, setMember = { opened += "member $it" }, refresh = {}, connect = { _, link -> connected += link }, disconnect = {}, logOut = {}, refreshToledo = {}, logOutToledo = {},
+        toggleSaved = { saved += it }, toggleDarkMode = { opened += "dark" }, changeSettings = { settings = it }, savePersonal = { personal += it }, setWiezen = { wiezen = it }, deletePersonal = { opened += "delete $it" }, setMember = { opened += "member $it" }, refresh = {}, connect = { _, link -> connected += link }, disconnect = {}, logOut = {}, refreshToledo = {}, logOutToledo = {},
         openLink = { opened += it }, openFile = { _, _, file -> opened += file.name },
     )
 
@@ -360,11 +362,52 @@ class ScreensTest {
     }
 
     @Test fun printing() {
-        show(fresh, Tab.PRINT)
+        show(fresh, Tab.TOLEDO)
+        compose.onNodeWithText("Print").performClick()
         compose.onNodeWithText("Your credit shows up here", substring = true).assertIsDisplayed()
         shot("print")
         compose.onNodeWithText("Print a document").performClick()
         assertEquals(listOf("https://print.kuleuven.be"), opened)
+    }
+
+    @Test fun games() {
+        show(fresh, Tab.GAMES)
+        shot("games")
+        compose.onNodeWithText("Finger picker").performClick()
+        compose.onNodeWithText("2 teams").performClick()
+        compose.mainClock.autoAdvance = false
+        val area = compose.onNodeWithTag("fingers")
+        area.performTouchInput { listOf(0.2f to 0.3f, 0.7f to 0.25f, 0.3f to 0.7f, 0.75f to 0.65f).forEachIndexed { i, (x, y) -> down(i, percentOffset(x, y)) } }
+        compose.mainClock.advanceTimeBy(1000)
+        shot("picker-waiting")
+        compose.mainClock.advanceTimeBy(3000)
+        shot("picker-teams")
+        area.performTouchInput { repeat(4) { up(it) } }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        compose.onNodeWithText("Touch the screen to go again").assertIsDisplayed()
+    }
+
+    @Test fun wiezenScore() {
+        wiezen = be.industriaapp.data.WiezenGame(listOf("An", "Bo", "Cas", ""))
+        compose.setContent { IndustriaTheme { be.industriaapp.ui.WiezenScreen(wiezen, { wiezen = it }) {} } }
+        compose.onNodeWithText("Add a round").performClick()
+        compose.onNodeWithText("An").performClick()
+        compose.onNodeWithText("Cas").performClick()
+        compose.onNodeWithContentDescription("+ tricks").performClick()
+        shot("wiezen-add")
+        compose.onNodeWithText("Save round").performClick()
+        assertEquals(listOf(11, -11, 11, -11), wiezen.totals)
+        compose.onNodeWithText("Add a round").performClick()
+        compose.onNodeWithText("Misère").performClick()
+        compose.onNodeWithText("Player 4").performClick()
+        // A bid counts as made until the player is tapped below "Who made it?".
+        compose.onAllNodesWithText("Player 4")[1].performClick()
+        compose.onNodeWithText("Save round").performClick()
+        assertEquals(listOf(23, 1, 23, -47), wiezen.totals)
+        shot("wiezen")
+        compose.onNodeWithText("Names and points").performClick()
+        shot("wiezen-points")
     }
 
     @Test fun startsWhereAWidgetPoints() {
@@ -453,7 +496,8 @@ class ScreensTest {
     }
 
     @Test fun printCredit() {
-        show(fresh.copy(printCredit = be.industriaapp.data.PrintCredit("€2,35", LocalDateTime.of(2027, 2, 9, 7, 45))), Tab.PRINT)
+        show(fresh.copy(printCredit = be.industriaapp.data.PrintCredit("€2,35", LocalDateTime.of(2027, 2, 9, 7, 45))), Tab.TOLEDO)
+        compose.onNodeWithText("Print").performClick()
         compose.onNodeWithText("€2,35").assertIsDisplayed()
         compose.onNodeWithText("Last checked: Today, 07:45").assertIsDisplayed()
         shot("print-credit")
