@@ -51,17 +51,20 @@ import be.industriaapp.data.KuLoket
 import be.industriaapp.data.NotSignedIn
 import be.industriaapp.data.PersonalItem
 import be.industriaapp.data.Settings
+import be.industriaapp.t
+import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
-enum class Tab(val label: String, val icon: ImageVector) {
-    HOME("Home", Icons.Rounded.Home),
-    EVENTS("Events", Icons.Rounded.Celebration),
-    AGENDA("Agenda", Icons.Rounded.CalendarMonth),
-    TOLEDO("Toledo", Icons.Rounded.School),
-    PRINT("Print", Icons.Rounded.Print),
-    INDUSTRIA("Industria", Icons.Rounded.Groups),
+enum class Tab(private val text: () -> String, val icon: ImageVector) {
+    HOME({ "Home" }, Icons.Rounded.Home),
+    EVENTS({ "Events" }, Icons.Rounded.Celebration),
+    AGENDA({ "Agenda" }, Icons.Rounded.CalendarMonth),
+    TOLEDO({ "Toledo" }, Icons.Rounded.School),
+    PRINT({ t("Print", "Printen") }, Icons.Rounded.Print),
+    INDUSTRIA({ "Industria" }, Icons.Rounded.Groups);
+
+    val label get() = text()
 }
 
 /** What the screens can ask for. */
@@ -100,22 +103,22 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
     // The page inside the app covers the message bar, so these messages use the system's own.
     fun tell(message: String) = Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
     val download: (String, String?) -> Unit = { url, name ->
-        tell("Opening ${name ?: "file"}…")
+        tell(t("Opening ${name ?: "file"}…", "${name ?: "Bestand"} openen…"))
         scope.launch {
             val opened = try {
                 Actions.file(context, toledo.download(url, name))
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                tell("Couldn't download ${name ?: "this file"}")
+                tell(t("Couldn't download ${name ?: "this file"}", "Kon ${name ?: "dit bestand"} niet downloaden"))
                 true
             }
-            if (!opened) tell("No app on this phone can open this file")
+            if (!opened) tell(t("No app on this phone can open this file", "Geen app op deze telefoon kan dit bestand openen"))
         }
     }
     val actions = remember(model, toledo, context) {
         fun check(opened: Boolean) {
-            if (!opened) model.show("No app on this phone can open that")
+            if (!opened) model.show(t("No app on this phone can open that", "Geen app op deze telefoon kan dat openen"))
         }
         fun open(url: String) {
             when {
@@ -214,7 +217,7 @@ fun IndustriaScaffold(
     // The own agenda item that is being changed, or the day to add one on.
     var openPersonal by rememberSaveable { mutableStateOf<Long?>(null) }
     var addOn by rememberSaveable { mutableStateOf<LocalDate?>(null) }
-    // Inside the Toledo tab: a course id, ALMA, or null for the overview.
+    // Inside the Toledo tab: a course id, ALMA, LIBRARIES, or null for the overview.
     var toledoPage by rememberSaveable { mutableStateOf<String?>(null) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var industriaPath by rememberSaveable { mutableStateOf(emptyList<String>()) }
@@ -261,15 +264,16 @@ fun IndustriaScaffold(
                 Tab.EVENTS -> EventsScreen(state, actions, onEvent = { openEvent = it })
                 Tab.AGENDA -> AgendaScreen(
                     state, onEvent = { openEvent = it }, onPersonal = { openPersonal = it },
-                    onShift = { actions.open(Links.MY_SHIFTS) }, onAdd = { addOn = it },
+                    onShift = { actions.open(Links.MY_SHIFTS) }, onRoom = actions.open, onAdd = { addOn = it },
                     onConnect = { tab = Tab.TOLEDO },
                 )
                 Tab.TOLEDO -> {
                     val course = toledo.courses.find { it.id == toledoPage }
                     when {
                         toledoPage == ALMA -> AlmaScreen(state.today, state.settings, actions.changeSettings, onBack = { toledoPage = null })
+                        toledoPage == LIBRARIES -> LibrariesScreen(state, actions, onBack = { toledoPage = null })
                         course != null -> key(course.id) { CourseScreen(course, source, actions, onBack = { toledoPage = null }) }
-                        else -> ToledoScreen(state, toledo, actions, onCourse = { toledoPage = it }, onAlma = { toledoPage = ALMA })
+                        else -> ToledoScreen(state, toledo, actions, onCourse = { toledoPage = it }, onAlma = { toledoPage = ALMA }, onLibraries = { toledoPage = LIBRARIES })
                     }
                 }
                 Tab.PRINT -> PrintScreen(actions)
@@ -290,3 +294,4 @@ fun IndustriaScaffold(
 }
 
 private const val ALMA = "alma"
+private const val LIBRARIES = "libraries"

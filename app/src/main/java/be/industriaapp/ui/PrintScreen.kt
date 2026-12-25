@@ -25,28 +25,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import be.industriaapp.t
 
 // From KU Leuven's "Web printing met PaperCut", August 2026. PrintView.swift has the same text.
-private val steps = listOf(
-    "Connect to KU Leuven's Wi-Fi, Campusroam or eduroam. Printing only works on their network.",
-    "Tap Print a document and log in with your student number.",
-    "Tap Submit a Job (Opdracht aanbieden) under Web Print.",
-    "Choose KULeuvenBlack or KULeuvenColor, single or double-sided, and the number of copies.",
-    "Upload your file from this phone and wait until the job is held in the queue.",
-    "Go to a Ricoh printer with a Print Anywhere sticker and hold your student card to it.",
+private val steps get() = listOf(
+    t("Connect to KU Leuven's Wi-Fi, Campusroam or eduroam. Printing only works on their network.", "Verbind met de wifi van KU Leuven, Campusroam of eduroam. Printen werkt alleen op hun netwerk."),
+    t("Tap Print a document and log in with your student number.", "Tik op Document printen en log in met je studentennummer."),
+    t("Tap Submit a Job (Opdracht aanbieden) under Web Print.", "Tik onder Web Print op Opdracht aanbieden (Submit a Job)."),
+    t("Choose KULeuvenBlack or KULeuvenColor, single or double-sided, and the number of copies.", "Kies KULeuvenBlack of KULeuvenColor, enkel- of dubbelzijdig, en het aantal kopieën."),
+    t("Upload your file from this phone and wait until the job is held in the queue.", "Laad je bestand op van deze telefoon en wacht tot de opdracht in de wachtrij staat."),
+    t("Go to a Ricoh printer with a Print Anywhere sticker and hold your student card to it.", "Ga naar een Ricoh-printer met een sticker Print Anywhere en hou je studentenkaart ertegen."),
 )
 
 @Composable
 fun PrintScreen(actions: UiActions) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = screenPadding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { ScreenTitle("Print", "Send a document to a KU Leuven printer") }
+        item { ScreenTitle(t("Print", "Printen"), t("Send a document to a KU Leuven printer", "Stuur een document naar een printer van KU Leuven")) }
         item {
             Button({ actions.open(Links.PRINT) }, Modifier.fillMaxWidth()) {
                 Icon(Icons.Rounded.Print, contentDescription = null, Modifier.padding(end = 8.dp))
-                Text("Print a document")
+                Text(t("Print a document", "Document printen"))
             }
         }
-        item { SectionTitle("How it works") }
+        item { SectionTitle(t("How it works", "Hoe het werkt")) }
         item {
             InfoCard {
                 steps.forEachIndexed { i, step ->
@@ -59,18 +60,18 @@ fun PrintScreen(actions: UiActions) {
                 }
             }
         }
-        item { SectionTitle("Good to know") }
+        item { SectionTitle(t("Good to know", "Goed om te weten")) }
         item {
             InfoCard {
-                Text("Files", style = MaterialTheme.typography.titleMedium)
-                Text("PDF, Word and RTF work. Photos, Excel and PowerPoint don't, so save those as a PDF first.")
-                Text("Price", style = MaterialTheme.typography.titleMedium)
-                Text("KULeuvenBlack costs €0.05 per page. The printer shows the price of colour pages before you print.")
-                Text("Credit", style = MaterialTheme.typography.titleMedium)
-                Text("Check your balance under Summary, and add €2, €5, €10 or €25 under Print Credit Top-Up. Both are in the menu after you log in.")
+                Text(t("Files", "Bestanden"), style = MaterialTheme.typography.titleMedium)
+                Text(t("PDF, Word and RTF work. Photos, Excel and PowerPoint don't, so save those as a PDF first.", "PDF, Word en RTF werken. Foto's, Excel en PowerPoint niet, dus sla die eerst op als PDF."))
+                Text(t("Price", "Prijs"), style = MaterialTheme.typography.titleMedium)
+                Text(t("KULeuvenBlack costs €0.05 per page. The printer shows the price of colour pages before you print.", "KULeuvenBlack kost €0,05 per pagina. De printer toont de prijs van kleurenpagina's voor je print."))
+                Text(t("Credit", "Krediet"), style = MaterialTheme.typography.titleMedium)
+                Text(t("Check your balance under Summary, and add €2, €5, €10 or €25 under Print Credit Top-Up. Both are in the menu after you log in.", "Bekijk je saldo bij Overzicht en voeg €2, €5, €10 of €25 toe bij Print Credit Top-Up. Beide staan in het menu nadat je bent ingelogd."))
             }
         }
-        item { OutlinedButton({ actions.open(Links.PRINT_HELP) }) { Text("KU Leuven's printing help") } }
+        item { OutlinedButton({ actions.open(Links.PRINT_HELP) }) { Text(t("KU Leuven's printing help", "Printhulp van KU Leuven")) } }
     }
 }
 

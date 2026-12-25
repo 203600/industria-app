@@ -20,7 +20,7 @@ fun LocalDateTime.clock(): String = format(clock)
 fun LocalDate.relative(today: LocalDate): String = when (this) {
     today -> t("Today", "Vandaag")
     today.plusDays(1) -> t("Tomorrow", "Morgen")
-    else -> long()
+    else -> long().replaceFirstChar { it.uppercase() }
 }
 
 fun IndustriaEvent.dateText(): String {

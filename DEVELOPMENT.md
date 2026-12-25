@@ -17,6 +17,11 @@ To install the app, see the [README](README.md).
   app's cache, and removed after a day or on logging out of Toledo.
 - The Alma menu is read from alma.be (`data/Alma.kt`).
 - "My shifts" is read from app.industria.be/shifts/me/ (`data/Shifts.kt`), tested only with made-up shifts.
+- The widget, the reminders and the Home screen share one list of upcoming items (`data/Plan.kt`, `PlanSync.kt`). For
+  that list the app stores the titles and times of Toledo deadlines, until the student logs out of Toledo.
+- Seat counts come from KU Leuven Libraries' public feed (`data/Libraries.kt`). Booking opens KURT in the app.
+  Classrooms open in KU Leuven's campus guide.
+- Every text is written as `t("English", "Nederlands")` (`Lang.kt`).
 - Print opens print.kuleuven.be (PaperCut Web Print) inside the app. It needs the KU Leuven network.
 
 ## Build the iPhone app

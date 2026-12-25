@@ -50,6 +50,7 @@ val HomeSection.label
         HomeSection.SHORTCUTS -> t("Shortcuts", "Snelkoppelingen")
         HomeSection.TODAY -> t("Today", "Vandaag")
         HomeSection.ALMA -> t("Favourite dishes at Alma", "Favoriete gerechten bij Alma")
+        HomeSection.LIBRARY -> t("Favourite library", "Favoriete bibliotheek")
     }
 
 /** The kinds that can have reminders, with the times to choose from in minutes. */

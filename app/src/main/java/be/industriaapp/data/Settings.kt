@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** The parts of Home, in their first order. */
-enum class HomeSection { ACTIVITIES, SHORTCUTS, TODAY, ALMA }
+enum class HomeSection { ACTIVITIES, SHORTCUTS, TODAY, ALMA, LIBRARY }
 
 /** What the student chose in the app's settings. */
 data class Settings(
@@ -16,6 +16,8 @@ data class Settings(
     val hidden: Set<HomeSection> = emptySet(),
     val almaRestaurant: String = "groep-t",
     val favouriteDishes: Set<String> = emptySet(),
+    /** The library to show on Home. */
+    val favouriteLibrary: String? = null,
 ) {
     fun isFavourite(dish: Dish) = key(dish) in favouriteDishes
 
@@ -33,6 +35,7 @@ data class Settings(
         .putOpt("language", language)
         .put("reminders", JSONObject(reminders.mapKeys { it.key.name }))
         .put("home", JSONArray(home.map { it.name })).put("hidden", JSONArray(hidden.map { it.name }))
+        .putOpt("favouriteLibrary", favouriteLibrary)
         .put("almaRestaurant", almaRestaurant).put("favouriteDishes", JSONArray(favouriteDishes))
         .toString()
 
@@ -51,6 +54,7 @@ data class Settings(
                 // Parts that a newer version added go at the end.
                 home = home + (HomeSection.entries - home.toSet()), hidden = sections("hidden").toSet(),
                 almaRestaurant = o.getString("almaRestaurant"), favouriteDishes = list("favouriteDishes").toSet(),
+                favouriteLibrary = o.optString("favouriteLibrary").ifEmpty { null },
             )
         }.getOrDefault(Settings())
     }

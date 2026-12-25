@@ -52,6 +52,8 @@ import be.industriaapp.data.Alma
 import be.industriaapp.data.Dish
 import be.industriaapp.data.HomeSection
 import be.industriaapp.data.IndustriaEvent
+import be.industriaapp.data.Libraries
+import be.industriaapp.data.Library
 import be.industriaapp.t
 import kotlinx.coroutines.CancellationException
 import java.time.LocalDate
@@ -75,13 +77,13 @@ fun HomeScreen(state: AppState, actions: UiActions, onEvent: (Int) -> Unit, onTa
                     IconButton(actions.toggleDarkMode) {
                         Icon(
                             if (state.darkMode) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                            if (state.darkMode) "Switch to light mode" else "Switch to dark mode",
+                            if (state.darkMode) t("Switch to light mode", "Lichte modus") else t("Switch to dark mode", "Donkere modus"),
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     }
                     IconButton(onSettings) { Icon(Icons.Rounded.Settings, t("Settings", "Instellingen"), tint = MaterialTheme.colorScheme.primary) }
                     IconButton({ onTab(Tab.INDUSTRIA) }) {
-                        Icon(Icons.Rounded.AccountCircle, "Your Industria account", Modifier.size(32.dp), MaterialTheme.colorScheme.primary)
+                        Icon(Icons.Rounded.AccountCircle, t("Your Industria account", "Je Industria-account"), Modifier.size(32.dp), MaterialTheme.colorScheme.primary)
                     }
                 }
             }
@@ -90,7 +92,7 @@ fun HomeScreen(state: AppState, actions: UiActions, onEvent: (Int) -> Unit, onTa
                     HomeSection.ACTIVITIES -> {
                     item {
                         if (upcoming.isEmpty()) {
-                            EmptyNote("No upcoming activities on the website right now.")
+                            EmptyNote(t("No upcoming activities on the website right now.", "Er staan nu geen komende activiteiten op de website."))
                         } else {
                             val pager = rememberPagerState { upcoming.size }
                             HorizontalPager(pager, pageSpacing = 12.dp, contentPadding = PaddingValues(end = if (upcoming.size > 1) 28.dp else 0.dp)) {
@@ -109,7 +111,7 @@ fun HomeScreen(state: AppState, actions: UiActions, onEvent: (Int) -> Unit, onTa
                         ) {
                             Shortcut("Toledo", Icons.Rounded.School, Modifier.weight(1f)) { onTab(Tab.TOLEDO) }
                             Shortcut("Mail", Icons.Rounded.Mail, Modifier.weight(1f)) { actions.open(Links.MAIL) }
-                            Shortcut("Books", Icons.Rounded.AutoStories, Modifier.weight(1f)) { actions.open(Links.BOOKS) }
+                            Shortcut(t("Books", "Boeken"), Icons.Rounded.AutoStories, Modifier.weight(1f)) { actions.open(Links.BOOKS) }
                             Shortcut("Alma", Icons.Rounded.Restaurant, Modifier.weight(1f), onAlma)
                         }
                     }
@@ -123,14 +125,14 @@ fun HomeScreen(state: AppState, actions: UiActions, onEvent: (Int) -> Unit, onTa
                     HomeSection.TODAY -> {
                     item {
                         Row(verticalAlignment = Alignment.Bottom) {
-                            Box(Modifier.weight(1f)) { SectionTitle("Today") }
-                            TextButton({ onTab(Tab.AGENDA) }) { Text("Full agenda") }
+                            Box(Modifier.weight(1f)) { SectionTitle(t("Today", "Vandaag")) }
+                            TextButton({ onTab(Tab.AGENDA) }) { Text(t("Full agenda", "Volledige agenda")) }
                         }
                     }
                     if (today.isEmpty()) {
-                        item { EmptyNote(if (state.hasTimetable) "Nothing planned today." else "No Industria activities today.") }
+                        item { EmptyNote(if (state.hasTimetable) t("Nothing planned today.", "Vandaag niets gepland.") else t("No Industria activities today.", "Vandaag geen activiteiten van Industria.")) }
                     }
-                    items(today) { DayItemRow(it, state.today, onEvent, onPersonal, onShift = { actions.open(Links.MY_SHIFTS) }) }
+                    items(today) { DayItemRow(it, state.today, onEvent, onPersonal, onShift = { actions.open(Links.MY_SHIFTS) }, onRoom = actions.open) }
                     if (!state.hasTimetable) {
                         item {
                             Card(
@@ -138,14 +140,15 @@ fun HomeScreen(state: AppState, actions: UiActions, onEvent: (Int) -> Unit, onTa
                                 colors = CardDefaults.cardColors(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer),
                             ) {
                                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                                    Text("Add your class timetable", style = MaterialTheme.typography.titleMedium)
-                                    Text("See classes and activities together, and which ones overlap.")
+                                    Text(t("Add your class timetable", "Voeg je lessenrooster toe"), style = MaterialTheme.typography.titleMedium)
+                                    Text(t("See classes and activities together, and which ones overlap.", "Zie lessen en activiteiten samen, en welke overlappen."))
                                 }
                             }
                         }
                     }
                     }
                     HomeSection.ALMA -> if (state.settings.favouriteDishes.isNotEmpty()) item { FavouriteDishes(state, onAlma) }
+                    HomeSection.LIBRARY -> state.settings.favouriteLibrary?.let { id -> item { FavouriteLibrary(id, state, actions) } }
                 }
             }
         }
@@ -208,4 +211,19 @@ private fun FavouriteDishes(state: AppState, onAlma: () -> Unit) {
             dishes.forEach { Text("♥ ${it.name}") }
         }
     }
+}
+
+/** Loads again on each visit to Home, because the count changes all the time. */
+@Composable
+private fun FavouriteLibrary(id: String, state: AppState, actions: UiActions) {
+    val library by produceState<Library?>(null, id, state.now) {
+        value = try {
+            Libraries.load(state.today).find { it.id == id }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+    library?.let { LibraryCard(it, state.now, actions) }
 }

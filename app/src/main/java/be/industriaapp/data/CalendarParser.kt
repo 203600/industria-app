@@ -1,5 +1,6 @@
 package be.industriaapp.data
 
+import be.industriaapp.t
 import biweekly.Biweekly
 import biweekly.component.VEvent
 import java.time.LocalDate
@@ -49,7 +50,7 @@ object CalendarParser {
             starts.map { s ->
                 val begin = s.toInstant().atZone(zone).toLocalDateTime()
                 CalendarEntry(
-                    title = event.summary?.value?.trim().orEmpty().ifEmpty { "Untitled" },
+                    title = event.summary?.value?.trim().orEmpty().ifEmpty { t("Untitled", "Zonder titel") },
                     start = begin,
                     end = Date(s.time + length).toInstant().atZone(zone).toLocalDateTime(),
                     location = event.location?.value?.trim()?.ifEmpty { null },

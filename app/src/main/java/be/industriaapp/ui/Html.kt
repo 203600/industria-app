@@ -12,6 +12,7 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextDecoration
 import be.industriaapp.data.Toledo
+import be.industriaapp.t
 import org.json.JSONObject
 import org.jsoup.Jsoup
 
@@ -36,12 +37,12 @@ fun readableHtml(html: String): String {
         link.attr("href", link.absUrl("href"))
         if (link.text().isBlank() && link.selectFirst("img") == null) {
             val file = runCatching { JSONObject(link.attr("data-bbfile")) }.getOrNull()
-            link.text(file?.optString("linkName")?.ifBlank { null } ?: "Open file")
+            link.text(file?.optString("linkName")?.ifBlank { null } ?: t("Open file", "Bestand openen"))
         }
     }
     body.select("[data-bbfile]").removeAttr("data-bbfile")
     for (image in body.select("img[src]")) {
-        val label = "Picture" + image.attr("alt").let { if (it.isBlank()) "" else ": $it" }
+        val label = t("Picture", "Afbeelding") + image.attr("alt").let { if (it.isBlank()) "" else ": $it" }
         // An image that already is a link keeps that link.
         if (image.closest("a") != null) image.after(label) else image.after("<a href=\"${image.absUrl("src")}\"></a>")
         (image.nextElementSibling()?.takeIf { it.tagName() == "a" && it.text().isEmpty() })?.text(label)

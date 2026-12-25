@@ -45,9 +45,19 @@ import androidx.compose.ui.unit.dp
 import be.industriaapp.AppState
 import be.industriaapp.data.IndustriaEvent
 import be.industriaapp.data.clashes
+import be.industriaapp.t
 import java.time.ZoneId
 
-private enum class Filter(val label: String) { ALL("All"), SAVED("Saved"), SIGNED_UP("Signed up"), FREE("No class then") }
+private enum class Filter { ALL, SAVED, SIGNED_UP, FREE;
+
+    val label
+        get() = when (this) {
+            ALL -> t("All", "Alles")
+            SAVED -> t("Saved", "Bewaard")
+            SIGNED_UP -> t("Signed up", "Ingeschreven")
+            FREE -> t("No class then", "Dan geen les")
+        }
+}
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -71,17 +81,17 @@ fun EventsScreen(state: AppState, actions: UiActions, onEvent: (Int) -> Unit) {
                 val updated = state.eventsUpdated?.atZone(ZoneId.systemDefault())?.toLocalDateTime()
                 ScreenTitle(
                     "Events",
-                    if (updated == null) "From the website on 25 December. Pull down to refresh."
-                    else "Updated ${updated.toLocalDate().relative(state.today).replaceFirstChar { it.lowercase() }} at ${updated.clock()}",
+                    if (updated == null) t("From the website on 25 December. Pull down to refresh.", "Van de website op 25 december. Trek omlaag om te vernieuwen.")
+                    else t("Updated ${updated.toLocalDate().relative(state.today).replaceFirstChar { it.lowercase() }} at ${updated.clock()}", "Bijgewerkt: ${updated.toLocalDate().relative(state.today).replaceFirstChar { it.lowercase() }} om ${updated.clock()}"),
                 )
             }
             item {
                 OutlinedTextField(
                     query, { query = it }, Modifier.fillMaxWidth(),
-                    placeholder = { Text("Search activities") },
+                    placeholder = { Text(t("Search activities", "Zoek activiteiten")) },
                     leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                     trailingIcon = {
-                        if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Rounded.Close, "Clear search") }
+                        if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Rounded.Close, t("Clear search", "Zoekopdracht wissen")) }
                     },
                     singleLine = true, shape = MaterialTheme.shapes.medium,
                 )
@@ -102,11 +112,11 @@ fun EventsScreen(state: AppState, actions: UiActions, onEvent: (Int) -> Unit) {
             if (shown.isEmpty()) item {
                 EmptyNote(
                     when {
-                        query.isNotBlank() -> "Nothing matches “$query”."
-                        filter == Filter.SAVED -> "Save an activity with the bookmark and it shows up here."
-                        filter == Filter.SIGNED_UP -> "You haven't signed up for any upcoming activity."
-                        filter == Filter.FREE -> "Every upcoming activity overlaps a class."
-                        else -> "No upcoming activities on the website right now."
+                        query.isNotBlank() -> t("Nothing matches “$query”.", "Niets gevonden voor “$query”.")
+                        filter == Filter.SAVED -> t("Save an activity with the bookmark and it shows up here.", "Bewaar een activiteit met de bladwijzer en ze verschijnt hier.")
+                        filter == Filter.SIGNED_UP -> t("You haven't signed up for any upcoming activity.", "Je bent niet ingeschreven voor een komende activiteit.")
+                        filter == Filter.FREE -> t("Every upcoming activity overlaps a class.", "Elke komende activiteit overlapt met een les.")
+                        else -> t("No upcoming activities on the website right now.", "Er staan nu geen komende activiteiten op de website.")
                     },
                 )
             }
@@ -143,7 +153,7 @@ private fun SaveButton(event: IndustriaEvent, state: AppState, actions: UiAction
     IconButton({ actions.toggleSaved(event.id) }) {
         Icon(
             if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-            contentDescription = if (saved) "Remove ${event.title} from saved" else "Save ${event.title}",
+            contentDescription = if (saved) t("Remove ${event.title} from saved", "${event.title} uit bewaard halen") else t("Save ${event.title}", "${event.title} bewaren"),
             tint = MaterialTheme.colorScheme.primary,
         )
     }
@@ -177,10 +187,10 @@ fun EventSheet(event: IndustriaEvent, state: AppState, actions: UiActions, onDis
                 )
             }
             if (event.description.isNotBlank()) Text(event.description)
-            Button({ actions.open(event.url) }, Modifier.fillMaxWidth()) { Text("Details and sign-up on Industria") }
+            Button({ actions.open(event.url) }, Modifier.fillMaxWidth()) { Text(t("Details and sign-up on Industria", "Details en inschrijven bij Industria")) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton({ actions.addToCalendar(event) }) { Text("Add to calendar") }
-                OutlinedButton({ actions.share(event) }) { Text("Share") }
+                OutlinedButton({ actions.addToCalendar(event) }) { Text(t("Add to calendar", "In agenda zetten")) }
+                OutlinedButton({ actions.share(event) }) { Text(t("Share", "Delen")) }
             }
         }
     }

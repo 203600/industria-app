@@ -119,11 +119,11 @@ class AppModel(application: Application) : AndroidViewModel(application) {
                 withContext(Dispatchers.IO) { store.setEvents(events) }
                 store.eventsUpdated = at
                 mutable.update { it.copy(events = events, eventsUpdated = at) }
-            }.onFailure { failures += "activities" }
+            }.onFailure { failures += t("activities", "activiteiten") }
 
-            attempt { loadSignUps() }.onFailure { failures += "sign-ups" }
+            attempt { loadSignUps() }.onFailure { failures += t("sign-ups", "inschrijvingen") }
 
-            attempt { loadShifts() }.onFailure { failures += "shifts" }
+            attempt { loadShifts() }.onFailure { failures += t("shifts", "shiften") }
 
             for (source in state.value.linked) {
                 val link = store.link(source) ?: continue
@@ -137,7 +137,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
                 it.copy(
                     refreshing = false,
                     message = if (failures.isEmpty() || quiet) it.message
-                    else "Couldn't refresh ${failures.joinToString(" and ")}. Showing the last version.",
+                    else t("Couldn't refresh ${failures.joinToString(" and ")}. Showing the last version.", "Kon ${failures.joinToString(" en ")} niet vernieuwen. Je ziet de laatste versie."),
                 )
             }
         }
@@ -147,9 +147,9 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     fun accountPageClosed() {
         val wasLoggedIn = state.value.loggedIn
         viewModelScope.launch {
-            attempt { loadSignUps() }.onFailure { show("Couldn't check your Industria account. Try again later.") }
-            attempt { loadShifts() }.onFailure { show("Couldn't check your shifts. Try again later.") }
-            if (!wasLoggedIn && state.value.loggedIn) show("You're logged in to Industria")
+            attempt { loadSignUps() }.onFailure { show(t("Couldn't check your Industria account. Try again later.", "Kon je Industria-account niet nakijken. Probeer het later opnieuw.")) }
+            attempt { loadShifts() }.onFailure { show(t("Couldn't check your shifts. Try again later.", "Kon je shiften niet nakijken. Probeer het later opnieuw.")) }
+            if (!wasLoggedIn && state.value.loggedIn) show(t("You're logged in to Industria", "Je bent ingelogd bij Industria"))
         }
     }
 
@@ -235,7 +235,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     fun connect(source: CalendarSource, input: String) {
         val link = Web.normaliseLink(input)
         if (link == null) {
-            show("That doesn't look like a calendar link. It should start with https://")
+            show(t("That doesn't look like a calendar link. It should start with https://", "Dat lijkt geen agendalink. Een link begint met https://"))
             return
         }
         mutable.update { it.copy(connecting = source) }
@@ -248,8 +248,8 @@ class AppModel(application: Application) : AndroidViewModel(application) {
                 store.autoTimetable = true
                 mutable.update { it.copy(linked = it.linked + source) }
                 loadCalendars()
-            }.onSuccess { show("Your ${source.label} is connected") }
-                .onFailure { show("Couldn't read a calendar from that link. Check that you copied all of it.") }
+            }.onSuccess { show(t("Your ${source.label} is connected", "Je ${source.label} is gekoppeld")) }
+                .onFailure { show(t("Couldn't read a calendar from that link. Check that you copied all of it.", "Kon geen agenda lezen via die link. Kijk na of je de hele link hebt gekopieerd.")) }
             mutable.update { it.copy(connecting = null) }
         }
     }
@@ -292,6 +292,6 @@ class AppModel(application: Application) : AndroidViewModel(application) {
 
 val CalendarSource.label
     get() = when (this) {
-        CalendarSource.TIMETABLE -> "timetable"
-        CalendarSource.TOLEDO -> "Toledo calendar"
+        CalendarSource.TIMETABLE -> t("timetable", "lessenrooster")
+        CalendarSource.TOLEDO -> t("Toledo calendar", "Toledo-agenda")
     }

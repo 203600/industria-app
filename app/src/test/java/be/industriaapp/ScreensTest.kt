@@ -26,6 +26,7 @@ import be.industriaapp.data.Dish
 import be.industriaapp.data.Grade
 import be.industriaapp.data.IndustriaPages
 import be.industriaapp.data.HomeSection
+import be.industriaapp.data.Libraries
 import be.industriaapp.data.PersonalItem
 import be.industriaapp.data.PlanKind
 import be.industriaapp.data.Settings
@@ -34,6 +35,8 @@ import be.industriaapp.data.snapshotEvents
 import androidx.compose.runtime.CompositionLocalProvider
 import be.industriaapp.ui.AlmaScreen
 import be.industriaapp.ui.CourseColors
+import be.industriaapp.ui.LibrariesScreen
+import be.industriaapp.ui.RoomForm
 import be.industriaapp.ui.LocalCourseColors
 import be.industriaapp.ui.CourseSource
 import be.industriaapp.ui.loginFinished
@@ -253,16 +256,56 @@ class ScreensTest {
         assertEquals(mapOf(PlanKind.SHIFT to 120), settings.reminders)
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription("Move Today up"))
         compose.onNodeWithContentDescription("Move Today up").performClick()
-        assertEquals(listOf(HomeSection.ACTIVITIES, HomeSection.TODAY, HomeSection.SHORTCUTS, HomeSection.ALMA), settings.home)
+        assertEquals(listOf(HomeSection.ACTIVITIES, HomeSection.TODAY, HomeSection.SHORTCUTS, HomeSection.ALMA, HomeSection.LIBRARY), settings.home)
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Nederlands"))
         compose.onNodeWithText("Nederlands").performClick()
         assertEquals("nl", settings.language)
     }
 
+    @Test fun dutch() {
+        Lang.use("nl")
+        show(connectedState.copy(signUps = setOf(76), shifts = be.industriaapp.data.MyShifts(11, emptyList())))
+        compose.onNodeWithText("Dinsdag 9 februari", ignoreCase = true).assertIsDisplayed()
+        compose.waitForIdle()
+        shot("nl-home")
+        listOf("Events", "Agenda", "Toledo", "Printen", "Industria").forEach {
+            compose.onNode(hasText(it) and hasClickAction()).performClick()
+            compose.waitForIdle()
+            shot("nl-${it.lowercase()}")
+        }
+    }
+
+    @org.junit.After fun english() = Lang.use("en")
+
     @Test fun hiddenHomeSection() {
         show(connectedState.copy(settings = Settings(hidden = setOf(HomeSection.SHORTCUTS))))
         compose.onNodeWithText("KU Leuven Authenticator").assertDoesNotExist()
         compose.onNodeWithText("Example class A").assertIsDisplayed()
+    }
+
+    @Test fun libraries() {
+        val shown = Libraries.parse(javaClass.getResource("/libraries.json")!!.readText(), fresh.today)
+        compose.setContent { IndustriaTheme { LibrariesScreen(fresh.copy(now = fresh.now.withHour(14)), actions, onBack = {}) { shown } } }
+        compose.onNodeWithText("312 of 700 seats taken").assertIsDisplayed()
+        compose.waitForIdle()
+        shot("libraries")
+        compose.onNodeWithContentDescription("Show Arenberg Campus Library on Home").performClick()
+        assertEquals("cba", settings.favouriteLibrary)
+    }
+
+    // Without its dialog, because Robolectric never becomes idle with a text field in a dialog window.
+    @Test fun findRoom() {
+        compose.setContent { IndustriaTheme { RoomForm { opened += it } } }
+        compose.onNodeWithText("Find").assertIsNotEnabled()
+        compose.onNodeWithText("Room number").performTextInput("03.13.05")
+        compose.onNodeWithText("Find").performClick()
+        assertEquals(listOf("https://www.kuleuven.be/kulag/nl/lokaal/861-02-031305/onderwijs"), opened)
+    }
+
+    @Test fun roomOfClass() {
+        show(connectedState, Tab.AGENDA)
+        compose.onNodeWithText("Example class A").performClick()
+        assertEquals(listOf("https://www.kuleuven.be/kulag/nl/lokaal/861-02-031401/onderwijs"), opened)
     }
 
     @Test fun printing() {

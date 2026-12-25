@@ -1,5 +1,6 @@
 package be.industriaapp.data
 
+import be.industriaapp.t
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -102,7 +103,7 @@ class IndustriaPages(private val cache: File) {
                     // A small line above a heading, which only repeats it.
                     element.hasClass("fp-eyebrow") && element.closest(CARDS) == null -> emptyList()
                     // The number of a step in a list of steps.
-                    element.hasClass("fp-num") -> listOf(PageBlock.Heading("Step ${element.text()}", large = false))
+                    element.hasClass("fp-num") -> listOf(PageBlock.Heading(t("Step ${element.text()}", "Stap ${element.text()}"), large = false))
                     link != null -> listOf(PageBlock.Action(link.text().removeSuffix("→").trim(), link.attr("href")))
                     else -> listOf(PageBlock.Paragraph(element.html()))
                 }

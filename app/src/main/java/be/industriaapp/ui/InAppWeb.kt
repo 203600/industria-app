@@ -47,6 +47,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import be.industriaapp.data.KuLoket
 import be.industriaapp.data.Toledo
+import be.industriaapp.t
 
 /** Sites that open inside the app, so that they share one login with it. Others use the browser. */
 fun opensInApp(url: String): Boolean {
@@ -98,7 +99,7 @@ fun InAppWeb(url: String, onDownload: (url: String, name: String) -> Unit, onTim
         Column(Modifier.navigationBarsPadding().imePadding()) {
             TopAppBar(
                 title = { Text(host, maxLines = 1) },
-                navigationIcon = { IconButton(onClose) { Icon(Icons.Rounded.Close, "Close") } },
+                navigationIcon = { IconButton(onClose) { Icon(Icons.Rounded.Close, t("Close", "Sluiten")) } },
             )
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
             AndroidView(

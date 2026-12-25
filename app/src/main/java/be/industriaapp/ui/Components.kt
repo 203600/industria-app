@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -48,8 +49,10 @@ import be.industriaapp.data.CalendarEntry
 import be.industriaapp.data.CalendarSource
 import be.industriaapp.data.IndustriaEvent
 import be.industriaapp.data.PersonalItem
+import be.industriaapp.data.Rooms
 import be.industriaapp.data.Shift
 import be.industriaapp.data.clashes
+import be.industriaapp.t
 import coil.compose.AsyncImage
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -119,7 +122,7 @@ fun Pill(text: String, container: Color, content: Color, icon: ImageVector? = nu
 @Composable
 fun SignedUpPill(event: IndustriaEvent, state: AppState, modifier: Modifier = Modifier) {
     if (event.id in state.signUps.orEmpty()) {
-        Pill("You're signed up", LogoRed, Color.White, Icons.Rounded.CheckCircle, modifier)
+        Pill(t("You're signed up", "Je bent ingeschreven"), LogoRed, Color.White, Icons.Rounded.CheckCircle, modifier)
     }
 }
 
@@ -130,9 +133,9 @@ fun ClashPill(event: IndustriaEvent, state: AppState, modifier: Modifier = Modif
     val classes = clashes(event, state.calendar)
     val colors = MaterialTheme.colorScheme
     if (classes.isEmpty()) {
-        Pill("No class then", colors.secondaryContainer, colors.onSecondaryContainer, Icons.Rounded.CheckCircle, modifier)
+        Pill(t("No class then", "Dan geen les"), colors.secondaryContainer, colors.onSecondaryContainer, Icons.Rounded.CheckCircle, modifier)
     } else {
-        val text = classes.singleOrNull()?.let { "Class: ${it.title}" } ?: "Overlaps ${classes.size} classes"
+        val text = classes.singleOrNull()?.let { t("Class: ${it.title}", "Les: ${it.title}") } ?: t("Overlaps ${classes.size} classes", "Overlapt met ${classes.size} lessen")
         Pill(text, colors.tertiaryContainer, colors.onTertiaryContainer, Icons.Rounded.Warning, modifier)
     }
 }
@@ -167,7 +170,9 @@ fun AppState.dayItems(day: LocalDate): List<DayItem> =
 val PersonalColor = Color(0xFF9333EA)
 
 @Composable
-fun DayItemRow(item: DayItem, day: LocalDate, onEvent: (Int) -> Unit, onPersonal: (Long) -> Unit = {}, onShift: () -> Unit = {}) {
+fun DayItemRow(item: DayItem, day: LocalDate, onEvent: (Int) -> Unit, onPersonal: (Long) -> Unit = {}, onShift: () -> Unit = {}, onRoom: (String) -> Unit = {}) {
+    // A class in a room at Groep T opens where that room is.
+    val room = (item as? DayItem.Entry)?.entry?.takeIf { it.source == CalendarSource.TIMETABLE }?.location?.let(Rooms::page)
     val colors = MaterialTheme.colorScheme
     val kind: String
     val title: String
@@ -181,18 +186,18 @@ fun DayItemRow(item: DayItem, day: LocalDate, onEvent: (Int) -> Unit, onPersonal
             end = item.event.end; allDay = item.event.start.toLocalDate() != day; accent = LogoRed
         }
         is DayItem.OwnShift -> {
-            kind = "Your shift"; title = item.shift.title; place = item.shift.location
+            kind = t("Your shift", "Jouw shift"); title = item.shift.title; place = item.shift.location
             end = item.shift.end; allDay = item.shift.start.toLocalDate() != day; accent = LogoRed
         }
         is DayItem.Personal -> {
             val own = item.item
-            kind = if (own.weekly) "Personal, every week" else "Personal"
+            kind = if (own.weekly) t("Personal, every week", "Persoonlijk, elke week") else t("Personal", "Persoonlijk")
             title = own.title; place = own.location; end = own.end.takeIf { it > own.start }
             allDay = own.allDay || own.start.toLocalDate() != day; accent = PersonalColor
         }
         is DayItem.Entry -> {
             val entry = item.entry
-            kind = if (entry.source == CalendarSource.TIMETABLE) "Class" else "Toledo"
+            kind = if (entry.source == CalendarSource.TIMETABLE) t("Class", "Les") else "Toledo"
             title = entry.title; place = entry.location; end = entry.end.takeIf { it > entry.start }
             allDay = entry.allDay || entry.start.toLocalDate() != day
             val course = LocalCourseColors.current
@@ -207,10 +212,10 @@ fun DayItemRow(item: DayItem, day: LocalDate, onEvent: (Int) -> Unit, onPersonal
                 is DayItem.Activity -> onEvent(item.event.id)
                 is DayItem.OwnShift -> onShift()
                 is DayItem.Personal -> onPersonal(item.item.id)
-                is DayItem.Entry -> Unit
+                is DayItem.Entry -> room?.let(onRoom)
             }
         },
-        enabled = item !is DayItem.Entry,
+        enabled = item !is DayItem.Entry || room != null,
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = container, contentColor = colors.onSurface,
@@ -220,7 +225,7 @@ fun DayItemRow(item: DayItem, day: LocalDate, onEvent: (Int) -> Unit, onPersonal
         Row(Modifier.padding(14.dp).heightIn(min = 44.dp).height(IntrinsicSize.Min)) {
             Column(Modifier.width(56.dp * LocalDensity.current.fontScale.coerceAtLeast(1f))) {
                 if (allDay) {
-                    Text("All day", style = MaterialTheme.typography.labelLarge)
+                    Text(t("All day", "Hele dag"), style = MaterialTheme.typography.labelLarge)
                 } else {
                     Text(item.start.clock(), style = MaterialTheme.typography.titleMedium)
                     end?.let { Text(it.clock(), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
@@ -234,6 +239,9 @@ fun DayItemRow(item: DayItem, day: LocalDate, onEvent: (Int) -> Unit, onPersonal
                     color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
+            }
+            if (room != null) {
+                Icon(Icons.Rounded.LocationOn, t("Find this room", "Zoek dit lokaal"), Modifier.align(Alignment.CenterVertically), colors.onSurfaceVariant)
             }
         }
     }

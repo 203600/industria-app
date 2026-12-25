@@ -57,6 +57,7 @@ import be.industriaapp.data.Grade
 import be.industriaapp.data.NotSignedIn
 import be.industriaapp.data.SiteBusy
 import be.industriaapp.data.Toledo
+import be.industriaapp.t
 import kotlinx.coroutines.CancellationException
 
 /** Where a course screen gets its data. Tests replace it with fixed answers. */
@@ -89,12 +90,12 @@ fun <T> Loaded(vararg keys: Any?, load: suspend () -> T, content: @Composable (T
         else -> Column(Modifier.padding(20.dp)) {
             EmptyNote(
                 when (current.exceptionOrNull()) {
-                    is NotSignedIn -> "Your Toledo login has ended. Go back and log in again."
-                    is SiteBusy -> "The website is busy. Wait a minute and try again."
-                    else -> "Couldn't load this. Check your connection and try again."
+                    is NotSignedIn -> t("Your Toledo login has ended. Go back and log in again.", "Je bent uitgelogd bij Toledo. Ga terug en log opnieuw in.")
+                    is SiteBusy -> t("The website is busy. Wait a minute and try again.", "De website is druk bezet. Wacht een minuut en probeer opnieuw.")
+                    else -> t("Couldn't load this. Check your connection and try again.", "Kon dit niet laden. Controleer je verbinding en probeer opnieuw.")
                 },
             )
-            OutlinedButton({ attempt++ }) { Text("Try again") }
+            OutlinedButton({ attempt++ }) { Text(t("Try again", "Opnieuw proberen")) }
         }
     }
 }
@@ -116,7 +117,7 @@ fun CourseScreen(course: Course, source: CourseSource, actions: UiActions, onBac
                 .padding(start = 4.dp, end = 20.dp, top = 14.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+            IconButton(back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Back", "Terug")) }
             Column {
                 Text(
                     path.lastOrNull()?.get(1)?.takeIf { tab == 0 } ?: course.name,
@@ -129,21 +130,21 @@ fun CourseScreen(course: Course, source: CourseSource, actions: UiActions, onBac
         }
         }
         PrimaryTabRow(tab, containerColor = MaterialTheme.colorScheme.background) {
-            listOf("Content", "News", "Grades").forEachIndexed { i, label ->
+            listOf(t("Content", "Inhoud"), t("News", "Nieuws"), t("Grades", "Punten")).forEachIndexed { i, label ->
                 Tab(tab == i, { tab = i }, text = { Text(label) })
             }
         }
         when (tab) {
             0 -> Loaded(course.id, path, load = { source.contents(course.id, path.lastOrNull()?.first()) }) { items ->
-                CourseList(items, "This folder is empty.") { item ->
+                CourseList(items, t("This folder is empty.", "Deze map is leeg.")) { item ->
                     ContentCard(course, item, source, actions) { path = path + listOf(listOf(item.id, item.title)) }
                 }
             }
             1 -> Loaded(course.id, load = { source.announcements(course) }) { news ->
-                CourseList(news, "No announcements in this course.") { AnnouncementCard(it, false, actions) }
+                CourseList(news, t("No announcements in this course.", "Geen aankondigingen in dit vak.")) { AnnouncementCard(it, false, actions) }
             }
             else -> Loaded(course.id, load = { source.grades(course.id) }) { grades ->
-                CourseList(grades, "No grades in this course yet.") { GradeRow(it) }
+                CourseList(grades, t("No grades in this course yet.", "Nog geen punten in dit vak.")) { GradeRow(it) }
             }
         }
     }
@@ -196,7 +197,7 @@ private fun ContentCard(course: Course, item: ContentItem, source: CourseSource,
                             }
                         }
                         if (files.isEmpty() && !hasBody) {
-                            TextButton({ actions.open(Toledo.courseUrl(course.id)) }) { Text("Open this in Toledo") }
+                            TextButton({ actions.open(Toledo.courseUrl(course.id)) }) { Text(t("Open this in Toledo", "Open dit in Toledo")) }
                         }
                     }
                 }
@@ -215,7 +216,15 @@ private val ContentKind.icon
         ContentKind.OTHER -> Icons.Rounded.Extension
     }
 
-private val ContentKind.label get() = name.lowercase().replaceFirstChar { it.uppercase() }
+private val ContentKind.label
+    get() = when (this) {
+        ContentKind.FOLDER -> t("Folder", "Map")
+        ContentKind.DOCUMENT -> "Document"
+        ContentKind.FILE -> t("File", "Bestand")
+        ContentKind.LINK -> "Link"
+        ContentKind.TASK -> t("Task", "Taak")
+        ContentKind.OTHER -> t("Other", "Andere")
+    }
 
 @Composable
 private fun GradeRow(grade: Grade) {
@@ -224,11 +233,11 @@ private fun GradeRow(grade: Grade) {
             Column(Modifier.weight(1f)) {
                 Text(grade.title, style = MaterialTheme.typography.titleMedium)
                 grade.due?.let {
-                    Text("Due ${it.day()}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    Text(t("Due ${it.day()}", "Indienen tegen ${it.day()}"), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }
             }
             Text(
-                grade.score ?: "No grade yet",
+                grade.score ?: t("No grade yet", "Nog geen punt"),
                 color = if (grade.score == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
                 style = if (grade.score == null) MaterialTheme.typography.bodySmall else MaterialTheme.typography.titleMedium,
             )

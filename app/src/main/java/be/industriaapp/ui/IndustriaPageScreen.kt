@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import be.industriaapp.data.IndustriaPage
 import be.industriaapp.data.PageBlock
+import be.industriaapp.t
 import coil.compose.AsyncImage
 
 /** A page of industria.be, laid out as part of the app. */
@@ -65,7 +66,7 @@ fun IndustriaPageScreen(
                 .padding(start = 4.dp, end = 20.dp, top = 14.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Color.White) }
+            IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Back", "Terug"), tint = Color.White) }
             Text(
                 title, Modifier.semantics { heading() }, color = Color.White,
                 style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -93,14 +94,14 @@ private fun PageContent(page: IndustriaPage, member: Boolean, onLink: (String) -
     ) {
         if (questions > 6) item {
             OutlinedTextField(
-                query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text("Search questions") },
+                query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text(t("Search questions", "Zoek in de vragen")) },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                 singleLine = true, shape = MaterialTheme.shapes.medium,
             )
         }
-        if (query.isNotBlank() && shown.isEmpty()) item { EmptyNote("Nothing matches “$query”.") }
+        if (query.isNotBlank() && shown.isEmpty()) item { EmptyNote(t("Nothing matches “$query”.", "Niets gevonden voor “$query”.")) }
         items(shown) { Block(it, onLink) }
-        item { TextButton({ onLink(page.url + BROWSER) }) { Text("See this page on the website") } }
+        item { TextButton({ onLink(page.url + BROWSER) }) { Text(t("See this page on the website", "Bekijk deze pagina op de website")) } }
     }
 }
 
@@ -146,7 +147,7 @@ private fun Block(block: PageBlock, onLink: (String) -> Unit) {
                 Column(Modifier.padding(16.dp), Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(block.title, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                        Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, if (open) "Collapse" else "Expand")
+                        Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, if (open) t("Collapse", "Inklappen") else t("Expand", "Uitklappen"))
                     }
                     if (open) block.blocks.forEach { Block(it, onLink) }
                 }
