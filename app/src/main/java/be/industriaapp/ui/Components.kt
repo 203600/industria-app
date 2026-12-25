@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.LocationOn
@@ -25,6 +27,7 @@ import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,6 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import be.industriaapp.AppState
 import be.industriaapp.R
 import be.industriaapp.data.CalendarEntry
@@ -68,7 +72,16 @@ fun ScreenTitle(title: String, subtitle: String? = null, logo: Boolean = false) 
             )
         }
         Column {
-            Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
+            val style = MaterialTheme.typography.headlineMedium
+            if (logo) {
+                // A single word next to the logo gets smaller, because it would break in the middle.
+                BasicText(
+                    title, Modifier.semantics { heading() }, style.copy(LocalContentColor.current), maxLines = 1,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = style.fontSize),
+                )
+            } else {
+                Text(title, Modifier.semantics { heading() }, style = style)
+            }
             if (subtitle != null) {
                 Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -122,7 +135,7 @@ fun Pill(text: String, container: Color, content: Color, icon: ImageVector? = nu
 @Composable
 fun SignedUpPill(event: IndustriaEvent, state: AppState, modifier: Modifier = Modifier) {
     if (event.id in state.signUps.orEmpty()) {
-        Pill(t("You're signed up", "Je bent ingeschreven"), LogoRed, Color.White, Icons.Rounded.CheckCircle, modifier)
+        Pill(t("You're signed up", "Je bent ingeschreven", "Tu es inscrit"), LogoRed, Color.White, Icons.Rounded.CheckCircle, modifier)
     }
 }
 
@@ -133,9 +146,9 @@ fun ClashPill(event: IndustriaEvent, state: AppState, modifier: Modifier = Modif
     val classes = clashes(event, state.calendar)
     val colors = MaterialTheme.colorScheme
     if (classes.isEmpty()) {
-        Pill(t("No class then", "Dan geen les"), colors.secondaryContainer, colors.onSecondaryContainer, Icons.Rounded.CheckCircle, modifier)
+        Pill(t("No class then", "Dan geen les", "Sans cours"), colors.secondaryContainer, colors.onSecondaryContainer, Icons.Rounded.CheckCircle, modifier)
     } else {
-        val text = classes.singleOrNull()?.let { t("Class: ${it.title}", "Les: ${it.title}") } ?: t("Overlaps ${classes.size} classes", "Overlapt met ${classes.size} lessen")
+        val text = classes.singleOrNull()?.let { t("Class: ${it.title}", "Les: ${it.title}", "Cours : ${it.title}") } ?: t("Overlaps ${classes.size} classes", "Overlapt met ${classes.size} lessen", "Chevauche ${classes.size} cours")
         Pill(text, colors.tertiaryContainer, colors.onTertiaryContainer, Icons.Rounded.Warning, modifier)
     }
 }
@@ -186,18 +199,18 @@ fun DayItemRow(item: DayItem, day: LocalDate, onEvent: (Int) -> Unit, onPersonal
             end = item.event.end; allDay = item.event.start.toLocalDate() != day; accent = LogoRed
         }
         is DayItem.OwnShift -> {
-            kind = t("Your shift", "Jouw shift"); title = item.shift.title; place = item.shift.location
+            kind = t("Your shift", "Jouw shift", "Ton shift"); title = item.shift.title; place = item.shift.location
             end = item.shift.end; allDay = item.shift.start.toLocalDate() != day; accent = LogoRed
         }
         is DayItem.Personal -> {
             val own = item.item
-            kind = if (own.weekly) t("Personal, every week", "Persoonlijk, elke week") else t("Personal", "Persoonlijk")
+            kind = if (own.weekly) t("Personal, every week", "Persoonlijk, elke week", "Personnel, chaque semaine") else t("Personal", "Persoonlijk", "Personnel")
             title = own.title; place = own.location; end = own.end.takeIf { it > own.start }
             allDay = own.allDay || own.start.toLocalDate() != day; accent = PersonalColor
         }
         is DayItem.Entry -> {
             val entry = item.entry
-            kind = if (entry.source == CalendarSource.TIMETABLE) t("Class", "Les") else "Toledo"
+            kind = if (entry.source == CalendarSource.TIMETABLE) t("Class", "Les", "Cours") else "Toledo"
             title = entry.title; place = entry.location; end = entry.end.takeIf { it > entry.start }
             allDay = entry.allDay || entry.start.toLocalDate() != day
             val course = LocalCourseColors.current
@@ -225,7 +238,7 @@ fun DayItemRow(item: DayItem, day: LocalDate, onEvent: (Int) -> Unit, onPersonal
         Row(Modifier.padding(14.dp).heightIn(min = 44.dp).height(IntrinsicSize.Min)) {
             Column(Modifier.width(56.dp * LocalDensity.current.fontScale.coerceAtLeast(1f))) {
                 if (allDay) {
-                    Text(t("All day", "Hele dag"), style = MaterialTheme.typography.labelLarge)
+                    Text(t("All day", "Hele dag", "Toute la journée"), style = MaterialTheme.typography.labelLarge)
                 } else {
                     Text(item.start.clock(), style = MaterialTheme.typography.titleMedium)
                     end?.let { Text(it.clock(), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
@@ -241,7 +254,7 @@ fun DayItemRow(item: DayItem, day: LocalDate, onEvent: (Int) -> Unit, onPersonal
                 )
             }
             if (room != null) {
-                Icon(Icons.Rounded.LocationOn, t("Find this room", "Zoek dit lokaal"), Modifier.align(Alignment.CenterVertically), colors.onSurfaceVariant)
+                Icon(Icons.Rounded.LocationOn, t("Find this room", "Zoek dit lokaal", "Trouver ce local"), Modifier.align(Alignment.CenterVertically), colors.onSurfaceVariant)
             }
         }
     }

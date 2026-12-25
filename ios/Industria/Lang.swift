@@ -5,13 +5,22 @@ import Observation
 @Observable
 final class Lang {
     static let shared = Lang()
-    private(set) var dutch = false
+    /// "en", "nl" or "fr".
+    private(set) var code = "en"
 
-    /// `choice` is "nl", "en", or nil to follow the phone.
+    /// `choice` is a language code, or nil to follow the phone.
     static func use(_ choice: String?) {
-        let dutch = (choice ?? Locale.preferredLanguages.first ?? "en").hasPrefix("nl")
-        if shared.dutch != dutch { shared.dutch = dutch }
+        let code = String((choice ?? Locale.preferredLanguages.first ?? "en").prefix(2))
+        let known = ["nl", "fr"].contains(code) ? code : "en"
+        if shared.code != known { shared.code = known }
     }
 }
 
-func t(_ english: String, _ dutch: String) -> String { Lang.shared.dutch ? dutch : english }
+/// Industria's own pages have no French version, so links to them leave `french` out.
+func t(_ english: String, _ dutch: String, _ french: String? = nil) -> String {
+    switch Lang.shared.code {
+    case "nl": return dutch
+    case "fr": return french ?? english
+    default: return english
+    }
+}

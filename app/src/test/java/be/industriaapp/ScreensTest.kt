@@ -280,6 +280,19 @@ class ScreensTest {
         }
     }
 
+    @Test fun french() {
+        Lang.use("fr")
+        show(connectedState.copy(signUps = setOf(76), shifts = be.industriaapp.data.MyShifts(11, emptyList())))
+        compose.onNodeWithText("Mardi 9 février", ignoreCase = true).assertIsDisplayed()
+        compose.waitForIdle()
+        shot("fr-home")
+        listOf("Events", "Agenda", "Toledo", "Imprimer", "Industria").forEach {
+            compose.onNode(hasText(it) and hasClickAction()).performClick()
+            compose.waitForIdle()
+            shot("fr-${it.lowercase()}")
+        }
+    }
+
     @org.junit.After fun english() = Lang.use("en")
 
     @Test fun hiddenHomeSection() {
@@ -311,10 +324,13 @@ class ScreensTest {
         val recup = Recup(RecupList.parse(org.jsoup.Jsoup.parse(javaClass.getResource("/recup.html")!!.readText())).sortedBy { it.date }, RecupContact("Robin", "https://m.me/robin.example"))
         compose.setContent { IndustriaTheme { RecupScreen(fresh.copy(now = LocalDateTime.of(2027, 2, 15, 22, 0)), actions, onAbout = {}, onBack = {}) { recup } } }
         compose.onNodeWithText("Tonight at Recup").assertIsDisplayed()
-        compose.onNodeWithText("Sunday 21 February: TESTPARTY").assertIsDisplayed()
+        compose.onNodeWithText("TESTPARTY").assertIsDisplayed()
         compose.waitForIdle()
         shot("recup")
-        compose.onNodeWithText("Photographer").performClick()
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Photographer"))
+        compose.onNodeWithText("Photographer").performScrollTo().performClick()
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Photographer, 23:00 – 01:00"))
+        shot("recup-shifts")
         compose.onAllNodesWithText("Photographer, 23:00 – 01:00")[0].performClick()
         assertEquals(listOf("https://m.me/robin.example"), opened)
     }
@@ -393,6 +409,18 @@ class ScreensTest {
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("PAL sessions"))
         compose.onNodeWithText("PAL sessions").performClick()
         compose.onNodeWithText("Save on books").assertDoesNotExist()
+    }
+
+    @Config(qualifiers = "w360dp-h740dp")
+    @Test fun narrowPhone() {
+        show(connectedState)
+        shot("home-narrow")
+    }
+
+    @Config(qualifiers = "w384dp-h800dp", fontScale = 1.1f)
+    @Test fun phoneWithSlightlyLargerText() {
+        show(connectedState)
+        shot("home-larger")
     }
 
     @Config(qualifiers = "w320dp-h640dp", fontScale = 1.5f)

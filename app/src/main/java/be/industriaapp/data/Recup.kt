@@ -17,10 +17,10 @@ enum class RecupRole {
     BAR, STEWARD, DJ, PHOTOGRAPHER;
 
     val label get() = when (this) {
-        BAR -> t("Bartender", "Tapper")
+        BAR -> t("Bartender", "Tapper", "Bar")
         STEWARD -> "Steward"
         DJ -> "DJ"
-        PHOTOGRAPHER -> t("Photographer", "Fotograaf")
+        PHOTOGRAPHER -> t("Photographer", "Fotograaf", "Photographe")
     }
 }
 
@@ -28,7 +28,7 @@ enum class RecupRole {
 data class RecupShift(val role: RecupRole, val from: LocalTime?, val to: LocalTime?, val free: Int) {
     val hours get() = when {
         from == null -> null
-        to == null -> t("from $from", "vanaf $from")
+        to == null -> t("from $from", "vanaf $from", "à partir de $from")
         else -> "$from – $to"
     }
 }

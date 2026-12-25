@@ -65,18 +65,18 @@ fun PersonalItemSheet(item: PersonalItem?, day: LocalDate, actions: UiActions, o
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
             Arrangement.spacedBy(12.dp),
         ) {
-            Text(if (item == null) t("New agenda item", "Nieuw in je agenda") else t("Change agenda item", "Agenda-item wijzigen"), style = MaterialTheme.typography.headlineSmall)
+            Text(if (item == null) t("New agenda item", "Nieuw in je agenda", "Nouvel élément d'agenda") else t("Change agenda item", "Agenda-item wijzigen", "Modifier l'élément d'agenda"), style = MaterialTheme.typography.headlineSmall)
             val sentences = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
-            OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text(t("What", "Wat")) }, singleLine = true, keyboardOptions = sentences)
-            OutlinedTextField(place, { place = it }, Modifier.fillMaxWidth(), label = { Text(t("Where (optional)", "Waar (optioneel)")) }, singleLine = true, keyboardOptions = sentences)
+            OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text(t("What", "Wat", "Quoi")) }, singleLine = true, keyboardOptions = sentences)
+            OutlinedTextField(place, { place = it }, Modifier.fillMaxWidth(), label = { Text(t("Where (optional)", "Waar (optioneel)", "Où (facultatif)")) }, singleLine = true, keyboardOptions = sentences)
             OutlinedButton({ picking = Picking.DATE }, Modifier.fillMaxWidth()) { Text(date.long()) }
             if (!allDay) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton({ picking = Picking.FROM }, Modifier.weight(1f)) { Text(t("From ${from.format(clock)}", "Van ${from.format(clock)}")) }
-                OutlinedButton({ picking = Picking.TO }, Modifier.weight(1f)) { Text(t("To ${to.format(clock)}", "Tot ${to.format(clock)}")) }
+                OutlinedButton({ picking = Picking.FROM }, Modifier.weight(1f)) { Text(t("From ${from.format(clock)}", "Van ${from.format(clock)}", "De ${from.format(clock)}")) }
+                OutlinedButton({ picking = Picking.TO }, Modifier.weight(1f)) { Text(t("To ${to.format(clock)}", "Tot ${to.format(clock)}", "À ${to.format(clock)}")) }
             }
-            if (!allDay && to < from) Text(t("Ends the next day", "Eindigt de volgende dag"), style = MaterialTheme.typography.bodySmall)
-            Toggle(t("All day", "Hele dag"), allDay) { allDay = it }
-            Toggle(t("Repeat every week", "Elke week herhalen"), weekly) { weekly = it }
+            if (!allDay && to < from) Text(t("Ends the next day", "Eindigt de volgende dag", "Se termine le lendemain"), style = MaterialTheme.typography.bodySmall)
+            Toggle(t("All day", "Hele dag", "Toute la journée"), allDay) { allDay = it }
+            Toggle(t("Repeat every week", "Elke week herhalen", "Répéter chaque semaine"), weekly) { weekly = it }
             Button(
                 {
                     val start = if (allDay) date.atStartOfDay() else date.atTime(from)
@@ -87,10 +87,10 @@ fun PersonalItemSheet(item: PersonalItem?, day: LocalDate, actions: UiActions, o
                     onDismiss()
                 },
                 Modifier.fillMaxWidth(), enabled = title.isNotBlank(),
-            ) { Text(t("Save", "Bewaren")) }
+            ) { Text(t("Save", "Bewaren", "Enregistrer")) }
             if (item != null) {
                 TextButton({ actions.deletePersonal(item.id); onDismiss() }, Modifier.fillMaxWidth()) {
-                    Text(if (item.weekly) t("Delete every week", "Elke week verwijderen") else t("Delete", "Verwijderen"), color = MaterialTheme.colorScheme.error)
+                    Text(if (item.weekly) t("Delete every week", "Elke week verwijderen", "Supprimer chaque semaine") else t("Delete", "Verwijderen", "Supprimer"), color = MaterialTheme.colorScheme.error)
                 }
             }
         }
@@ -109,7 +109,7 @@ fun PersonalItemSheet(item: PersonalItem?, day: LocalDate, actions: UiActions, o
                         picking = null
                     }) { Text("OK") }
                 },
-                dismissButton = { TextButton({ picking = null }) { Text(t("Cancel", "Annuleren")) } },
+                dismissButton = { TextButton({ picking = null }) { Text(t("Cancel", "Annuleren", "Annuler")) } },
             ) { DatePicker(state) }
         }
         else -> {
@@ -130,8 +130,8 @@ fun PersonalItemSheet(item: PersonalItem?, day: LocalDate, actions: UiActions, o
                         picking = null
                     }) { Text("OK") }
                 },
-                dismissButton = { TextButton({ picking = null }) { Text(t("Cancel", "Annuleren")) } },
-                title = { Text(if (field == Picking.FROM) t("From", "Van") else t("To", "Tot")) },
+                dismissButton = { TextButton({ picking = null }) { Text(t("Cancel", "Annuleren", "Annuler")) } },
+                title = { Text(if (field == Picking.FROM) t("From", "Van", "De") else t("To", "Tot", "À")) },
                 text = { TimePicker(state) },
             )
         }

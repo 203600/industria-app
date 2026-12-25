@@ -36,29 +36,29 @@ private let recup = "@recup"
 
 /// AssociationScreen.kt has the same tiles.
 private var sections: [(String, [Topic])] { [
-    (t("Study", "Studie"), [
-        Topic(title: t("Course books", "Cursussen"), text: t("Prices, pick-up and opening hours", "Prijzen, afhalen en openingsuren"), icon: "books.vertical.fill", color: blue, page: t("industrias-coursebook-service-en", "industrias-coursebook-service")),
-        Topic(title: t("Second-hand books", "Tweedehands boeken"), text: t("Buy or sell used books", "Koop of verkoop gebruikte boeken"), icon: "arrow.3.trianglepath", color: teal, page: t("secondhand-book-sale", "tweedehandsboekenverkoop")),
-        Topic(title: t("PAL sessions", "PAL-sessies"), text: t("Free help with first-year courses", "Gratis hulp bij vakken van het eerste jaar"), icon: "lightbulb.fill", color: red, page: t("peer-assisted-learning", "peer-assisted-learning-2")),
-        Topic(title: t("Education team", "Onderwijsteam"), text: t("Problems with a course or exam", "Problemen met een vak of examen"), icon: "graduationcap.fill", color: purple, page: t("education", "onderwijs")),
-        Topic(title: t("Money help", "Financiële hulp"), text: t("Allowances for students", "Toelagen voor studenten"), icon: "eurosign.circle.fill", color: green, page: t("industria-supports-students-facing-financial-challenges", "industria-helpt-studenten-met-financiele-uitdagingen")),
-        Topic(title: "Jobs", text: t("Internships and jobs", "Stages en jobs"), icon: "briefcase.fill", color: navy, url: "https://br.industria.be/en/jobs-internships/"),
+    (t("Study", "Studie", "Études"), [
+        Topic(title: t("Course books", "Cursussen", "Syllabus"), text: t("Prices, pick-up and opening hours", "Prijzen, afhalen en openingsuren", "Prix, retrait et heures d'ouverture"), icon: "books.vertical.fill", color: blue, page: t("industrias-coursebook-service-en", "industrias-coursebook-service")),
+        Topic(title: t("Second-hand books", "Tweedehands boeken", "Livres d'occasion"), text: t("Buy or sell used books", "Koop of verkoop gebruikte boeken", "Achète ou vends des livres d'occasion"), icon: "arrow.3.trianglepath", color: teal, page: t("secondhand-book-sale", "tweedehandsboekenverkoop")),
+        Topic(title: t("PAL sessions", "PAL-sessies", "Séances PAL"), text: t("Free help with first-year courses", "Gratis hulp bij vakken van het eerste jaar", "Aide gratuite pour les cours de première année"), icon: "lightbulb.fill", color: red, page: t("peer-assisted-learning", "peer-assisted-learning-2")),
+        Topic(title: t("Education team", "Onderwijsteam", "Équipe enseignement"), text: t("Problems with a course or exam", "Problemen met een vak of examen", "Problèmes avec un cours ou un examen"), icon: "graduationcap.fill", color: purple, page: t("education", "onderwijs")),
+        Topic(title: t("Money help", "Financiële hulp", "Aide financière"), text: t("Allowances for students", "Toelagen voor studenten", "Allocations pour étudiants"), icon: "eurosign.circle.fill", color: green, page: t("industria-supports-students-facing-financial-challenges", "industria-helpt-studenten-met-financiele-uitdagingen")),
+        Topic(title: "Jobs", text: t("Internships and jobs", "Stages en jobs", "Stages et emplois"), icon: "briefcase.fill", color: navy, url: "https://br.industria.be/en/jobs-internships/"),
     ]),
-    (t("Student life", "Studentenleven"), [
-        Topic(title: "Recup", text: t("Free shifts, prices and parties", "Vrije shiften, prijzen en feestjes"), icon: "wineglass.fill", color: pink, page: recup),
-        Topic(title: t("Ski trip", "Skireis"), text: t("The yearly trip to the snow", "De jaarlijkse reis naar de sneeuw"), icon: "figure.skiing.downhill", color: blue, page: t("ski-en", "ski")),
-        Topic(title: "Sport", text: t("Teams and tournaments", "Ploegen en toernooien"), icon: "soccerball", color: green, page: t("sport-en", "sport")),
-        Topic(title: t("Recreation", "Ontspanning"), text: t("Relaxed activities", "Rustige activiteiten"), icon: "theatermasks.fill", color: purple, page: t("ontspanning-en", "ontspanning")),
-        Topic(title: t("Photos", "Foto's"), text: t("Albums and aftermovies", "Albums en aftermovies"), icon: "photo.on.rectangle.angled", color: red, page: t("media-en", "media")),
-        Topic(title: "T-magazine", text: t("The student magazine", "Het studentenblad"), icon: "magazine.fill", color: teal, page: t("t-magazine-en", "t-magazine")),
-        Topic(title: t("First years", "Eerstejaars"), text: t("Getting started at Groep T", "Je start bij Groep T"), icon: "hand.wave.fill", color: navy, page: t("first-year-working", "eerstejaarswerking")),
-        Topic(title: t("International", "Internationaal"), text: t("For international students", "Voor internationale studenten"), icon: "globe.europe.africa.fill", color: pink, page: t("international-en", "international")),
+    (t("Student life", "Studentenleven", "Vie étudiante"), [
+        Topic(title: "Recup", text: t("Free shifts, prices and parties", "Vrije shiften, prijzen en feestjes", "Shifts libres, prix et soirées"), icon: "wineglass.fill", color: pink, page: recup),
+        Topic(title: t("Ski trip", "Skireis", "Voyage au ski"), text: t("The yearly trip to the snow", "De jaarlijkse reis naar de sneeuw", "Le voyage annuel à la neige"), icon: "figure.skiing.downhill", color: blue, page: t("ski-en", "ski")),
+        Topic(title: "Sport", text: t("Teams and tournaments", "Ploegen en toernooien", "Équipes et tournois"), icon: "soccerball", color: green, page: t("sport-en", "sport")),
+        Topic(title: t("Recreation", "Ontspanning", "Détente"), text: t("Relaxed activities", "Rustige activiteiten", "Activités tranquilles"), icon: "theatermasks.fill", color: purple, page: t("ontspanning-en", "ontspanning")),
+        Topic(title: t("Photos", "Foto's", "Photos"), text: t("Albums and aftermovies", "Albums en aftermovies", "Albums et aftermovies"), icon: "photo.on.rectangle.angled", color: red, page: t("media-en", "media")),
+        Topic(title: "T-magazine", text: t("The student magazine", "Het studentenblad", "Le magazine étudiant"), icon: "magazine.fill", color: teal, page: t("t-magazine-en", "t-magazine")),
+        Topic(title: t("First years", "Eerstejaars", "Première année"), text: t("Getting started at Groep T", "Je start bij Groep T", "Bien débuter à Groep T"), icon: "hand.wave.fill", color: navy, page: t("first-year-working", "eerstejaarswerking")),
+        Topic(title: t("International", "Internationaal", "International"), text: t("For international students", "Voor internationale studenten", "Pour les étudiants internationaux"), icon: "globe.europe.africa.fill", color: pink, page: t("international-en", "international")),
     ]),
-    (t("The team", "Het team"), [
-        Topic(title: "Praesidium", text: t("Who runs Industria", "Wie Industria leidt"), icon: "person.3.fill", color: navy, page: t("praesidium-en", "praesidium")),
-        Topic(title: t("Join the team", "Word deel van het team"), text: t("Open functions and crew", "Open functies en medewerkers"), icon: "hands.sparkles.fill", color: green, page: t("recruitment-en", "recruitment")),
-        Topic(title: t("Elections", "Verkiezingen"), text: t("How the next team is chosen", "Hoe het volgende team gekozen wordt"), icon: "checkmark.square.fill", color: red, page: t("elections", "verkiezingen")),
-        Topic(title: t("Questions", "Vragen"), text: t("Answers you can search", "Antwoorden die je kunt doorzoeken"), icon: "questionmark.circle.fill", color: purple, page: t("faq-en", "faq")),
+    (t("The team", "Het team", "L'équipe"), [
+        Topic(title: "Praesidium", text: t("Who runs Industria", "Wie Industria leidt", "Qui dirige Industria"), icon: "person.3.fill", color: navy, page: t("praesidium-en", "praesidium")),
+        Topic(title: t("Join the team", "Word deel van het team", "Rejoins l'équipe"), text: t("Open functions and crew", "Open functies en medewerkers", "Postes ouverts et bénévoles"), icon: "hands.sparkles.fill", color: green, page: t("recruitment-en", "recruitment")),
+        Topic(title: t("Elections", "Verkiezingen", "Élections"), text: t("How the next team is chosen", "Hoe het volgende team gekozen wordt", "Comment la prochaine équipe est choisie"), icon: "checkmark.square.fill", color: red, page: t("elections", "verkiezingen")),
+        Topic(title: t("Questions", "Vragen", "Questions"), text: t("Answers you can search", "Antwoorden die je kunt doorzoeken", "Des réponses à parcourir"), icon: "questionmark.circle.fill", color: purple, page: t("faq-en", "faq")),
     ]),
 ] }
 
@@ -111,12 +111,12 @@ struct AssociationView: View {
     }
 
     private var overview: some View {
-        Page(title: "Industria", subtitle: t("Student association of Engineering Technology at Campus Groep T", "Studentenvereniging van Industriële Ingenieurswetenschappen op Campus Groep T"), logo: true) {
+        Page(title: "Industria", subtitle: t("Student association of Engineering Technology at Campus Groep T", "Studentenvereniging van Industriële Ingenieurswetenschappen op Campus Groep T", "Association étudiante de technologie de l'ingénieur au Campus Groep T"), logo: true) {
             account
             if let ids = model.signUps {
                 let events = model.upcoming.filter { ids.contains($0.id) }
-                SectionTitle(t("Your sign-ups", "Jouw inschrijvingen"))
-                if events.isEmpty { Text(t("You haven't signed up for any upcoming activity. Find one in Events.", "Je bent nog niet ingeschreven voor een komende activiteit. Zoek er een bij Events.")).foregroundStyle(.secondary) }
+                SectionTitle(t("Your sign-ups", "Jouw inschrijvingen", "Tes inscriptions"))
+                if events.isEmpty { Text(t("You haven't signed up for any upcoming activity. Find one in Events.", "Je bent nog niet ingeschreven voor een komende activiteit. Zoek er een bij Events.", "Tu n'es inscrit à aucune activité à venir. Trouves-en une dans Events.")).foregroundStyle(.secondary) }
                 ForEach(events) { event in EventCard(event: event) { selected = event } }
             }
             membership
@@ -131,33 +131,33 @@ struct AssociationView: View {
             }
             SectionTitle("Contact")
             VStack(alignment: .leading, spacing: 10) {
-                Text(t("Industria room, module 4, Campus Groep T\nAndreas Vesaliusstraat 13, 3000 Leuven", "Industria-lokaal, module 4, Campus Groep T\nAndreas Vesaliusstraat 13, 3000 Leuven"))
+                Text(t("Industria room, module 4, Campus Groep T\nAndreas Vesaliusstraat 13, 3000 Leuven", "Industria-lokaal, module 4, Campus Groep T\nAndreas Vesaliusstraat 13, 3000 Leuven", "Local Industria, module 4, Campus Groep T\nAndreas Vesaliusstraat 13, 3000 Leuven"))
                 buttons([
-                    (t("Email", "E-mail"), "mailto:info@industria.be"), (t("Call", "Bellen"), "tel:+3216301048"),
-                    (t("Map", "Kaart"), mapLink("Andreas Vesaliusstraat 13, 3000 Leuven")),
+                    (t("Email", "E-mail", "E-mail"), "mailto:info@industria.be"), (t("Call", "Bellen", "Appeler"), "tel:+3216301048"),
+                    (t("Map", "Kaart", "Carte"), mapLink("Andreas Vesaliusstraat 13, 3000 Leuven")),
                     ("Instagram", "https://instagram.com/industriavzw"), ("Facebook", "https://facebook.com/IndustriaLeuven"),
                 ])
             }
             .cardStyle()
-            Text(t("Test version. Not an official app of Industria or KU Leuven. Information comes from industria.be, which has the latest details.", "Testversie. Geen officiële app van Industria of KU Leuven. De informatie komt van industria.be, waar je de laatste details vindt."))
+            Text(t("Test version. Not an official app of Industria or KU Leuven. Information comes from industria.be, which has the latest details.", "Testversie. Geen officiële app van Industria of KU Leuven. De informatie komt van industria.be, waar je de laatste details vindt.", "Version de test. Ce n'est pas une appli officielle d'Industria ou de KU Leuven. Les informations viennent d'industria.be, où tu trouveras les derniers détails."))
                 .font(.footnote).foregroundStyle(.secondary).padding(.top, 8)
         }
     }
 
     private var account: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(t("Your Industria account", "Je Industria-account")).font(.headline)
+            Text(t("Your Industria account", "Je Industria-account", "Ton compte Industria")).font(.headline)
             if model.signUps != nil {
-                Text(model.shifts?.points.map { t("You're logged in and have \($0) points.", "Je bent ingelogd en hebt \($0) punten.") } ?? t("You're logged in.", "Je bent ingelogd."))
-                buttons([(t("My shifts", "Mijn shiften"), Links.myShifts), (t("Find a shift", "Shift zoeken"), Links.allShifts), (t("My rewards", "Mijn beloningen"), Links.myRewards), (t("My account", "Mijn account"), Links.account)])
-                Button(t("Log out", "Uitloggen")) { Task { await model.logOut() } }
+                Text(model.shifts?.points.map { t("You're logged in and have \($0) points.", "Je bent ingelogd en hebt \($0) punten.", "Tu es connecté et tu as \($0) points.") } ?? t("You're logged in.", "Je bent ingelogd.", "Tu es connecté."))
+                buttons([(t("My shifts", "Mijn shiften", "Mes shifts"), Links.myShifts), (t("Find a shift", "Shift zoeken", "Trouver un shift"), Links.allShifts), (t("My rewards", "Mijn beloningen", "Mes récompenses"), Links.myRewards), (t("My account", "Mijn account", "Mon compte"), Links.account)])
+                Button(t("Log out", "Uitloggen", "Se déconnecter")) { Task { await model.logOut() } }
             } else {
-                Text(t("Log in to sign up for activities and see your sign-ups here.", "Log in om je in te schrijven voor activiteiten en je inschrijvingen hier te zien."))
+                Text(t("Log in to sign up for activities and see your sign-ups here.", "Log in om je in te schrijven voor activiteiten en je inschrijvingen hier te zien.", "Connecte-toi pour t'inscrire aux activités et voir tes inscriptions ici."))
                 Button { open(Links.accountLogin) } label: {
-                    Text(t("Log in", "Inloggen")).frame(maxWidth: .infinity).foregroundStyle(Color(.systemBackground))
+                    Text(t("Log in", "Inloggen", "Se connecter")).frame(maxWidth: .infinity).foregroundStyle(Color(.systemBackground))
                 }
                 .buttonStyle(.borderedProminent).controlSize(.large)
-                buttons([(t("Create account", "Account maken"), Links.accountRegister)])
+                buttons([(t("Create account", "Account maken", "Créer un compte"), Links.accountRegister)])
             }
         }
         .cardStyle()
@@ -166,18 +166,18 @@ struct AssociationView: View {
     private var membership: some View {
         let year = academicYear(model.today)
         return VStack(alignment: .leading, spacing: 10) {
-            Label(model.member ? t("You're a member", "Je bent lid") : t("Membership \(String(year))-\(String(year + 1))", "Lidmaatschap \(String(year))-\(String(year + 1))"),
+            Label(model.member ? t("You're a member", "Je bent lid", "Tu es membre") : t("Membership \(String(year))-\(String(year + 1))", "Lidmaatschap \(String(year))-\(String(year + 1))", "Affiliation \(String(year))-\(String(year + 1))"),
                   systemImage: model.member ? "checkmark.shield.fill" : "creditcard.fill").font(.headline)
             if model.member {
-                Text(t("Academic year \(String(year))-\(String(year + 1))\n10% off at the Kursusdienst and a discount on activities.", "Academiejaar \(String(year))-\(String(year + 1))\n10% korting bij de Kursusdienst en korting op activiteiten."))
-                Button(t("Order course books", "Cursussen bestellen")) { open(Links.books) }.buttonStyle(.borderedProminent).tint(.logoRed)
-                Button(t("I'm not a member", "Ik ben geen lid")) { model.setMember(false) }
-                Text(t("You set this yourself, so it isn't proof of membership.", "Je hebt dit zelf ingesteld, dus het is geen bewijs van lidmaatschap.")).font(.footnote)
+                Text(t("Academic year \(String(year))-\(String(year + 1))\n10% off at the Kursusdienst and a discount on activities.", "Academiejaar \(String(year))-\(String(year + 1))\n10% korting bij de Kursusdienst en korting op activiteiten.", "Année académique \(String(year))-\(String(year + 1))\n10 % de réduction au Kursusdienst et une réduction sur les activités."))
+                Button(t("Order course books", "Cursussen bestellen", "Commander des syllabus")) { open(Links.books) }.buttonStyle(.borderedProminent).tint(.logoRed)
+                Button(t("I'm not a member", "Ik ben geen lid", "Je ne suis pas membre")) { model.setMember(false) }
+                Text(t("You set this yourself, so it isn't proof of membership.", "Je hebt dit zelf ingesteld, dus het is geen bewijs van lidmaatschap.", "Tu l'as indiqué toi-même, ce n'est donc pas une preuve d'affiliation.")).font(.footnote)
             } else {
-                Text(t("€13.33 for the whole academic year. You get 10% off at the Kursusdienst and a discount on activities.", "€13,33 voor het hele academiejaar. Je krijgt 10% korting bij de Kursusdienst en korting op activiteiten."))
-                Button { model.setMember(true) } label: { Text(t("I'm already a member", "Ik ben al lid")).foregroundStyle(Color(.systemBackground)) }
+                Text(t("€13.33 for the whole academic year. You get 10% off at the Kursusdienst and a discount on activities.", "€13,33 voor het hele academiejaar. Je krijgt 10% korting bij de Kursusdienst en korting op activiteiten.", "13,33 € pour toute l'année académique. Tu as 10 % de réduction au Kursusdienst et une réduction sur les activités."))
+                Button { model.setMember(true) } label: { Text(t("I'm already a member", "Ik ben al lid", "Je suis déjà membre")).foregroundStyle(Color(.systemBackground)) }
                     .buttonStyle(.borderedProminent)
-                Button(t("Become a member", "Word lid")) { open(Links.membership) }.buttonStyle(.bordered)
+                Button(t("Become a member", "Word lid", "Devenir membre")) { open(Links.membership) }.buttonStyle(.bordered)
             }
         }
         .foregroundStyle(model.member ? Color.white : .primary)

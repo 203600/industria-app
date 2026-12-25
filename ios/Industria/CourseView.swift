@@ -15,10 +15,10 @@ struct Loaded<Value, Content: View>: View {
             case .success(let value): content(value)
             case .failure(let error):
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(error is NotSignedIn ? t("Your Toledo login has ended. Go back and log in again.", "Je bent uitgelogd bij Toledo. Ga terug en log opnieuw in.")
-                         : error is SiteBusy ? t("The website is busy. Wait a minute and try again.", "De website is druk bezet. Wacht een minuut en probeer opnieuw.")
-                         : t("Couldn't load this. Check your connection and try again.", "Kon dit niet laden. Controleer je verbinding en probeer opnieuw.")).foregroundStyle(.secondary)
-                    Button(t("Try again", "Opnieuw proberen")) { result = nil; attempt += 1 }.buttonStyle(.bordered)
+                    Text(error is NotSignedIn ? t("Your Toledo login has ended. Go back and log in again.", "Je bent uitgelogd bij Toledo. Ga terug en log opnieuw in.", "Ta session Toledo est terminée. Retourne en arrière et reconnecte-toi.")
+                         : error is SiteBusy ? t("The website is busy. Wait a minute and try again.", "De website is druk bezet. Wacht een minuut en probeer opnieuw.", "Le site est surchargé. Attends une minute et réessaie.")
+                         : t("Couldn't load this. Check your connection and try again.", "Kon dit niet laden. Controleer je verbinding en probeer opnieuw.", "Chargement impossible. Vérifie ta connexion et réessaie.")).foregroundStyle(.secondary)
+                    Button(t("Try again", "Opnieuw proberen", "Réessayer")) { result = nil; attempt += 1 }.buttonStyle(.bordered)
                 }
             }
         }
@@ -61,9 +61,9 @@ struct CourseView: View {
 
         var label: String {
             switch self {
-            case .content: return t("Content", "Inhoud")
-            case .news: return t("News", "Nieuws")
-            case .grades: return t("Grades", "Punten")
+            case .content: return t("Content", "Inhoud", "Contenu")
+            case .news: return t("News", "Nieuws", "Annonces")
+            case .grades: return t("Grades", "Punten", "Notes")
             }
         }
     }
@@ -75,14 +75,14 @@ struct CourseView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker(t("Part of the course", "Deel van het vak"), selection: $part) { ForEach(Part.allCases, id: \.self) { Text($0.label) } }
+            Picker(t("Part of the course", "Deel van het vak", "Partie du cours"), selection: $part) { ForEach(Part.allCases, id: \.self) { Text($0.label) } }
                 .pickerStyle(.segmented).padding(.horizontal, 20).padding(.vertical, 8)
             switch part {
             case .content: ContentList(course: course, folder: nil, page: $page)
             case .news:
                 ScreenBody {
                     Loaded { try await model.toledo.announcements(course) } content: {
-                        CardList(entries: $0, empty: t("No announcements in this course.", "Geen aankondigingen in dit vak.")) {
+                        CardList(entries: $0, empty: t("No announcements in this course.", "Geen aankondigingen in dit vak.", "Aucune annonce dans ce cours.")) {
                             AnnouncementCard(announcement: $0, showCourse: false)
                         }
                     }
@@ -90,7 +90,7 @@ struct CourseView: View {
             case .grades:
                 ScreenBody {
                     Loaded { try await model.toledo.grades(course) } content: {
-                        CardList(entries: $0, empty: t("No grades in this course yet.", "Nog geen punten in dit vak.")) { GradeRow(grade: $0) }
+                        CardList(entries: $0, empty: t("No grades in this course yet.", "Nog geen punten in dit vak.", "Pas encore de notes dans ce cours.")) { GradeRow(grade: $0) }
                     }
                 }
             }
@@ -110,7 +110,7 @@ struct ContentList: View {
     var body: some View {
         ScreenBody {
             Loaded { try await model.toledo.contents(course, folder) } content: {
-                CardList(entries: $0, empty: t("This folder is empty.", "Deze map is leeg.")) { ContentCard(course: course, item: $0, page: $page) }
+                CardList(entries: $0, empty: t("This folder is empty.", "Deze map is leeg.", "Ce dossier est vide.")) { ContentCard(course: course, item: $0, page: $page) }
             }
         }
     }
@@ -153,19 +153,19 @@ private struct ContentCard: View {
                 Loaded { try await model.toledo.attachments(course, item) } content: { files in
                     ForEach(files) { attachment in
                         Button { download(attachment) } label: {
-                            Label(opening == attachment.id ? t("Opening…", "Openen…") : attachment.name, systemImage: "paperclip")
+                            Label(opening == attachment.id ? t("Opening…", "Openen…", "Ouverture…") : attachment.name, systemImage: "paperclip")
                         }
                         .disabled(opening != nil)
                     }
                     if files.isEmpty && item.html.isEmpty {
-                        Button(t("Open this in Toledo", "Open dit in Toledo")) { page = WebPage(Toledo.courseURL(course.id)) }
+                        Button(t("Open this in Toledo", "Open dit in Toledo", "Ouvrir dans Toledo")) { page = WebPage(Toledo.courseURL(course.id)) }
                     }
                 }
             }
         }
         .cardStyle()
         .quickLookPreview($file)
-        .alert(t("Couldn't download this file", "Kon dit bestand niet downloaden"), isPresented: $problem) { Button("OK", role: .cancel) {} }
+        .alert(t("Couldn't download this file", "Kon dit bestand niet downloaden", "Impossible de télécharger ce fichier"), isPresented: $problem) { Button("OK", role: .cancel) {} }
     }
 
     private var title: some View {
@@ -213,13 +213,13 @@ private struct GradeRow: View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(grade.title).font(.headline)
-                if let due = grade.due { Text(t("Due \(due.short)", "In te dienen op \(due.short)")).font(.caption).foregroundStyle(.secondary) }
+                if let due = grade.due { Text(t("Due \(due.short)", "In te dienen op \(due.short)", "À remettre pour le \(due.short)")).font(.caption).foregroundStyle(.secondary) }
             }
             Spacer()
             if let score = grade.score {
                 Text(score).font(.headline).foregroundStyle(Color.accentColor)
             } else {
-                Text(t("No grade yet", "Nog geen punt")).font(.caption).foregroundStyle(.secondary)
+                Text(t("No grade yet", "Nog geen punt", "Pas encore de note")).font(.caption).foregroundStyle(.secondary)
             }
         }
         .cardStyle()

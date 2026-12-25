@@ -49,12 +49,12 @@ fun LibrariesScreen(state: AppState, actions: UiActions, onBack: () -> Unit, loa
     val favourite = state.settings.favouriteLibrary
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(start = 4.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Back", "Terug")) }
-            Text(t("Libraries", "Bibliotheken"), style = MaterialTheme.typography.titleLarge)
+            IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Back", "Terug", "Retour")) }
+            Text(t("Libraries", "Bibliotheken", "Bibliothèques"), style = MaterialTheme.typography.titleLarge)
         }
         Loaded(load = load) { libraries ->
             LazyColumn(Modifier.fillMaxSize(), contentPadding = screenPadding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Text(t("Tap a star to show that library on Home.", "Tik op een ster om die bibliotheek op Home te tonen.")) }
+                item { Text(t("Tap a star to show that library on Home.", "Tik op een ster om die bibliotheek op Home te tonen.", "Touche une étoile pour afficher cette bibliothèque sur Home.")) }
                 items(libraries.sortedByDescending { it.id == favourite }, key = { it.id }) { library ->
                     LibraryCard(library, state.now, actions) {
                         IconButton({
@@ -62,14 +62,14 @@ fun LibrariesScreen(state: AppState, actions: UiActions, onBack: () -> Unit, loa
                         }) {
                             Icon(
                                 if (library.id == favourite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                                if (library.id == favourite) t("Remove ${library.name} from Home", "${library.name} van Home halen")
-                                else t("Show ${library.name} on Home", "${library.name} op Home tonen"),
+                                if (library.id == favourite) t("Remove ${library.name} from Home", "${library.name} van Home halen", "Retirer ${library.name} de Home")
+                                else t("Show ${library.name} on Home", "${library.name} op Home tonen", "Afficher ${library.name} sur Home"),
                                 tint = MaterialTheme.colorScheme.primary,
                             )
                         }
                     }
                 }
-                item { EmptyNote(t("Counted at the door by KU Leuven Libraries.", "Geteld aan de deur door KU Leuven Bibliotheken.")) }
+                item { EmptyNote(t("Counted at the door by KU Leuven Libraries.", "Geteld aan de deur door KU Leuven Bibliotheken.", "Compté à l'entrée par les bibliothèques de KU Leuven.")) }
             }
         }
     }
@@ -90,9 +90,9 @@ fun LibraryCard(library: Library, now: LocalDateTime, actions: UiActions, corner
                 LinearProgressIndicator(
                     { fill }, Modifier.fillMaxWidth(), color = if (fill > 0.85f) LogoRed else MaterialTheme.colorScheme.primary,
                 )
-                Text(t("${library.people} of ${library.seats} seats taken", "${library.people} van ${library.seats} plaatsen bezet"))
+                Text(t("${library.people} of ${library.seats} seats taken", "${library.people} van ${library.seats} plaatsen bezet", "${library.people} places occupées sur ${library.seats}"))
             }
-            OutlinedButton({ actions.open(library.bookUrl) }) { Text(t("Book a seat", "Plaats reserveren")) }
+            OutlinedButton({ actions.open(library.bookUrl) }) { Text(t("Book a seat", "Plaats reserveren", "Réserver une place")) }
         }
     }
 }
@@ -102,14 +102,14 @@ fun LibraryCard(library: Library, now: LocalDateTime, actions: UiActions, corner
 fun RoomDialog(actions: UiActions, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(t("Find a room at Groep T", "Zoek een lokaal in Groep T")) },
+        title = { Text(t("Find a room at Groep T", "Zoek een lokaal in Groep T", "Trouver un local à Groep T")) },
         text = {
             RoomForm {
                 onDismiss()
                 actions.open(it)
             }
         },
-        confirmButton = { TextButton(onDismiss) { Text(t("Cancel", "Annuleren")) } },
+        confirmButton = { TextButton(onDismiss) { Text(t("Cancel", "Annuleren", "Annuler")) } },
     )
 }
 
@@ -120,18 +120,19 @@ fun RoomForm(open: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         OutlinedTextField(
             text, { text = it }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text(t("Room number", "Lokaalnummer")) },
+            label = { Text(t("Room number", "Lokaalnummer", "Numéro du local")) },
             placeholder = { Text("03.13.05") },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
             keyboardActions = KeyboardActions(onGo = { page?.let(open) }),
         )
-        Button({ page?.let(open) }, Modifier.fillMaxWidth(), enabled = page != null) { Text(t("Find", "Zoeken")) }
+        Button({ page?.let(open) }, Modifier.fillMaxWidth(), enabled = page != null) { Text(t("Find", "Zoeken", "Chercher")) }
         Text(
             t(
                 "Opens KU Leuven's campus guide. It doesn't have every room. The building page has the floor plans.",
                 "Opent de campusgids van KU Leuven. Niet elk lokaal staat erin. Op de pagina van het gebouw vind je de plattegronden.",
+                "Ouvre le guide du campus de KU Leuven. Tous les locaux n'y sont pas. La page du bâtiment contient les plans des étages.",
             ),
         )
-        TextButton({ open(Rooms.BUILDING) }) { Text(t("Open the building page", "Pagina van het gebouw openen")) }
+        TextButton({ open(Rooms.BUILDING) }) { Text(t("Open the building page", "Pagina van het gebouw openen", "Ouvrir la page du bâtiment")) }
     }
 }

@@ -37,12 +37,12 @@ fun readableHtml(html: String): String {
         link.attr("href", link.absUrl("href"))
         if (link.text().isBlank() && link.selectFirst("img") == null) {
             val file = runCatching { JSONObject(link.attr("data-bbfile")) }.getOrNull()
-            link.text(file?.optString("linkName")?.ifBlank { null } ?: t("Open file", "Bestand openen"))
+            link.text(file?.optString("linkName")?.ifBlank { null } ?: t("Open file", "Bestand openen", "Ouvrir le fichier"))
         }
     }
     body.select("[data-bbfile]").removeAttr("data-bbfile")
     for (image in body.select("img[src]")) {
-        val label = t("Picture", "Afbeelding") + image.attr("alt").let { if (it.isBlank()) "" else ": $it" }
+        val label = t("Picture", "Afbeelding", "Image") + image.attr("alt").let { if (it.isBlank()) "" else ": $it" }
         // An image that already is a link keeps that link.
         if (image.closest("a") != null) image.after(label) else image.after("<a href=\"${image.absUrl("src")}\"></a>")
         (image.nextElementSibling()?.takeIf { it.tagName() == "a" && it.text().isEmpty() })?.text(label)

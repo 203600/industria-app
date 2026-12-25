@@ -75,6 +75,9 @@ final class ScreensTests: XCTestCase {
         shot("kuleuven")
         XCTAssertTrue(loaded)
         app.buttons["Close"].tap()
+        // The login page has to be gone before the tab under it can be used.
+        let closed = expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: app.buttons["Alma menu"])
+        wait(for: [closed], timeout: 15)
         app.buttons["Alma menu"].tap()
         XCTAssertTrue(app.staticTexts["Prices for KU Leuven students and staff. Source: alma.be"].waitForExistence(timeout: 30)
             || app.staticTexts["No menu planned yet."].exists)
@@ -114,8 +117,12 @@ final class ScreensTests: XCTestCase {
         recup.tap()
         // Recup's real shift list.
         let loaded = app.staticTexts["Free shifts"].waitForExistence(timeout: 40)
+        sleep(3) // The photos of Recup's site.
         shot("recup")
         XCTAssertTrue(loaded)
+        app.swipeUp()
+        app.buttons["DJ"].firstMatch.tap()
+        shot("recup-shifts")
     }
 
     func testSettings() {
@@ -134,6 +141,16 @@ final class ScreensTests: XCTestCase {
         app.buttons["Zoek een lokaal"].tap()
         XCTAssertTrue(app.buttons["Pagina van het gebouw openen"].waitForExistence(timeout: 5))
         shot("room-dutch")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.tabBars.buttons["Home"].tap()
+        app.buttons["Instellingen"].tap()
+        app.buttons["Français"].tap()
+        XCTAssertTrue(app.navigationBars["Réglages"].waitForExistence(timeout: 5))
+        app.buttons["OK"].tap()
+        XCTAssertTrue(app.staticTexts["Aujourd'hui"].waitForExistence(timeout: 5))
+        shot("home-french")
+        app.tabBars.buttons["Industria"].tap()
+        XCTAssertTrue(app.buttons["Se connecter"].waitForExistence(timeout: 5))
     }
 
     func testToledoCourse() {

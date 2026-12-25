@@ -61,7 +61,7 @@ enum class Tab(private val text: () -> String, val icon: ImageVector) {
     EVENTS({ "Events" }, Icons.Rounded.Celebration),
     AGENDA({ "Agenda" }, Icons.Rounded.CalendarMonth),
     TOLEDO({ "Toledo" }, Icons.Rounded.School),
-    PRINT({ t("Print", "Printen") }, Icons.Rounded.Print),
+    PRINT({ t("Print", "Printen", "Imprimer") }, Icons.Rounded.Print),
     INDUSTRIA({ "Industria" }, Icons.Rounded.Groups);
 
     val label get() = text()
@@ -103,22 +103,22 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
     // The page inside the app covers the message bar, so these messages use the system's own.
     fun tell(message: String) = Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
     val download: (String, String?) -> Unit = { url, name ->
-        tell(t("Opening ${name ?: "file"}…", "${name ?: "Bestand"} openen…"))
+        tell(t("Opening ${name ?: "file"}…", "${name ?: "Bestand"} openen…", "Ouverture de ${name ?: "file"}…"))
         scope.launch {
             val opened = try {
                 Actions.file(context, toledo.download(url, name))
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                tell(t("Couldn't download ${name ?: "this file"}", "Kon ${name ?: "dit bestand"} niet downloaden"))
+                tell(t("Couldn't download ${name ?: "this file"}", "Kon ${name ?: "dit bestand"} niet downloaden", "Impossible de télécharger ${name ?: "this file"}"))
                 true
             }
-            if (!opened) tell(t("No app on this phone can open this file", "Geen app op deze telefoon kan dit bestand openen"))
+            if (!opened) tell(t("No app on this phone can open this file", "Geen app op deze telefoon kan dit bestand openen", "Aucune appli sur ce téléphone ne peut ouvrir ce fichier"))
         }
     }
     val actions = remember(model, toledo, context) {
         fun check(opened: Boolean) {
-            if (!opened) model.show(t("No app on this phone can open that", "Geen app op deze telefoon kan dat openen"))
+            if (!opened) model.show(t("No app on this phone can open that", "Geen app op deze telefoon kan dat openen", "Aucune appli sur ce téléphone ne peut ouvrir ça"))
         }
         fun open(url: String) {
             when {

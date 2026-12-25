@@ -33,7 +33,7 @@ private struct TeacherText {
             return
         case "img":
             let label = (try? element.attr("alt")) ?? ""
-            write(label.isEmpty ? t("Picture", "Afbeelding") : t("Picture: \(label)", "Afbeelding: \(label)"), bold, italic,
+            write(label.isEmpty ? t("Picture", "Afbeelding", "Image") : t("Picture: \(label)", "Afbeelding: \(label)", "Image : \(label)"), bold, italic,
                   link ?? (try? element.absUrl("src")).flatMap { URL(string: $0) })
             return
         default: break
@@ -44,7 +44,7 @@ private struct TeacherText {
             if (try? element.text())?.isEmpty != false, (try? element.select("img").isEmpty()) != false {
                 let file = (try? element.attr("data-bbfile"))
                     .flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] }
-                write(file?["linkName"] as? String ?? t("Open file", "Bestand openen"), bold, italic, link)
+                write(file?["linkName"] as? String ?? t("Open file", "Bestand openen", "Ouvrir le fichier"), bold, italic, link)
                 return
             }
         }

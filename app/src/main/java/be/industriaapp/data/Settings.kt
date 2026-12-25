@@ -8,7 +8,7 @@ enum class HomeSection { ACTIVITIES, SHORTCUTS, TODAY, ALMA, LIBRARY }
 
 /** What the student chose in the app's settings. */
 data class Settings(
-    /** "nl", "en", or null to follow the phone. */
+    /** "nl", "fr", "en", or null to follow the phone. */
     val language: String? = null,
     /** Minutes before the start that a reminder comes, for each kind that has reminders. */
     val reminders: Map<PlanKind, Int> = emptyMap(),

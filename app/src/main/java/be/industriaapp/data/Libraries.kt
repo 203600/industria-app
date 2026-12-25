@@ -31,11 +31,11 @@ data class Library(
     fun status(now: LocalDateTime): String {
         val minute = now.hour * 60 + now.minute
         return when {
-            !hoursKnown -> t("Hours unknown", "Uren niet bekend")
-            hours == null || minute >= hours.last -> t("Closed", "Gesloten")
-            minute < hours.first -> t("Opens at ${clock(hours.first)}", "Opent om ${clock(hours.first)}")
-            hours.last == 24 * 60 -> t("Open until midnight", "Open tot middernacht")
-            else -> t("Open until ${clock(hours.last)}", "Open tot ${clock(hours.last)}")
+            !hoursKnown -> t("Hours unknown", "Uren niet bekend", "Horaires inconnus")
+            hours == null || minute >= hours.last -> t("Closed", "Gesloten", "Fermé")
+            minute < hours.first -> t("Opens at ${clock(hours.first)}", "Opent om ${clock(hours.first)}", "Ouvre à ${clock(hours.first)}")
+            hours.last == 24 * 60 -> t("Open until midnight", "Open tot middernacht", "Ouvert jusqu'à minuit")
+            else -> t("Open until ${clock(hours.last)}", "Open tot ${clock(hours.last)}", "Ouvert jusqu'à ${clock(hours.last)}")
         }
     }
 
@@ -47,20 +47,20 @@ object Libraries {
     private const val FEED = "https://bib.kuleuven.be/apps/ub/blokkeninleuven/api/libraries/"
     private const val KURT = "https://kurt3.ghum.kuleuven.be"
 
-    /** KU Leuven's short name, the number on KURT, and the names in English and Dutch. */
-    private class Known(val id: String, val kurt: Int, val english: String, val dutch: String)
+    /** KU Leuven's short name, the number on KURT, and the names in each language. */
+    private class Known(val id: String, val kurt: Int, val english: String, val dutch: String, val french: String)
 
     private val known = listOf(
-        Known("agora", 10, "AGORA Learning Centre", "Leercentrum AGORA"),
-        Known("cba", 1, "Arenberg Campus Library", "Campusbibliotheek Arenberg"),
-        Known("mgas", 2, "Désiré Collen, Gasthuisberg", "Désiré Collen, Gasthuisberg"),
-        Known("ebib", 7, "Economics and Business", "Economie en Bedrijfswetenschappen"),
-        Known("lbib", 3, "Erasmushuis", "Erasmushuis"),
-        Known("rbib", 26, "Law", "Rechtsgeleerdheid"),
-        Known("fbib", 9, "Philosophy", "Wijsbegeerte"),
-        Known("pbib", 16, "Psychology and Education", "Psychologie en Pedagogiek"),
-        Known("sbib", 12, "Social Sciences", "Sociale Wetenschappen"),
-        Known("gbib", 11, "Maurits Sabbe", "Maurits Sabbe"),
+        Known("agora", 10, "AGORA Learning Centre", "Leercentrum AGORA", "Centre d'apprentissage AGORA"),
+        Known("cba", 1, "Arenberg Campus Library", "Campusbibliotheek Arenberg", "Bibliothèque du campus Arenberg"),
+        Known("mgas", 2, "Désiré Collen, Gasthuisberg", "Désiré Collen, Gasthuisberg", "Désiré Collen, Gasthuisberg"),
+        Known("ebib", 7, "Economics and Business", "Economie en Bedrijfswetenschappen", "Économie et gestion"),
+        Known("lbib", 3, "Erasmushuis", "Erasmushuis", "Erasmushuis"),
+        Known("rbib", 26, "Law", "Rechtsgeleerdheid", "Droit"),
+        Known("fbib", 9, "Philosophy", "Wijsbegeerte", "Philosophie"),
+        Known("pbib", 16, "Psychology and Education", "Psychologie en Pedagogiek", "Psychologie et pédagogie"),
+        Known("sbib", 12, "Social Sciences", "Sociale Wetenschappen", "Sciences sociales"),
+        Known("gbib", 11, "Maurits Sabbe", "Maurits Sabbe", "Maurits Sabbe"),
     )
 
     suspend fun load(today: LocalDate = LocalDate.now()): List<Library> = withContext(Dispatchers.IO) {
@@ -76,7 +76,7 @@ object Libraries {
             val from = day?.optString("begin")?.let(::minutes)
             val to = day?.optString("einde")?.let(::minutes)
             Library(
-                library.id, t(library.english, library.dutch), "$KURT/locations/${library.kurt}",
+                library.id, t(library.english, library.dutch, library.french), "$KURT/locations/${library.kurt}",
                 count(raw, "occupancy"), count(raw, "zitjes"),
                 if (from != null && to != null && to > from) from..to else null, hoursKnown = day != null,
             )

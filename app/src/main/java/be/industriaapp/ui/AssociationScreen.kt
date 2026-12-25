@@ -95,29 +95,29 @@ private val Pink = Color(0xFFBE185D)
 private val Green = Color(0xFF15803D)
 
 private val sections get() = listOf(
-    t("Study", "Studie") to listOf(
-        Topic(t("Course books", "Cursussen"), t("Prices, pick-up and opening hours", "Prijzen, afhalen en openingsuren"), Icons.Rounded.AutoStories, Blue, t("industrias-coursebook-service-en", "industrias-coursebook-service")),
-        Topic(t("Second-hand books", "Tweedehands boeken"), t("Buy or sell used books", "Koop of verkoop gebruikte boeken"), Icons.Rounded.Recycling, Teal, t("secondhand-book-sale", "tweedehandsboekenverkoop")),
-        Topic(t("PAL sessions", "PAL-sessies"), t("Free help with first-year courses", "Gratis hulp bij vakken van het eerste jaar"), Icons.Rounded.Lightbulb, Red, t("peer-assisted-learning", "peer-assisted-learning-2")),
-        Topic(t("Education team", "Onderwijsteam"), t("Problems with a course or exam", "Problemen met een vak of examen"), Icons.Rounded.School, Purple, t("education", "onderwijs")),
-        Topic(t("Money help", "Financiële hulp"), t("Allowances for students", "Toelagen voor studenten"), Icons.Rounded.Savings, Green, t("industria-supports-students-facing-financial-challenges", "industria-helpt-studenten-met-financiele-uitdagingen")),
-        Topic("Jobs", t("Internships and jobs", "Stages en jobs"), Icons.Rounded.Work, Navy, url = "https://br.industria.be/en/jobs-internships/"),
+    t("Study", "Studie", "Études") to listOf(
+        Topic(t("Course books", "Cursussen", "Syllabus"), t("Prices, pick-up and opening hours", "Prijzen, afhalen en openingsuren", "Prix, retrait et heures d'ouverture"), Icons.Rounded.AutoStories, Blue, t("industrias-coursebook-service-en", "industrias-coursebook-service")),
+        Topic(t("Second-hand books", "Tweedehands boeken", "Livres d'occasion"), t("Buy or sell used books", "Koop of verkoop gebruikte boeken", "Achète ou vends des livres d'occasion"), Icons.Rounded.Recycling, Teal, t("secondhand-book-sale", "tweedehandsboekenverkoop")),
+        Topic(t("PAL sessions", "PAL-sessies", "Séances PAL"), t("Free help with first-year courses", "Gratis hulp bij vakken van het eerste jaar", "Aide gratuite pour les cours de première année"), Icons.Rounded.Lightbulb, Red, t("peer-assisted-learning", "peer-assisted-learning-2")),
+        Topic(t("Education team", "Onderwijsteam", "Équipe enseignement"), t("Problems with a course or exam", "Problemen met een vak of examen", "Problèmes avec un cours ou un examen"), Icons.Rounded.School, Purple, t("education", "onderwijs")),
+        Topic(t("Money help", "Financiële hulp", "Aide financière"), t("Allowances for students", "Toelagen voor studenten", "Allocations pour étudiants"), Icons.Rounded.Savings, Green, t("industria-supports-students-facing-financial-challenges", "industria-helpt-studenten-met-financiele-uitdagingen")),
+        Topic("Jobs", t("Internships and jobs", "Stages en jobs", "Stages et emplois"), Icons.Rounded.Work, Navy, url = "https://br.industria.be/en/jobs-internships/"),
     ),
-    t("Student life", "Studentenleven") to listOf(
-        Topic("Recup", t("Free shifts, prices and parties", "Vrije shiften, prijzen en feestjes"), Icons.Rounded.LocalBar, Pink, RECUP),
-        Topic(t("Ski trip", "Skireis"), t("The yearly trip to the snow", "De jaarlijkse reis naar de sneeuw"), Icons.Rounded.DownhillSkiing, Blue, t("ski-en", "ski")),
-        Topic("Sport", t("Teams and tournaments", "Ploegen en toernooien"), Icons.Rounded.SportsSoccer, Green, t("sport-en", "sport")),
-        Topic(t("Recreation", "Ontspanning"), t("Relaxed activities", "Rustige activiteiten"), Icons.Rounded.TheaterComedy, Purple, t("ontspanning-en", "ontspanning")),
-        Topic(t("Photos", "Foto's"), t("Albums and aftermovies", "Albums en aftermovies"), Icons.Rounded.PhotoLibrary, Red, t("media-en", "media")),
-        Topic("T-magazine", t("The student magazine", "Het studentenblad"), Icons.AutoMirrored.Rounded.MenuBook, Teal, t("t-magazine-en", "t-magazine")),
-        Topic(t("First years", "Eerstejaars"), t("Getting started at Groep T", "Je start bij Groep T"), Icons.Rounded.WavingHand, Navy, t("first-year-working", "eerstejaarswerking")),
-        Topic(t("International", "Internationaal"), t("For international students", "Voor internationale studenten"), Icons.Rounded.Public, Pink, t("international-en", "international")),
+    t("Student life", "Studentenleven", "Vie étudiante") to listOf(
+        Topic("Recup", t("Free shifts, prices and parties", "Vrije shiften, prijzen en feestjes", "Shifts libres, prix et soirées"), Icons.Rounded.LocalBar, Pink, RECUP),
+        Topic(t("Ski trip", "Skireis", "Voyage au ski"), t("The yearly trip to the snow", "De jaarlijkse reis naar de sneeuw", "Le voyage annuel à la neige"), Icons.Rounded.DownhillSkiing, Blue, t("ski-en", "ski")),
+        Topic("Sport", t("Teams and tournaments", "Ploegen en toernooien", "Équipes et tournois"), Icons.Rounded.SportsSoccer, Green, t("sport-en", "sport")),
+        Topic(t("Recreation", "Ontspanning", "Détente"), t("Relaxed activities", "Rustige activiteiten", "Activités tranquilles"), Icons.Rounded.TheaterComedy, Purple, t("ontspanning-en", "ontspanning")),
+        Topic(t("Photos", "Foto's", "Photos"), t("Albums and aftermovies", "Albums en aftermovies", "Albums et aftermovies"), Icons.Rounded.PhotoLibrary, Red, t("media-en", "media")),
+        Topic("T-magazine", t("The student magazine", "Het studentenblad", "Le magazine étudiant"), Icons.AutoMirrored.Rounded.MenuBook, Teal, t("t-magazine-en", "t-magazine")),
+        Topic(t("First years", "Eerstejaars", "Première année"), t("Getting started at Groep T", "Je start bij Groep T", "Bien débuter à Groep T"), Icons.Rounded.WavingHand, Navy, t("first-year-working", "eerstejaarswerking")),
+        Topic(t("International", "Internationaal", "International"), t("For international students", "Voor internationale studenten", "Pour les étudiants internationaux"), Icons.Rounded.Public, Pink, t("international-en", "international")),
     ),
-    t("The team", "Het team") to listOf(
-        Topic("Praesidium", t("Who runs Industria", "Wie Industria leidt"), Icons.Rounded.Diversity3, Navy, t("praesidium-en", "praesidium")),
-        Topic(t("Join the team", "Word deel van het team"), t("Open functions and crew", "Open functies en medewerkers"), Icons.Rounded.VolunteerActivism, Green, t("recruitment-en", "recruitment")),
-        Topic(t("Elections", "Verkiezingen"), t("How the next team is chosen", "Hoe het volgende team gekozen wordt"), Icons.Rounded.HowToVote, Red, t("elections", "verkiezingen")),
-        Topic(t("Questions", "Vragen"), t("Answers you can search", "Antwoorden die je kunt doorzoeken"), Icons.AutoMirrored.Rounded.HelpOutline, Purple, t("faq-en", "faq")),
+    t("The team", "Het team", "L'équipe") to listOf(
+        Topic("Praesidium", t("Who runs Industria", "Wie Industria leidt", "Qui dirige Industria"), Icons.Rounded.Diversity3, Navy, t("praesidium-en", "praesidium")),
+        Topic(t("Join the team", "Word deel van het team", "Rejoins l'équipe"), t("Open functions and crew", "Open functies en medewerkers", "Postes ouverts et bénévoles"), Icons.Rounded.VolunteerActivism, Green, t("recruitment-en", "recruitment")),
+        Topic(t("Elections", "Verkiezingen", "Élections"), t("How the next team is chosen", "Hoe het volgende team gekozen wordt", "Comment la prochaine équipe est choisie"), Icons.Rounded.HowToVote, Red, t("elections", "verkiezingen")),
+        Topic(t("Questions", "Vragen", "Questions"), t("Answers you can search", "Antwoorden die je kunt doorzoeken", "Des réponses à parcourir"), Icons.AutoMirrored.Rounded.HelpOutline, Purple, t("faq-en", "faq")),
     ),
 )
 
@@ -161,11 +161,11 @@ fun AssociationScreen(
 private fun Overview(state: AppState, actions: UiActions, list: LazyListState, onPage: (String) -> Unit, onEvent: (Int) -> Unit) {
     val signUps = state.upcoming.filter { it.id in state.signUps.orEmpty() }
     LazyColumn(Modifier.fillMaxSize(), list, screenPadding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { ScreenTitle("Industria", t("Student association of Engineering Technology at Campus Groep T", "Studentenvereniging van Industriële Ingenieurswetenschappen op Campus Groep T"), logo = true) }
+        item { ScreenTitle("Industria", t("Student association of Engineering Technology at Campus Groep T", "Studentenvereniging van Industriële Ingenieurswetenschappen op Campus Groep T", "Association étudiante de technologie de l'ingénieur au Campus Groep T"), logo = true) }
         item { AccountCard(state, actions) }
         if (state.loggedIn) {
-            item { SectionTitle(t("Your sign-ups", "Jouw inschrijvingen")) }
-            if (signUps.isEmpty()) item { Text(t("You haven't signed up for any upcoming activity. Find one in Events.", "Je bent nog niet ingeschreven voor een komende activiteit. Zoek er een bij Events.")) }
+            item { SectionTitle(t("Your sign-ups", "Jouw inschrijvingen", "Tes inscriptions")) }
+            if (signUps.isEmpty()) item { Text(t("You haven't signed up for any upcoming activity. Find one in Events.", "Je bent nog niet ingeschreven voor een komende activiteit. Zoek er een bij Events.", "Tu n'es inscrit à aucune activité à venir. Trouves-en une dans Events.")) }
             items(signUps, key = { it.id }) { EventCard(it, state, actions, onEvent) }
         }
         item { MembershipCard(state, actions) }
@@ -185,11 +185,11 @@ private fun Overview(state: AppState, actions: UiActions, list: LazyListState, o
         item {
             Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(8.dp)) {
-                    Text(t("Industria room, module 4, Campus Groep T\nAndreas Vesaliusstraat 13, 3000 Leuven", "Industria-lokaal, module 4, Campus Groep T\nAndreas Vesaliusstraat 13, 3000 Leuven"))
+                    Text(t("Industria room, module 4, Campus Groep T\nAndreas Vesaliusstraat 13, 3000 Leuven", "Industria-lokaal, module 4, Campus Groep T\nAndreas Vesaliusstraat 13, 3000 Leuven", "Local Industria, module 4, Campus Groep T\nAndreas Vesaliusstraat 13, 3000 Leuven"))
                     Buttons {
-                        OutlinedButton({ actions.email("info@industria.be") }) { Text(t("Email", "E-mail")) }
-                        OutlinedButton({ actions.dial("+3216301048") }) { Text(t("Call", "Bellen")) }
-                        OutlinedButton({ actions.map("Andreas Vesaliusstraat 13, 3000 Leuven") }) { Text(t("Map", "Kaart")) }
+                        OutlinedButton({ actions.email("info@industria.be") }) { Text(t("Email", "E-mail", "E-mail")) }
+                        OutlinedButton({ actions.dial("+3216301048") }) { Text(t("Call", "Bellen", "Appeler")) }
+                        OutlinedButton({ actions.map("Andreas Vesaliusstraat 13, 3000 Leuven") }) { Text(t("Map", "Kaart", "Carte")) }
                         OutlinedButton({ actions.open("https://instagram.com/industriavzw") }) { Text("Instagram") }
                         OutlinedButton({ actions.open("https://facebook.com/IndustriaLeuven") }) { Text("Facebook") }
                     }
@@ -197,7 +197,7 @@ private fun Overview(state: AppState, actions: UiActions, list: LazyListState, o
             }
         }
         item {
-            EmptyNote(t("Test version. Not an official app of Industria or KU Leuven. Information comes from industria.be, which has the latest details.", "Testversie. Geen officiële app van Industria of KU Leuven. De informatie komt van industria.be, waar je de laatste details vindt."))
+            EmptyNote(t("Test version. Not an official app of Industria or KU Leuven. Information comes from industria.be, which has the latest details.", "Testversie. Geen officiële app van Industria of KU Leuven. De informatie komt van industria.be, waar je de laatste details vindt.", "Version de test. Ce n'est pas une appli officielle d'Industria ou de KU Leuven. Les informations viennent d'industria.be, où tu trouveras les derniers détails."))
         }
     }
 }
@@ -219,20 +219,20 @@ private fun AccountCard(state: AppState, actions: UiActions) {
     val colors = MaterialTheme.colorScheme
     Card(colors = CardDefaults.cardColors(colors.primaryContainer, colors.onPrimaryContainer)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(8.dp)) {
-            Text(t("Your Industria account", "Je Industria-account"), style = MaterialTheme.typography.titleMedium)
+            Text(t("Your Industria account", "Je Industria-account", "Ton compte Industria"), style = MaterialTheme.typography.titleMedium)
             if (state.loggedIn) {
-                Text(state.shifts?.points?.let { t("You're logged in and have $it points.", "Je bent ingelogd en hebt $it punten.") } ?: t("You're logged in.", "Je bent ingelogd."))
+                Text(state.shifts?.points?.let { t("You're logged in and have $it points.", "Je bent ingelogd en hebt $it punten.", "Tu es connecté et tu as $it points.") } ?: t("You're logged in.", "Je bent ingelogd.", "Tu es connecté."))
                 Buttons {
-                    OutlinedButton({ actions.open(Links.MY_SHIFTS) }) { Text(t("My shifts", "Mijn shiften")) }
-                    OutlinedButton({ actions.open(Links.ALL_SHIFTS) }) { Text(t("Find a shift", "Shift zoeken")) }
-                    OutlinedButton({ actions.open(Links.MY_REWARDS) }) { Text(t("My rewards", "Mijn beloningen")) }
-                    OutlinedButton({ actions.open(Links.ACCOUNT) }) { Text(t("My account", "Mijn account")) }
-                    OutlinedButton(actions.logOut) { Text(t("Log out", "Uitloggen")) }
+                    OutlinedButton({ actions.open(Links.MY_SHIFTS) }) { Text(t("My shifts", "Mijn shiften", "Mes shifts")) }
+                    OutlinedButton({ actions.open(Links.ALL_SHIFTS) }) { Text(t("Find a shift", "Shift zoeken", "Trouver un shift")) }
+                    OutlinedButton({ actions.open(Links.MY_REWARDS) }) { Text(t("My rewards", "Mijn beloningen", "Mes récompenses")) }
+                    OutlinedButton({ actions.open(Links.ACCOUNT) }) { Text(t("My account", "Mijn account", "Mon compte")) }
+                    OutlinedButton(actions.logOut) { Text(t("Log out", "Uitloggen", "Se déconnecter")) }
                 }
             } else {
-                Text(t("Log in to sign up for activities and see your sign-ups here.", "Log in om je in te schrijven voor activiteiten en je inschrijvingen hier te zien."))
-                Button({ actions.open(Links.ACCOUNT_LOGIN) }, Modifier.fillMaxWidth()) { Text(t("Log in", "Inloggen")) }
-                Buttons { OutlinedButton({ actions.open(Links.ACCOUNT_REGISTER) }) { Text(t("Create account", "Account maken")) } }
+                Text(t("Log in to sign up for activities and see your sign-ups here.", "Log in om je in te schrijven voor activiteiten en je inschrijvingen hier te zien.", "Connecte-toi pour t'inscrire aux activités et voir tes inscriptions ici."))
+                Button({ actions.open(Links.ACCOUNT_LOGIN) }, Modifier.fillMaxWidth()) { Text(t("Log in", "Inloggen", "Se connecter")) }
+                Buttons { OutlinedButton({ actions.open(Links.ACCOUNT_REGISTER) }) { Text(t("Create account", "Account maken", "Créer un compte")) } }
             }
         }
     }
@@ -250,24 +250,24 @@ private fun MembershipCard(state: AppState, actions: UiActions) {
                     tint = if (state.member) LogoRed else MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    if (state.member) t("You're a member", "Je bent lid") else t("Membership $year-${year + 1}", "Lidmaatschap $year-${year + 1}"),
+                    if (state.member) t("You're a member", "Je bent lid", "Tu es membre") else t("Membership $year-${year + 1}", "Lidmaatschap $year-${year + 1}", "Affiliation $year-${year + 1}"),
                     style = MaterialTheme.typography.titleMedium,
                 )
             }
             if (state.member) {
-                Text(t("Academic year $year-${year + 1}\n10% off at the Kursusdienst and a discount on activities.", "Academiejaar $year-${year + 1}\n10% korting bij de Kursusdienst en korting op activiteiten."))
+                Text(t("Academic year $year-${year + 1}\n10% off at the Kursusdienst and a discount on activities.", "Academiejaar $year-${year + 1}\n10% korting bij de Kursusdienst en korting op activiteiten.", "Année académique $year-${year + 1}\n10 % de réduction au Kursusdienst et une réduction sur les activités."))
                 Buttons {
                     Button({ actions.open(Links.BOOKS) }, colors = ButtonDefaults.buttonColors(LogoRed, Color.White)) {
-                        Text(t("Order course books", "Cursussen bestellen"))
+                        Text(t("Order course books", "Cursussen bestellen", "Commander des syllabus"))
                     }
-                    TextButton({ actions.setMember(false) }) { Text(t("I'm not a member", "Ik ben geen lid"), color = Color.White) }
+                    TextButton({ actions.setMember(false) }) { Text(t("I'm not a member", "Ik ben geen lid", "Je ne suis pas membre"), color = Color.White) }
                 }
-                Text(t("You set this yourself, so it isn't proof of membership.", "Je hebt dit zelf ingesteld, dus het is geen bewijs van lidmaatschap."), style = MaterialTheme.typography.bodySmall)
+                Text(t("You set this yourself, so it isn't proof of membership.", "Je hebt dit zelf ingesteld, dus het is geen bewijs van lidmaatschap.", "Tu l'as indiqué toi-même, ce n'est donc pas une preuve d'affiliation."), style = MaterialTheme.typography.bodySmall)
             } else {
-                Text(t("€13.33 for the whole academic year. You get 10% off at the Kursusdienst and a discount on activities.", "€13,33 voor het hele academiejaar. Je krijgt 10% korting bij de Kursusdienst en korting op activiteiten."))
+                Text(t("€13.33 for the whole academic year. You get 10% off at the Kursusdienst and a discount on activities.", "€13,33 voor het hele academiejaar. Je krijgt 10% korting bij de Kursusdienst en korting op activiteiten.", "13,33 € pour toute l'année académique. Tu as 10 % de réduction au Kursusdienst et une réduction sur les activités."))
                 Buttons {
-                    Button({ actions.setMember(true) }) { Text(t("I'm already a member", "Ik ben al lid")) }
-                    OutlinedButton({ actions.open(Links.MEMBERSHIP) }) { Text(t("Become a member", "Word lid")) }
+                    Button({ actions.setMember(true) }) { Text(t("I'm already a member", "Ik ben al lid", "Je suis déjà membre")) }
+                    OutlinedButton({ actions.open(Links.MEMBERSHIP) }) { Text(t("Become a member", "Word lid", "Devenir membre")) }
                 }
             }
         }
@@ -276,5 +276,5 @@ private fun MembershipCard(state: AppState, actions: UiActions) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun Buttons(content: @Composable () -> Unit) =
+private fun Buttons(content: @Composable () -> Unit) =
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }

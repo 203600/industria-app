@@ -59,7 +59,7 @@ enum CalendarParser {
                 let end = begin.addingTimeInterval(length)
                 guard begin < until, end > from || begin >= from else { continue }
                 entries.append(CalendarEntry(
-                    title: title.isEmpty ? t("Untitled", "Zonder titel") : title, start: begin, end: end,
+                    title: title.isEmpty ? t("Untitled", "Zonder titel", "Sans titre") : title, start: begin, end: end,
                     location: location.isEmpty ? nil : location, source: source, allDay: start.allDay))
             }
         }
