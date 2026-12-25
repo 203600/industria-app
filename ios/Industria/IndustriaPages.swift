@@ -88,7 +88,8 @@ enum IndustriaPages {
     }
 
     private static func block(_ element: Element, inCard: Bool) throws -> [PageBlock] {
-        let classes = Set(try element.classNames())
+        // SwiftSoup 2.9.6 crashes while listing classNames().
+        let classes = Set(try element.attr("class").split(separator: " ").map(String.init))
         let person = !classes.isDisjoint(with: people)
         if person || !classes.isDisjoint(with: cards) {
             let inside = try blocks(element, inCard: true)

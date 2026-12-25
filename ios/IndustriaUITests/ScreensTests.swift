@@ -95,8 +95,9 @@ final class ScreensTests: XCTestCase {
         app.swipeUp()
         app.buttons["PAL sessions, Free help with first-year courses"].tap()
         // The real page of industria.be.
-        XCTAssertTrue(app.buttons["Email onderwijs@industria.be"].waitForExistence(timeout: 30))
+        let loaded = app.buttons["Email onderwijs@industria.be"].waitForExistence(timeout: 30)
         shot("page")
+        XCTAssertTrue(loaded)
         app.buttons["Become a PAL tutor yourself"].tap()
         XCTAssertTrue(app.navigationBars["Pal Tutor"].waitForExistence(timeout: 10))
     }

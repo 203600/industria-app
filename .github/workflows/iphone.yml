@@ -28,6 +28,17 @@ jobs:
           xcodebuild test -project Industria.xcodeproj -scheme Industria -destination "id=$device" \
             -resultBundlePath result.xcresult -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 \
             | grep -E "error:|LIVE|Test Case|\*\* TEST|xcodebuild: error"
+      - name: Show why the app crashed
+        if: failure()
+        run: |
+          for f in $(ls ~/Library/Logs/DiagnosticReports/Industria-*.ips 2>/dev/null | tail -2); do
+            tail -n +2 "$f" | python3 -c '
+          import json, sys
+          r = json.load(sys.stdin)
+          print("error: crash", r["exception"], r.get("asi"))
+          for f in r["threads"][r["faultingThread"]]["frames"][:25]:
+              print("error: ", r["usedImages"][f["imageIndex"]].get("name"), f.get("symbol"), f.get("sourceFile"), f.get("sourceLine"))'
+          done
       - name: Build the app file
         run: |
           set -o pipefail
