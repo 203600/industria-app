@@ -31,6 +31,35 @@ class Store(context: Context) {
         get() = prefs.getInt("memberYear", 0)
         set(value) = prefs.edit { putInt("memberYear", value) }
 
+    var settings: Settings
+        get() = Settings.read(prefs.getString("settings", null))
+        set(value) = prefs.edit { putString("settings", value.write()) }
+
+    /** Reminders up to this time were shown. */
+    var remindedUntil: LocalDateTime?
+        get() = prefs.getString("remindedUntil", null)?.let(LocalDateTime::parse)
+        set(value) = prefs.edit { putString("remindedUntil", value?.toString()) }
+
+    /** Toledo's deadlines, kept only for the widget and the reminders. */
+    var deadlines: List<CalendarEntry>
+        get() = runCatching {
+            val array = JSONArray(prefs.getString("deadlines", "[]"))
+            List(array.length()) { i ->
+                val o = array.getJSONObject(i)
+                CalendarEntry(
+                    o.getString("title"), LocalDateTime.parse(o.getString("start")), LocalDateTime.parse(o.getString("end")),
+                    o.text("location"), CalendarSource.TOLEDO, o.getBoolean("allDay"),
+                )
+            }
+        }.getOrDefault(emptyList())
+        set(value) = prefs.edit {
+            val list = value.map {
+                JSONObject().put("title", it.title).put("start", it.start.toString()).put("end", it.end.toString())
+                    .putOpt("location", it.location).put("allDay", it.allDay)
+            }
+            putString("deadlines", JSONArray(list).toString())
+        }
+
     /** Null when not logged in to Industria. */
     var signUps: Set<Int>?
         get() = prefs.getStringSet("signUps", null)?.mapNotNull { it.toIntOrNull() }?.toSet()

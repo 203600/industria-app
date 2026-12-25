@@ -11,13 +11,18 @@ import be.industriaapp.data.IndustriaEvent
 import be.industriaapp.data.IndustriaPages
 import be.industriaapp.data.MyShifts
 import be.industriaapp.data.PersonalItem
+import be.industriaapp.data.Settings
 import be.industriaapp.data.Store
 import be.industriaapp.data.Web
 import be.industriaapp.data.snapshotEvents
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -47,6 +52,7 @@ data class AppState(
     val connecting: CalendarSource? = null,
     val message: String? = null,
     val darkMode: Boolean = false,
+    val settings: Settings = Settings(),
     val timetableImport: TimetableImportState = TimetableImportState.IDLE,
 ) {
     val today: LocalDate get() = now.toLocalDate()
@@ -73,6 +79,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
             memberYear = store.memberYear,
             personal = store.personal,
             darkMode = store.darkMode,
+            settings = store.settings,
             linked = CalendarSource.entries.filter { store.link(it) != null }.toSet(),
         ),
     )
@@ -80,7 +87,17 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     val pages = IndustriaPages(application.cacheDir)
 
     init {
+        Lang.use(store.settings.language)
         viewModelScope.launch { loadCalendars() }
+        PlanSync.scheduleRefresh(application)
+        viewModelScope.launch {
+            // Everything that the widget and the reminders show.
+            state.map { listOf(it.events, it.calendar, it.shifts, it.personal, it.savedIds, it.signUps, it.settings, it.darkMode) }
+                .distinctUntilChanged().collectLatest {
+                    delay(500)
+                    syncPlan()
+                }
+        }
     }
 
     fun refreshIfStale() {
@@ -177,6 +194,17 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         }
         mutable.update { it.copy(timetableImport = result) }
         if (!link.isNullOrEmpty()) connect(CalendarSource.TIMETABLE, link)
+    }
+
+    /** Also call when Toledo's deadlines changed, which this model doesn't hold. */
+    suspend fun syncPlan() {
+        withContext(Dispatchers.IO) { attempt { PlanSync.update(getApplication()) } }
+    }
+
+    fun changeSettings(settings: Settings) {
+        store.settings = settings
+        Lang.use(settings.language)
+        mutable.update { it.copy(settings = settings) }
     }
 
     fun toggleDarkMode() {

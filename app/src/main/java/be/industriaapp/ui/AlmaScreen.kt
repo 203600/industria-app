@@ -18,6 +18,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -39,12 +41,17 @@ import androidx.compose.ui.unit.dp
 import be.industriaapp.data.Alma
 import be.industriaapp.data.AlmaDay
 import be.industriaapp.data.Dish
+import be.industriaapp.data.Settings
+import be.industriaapp.t
 import coil.compose.AsyncImage
 import java.time.LocalDate
 
 @Composable
-fun AlmaScreen(today: LocalDate, onBack: () -> Unit, load: suspend (String, LocalDate) -> AlmaDay = Alma::day) {
-    var restaurant by rememberSaveable { mutableStateOf(Alma.restaurants.first().first) }
+fun AlmaScreen(
+    today: LocalDate, settings: Settings, onSettings: (Settings) -> Unit, onBack: () -> Unit,
+    load: suspend (String, LocalDate) -> AlmaDay = Alma::day,
+) {
+    val restaurant = settings.almaRestaurant
     var chosen by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     // Until the student picks a day, this is the first day with a menu.
     var next by rememberSaveable(restaurant) { mutableStateOf<LocalDate?>(null) }
@@ -57,7 +64,7 @@ fun AlmaScreen(today: LocalDate, onBack: () -> Unit, load: suspend (String, Loca
             Text("Alma menu", style = MaterialTheme.typography.titleLarge)
         }
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), Arrangement.spacedBy(8.dp)) {
-            Alma.restaurants.forEach { (id, name) -> FilterChip(restaurant == id, { restaurant = id }, { Text(name) }) }
+            Alma.restaurants.forEach { (id, name) -> FilterChip(restaurant == id, { onSettings(settings.copy(almaRestaurant = id)) }, { Text(name) }) }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton({ chosen = day.minusDays(1) }, enabled = day > today) {
@@ -78,7 +85,7 @@ fun AlmaScreen(today: LocalDate, onBack: () -> Unit, load: suspend (String, Loca
                 if (chosen == null && day != today && menu.isNotEmpty()) item { EmptyNote("No menu until then, so this is the next one.") }
                 menu.groupBy { it.category }.forEach { (category, dishes) ->
                     item { SectionTitle(category) }
-                    items(dishes) { DishRow(it) }
+                    items(dishes) { DishRow(it, settings.isFavourite(it)) { onSettings(settings.toggleFavourite(it)) } }
                 }
                 if (menu.isNotEmpty()) item { EmptyNote("Prices for KU Leuven students and staff. Source: alma.be") }
             }
@@ -87,7 +94,7 @@ fun AlmaScreen(today: LocalDate, onBack: () -> Unit, load: suspend (String, Loca
 }
 
 @Composable
-private fun DishRow(dish: Dish) {
+private fun DishRow(dish: Dish, favourite: Boolean, onFavourite: () -> Unit) {
     Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
         Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             AsyncImage(
@@ -102,6 +109,13 @@ private fun DishRow(dish: Dish) {
                 }
             }
             dish.prices.firstOrNull()?.let { Text(it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary) }
+            IconButton(onFavourite) {
+                Icon(
+                    if (favourite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                    if (favourite) t("Remove ${dish.name} from favourites", "${dish.name} uit favorieten halen") else t("Add ${dish.name} to favourites", "${dish.name} als favoriet bewaren"),
+                    tint = if (favourite) LogoRed else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

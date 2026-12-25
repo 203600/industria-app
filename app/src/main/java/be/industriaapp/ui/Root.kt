@@ -50,6 +50,7 @@ import be.industriaapp.data.IndustriaPage
 import be.industriaapp.data.KuLoket
 import be.industriaapp.data.NotSignedIn
 import be.industriaapp.data.PersonalItem
+import be.industriaapp.data.Settings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -73,6 +74,7 @@ class UiActions(
     val addToCalendar: (IndustriaEvent) -> Unit,
     val toggleSaved: (Int) -> Unit,
     val toggleDarkMode: () -> Unit,
+    val changeSettings: (Settings) -> Unit,
     val setMember: (Boolean) -> Unit,
     val savePersonal: (PersonalItem) -> Unit,
     val deletePersonal: (Long) -> Unit,
@@ -132,6 +134,7 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
             addToCalendar = { check(Actions.addToCalendar(context, it)) },
             toggleSaved = model::toggleSaved,
             toggleDarkMode = model::toggleDarkMode,
+            changeSettings = model::changeSettings,
             setMember = model::setMember,
             savePersonal = model::savePersonal,
             deletePersonal = model::deletePersonal,
@@ -175,6 +178,7 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
         IndustriaScaffold(combined, toledoState, source, actions, model.pages::page, model::messageShown)
     }
 
+    LaunchedEffect(toledoState.calendar) { model.syncPlan() }
     LaunchedEffect(toledoState.userId) { if (toledoState.signedIn) model.importTimetable() }
     if (state.timetableImport == TimetableImportState.LOADING) TimetableImport(model::timetableFound)
     page?.let { url ->
@@ -212,6 +216,7 @@ fun IndustriaScaffold(
     var addOn by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     // Inside the Toledo tab: a course id, ALMA, or null for the overview.
     var toledoPage by rememberSaveable { mutableStateOf<String?>(null) }
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var industriaPath by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val snackbar = remember { SnackbarHostState() }
 
@@ -236,6 +241,7 @@ fun IndustriaScaffold(
                         onClick = {
                             // Tapping the open tab again returns to its first screen.
                             if (it == Tab.TOLEDO && tab == it) toledoPage = null
+                            if (it == Tab.HOME) settingsOpen = false
                             if (it == Tab.INDUSTRIA && tab == it) industriaPath = emptyList()
                             tab = it
                         },
@@ -248,8 +254,8 @@ fun IndustriaScaffold(
     ) { padding ->
         Crossfade(tab, Modifier.fillMaxSize().padding(padding), label = "tab") { current ->
             when (current) {
-                Tab.HOME -> HomeScreen(
-                    state, actions, onEvent = { openEvent = it }, onTab = { tab = it },
+                Tab.HOME -> if (settingsOpen) SettingsScreen(state, actions, onBack = { settingsOpen = false }) else HomeScreen(
+                    state, actions, onSettings = { settingsOpen = true }, onEvent = { openEvent = it }, onTab = { tab = it },
                     onAlma = { toledoPage = ALMA; tab = Tab.TOLEDO }, onPersonal = { openPersonal = it },
                 )
                 Tab.EVENTS -> EventsScreen(state, actions, onEvent = { openEvent = it })
@@ -261,7 +267,7 @@ fun IndustriaScaffold(
                 Tab.TOLEDO -> {
                     val course = toledo.courses.find { it.id == toledoPage }
                     when {
-                        toledoPage == ALMA -> AlmaScreen(state.today, onBack = { toledoPage = null })
+                        toledoPage == ALMA -> AlmaScreen(state.today, state.settings, actions.changeSettings, onBack = { toledoPage = null })
                         course != null -> key(course.id) { CourseScreen(course, source, actions, onBack = { toledoPage = null }) }
                         else -> ToledoScreen(state, toledo, actions, onCourse = { toledoPage = it }, onAlma = { toledoPage = ALMA })
                     }

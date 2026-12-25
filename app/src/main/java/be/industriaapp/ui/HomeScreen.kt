@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Mail
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,6 +37,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -45,13 +48,19 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import be.industriaapp.AppState
+import be.industriaapp.data.Alma
+import be.industriaapp.data.Dish
+import be.industriaapp.data.HomeSection
 import be.industriaapp.data.IndustriaEvent
+import be.industriaapp.t
+import kotlinx.coroutines.CancellationException
+import java.time.LocalDate
 
 val screenPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun HomeScreen(state: AppState, actions: UiActions, onEvent: (Int) -> Unit, onTab: (Tab) -> Unit, onAlma: () -> Unit, onPersonal: (Long) -> Unit) {
+fun HomeScreen(state: AppState, actions: UiActions, onEvent: (Int) -> Unit, onTab: (Tab) -> Unit, onAlma: () -> Unit, onPersonal: (Long) -> Unit, onSettings: () -> Unit) {
     val upcoming = state.upcoming.take(5)
     val today = state.dayItems(state.today)
     PullToRefreshBox(state.refreshing, actions.refresh, Modifier.fillMaxSize()) {
@@ -70,61 +79,73 @@ fun HomeScreen(state: AppState, actions: UiActions, onEvent: (Int) -> Unit, onTa
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     }
+                    IconButton(onSettings) { Icon(Icons.Rounded.Settings, t("Settings", "Instellingen"), tint = MaterialTheme.colorScheme.primary) }
                     IconButton({ onTab(Tab.INDUSTRIA) }) {
                         Icon(Icons.Rounded.AccountCircle, "Your Industria account", Modifier.size(32.dp), MaterialTheme.colorScheme.primary)
                     }
                 }
             }
-            item {
-                if (upcoming.isEmpty()) {
-                    EmptyNote("No upcoming activities on the website right now.")
-                } else {
-                    val pager = rememberPagerState { upcoming.size }
-                    HorizontalPager(pager, pageSpacing = 12.dp, contentPadding = PaddingValues(end = if (upcoming.size > 1) 28.dp else 0.dp)) {
-                        HeroCard(upcoming[it], state, onEvent)
-                    }
-                }
-            }
-            item {
-                // Two rows when the student uses large text, so the labels still fit.
-                val perRow = if (LocalDensity.current.fontScale > 1.3f) 2 else 4
-                FlowRow(
-                    Modifier.padding(top = 6.dp), Arrangement.spacedBy(10.dp), Arrangement.spacedBy(10.dp),
-                    maxItemsInEachRow = perRow,
-                ) {
-                    Shortcut("Toledo", Icons.Rounded.School, Modifier.weight(1f)) { onTab(Tab.TOLEDO) }
-                    Shortcut("Mail", Icons.Rounded.Mail, Modifier.weight(1f)) { actions.open(Links.MAIL) }
-                    Shortcut("Books", Icons.Rounded.AutoStories, Modifier.weight(1f)) { actions.open(Links.BOOKS) }
-                    Shortcut("Alma", Icons.Rounded.Restaurant, Modifier.weight(1f), onAlma)
-                }
-            }
-            item {
-                TextButton({ actions.open(Links.AUTHENTICATOR) }) {
-                    Icon(Icons.Rounded.Key, contentDescription = null, Modifier.padding(end = 6.dp).size(18.dp))
-                    Text("KU Leuven Authenticator")
-                }
-            }
-            item {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Box(Modifier.weight(1f)) { SectionTitle("Today") }
-                    TextButton({ onTab(Tab.AGENDA) }) { Text("Full agenda") }
-                }
-            }
-            if (today.isEmpty()) {
-                item { EmptyNote(if (state.hasTimetable) "Nothing planned today." else "No Industria activities today.") }
-            }
-            items(today) { DayItemRow(it, state.today, onEvent, onPersonal, onShift = { actions.open(Links.MY_SHIFTS) }) }
-            if (!state.hasTimetable) {
-                item {
-                    Card(
-                        onClick = { onTab(Tab.TOLEDO) },
-                        colors = CardDefaults.cardColors(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer),
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                            Text("Add your class timetable", style = MaterialTheme.typography.titleMedium)
-                            Text("See classes and activities together, and which ones overlap.")
+            state.settings.home.filter { it !in state.settings.hidden }.forEach { section ->
+                when (section) {
+                    HomeSection.ACTIVITIES -> {
+                    item {
+                        if (upcoming.isEmpty()) {
+                            EmptyNote("No upcoming activities on the website right now.")
+                        } else {
+                            val pager = rememberPagerState { upcoming.size }
+                            HorizontalPager(pager, pageSpacing = 12.dp, contentPadding = PaddingValues(end = if (upcoming.size > 1) 28.dp else 0.dp)) {
+                                HeroCard(upcoming[it], state, onEvent)
+                            }
                         }
                     }
+                    }
+                    HomeSection.SHORTCUTS -> {
+                    item {
+                        // Two rows when the student uses large text, so the labels still fit.
+                        val perRow = if (LocalDensity.current.fontScale > 1.3f) 2 else 4
+                        FlowRow(
+                            Modifier.padding(top = 6.dp), Arrangement.spacedBy(10.dp), Arrangement.spacedBy(10.dp),
+                            maxItemsInEachRow = perRow,
+                        ) {
+                            Shortcut("Toledo", Icons.Rounded.School, Modifier.weight(1f)) { onTab(Tab.TOLEDO) }
+                            Shortcut("Mail", Icons.Rounded.Mail, Modifier.weight(1f)) { actions.open(Links.MAIL) }
+                            Shortcut("Books", Icons.Rounded.AutoStories, Modifier.weight(1f)) { actions.open(Links.BOOKS) }
+                            Shortcut("Alma", Icons.Rounded.Restaurant, Modifier.weight(1f), onAlma)
+                        }
+                    }
+                    item {
+                        TextButton({ actions.open(Links.AUTHENTICATOR) }) {
+                            Icon(Icons.Rounded.Key, contentDescription = null, Modifier.padding(end = 6.dp).size(18.dp))
+                            Text("KU Leuven Authenticator")
+                        }
+                    }
+                    }
+                    HomeSection.TODAY -> {
+                    item {
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Box(Modifier.weight(1f)) { SectionTitle("Today") }
+                            TextButton({ onTab(Tab.AGENDA) }) { Text("Full agenda") }
+                        }
+                    }
+                    if (today.isEmpty()) {
+                        item { EmptyNote(if (state.hasTimetable) "Nothing planned today." else "No Industria activities today.") }
+                    }
+                    items(today) { DayItemRow(it, state.today, onEvent, onPersonal, onShift = { actions.open(Links.MY_SHIFTS) }) }
+                    if (!state.hasTimetable) {
+                        item {
+                            Card(
+                                onClick = { onTab(Tab.TOLEDO) },
+                                colors = CardDefaults.cardColors(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer),
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                                    Text("Add your class timetable", style = MaterialTheme.typography.titleMedium)
+                                    Text("See classes and activities together, and which ones overlap.")
+                                }
+                            }
+                        }
+                    }
+                    }
+                    HomeSection.ALMA -> if (state.settings.favouriteDishes.isNotEmpty()) item { FavouriteDishes(state, onAlma) }
                 }
             }
         }
@@ -160,6 +181,31 @@ private fun Shortcut(label: String, icon: ImageVector, modifier: Modifier, onCli
         ) {
             Icon(icon, contentDescription = null, Modifier.size(26.dp), tint = MaterialTheme.colorScheme.primary)
             Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        }
+    }
+}
+
+/** Favourite dishes on the next menu of the student's restaurant. */
+@Composable
+private fun FavouriteDishes(state: AppState, onAlma: () -> Unit) {
+    val restaurant = state.settings.almaRestaurant
+    val next by produceState<Pair<LocalDate, List<Dish>>?>(null, restaurant, state.today) {
+        value = try {
+            Alma.nextMenu(restaurant, state.today)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+    val (day, menu) = next ?: return
+    val name = Alma.restaurants.first { it.first == restaurant }.second
+    val dishes = menu.filter(state.settings::isFavourite)
+    Card(onAlma, colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Text("$name, ${day.relative(state.today)}", style = MaterialTheme.typography.titleMedium)
+            if (dishes.isEmpty()) Text(t("None of your favourite dishes is on the menu.", "Geen van je favoriete gerechten staat op het menu."))
+            dishes.forEach { Text("♥ ${it.name}") }
         }
     }
 }

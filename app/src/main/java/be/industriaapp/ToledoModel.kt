@@ -8,6 +8,7 @@ import be.industriaapp.data.Announcement
 import be.industriaapp.data.CalendarEntry
 import be.industriaapp.data.Course
 import be.industriaapp.data.NotSignedIn
+import be.industriaapp.data.Store
 import be.industriaapp.data.Toledo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -35,10 +36,11 @@ data class ToledoState(
     val signedIn get() = userId != null
 }
 
-/** The student's Toledo data. It stays in memory, except for course files the student opens. */
+/** The student's Toledo data. It stays in memory, except for deadlines and for course files the student opens. */
 class ToledoModel(application: Application) : AndroidViewModel(application) {
     private val cookies get() = CookieManager.getInstance()
     private val prefs = application.getSharedPreferences("toledo", 0)
+    private val store = Store(application)
     private val folder = File(application.cacheDir, "downloads")
     val api = Toledo({ cookies.getCookie(it) })
 
@@ -63,6 +65,7 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
                     val calendar = async { quietly { api.calendar(Instant.now().minus(1, ChronoUnit.DAYS)) } }
                     val news = courses.take(NEWS_COURSES).map { async { quietly { api.announcements(it, 5) } } }
                     val allNews = news.awaitAll().filterNotNull().flatten().sortedByDescending { it.posted ?: Instant.EPOCH }
+                    calendar.await()?.let { store.deadlines = it }
                     mutable.update { it.copy(news = allNews.take(20), calendar = calendar.await() ?: it.calendar) }
                 }
             } catch (e: CancellationException) {
@@ -82,6 +85,7 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
         clearCookies(Toledo.SITE, "https://toledo.kuleuven.be", "https://www.kuleuven.be", "https://idp.kuleuven.be/idp/")
         prefs.edit().clear().apply()
         folder.deleteRecursively()
+        store.deadlines = emptyList()
         mutable.value = ToledoState()
     }
 

@@ -1,0 +1,178 @@
+package be.industriaapp.ui
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import be.industriaapp.AppState
+import be.industriaapp.Lang
+import be.industriaapp.data.HomeSection
+import be.industriaapp.data.PlanKind
+import be.industriaapp.t
+
+val HomeSection.label
+    get() = when (this) {
+        HomeSection.ACTIVITIES -> t("Activities", "Activiteiten")
+        HomeSection.SHORTCUTS -> t("Shortcuts", "Snelkoppelingen")
+        HomeSection.TODAY -> t("Today", "Vandaag")
+        HomeSection.ALMA -> t("Favourite dishes at Alma", "Favoriete gerechten bij Alma")
+    }
+
+/** The kinds that can have reminders, with the times to choose from in minutes. */
+private val reminderChoices = listOf(
+    PlanKind.CLASS to listOf(10, 15, 30, 60),
+    PlanKind.SHIFT to listOf(15, 30, 60, 120),
+    PlanKind.DEADLINE to listOf(60, 180, 1440, 2880),
+    PlanKind.ACTIVITY to listOf(30, 60, 120, 1440),
+    PlanKind.PERSONAL to listOf(10, 15, 30, 60),
+)
+
+private fun reminderName(kind: PlanKind) = when (kind) {
+    PlanKind.CLASS -> t("Classes", "Lessen")
+    PlanKind.SHIFT -> t("Your shifts", "Jouw shiften")
+    PlanKind.DEADLINE -> t("Toledo deadlines", "Toledo-deadlines")
+    PlanKind.ACTIVITY -> t("Saved and signed-up activities", "Bewaarde activiteiten en inschrijvingen")
+    PlanKind.PERSONAL -> t("Your own items", "Je eigen items")
+}
+
+private fun before(minutes: Int) = when {
+    minutes < 60 -> "$minutes min"
+    minutes < 1440 -> t("${minutes / 60} h", "${minutes / 60} u")
+    minutes == 1440 -> t("1 day", "1 dag")
+    else -> t("${minutes / 1440} days", "${minutes / 1440} dagen")
+}
+
+@Composable
+fun SettingsScreen(state: AppState, actions: UiActions, onBack: () -> Unit) {
+    BackHandler(onBack = onBack)
+    val settings = state.settings
+    val context = LocalContext.current
+    var refused by remember { mutableStateOf(false) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refused = !it }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = screenPadding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Back", "Terug")) }
+                ScreenTitle(t("Settings", "Instellingen"))
+            }
+        }
+        item { SectionTitle(t("Language", "Taal")) }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(!Lang.dutch, { actions.changeSettings(settings.copy(language = "en")) }, { Text("English") })
+                FilterChip(Lang.dutch, { actions.changeSettings(settings.copy(language = "nl")) }, { Text("Nederlands") })
+            }
+        }
+        item { SectionTitle(t("Reminders", "Herinneringen")) }
+        item { Text(t("A notification before something starts.", "Een melding voor iets begint.")) }
+        if (refused) item {
+            Text(
+                t(
+                    "Notifications are blocked. Allow them for Industria in your phone's settings.",
+                    "Meldingen zijn geblokkeerd. Sta ze voor Industria toe in de instellingen van je telefoon.",
+                ),
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        item {
+            SettingsCard {
+                reminderChoices.forEach { (kind, choices) ->
+                    val chosen = settings.reminders[kind]
+                    val name = reminderName(kind)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(name, Modifier.weight(1f))
+                        Switch(
+                            chosen != null,
+                            { on ->
+                                if (on && Build.VERSION.SDK_INT >= 33 &&
+                                    context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                                ) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                val reminders = if (on) settings.reminders + (kind to choices[1]) else settings.reminders - kind
+                                actions.changeSettings(settings.copy(reminders = reminders))
+                            },
+                            Modifier.semantics { contentDescription = name },
+                        )
+                    }
+                    if (chosen != null) {
+                        Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+                            choices.forEach {
+                                FilterChip(chosen == it, { actions.changeSettings(settings.copy(reminders = settings.reminders + (kind to it))) }, { Text(before(it)) })
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        item { SectionTitle(t("Your Home screen", "Jouw startscherm")) }
+        item {
+            SettingsCard {
+                settings.home.forEachIndexed { i, section ->
+                    val name = section.label
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(name, Modifier.weight(1f))
+                        IconButton({ actions.changeSettings(settings.move(section, -1)) }, enabled = i > 0) {
+                            Icon(Icons.Rounded.KeyboardArrowUp, t("Move $name up", "$name omhoog"))
+                        }
+                        IconButton({ actions.changeSettings(settings.move(section, 1)) }, enabled = i < settings.home.lastIndex) {
+                            Icon(Icons.Rounded.KeyboardArrowDown, t("Move $name down", "$name omlaag"))
+                        }
+                        Switch(
+                            section !in settings.hidden,
+                            { on -> actions.changeSettings(settings.copy(hidden = if (on) settings.hidden - section else settings.hidden + section)) },
+                            Modifier.semantics { contentDescription = name },
+                        )
+                    }
+                }
+            }
+        }
+        item { SectionTitle("Widget") }
+        item {
+            Text(
+                t(
+                    "To see your next classes and shifts without opening the app, hold an empty spot on your phone's home screen, tap Widgets and choose Industria.",
+                    "Wil je je volgende lessen en shiften zien zonder de app te openen? Houd een lege plek op het startscherm van je telefoon ingedrukt, tik op Widgets en kies Industria.",
+                ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsCard(content: @Composable () -> Unit) =
+    Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(6.dp)) { content() }
+    }

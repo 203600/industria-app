@@ -2,6 +2,7 @@ package be.industriaapp
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.performScrollTo
@@ -24,7 +25,10 @@ import be.industriaapp.data.AlmaDay
 import be.industriaapp.data.Dish
 import be.industriaapp.data.Grade
 import be.industriaapp.data.IndustriaPages
+import be.industriaapp.data.HomeSection
 import be.industriaapp.data.PersonalItem
+import be.industriaapp.data.PlanKind
+import be.industriaapp.data.Settings
 import be.industriaapp.data.Toledo
 import be.industriaapp.data.snapshotEvents
 import androidx.compose.runtime.CompositionLocalProvider
@@ -62,9 +66,10 @@ class ScreensTest {
     private val saved = mutableListOf<Int>()
     private val connected = mutableListOf<String>()
     private val personal = mutableListOf<PersonalItem>()
+    private var settings = Settings()
     private val actions = UiActions(
         open = { opened += it }, email = {}, dial = {}, map = {}, share = {}, addToCalendar = {},
-        toggleSaved = { saved += it }, toggleDarkMode = { opened += "dark" }, savePersonal = { personal += it }, deletePersonal = { opened += "delete $it" }, setMember = { opened += "member $it" }, refresh = {}, connect = { _, link -> connected += link }, disconnect = {}, logOut = {}, refreshToledo = {}, logOutToledo = {},
+        toggleSaved = { saved += it }, toggleDarkMode = { opened += "dark" }, changeSettings = { settings = it }, savePersonal = { personal += it }, deletePersonal = { opened += "delete $it" }, setMember = { opened += "member $it" }, refresh = {}, connect = { _, link -> connected += link }, disconnect = {}, logOut = {}, refreshToledo = {}, logOutToledo = {},
         openLink = { opened += it }, openFile = { _, _, file -> opened += file.name },
     )
 
@@ -199,7 +204,7 @@ class ScreensTest {
     @Test fun alma() {
         compose.setContent {
             IndustriaTheme {
-                AlmaScreen(fresh.today, onBack = {}) { _, day ->
+                AlmaScreen(fresh.today, Settings(), { settings = it }, onBack = {}) { _, day ->
                     AlmaDay(if (day == fresh.today.plusDays(9)) listOf(Dish("Example lasagne", "Warm buffet", listOf("€6.15"), listOf("Vegan"), null)) else emptyList(), listOf(fresh.today, fresh.today.plusDays(8), fresh.today.plusDays(9)))
                 }
             }
@@ -207,6 +212,8 @@ class ScreensTest {
         compose.onNodeWithText("Thursday 18 February").assertIsDisplayed()
         compose.onNodeWithText("Example lasagne").assertIsDisplayed()
         shot("alma")
+        compose.onNodeWithContentDescription("Add Example lasagne to favourites").performClick()
+        assertEquals(setOf("example lasagne"), settings.favouriteDishes)
         compose.onNodeWithContentDescription("Next day").performClick()
         compose.onNodeWithText("No menu for this day. The restaurant is probably closed.").assertIsDisplayed()
     }
@@ -235,6 +242,27 @@ class ScreensTest {
         compose.onNodeWithText("From 18:00").assertExists()
         compose.onNodeWithText("Delete every week").performScrollTo().performClick()
         assertEquals(listOf("delete 7"), opened)
+    }
+
+    @Test fun settings() {
+        show(fresh.copy(settings = Settings(reminders = mapOf(PlanKind.SHIFT to 60))))
+        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.waitForIdle()
+        shot("settings")
+        compose.onNodeWithText("2 h").performClick()
+        assertEquals(mapOf(PlanKind.SHIFT to 120), settings.reminders)
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription("Move Today up"))
+        compose.onNodeWithContentDescription("Move Today up").performClick()
+        assertEquals(listOf(HomeSection.ACTIVITIES, HomeSection.TODAY, HomeSection.SHORTCUTS, HomeSection.ALMA), settings.home)
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Nederlands"))
+        compose.onNodeWithText("Nederlands").performClick()
+        assertEquals("nl", settings.language)
+    }
+
+    @Test fun hiddenHomeSection() {
+        show(connectedState.copy(settings = Settings(hidden = setOf(HomeSection.SHORTCUTS))))
+        compose.onNodeWithText("KU Leuven Authenticator").assertDoesNotExist()
+        compose.onNodeWithText("Example class A").assertIsDisplayed()
     }
 
     @Test fun printing() {
