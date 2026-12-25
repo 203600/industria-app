@@ -1,59 +1,184 @@
 # Industria app
 
-An Android and iPhone app for students at KU Leuven Campus Groep T. It brings together the activities and
-services of the student association [Industria](https://industria.be) and Toledo.
+An app for students at KU Leuven Campus Groep T, for Android and iPhone. It puts the activities of the
+student association [Industria](https://industria.be) and your Toledo in one place.
+
+| Home | Agenda | Alma menu | Industria |
+| --- | --- | --- | --- |
+| ![Home](docs/iphone/home.png) | ![Agenda](docs/iphone/agenda.png) | ![Alma menu](docs/iphone/alma.png) | ![Industria](docs/iphone/member.png) |
 
 This is a test version. It is not an official app of Industria or KU Leuven.
 
-To install it, see [INSTALL.md](INSTALL.md).
+**What you can do with it**
 
-## What it does
+- See upcoming Industria activities and sign up for them.
+- See your classes, deadlines, activities and your own plans in one agenda.
+- Open your Toledo courses, files, announcements and grades.
+- Check the Alma menu.
+- Find information about course books, study help, Recup, the ski trip and more.
 
-- **Home**: upcoming activities, shortcuts, and today's classes and activities.
-- **Events**: search, save, share, add to the phone's calendar, and open the sign-up page.
-- **Agenda**: classes, Toledo deadlines, Industria activities and your own items in one week view.
-- **Toledo**: log in to see courses, files, announcements, grades and deadlines. Also the Alma menu.
-- **Industria**: your Industria account and sign-ups, membership, and the pages of industria.be (course books, study help, Recup, common questions and more) laid out as part of the app.
+# How to install it
 
-After a student adds a timetable link, each activity shows whether it overlaps a class.
+You don't need any experience. Pick your phone:
 
-## How it gets its information
+- **[I have an Android phone](#android)** (Samsung, Google Pixel, Xiaomi, OnePlus and others). Takes a few minutes, and you only need your phone.
+- **[I have an iPhone](#iphone)**. Takes longer, and you also need a computer and a cable.
 
-- Activities are read from the public pages of app.industria.be, which has no API
-  (`data/EventParser.kt`). If the site changes a lot, that parser needs an update. Until the first
-  refresh the app shows the activities in `data/Snapshot.kt`.
-- The tiles in the Industria tab are in `ui/AssociationScreen.kt`. Their pages come live from the public content feed of industria.be, see `data/IndustriaPages.kt`.
-- Timetables come from the student's personal iCal link. The Android app reads it from KU Loket after the
-  login (`data/KuLoket.kt`). The link stays in the app's private storage.
-- Students log in to Toledo and Industria on those sites' own pages inside the app. The app never
-  reads or stores passwords. The login cookies stay in the app's private storage.
-- Toledo data comes from the Blackboard Learn REST API, with the student's own login
-  (`data/Toledo.kt`). It is kept in memory only. Course files that a student opens are saved in the
-  app's cache, and removed after a day or on logging out of Toledo.
-- The Alma menu is read from alma.be (`data/Alma.kt`).
+You don't need a GitHub account if this page opens for you without logging in.
 
-## Build the iPhone app
+## Android
 
-It is a separate SwiftUI app in `ios/`. On a Mac with Xcode 16 and
-[XcodeGen](https://github.com/yonaskolb/XcodeGen), run `xcodegen` in `ios/` and open
-`Industria.xcodeproj`. GitHub also tests and builds it when `ios/` changes on `main`, and saves the
-result as `downloads/Industria-iPhone.ipa`. That file is unsigned, because Sideloadly signs it with
-each person's own Apple Account.
+Your phone needs Android 8 or newer. Do these steps **on your phone**.
 
-## Build the Android app
+**Step 1. Download the app.**
+Tap this link: **[Download Industria for Android](downloads/Industria-Android.apk?raw=true)**.
+Your browser may say that this type of file can harm your phone. It says that for every app that doesn't
+come from the Play Store. Tap **Download anyway** if you want to continue.
 
-Open the folder in Android Studio, or run:
+**Step 2. Open the file.**
+Swipe down from the top of the screen and tap the finished download, **Industria-Android.apk**.
+Can't find it? Open the **Files** or **My Files** app and look in **Downloads**.
 
-    ./gradlew testDebugUnitTest assembleDebug
+**Step 3. Allow the installation.**
+The first time, Android says that your browser isn't allowed to install unknown apps.
+1. Tap **Settings** in that message.
+2. Turn on **Allow from this source**.
+3. Go back.
 
-This makes a debug build for testing. GitHub also builds one after each push to `main`, under
-Actions. The shared file in `downloads/` is a release build:
+**Step 4. Install.**
+Tap **Install**. If Google Play Protect shows a warning, it's because the app isn't in the Play Store.
+Only continue if you downloaded the file from this page.
 
-    ./gradlew assembleRelease -PindustriaStoreFile=... -PindustriaStorePassword=... -PindustriaKeyAlias=industria
+**Step 5. Open the app.**
+Tap **Open**, or look for **Industria** between your other apps.
 
-Keep the signing key private and backed up. It must not go in this repository, and without it the
-app can't be updated on phones that already have it.
+Done! You can turn **Allow from this source** off again. Next: [set up the app](#set-up-the-app).
 
-## Logo
+### If it doesn't work on Android
 
-The Industria logo belongs to Industria vzw and comes from app.industria.be.
+| What you see | What to do |
+| --- | --- |
+| **Install** is blocked on a Samsung phone | Open **Settings > Security and privacy > Auto Blocker**, turn it off, install the app, and turn it on again. |
+| "App not installed" | You may still have a very old test version. Remove Industria from your phone, then do step 2 again. |
+| "There was a problem parsing the package" | The download didn't finish, or your Android is older than version 8. Download the file again. |
+
+### Update or remove on Android
+
+The app doesn't update by itself. To update, do steps 1, 2 and 4 again. Don't remove the old app first, so
+that you keep your settings and your own agenda items.
+
+To remove it, press and hold the app icon and tap **Uninstall**. This also deletes everything the app stored.
+
+## iPhone
+
+Apple only lets you install apps from the App Store, and this app isn't in it. With a free computer program
+called **Sideloadly** you can still install it.
+
+You need:
+
+- an iPhone with iOS 17 or newer (look in **Settings > General > About**)
+- a Windows PC or a Mac
+- the cable of your iPhone
+- an Apple Account (Apple ID). The free one you already use is enough.
+
+> **Good to know before you start:** with a free Apple Account, the app stops opening after 7 days. Sideloadly
+> can renew it for you. See [Keep it working](#keep-it-working-on-iphone).
+
+### Part 1: prepare the computer
+
+**Step 1. Install Sideloadly.**
+On the computer, go to [sideloadly.io](https://sideloadly.io/), download the version for Windows or Mac, and
+install it.
+
+**Step 2. Only on Windows: install iTunes and iCloud.**
+Use the iTunes and iCloud links on the Sideloadly page. The versions from the Microsoft Store don't work with
+it. If you already have those, remove them first.
+
+**Step 3. Download the app.**
+Still on the computer, click **[Download Industria for iPhone](downloads/Industria-iPhone.ipa?raw=true)**. The
+file is called **Industria-iPhone.ipa** and is saved in your Downloads folder. You don't need to open it.
+
+### Part 2: put the app on your iPhone
+
+**Step 4. Connect your iPhone.**
+Plug it into the computer with the cable and unlock it. If it asks **Trust This Computer?**, tap **Trust** and
+enter the code of your iPhone.
+
+**Step 5. Fill in Sideloadly.**
+1. Open Sideloadly.
+2. Drag **Industria-iPhone.ipa** from your Downloads folder into the Sideloadly window.
+3. Choose your iPhone in the list of devices.
+4. Type the email address of your Apple Account.
+5. Turn on the automatic refresh option, so that Sideloadly renews the app for you.
+
+**Step 6. Click Start.**
+Enter the password of your Apple Account, and the code that Apple sends to your iPhone, when Sideloadly asks.
+Then wait until Sideloadly has finished.
+
+Sideloadly says that it sends your password only to Apple. It isn't made by Apple or by us. If you'd rather not
+type your own password there, make a separate free Apple Account for this.
+
+### Part 3: allow the app on your iPhone
+
+**Step 7. Trust yourself as the developer.**
+On the iPhone, open **Settings > General > VPN & Device Management**. Tap your email address, then **Trust**.
+
+**Step 8. Turn on Developer Mode.**
+Open **Settings > Privacy & Security**, scroll down and tap **Developer Mode**. Turn it on and restart your
+iPhone. After the restart, unlock it and tap **Turn On**. You only see this setting after step 6.
+
+**Step 9. Open the app.**
+Look for **Industria** on your Home Screen.
+
+Done! Next: [set up the app](#set-up-the-app).
+
+### Keep it working on iPhone
+
+Apple lets a free account install an app like this for 7 days. After that it won't open until it's renewed.
+You keep your settings and agenda items, as long as you don't delete the app.
+
+- **Automatic:** with automatic refresh on, Sideloadly renews the app in time. The computer has to be on, with
+  the iPhone connected by cable, or on the same Wi-Fi with Wi-Fi sync set up.
+- **By hand:** do steps 4 to 6 again every week, with the same Apple Account.
+
+With a paid Apple Developer account ($99 a year) it lasts up to a year.
+
+### If it doesn't work on iPhone
+
+| What you see | What to do |
+| --- | --- |
+| "Untrusted Developer" | Do step 7 again. |
+| The app asks for Developer Mode | Do step 8. |
+| Sideloadly doesn't see your iPhone | Unlock it, tap **Trust**, and try another cable or USB port. On Windows, do step 2 again and restart the computer. |
+| "Maximum number of installed apps" | A free account can have 3 of these apps on one iPhone. Remove another one. |
+| "Maximum App ID limit" | A free account can register 10 apps in 7 days. Wait a few days. |
+| The app closes right away, or says it's no longer available | The 7 days are over. Do steps 4 to 6 again. |
+
+### Update or remove on iPhone
+
+To update, download the newer file (step 3) and do steps 4 to 6 again, with the same Apple Account. Don't delete the old app first.
+
+To remove it, press and hold the app icon and tap **Remove App**. This also deletes everything the app stored.
+
+## Set up the app
+
+1. **Log in to Toledo.** Open the **Toledo** tab and tap **Log in with KU Leuven**. You log in on KU Leuven's
+   own page, for example with the KU Leuven Authenticator. Your courses then appear.
+2. **Get your class timetable.** It loads by itself after you log in to Toledo. If it isn't in your agenda after
+   a minute, scroll down in the **Toledo** tab and tap **Load my timetable**.
+3. **Log in to Industria.** Open the **Industria** tab and tap **Log in**. You can then sign up for activities. If
+   you're a member, tap **I'm already a member**.
+4. **Choose light or dark.** Tap the moon or sun at the top of **Home**.
+
+## Is it safe?
+
+- You type your passwords on the pages of KU Leuven and Industria. The app doesn't read or save them.
+- Your timetable, grades and agenda items aren't sent to the makers of the app. There is no server behind it.
+- Only install the app from this page, and don't share your personal calendar link with anyone.
+- All code is on this page. [How the app works](DEVELOPMENT.md) explains where it gets its information.
+
+---
+
+Sources for the iPhone steps: [Sideloadly](https://sideloadly.io/), [Sideloadly FAQ](https://sideloadly.io/faq),
+[Apple on free accounts](https://developer.apple.com/help/account/basics/about-your-developer-account/). Checked on
+25 December 2026. The Industria logo belongs to Industria vzw.
