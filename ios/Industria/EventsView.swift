@@ -2,7 +2,18 @@ import EventKitUI
 import SwiftUI
 
 struct EventsView: View {
-    private enum Filter: String, CaseIterable { case all = t("All", "Alles"), saved = t("Saved", "Bewaard"), signedUp = t("Signed up", "Ingeschreven"), free = t("Free", "Gratis") }
+    private enum Filter: CaseIterable {
+        case all, saved, signedUp, free
+
+        var label: String {
+            switch self {
+            case .all: return t("All", "Alles")
+            case .saved: return t("Saved", "Bewaard")
+            case .signedUp: return t("Signed up", "Ingeschreven")
+            case .free: return t("Free", "Gratis")
+            }
+        }
+    }
 
     @Environment(AppModel.self) private var model
     @State private var query = ""
@@ -61,7 +72,7 @@ struct EventsView: View {
             }
             .padding(12).background(Color.card, in: RoundedRectangle(cornerRadius: 14))
             Picker("Filter", selection: $filter) {
-                ForEach(filters, id: \.self) { Text($0.rawValue) }
+                ForEach(filters, id: \.self) { Text($0.label) }
             }
             .pickerStyle(.segmented)
             if shown.isEmpty { Text(emptyText).foregroundStyle(.secondary).padding(.vertical, 12) }

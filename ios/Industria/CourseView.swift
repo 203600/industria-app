@@ -56,7 +56,17 @@ private struct ScreenBody<Content: View>: View {
 }
 
 struct CourseView: View {
-    private enum Part: String, CaseIterable { case content = t("Content", "Inhoud"), news = t("News", "Nieuws"), grades = t("Grades", "Punten") }
+    private enum Part: CaseIterable {
+        case content, news, grades
+
+        var label: String {
+            switch self {
+            case .content: return t("Content", "Inhoud")
+            case .news: return t("News", "Nieuws")
+            case .grades: return t("Grades", "Punten")
+            }
+        }
+    }
 
     @Environment(AppModel.self) private var model
     let course: Course
@@ -65,7 +75,7 @@ struct CourseView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker(t("Part of the course", "Deel van het vak"), selection: $part) { ForEach(Part.allCases, id: \.self) { Text($0.rawValue) } }
+            Picker(t("Part of the course", "Deel van het vak"), selection: $part) { ForEach(Part.allCases, id: \.self) { Text($0.label) } }
                 .pickerStyle(.segmented).padding(.horizontal, 20).padding(.vertical, 8)
             switch part {
             case .content: ContentList(course: course, folder: nil, page: $page)
