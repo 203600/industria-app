@@ -219,7 +219,7 @@ private fun AddRound(game: WiezenGame, onBack: () -> Unit, onRound: (WiezenRound
 }
 
 @Composable
-private fun Stepper(value: Int, range: IntRange, label: String, onValue: (Int) -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
+fun Stepper(value: Int, range: IntRange, label: String, onValue: (Int) -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
     IconButton({ onValue(value - 1) }, enabled = value > range.first) { Icon(Icons.Rounded.Remove, "− $label") }
     Text("$value", Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.titleMedium)
     IconButton({ onValue(value + 1) }, enabled = value < range.last) { Icon(Icons.Rounded.Add, "+ $label") }

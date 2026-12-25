@@ -85,6 +85,10 @@ class Store(context: Context) {
             putString("printCreditAt", value?.at?.toString())
         }
 
+    var poepen: PoepenGame
+        get() = PoepenGame.read(prefs.getString("poepen", null))
+        set(value) = prefs.edit { putString("poepen", value.write()) }
+
     var wiezen: WiezenGame
         get() = WiezenGame.read(prefs.getString("wiezen", null))
         set(value) = prefs.edit { putString("wiezen", value.write()) }

@@ -55,6 +55,7 @@ import be.industriaapp.data.PersonalItem
 import be.industriaapp.data.Recup
 import be.industriaapp.data.RecupList
 import be.industriaapp.data.Settings
+import be.industriaapp.data.PoepenGame
 import be.industriaapp.data.WiezenGame
 import be.industriaapp.t
 import java.time.LocalDate
@@ -63,9 +64,9 @@ import kotlinx.coroutines.launch
 
 enum class Tab(private val text: () -> String, val icon: ImageVector) {
     HOME({ "Home" }, Icons.Rounded.Home),
-    EVENTS({ "Events" }, Icons.Rounded.Celebration),
-    AGENDA({ "Agenda" }, Icons.Rounded.CalendarMonth),
     TOLEDO({ "Toledo" }, Icons.Rounded.School),
+    AGENDA({ "Agenda" }, Icons.Rounded.CalendarMonth),
+    EVENTS({ "Events" }, Icons.Rounded.Celebration),
     GAMES({ t("Games", "Spellen", "Jeux") }, Icons.Rounded.Casino),
     INDUSTRIA({ "Industria" }, Icons.Rounded.Groups);
 
@@ -87,6 +88,7 @@ class UiActions(
     val savePersonal: (PersonalItem) -> Unit,
     val deletePersonal: (Long) -> Unit,
     val setWiezen: (WiezenGame) -> Unit,
+    val setPoepen: (PoepenGame) -> Unit,
     val refresh: () -> Unit,
     val connect: (CalendarSource, String) -> Unit,
     val disconnect: (CalendarSource) -> Unit,
@@ -149,6 +151,7 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
             savePersonal = model::savePersonal,
             deletePersonal = model::deletePersonal,
             setWiezen = model::setWiezen,
+            setPoepen = model::setPoepen,
             refresh = { model.refresh() },
             connect = model::connect,
             disconnect = model::disconnect,
@@ -232,6 +235,7 @@ fun IndustriaScaffold(
     // Inside the Toledo tab: a course id, ALMA, LIBRARIES, PRINT, or null for the overview.
     var toledoPage by rememberSaveable { mutableStateOf<String?>(null) }
     var game by rememberSaveable { mutableStateOf<String?>(null) }
+    val games = remember { GamesState() }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var industriaPath by rememberSaveable { mutableStateOf(emptyList<String>()) }
     // Home opened the page in the Industria tab, so going back returns there.
@@ -324,7 +328,7 @@ fun IndustriaScaffold(
                         else -> ToledoScreen(state, toledo, actions, onCourse = { toledoPage = it }, onAlma = { toledoPage = ALMA }, onLibraries = { toledoPage = LIBRARIES }, onPrint = { toledoPage = PRINT })
                     }
                 }
-                Tab.GAMES -> GamesScreen(state.wiezen, actions.setWiezen, game) { game = it }
+                Tab.GAMES -> GamesScreen(state.wiezen, actions.setWiezen, state.poepen, actions.setPoepen, game, games) { game = it }
                 Tab.INDUSTRIA -> AssociationScreen(
                     state, actions, industriaPages, industriaPath, onEvent = { openEvent = it },
                     onPath = {

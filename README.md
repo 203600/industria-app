@@ -18,7 +18,7 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 - See your Industria shifts in your agenda.
 - Send a document to a KU Leuven printer and see your print credit.
 - Find free shifts at Recup and ask for one.
-- Pick someone with the finger picker or keep the score of wiezen in Games.
+- Play Mexico, Undercover and the ticking bomb, pick someone with the finger picker, or keep the score of wiezen and Chinees poepen in Games.
 - Get reminders for classes, shifts and deadlines. Android also has seven widgets.
 - See how busy the libraries are and find your classroom.
 - Read the T-magazine and look through photos of the activities.
