@@ -15,6 +15,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.center
+import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import be.industriaapp.data.CalendarEntry
 import be.industriaapp.data.CalendarSource
 import be.industriaapp.data.Announcement
@@ -40,6 +44,9 @@ import be.industriaapp.data.Recup
 import be.industriaapp.data.RecupContact
 import be.industriaapp.data.RecupList
 import be.industriaapp.ui.LibrariesScreen
+import be.industriaapp.ui.MagazineScreen
+import be.industriaapp.ui.Pages
+import be.industriaapp.ui.ReaderScreen
 import be.industriaapp.ui.RecupScreen
 import be.industriaapp.ui.RoomForm
 import be.industriaapp.ui.LocalCourseColors
@@ -347,6 +354,36 @@ class ScreensTest {
         shot("print")
         compose.onNodeWithText("Print a document").performClick()
         assertEquals(listOf("https://print.kuleuven.be"), opened)
+    }
+
+    @Test fun magazine() {
+        var issue = ""
+        compose.setContent { IndustriaTheme { MagazineScreen(actions, { IndustriaPages.parse(MAGAZINE_PAGE)!! }, { issue = it.title }, {}, {}) } }
+        compose.onNodeWithText("Week 3 & 4").assertIsDisplayed()
+        shot("magazine")
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Week 1 & 2"))
+        compose.onNodeWithText("Week 1 & 2").performClick()
+        assertEquals("Week 1 & 2", issue)
+    }
+
+    @Test fun reader() {
+        val pages = object : Pages {
+            override val count = 3
+            override suspend fun draw(page: Int, width: Int) = android.graphics.Bitmap.createBitmap(width, width * 7 / 5, android.graphics.Bitmap.Config.ARGB_8888)
+                .apply { eraseColor(listOf(0xFFB4233C, 0xFF2747A8, 0xFF15803D)[page].toInt()) }
+            override fun close() = Unit
+        }
+        compose.setContent { IndustriaTheme { ReaderScreen("Week 3 & 4", { pages }) {} } }
+        compose.onNodeWithText("1 / 3").assertIsDisplayed()
+        shot("reader")
+        compose.onNodeWithContentDescription("Page 1").performTouchInput { swipeLeft() }
+        compose.onNodeWithText("2 / 3").assertIsDisplayed()
+        // While zoomed in, a swipe moves the page instead of turning it.
+        compose.onNodeWithContentDescription("Page 2").performTouchInput { doubleClick() }
+        compose.waitForIdle()
+        shot("reader-zoomed")
+        compose.onNodeWithContentDescription("Page 2").performTouchInput { swipeLeft(center.x + 40, center.x - 40) }
+        compose.onNodeWithText("2 / 3").assertIsDisplayed()
     }
 
     @Test fun printCredit() {

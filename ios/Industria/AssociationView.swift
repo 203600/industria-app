@@ -33,6 +33,7 @@ private let blue = 0x2747A8, red = 0xB4233C, teal = 0x0F766E, purple = 0x7C3AED,
 
 /// Not a page of industria.be but the app's own screen, which links to that page.
 private let recup = "@recup"
+private let magazine = "@magazine"
 
 /// AssociationScreen.kt has the same tiles.
 private var sections: [(String, [Topic])] { [
@@ -50,7 +51,7 @@ private var sections: [(String, [Topic])] { [
         Topic(title: "Sport", text: t("Teams and tournaments", "Ploegen en toernooien", "Équipes et tournois"), icon: "soccerball", color: green, page: t("sport-en", "sport")),
         Topic(title: t("Recreation", "Ontspanning", "Détente"), text: t("Relaxed activities", "Rustige activiteiten", "Activités tranquilles"), icon: "theatermasks.fill", color: purple, page: t("ontspanning-en", "ontspanning")),
         Topic(title: t("Photos", "Foto's", "Photos"), text: t("Albums and aftermovies", "Albums en aftermovies", "Albums et aftermovies"), icon: "photo.on.rectangle.angled", color: red, page: t("media-en", "media")),
-        Topic(title: "T-magazine", text: t("The student magazine", "Het studentenblad", "Le magazine étudiant"), icon: "magazine.fill", color: teal, page: t("t-magazine-en", "t-magazine")),
+        Topic(title: "T-magazine", text: t("Read all the issues", "Lees alle edities", "Lis tous les numéros"), icon: "magazine.fill", color: teal, page: magazine),
         Topic(title: t("First years", "Eerstejaars", "Première année"), text: t("Getting started at Groep T", "Je start bij Groep T", "Bien débuter à Groep T"), icon: "hand.wave.fill", color: navy, page: t("first-year-working", "eerstejaarswerking")),
         Topic(title: t("International", "Internationaal", "International"), text: t("For international students", "Voor internationale studenten", "Pour les étudiants internationaux"), icon: "globe.europe.africa.fill", color: pink, page: t("international-en", "international")),
     ]),
@@ -99,6 +100,8 @@ struct AssociationView: View {
                 .navigationDestination(for: String.self) { slug in
                     if slug == recup {
                         RecupView { path.append(t("recup-en", "recup")) }
+                    } else if slug == magazine {
+                        MagazineView { path.append(t("t-magazine-en", "t-magazine")) }
                     } else {
                         IndustriaPageView(slug: slug)
                             .navigationTitle(title(of: slug)).navigationBarTitleDisplayMode(.inline)

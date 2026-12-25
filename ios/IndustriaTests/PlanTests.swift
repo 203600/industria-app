@@ -22,6 +22,14 @@ final class PlanTests: XCTestCase {
         XCTAssertEqual(Plan.reminders(items, [.classes: 15, .shift: 60], after: now + 0.75 * hour).count, 1)
     }
 
+    func testReadsTheRealMagazine() async throws {
+        for slug in ["t-magazine", "t-magazine-en"] {
+            let issues = Magazine.issues(try await IndustriaPages.page(slug))
+            print("LIVE", slug, issues.map(\.title))
+            XCTAssertGreaterThanOrEqual(issues.count, 5)
+        }
+    }
+
     func testReadsPrintCredit() {
         XCTAssertEqual(PrintCredit.amount("Balance €2.35"), "€2.35")
         XCTAssertEqual(PrintCredit.amount("Overzicht\nSaldo:\n€ 1.002,35\nAfdrukken 12"), "€ 1.002,35")

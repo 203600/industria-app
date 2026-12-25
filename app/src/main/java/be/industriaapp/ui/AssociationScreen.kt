@@ -52,11 +52,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import be.industriaapp.AppState
 import be.industriaapp.academicYear
 import be.industriaapp.data.IndustriaPage
 import be.industriaapp.data.IndustriaPages
+import be.industriaapp.data.Magazine
 import be.industriaapp.data.RecupList
 import be.industriaapp.t
 
@@ -109,7 +111,7 @@ private val sections get() = listOf(
         Topic("Sport", t("Teams and tournaments", "Ploegen en toernooien", "Équipes et tournois"), Icons.Rounded.SportsSoccer, Green, t("sport-en", "sport")),
         Topic(t("Recreation", "Ontspanning", "Détente"), t("Relaxed activities", "Rustige activiteiten", "Activités tranquilles"), Icons.Rounded.TheaterComedy, Purple, t("ontspanning-en", "ontspanning")),
         Topic(t("Photos", "Foto's", "Photos"), t("Albums and aftermovies", "Albums en aftermovies", "Albums et aftermovies"), Icons.Rounded.PhotoLibrary, Red, t("media-en", "media")),
-        Topic("T-magazine", t("The student magazine", "Het studentenblad", "Le magazine étudiant"), Icons.AutoMirrored.Rounded.MenuBook, Teal, t("t-magazine-en", "t-magazine")),
+        Topic("T-magazine", t("Read all the issues", "Lees alle edities", "Lis tous les numéros"), Icons.AutoMirrored.Rounded.MenuBook, Teal, MAGAZINE),
         Topic(t("First years", "Eerstejaars", "Première année"), t("Getting started at Groep T", "Je start bij Groep T", "Bien débuter à Groep T"), Icons.Rounded.WavingHand, Navy, t("first-year-working", "eerstejaarswerking")),
         Topic(t("International", "Internationaal", "International"), t("For international students", "Voor internationale studenten", "Pour les étudiants internationaux"), Icons.Rounded.Public, Pink, t("international-en", "international")),
     ),
@@ -123,6 +125,10 @@ private val sections get() = listOf(
 
 /** Not a page of industria.be but the app's own screen, which links to that page. */
 private const val RECUP = "@recup"
+private const val MAGAZINE = "@magazine"
+
+/** Before the address and title of an issue. */
+private const val ISSUE = "@issue "
 
 /** [path] holds the open pages of industria.be, the last one on top. */
 @Composable
@@ -141,6 +147,16 @@ fun AssociationScreen(
         Overview(state, actions, list, onPage = { onPath(listOf(it)) }, onEvent)
     } else if (page == RECUP) {
         RecupScreen(state, actions, onAbout = { onPath(path + t("recup-en", "recup")) }, onBack = { onPath(path.dropLast(1)) }) { RecupList.load(state.now.minusHours(5).toLocalDate()) }
+    } else if (page == MAGAZINE) {
+        val about = t("t-magazine-en", "t-magazine")
+        MagazineScreen(
+            actions, load = { pages(about) }, onIssue = { onPath(path + "$ISSUE${it.pdf} ${it.title}") },
+            onAbout = { onPath(path + about) }, onBack = { onPath(path.dropLast(1)) },
+        )
+    } else if (page.startsWith(ISSUE)) {
+        val (pdf, title) = page.removePrefix(ISSUE).split(" ", limit = 2)
+        val cache = LocalContext.current.cacheDir
+        ReaderScreen(title, load = { PdfPages(Magazine.file(pdf, cache)) }) { onPath(path.dropLast(1)) }
     } else {
         val topic = sections.flatMap { it.second }.find { it.page == page }
         key(path.size, page) {

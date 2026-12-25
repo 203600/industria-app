@@ -126,6 +126,22 @@ final class ScreensTests: XCTestCase {
         shot("recup-shifts")
     }
 
+    func testMagazine() {
+        app.tabBars.buttons["Industria"].tap()
+        let tile = app.buttons["T-magazine, Read all the issues"]
+        for _ in 0..<6 where !tile.isHittable { app.swipeUp() }
+        tile.tap()
+        // The real issues.
+        let newest = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Week '")).firstMatch
+        XCTAssertTrue(newest.waitForExistence(timeout: 30))
+        sleep(3) // The covers.
+        shot("magazine")
+        newest.tap()
+        sleep(8) // The pages.
+        shot("reader")
+        XCTAssertFalse(app.buttons["Try again"].exists)
+    }
+
     func testSettings() {
         app.buttons["Settings"].tap()
         XCTAssertTrue(app.switches["Activities"].waitForExistence(timeout: 5))
