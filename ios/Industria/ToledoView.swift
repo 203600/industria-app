@@ -5,7 +5,7 @@ import SwiftUI
 enum ToledoRoute: Hashable {
     case course(Course)
     case folder(Course, ContentItem)
-    case alma
+    case alma, libraries, room
 }
 
 struct ToledoView: View {
@@ -29,6 +29,8 @@ struct ToledoView: View {
                         ContentList(course: course, folder: folder, page: $page)
                             .navigationTitle(folder.title).navigationBarTitleDisplayMode(.inline)
                     case .alma: AlmaView()
+                    case .libraries: LibrariesView()
+                    case .room: RoomView()
                     }
                 }
         }
@@ -56,9 +58,13 @@ struct ToledoView: View {
         return Page(title: "Toledo", subtitle: "") {
             if !toledo.signedIn { loginCard }
             HStack(spacing: 10) {
-                Tile(label: "Alma menu", icon: "fork.knife") { path.append(.alma) }
+                Tile(label: t("Alma menu", "Alma-menu"), icon: "fork.knife") { path.append(.alma) }
                 Tile(label: "Mail", icon: "envelope.fill") { openMail($page) }
                 Tile(label: "KU Loket", icon: "person.text.rectangle.fill") { page = WebPage(Links.kuLoket) }
+            }
+            HStack(spacing: 10) {
+                Tile(label: t("Libraries", "Bibliotheken"), icon: "books.vertical.fill") { path.append(.libraries) }
+                Tile(label: t("Find a room", "Zoek een lokaal"), icon: "mappin.and.ellipse") { path.append(.room) }
             }
             if toledo.signedIn {
                 if toledo.failed { Text("Couldn't refresh Toledo. Pull down to try again.").foregroundStyle(.secondary) }
@@ -70,9 +76,9 @@ struct ToledoView: View {
                     }
                     DayRow(item: .entry(entry), day: entry.start)
                 }
-                SectionTitle("Courses")
+                SectionTitle(t("Courses", "Vakken"))
                 if toledo.courses.count > 6 {
-                    TextField("Search courses", text: $query).textFieldStyle(.roundedBorder).autocorrectionDisabled()
+                    TextField(t("Search courses", "Zoek vakken"), text: $query).textFieldStyle(.roundedBorder).autocorrectionDisabled()
                 }
                 if courses.isEmpty && !toledo.loading { Text("No courses found.").foregroundStyle(.secondary) }
                 ForEach(courses) { course in
@@ -85,22 +91,22 @@ struct ToledoView: View {
                     .buttonStyle(.plain)
                 }
                 if !toledo.news.isEmpty {
-                    SectionTitle("Announcements")
+                    SectionTitle(t("Announcements", "Aankondigingen"))
                     ForEach(toledo.news, id: \.self) { AnnouncementCard(announcement: $0, showCourse: true) }
                 }
             }
-            SectionTitle("Class timetable")
+            SectionTitle(t("Class timetable", "Lessenrooster"))
             TimetableCard()
-            if toledo.signedIn { Button("Log out of Toledo") { Task { await toledo.logOut() } }.padding(.top, 8) }
+            if toledo.signedIn { Button(t("Log out of Toledo", "Uitloggen bij Toledo")) { Task { await toledo.logOut() } }.padding(.top, 8) }
         }
         .refreshable { await toledo.refresh() }
     }
 
     private var loginCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(toledo.expired ? "Log in to Toledo again" : "Log in to Toledo").font(.headline)
-            Text(toledo.failed ? "Couldn't reach Toledo. Check your connection and try again."
-                 : "See your courses, files, announcements, grades and deadlines here. You log in on KU Leuven's own page.")
+            Text(toledo.expired ? t("Log in to Toledo again", "Log opnieuw in bij Toledo") : t("Log in to Toledo", "Log in bij Toledo")).font(.headline)
+            Text(toledo.failed ? t("Couldn't reach Toledo. Check your connection and try again.", "Kon Toledo niet bereiken. Controleer je verbinding en probeer opnieuw.")
+                 : t("See your courses, files, announcements, grades and deadlines here. You log in on KU Leuven's own page.", "Zie hier je vakken, bestanden, aankondigingen, punten en deadlines. Je logt in op de pagina van KU Leuven zelf."))
             Button { page = WebPage(Toledo.login) } label: {
                 Group {
                     if toledo.loading { ProgressView() } else { Text("Log in with KU Leuven") }
@@ -160,27 +166,27 @@ private struct TimetableCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(model.hasTimetable ? "In your agenda" : loading ? "Loading from KU Loket…" : "Not in your agenda yet").font(.headline)
+                Text(model.hasTimetable ? t("In your agenda", "In je agenda") : loading ? t("Loading from KU Loket…", "Laden uit KU Loket…") : t("Not in your agenda yet", "Nog niet in je agenda")).font(.headline)
                 Spacer()
-                if model.hasTimetable { Button("Remove", role: .destructive) { model.disconnect(.timetable) } }
+                if model.hasTimetable { Button(t("Remove", "Verwijderen"), role: .destructive) { model.disconnect(.timetable) } }
                 if loading { ProgressView() }
             }
             if !model.hasTimetable && !loading {
                 if model.timetableImport == .noLink {
                     Text("KU Loket has no calendar for you yet. Turn on Agenda Sync there, then close the page.")
-                    main("Turn on in KU Loket", KuLoket.agendaSync)
+                    main(t("Turn on in KU Loket", "Aanzetten in KU Loket"), KuLoket.agendaSync)
                 } else {
                     if model.timetableImport == .failed { Text("KU Loket needs you to log in once more.") }
-                    main("Load my timetable", KuLoket.feed)
+                    main(t("Load my timetable", "Mijn lessenrooster laden"), KuLoket.feed)
                 }
-                Button(open ? "Close" : "Use a calendar link instead") { withAnimation { open.toggle() } }
+                Button(open ? t("Close", "Sluiten") : t("Use a calendar link instead", "Gebruik een agendalink")) { withAnimation { open.toggle() } }
             }
             if open && !model.hasTimetable {
-                TextField("Calendar link", text: $link).textFieldStyle(.roundedBorder)
+                TextField(t("Calendar link", "Agendalink"), text: $link).textFieldStyle(.roundedBorder)
                     .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                 Text("The link stays on this phone. Anyone who has it can read your timetable, so don't share it.")
                     .font(.caption).foregroundStyle(.secondary)
-                Button("Save link") {
+                Button(t("Save link", "Link bewaren")) {
                     Task {
                         await model.connect(.timetable, link)
                         if model.hasTimetable { link = ""; open = false }

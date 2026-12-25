@@ -84,7 +84,7 @@ enum ShiftParser {
         }
         guard let dates = EventParser.parseDates(text) else { return nil }
         if title.isEmpty {
-            title = lines.first { $0 != location && EventParser.parseDates($0) == nil && !startsWithTime($0) } ?? "Industria shift"
+            title = lines.first { $0 != location && EventParser.parseDates($0) == nil && !startsWithTime($0) } ?? t("Industria shift", "Industria-shift")
         }
         return Shift(title: title, start: dates.start, end: dates.end, location: location)
     }

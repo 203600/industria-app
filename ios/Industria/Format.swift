@@ -1,8 +1,8 @@
 import Foundation
 
-private func formatter(_ pattern: String) -> DateFormatter {
+private func formatter(_ pattern: String, _ locale: String = "en_GB") -> DateFormatter {
     let formatter = DateFormatter()
-    formatter.locale = Locale(identifier: "en_GB")
+    formatter.locale = Locale(identifier: locale)
     formatter.timeZone = leuven
     formatter.dateFormat = pattern
     return formatter
@@ -10,11 +10,13 @@ private func formatter(_ pattern: String) -> DateFormatter {
 
 private let shortFormat = formatter("EEE d MMM")
 private let longFormat = formatter("EEEE d MMMM")
+private let shortDutch = formatter("EEE d MMM", "nl_BE")
+private let longDutch = formatter("EEEE d MMMM", "nl_BE")
 private let clockFormat = formatter("HH:mm")
 
 extension Date {
-    var short: String { shortFormat.string(from: self) }
-    var long: String { longFormat.string(from: self) }
+    var short: String { (Lang.shared.dutch ? shortDutch : shortFormat).string(from: self) }
+    var long: String { (Lang.shared.dutch ? longDutch : longFormat).string(from: self) }
     var clock: String { clockFormat.string(from: self) }
 
     func daysAfter(_ day: Date) -> Int {
@@ -24,9 +26,9 @@ extension Date {
 
     func relative(to today: Date) -> String {
         switch daysAfter(today) {
-        case 0: return "Today"
-        case 1: return "Tomorrow"
-        default: return long
+        case 0: return t("Today", "Vandaag")
+        case 1: return t("Tomorrow", "Morgen")
+        default: return Lang.shared.dutch ? long.prefix(1).uppercased() + long.dropFirst() : long
         }
     }
 }
@@ -42,12 +44,12 @@ extension IndustriaEvent {
     }
 
     func countdown(_ now: Date) -> String {
-        if start <= now { return "Happening now" }
+        if start <= now { return t("Happening now", "Nu bezig") }
         let minutes = Int(start.timeIntervalSince(now) / 60)
         switch start.daysAfter(now) {
-        case 0: return minutes < 60 ? "In \(max(1, minutes)) min" : "Today at \(start.clock)"
-        case 1: return "Tomorrow"
-        case let days: return "In \(days) days"
+        case 0: return minutes < 60 ? t("In \(max(1, minutes)) min", "Over \(max(1, minutes)) min") : t("Today at \(start.clock)", "Vandaag om \(start.clock)")
+        case 1: return t("Tomorrow", "Morgen")
+        case let days: return t("In \(days) days", "Over \(days) dagen")
         }
     }
 }

@@ -15,10 +15,10 @@ struct Loaded<Value, Content: View>: View {
             case .success(let value): content(value)
             case .failure(let error):
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(error is NotSignedIn ? "Your Toledo login has ended. Go back and log in again."
-                         : error is SiteBusy ? "The website is busy. Wait a minute and try again."
-                         : "Couldn't load this. Check your connection and try again.").foregroundStyle(.secondary)
-                    Button("Try again") { result = nil; attempt += 1 }.buttonStyle(.bordered)
+                    Text(error is NotSignedIn ? t("Your Toledo login has ended. Go back and log in again.", "Je bent uitgelogd bij Toledo. Ga terug en log opnieuw in.")
+                         : error is SiteBusy ? t("The website is busy. Wait a minute and try again.", "De website is druk bezet. Wacht een minuut en probeer opnieuw.")
+                         : t("Couldn't load this. Check your connection and try again.", "Kon dit niet laden. Controleer je verbinding en probeer opnieuw.")).foregroundStyle(.secondary)
+                    Button(t("Try again", "Opnieuw proberen")) { result = nil; attempt += 1 }.buttonStyle(.bordered)
                 }
             }
         }
@@ -56,7 +56,7 @@ private struct ScreenBody<Content: View>: View {
 }
 
 struct CourseView: View {
-    private enum Part: String, CaseIterable { case content = "Content", news = "News", grades = "Grades" }
+    private enum Part: String, CaseIterable { case content = t("Content", "Inhoud"), news = t("News", "Nieuws"), grades = t("Grades", "Punten") }
 
     @Environment(AppModel.self) private var model
     let course: Course
@@ -65,14 +65,14 @@ struct CourseView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("Part of the course", selection: $part) { ForEach(Part.allCases, id: \.self) { Text($0.rawValue) } }
+            Picker(t("Part of the course", "Deel van het vak"), selection: $part) { ForEach(Part.allCases, id: \.self) { Text($0.rawValue) } }
                 .pickerStyle(.segmented).padding(.horizontal, 20).padding(.vertical, 8)
             switch part {
             case .content: ContentList(course: course, folder: nil, page: $page)
             case .news:
                 ScreenBody {
                     Loaded { try await model.toledo.announcements(course) } content: {
-                        CardList(entries: $0, empty: "No announcements in this course.") {
+                        CardList(entries: $0, empty: t("No announcements in this course.", "Geen aankondigingen in dit vak.")) {
                             AnnouncementCard(announcement: $0, showCourse: false)
                         }
                     }
@@ -80,7 +80,7 @@ struct CourseView: View {
             case .grades:
                 ScreenBody {
                     Loaded { try await model.toledo.grades(course) } content: {
-                        CardList(entries: $0, empty: "No grades in this course yet.") { GradeRow(grade: $0) }
+                        CardList(entries: $0, empty: t("No grades in this course yet.", "Nog geen punten in dit vak.")) { GradeRow(grade: $0) }
                     }
                 }
             }
@@ -100,7 +100,7 @@ struct ContentList: View {
     var body: some View {
         ScreenBody {
             Loaded { try await model.toledo.contents(course, folder) } content: {
-                CardList(entries: $0, empty: "This folder is empty.") { ContentCard(course: course, item: $0, page: $page) }
+                CardList(entries: $0, empty: t("This folder is empty.", "Deze map is leeg.")) { ContentCard(course: course, item: $0, page: $page) }
             }
         }
     }
@@ -143,12 +143,12 @@ private struct ContentCard: View {
                 Loaded { try await model.toledo.attachments(course, item) } content: { files in
                     ForEach(files) { attachment in
                         Button { download(attachment) } label: {
-                            Label(opening == attachment.id ? "Opening…" : attachment.name, systemImage: "paperclip")
+                            Label(opening == attachment.id ? t("Opening…", "Openen…") : attachment.name, systemImage: "paperclip")
                         }
                         .disabled(opening != nil)
                     }
                     if files.isEmpty && item.html.isEmpty {
-                        Button("Open this in Toledo") { page = WebPage(Toledo.courseURL(course.id)) }
+                        Button(t("Open this in Toledo", "Open dit in Toledo")) { page = WebPage(Toledo.courseURL(course.id)) }
                     }
                 }
             }

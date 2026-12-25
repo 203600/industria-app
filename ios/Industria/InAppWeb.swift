@@ -20,7 +20,7 @@ struct InAppWeb: View {
                 .ignoresSafeArea(edges: .bottom)
                 .overlay(alignment: .top) { if loading { ProgressView().padding() } }
             .navigationTitle(host).navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(t("Close", "Sluiten")) { dismiss() } } }
             .quickLookPreview($file)
             .alert("Couldn't download this file", isPresented: $problem) { Button("OK", role: .cancel) {} }
         }

@@ -130,7 +130,7 @@ struct SignedUpPill: View {
 
     var body: some View {
         if model.signUps?.contains(event.id) == true {
-            Label("You're signed up", systemImage: "checkmark.circle.fill")
+            Label(t("You're signed up", "Je bent ingeschreven"), systemImage: "checkmark.circle.fill")
                 .font(.caption.weight(.medium)).padding(.horizontal, 10).padding(.vertical, 5)
                 .foregroundStyle(.white).background(Color.logoRed, in: Capsule())
         }
@@ -146,7 +146,7 @@ struct ClashPill: View {
         if model.hasTimetable {
             let classes = clashes(event, model.calendar)
             let free = classes.isEmpty
-            let text = free ? "No class then" : classes.count == 1 ? "Class: \(classes[0].title)" : "Overlaps \(classes.count) classes"
+            let text = free ? t("No class then", "Dan geen les") : classes.count == 1 ? t("Class: \(classes[0].title)", "Les: \(classes[0].title)") : t("Overlaps \(classes.count) classes", "Overlapt met \(classes.count) lessen")
             Label(text, systemImage: free ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                 .font(.caption.weight(.medium)).lineLimit(1)
                 .padding(.horizontal, 10).padding(.vertical, 5)
@@ -227,9 +227,9 @@ struct DayRow: View {
     private var kind: String {
         switch item {
         case .activity: return "Industria"
-        case .entry(let entry): return entry.source == .timetable ? "Class" : "Toledo"
-        case .personal(let own): return own.weekly ? "Personal, every week" : "Personal"
-        case .shift: return "Your shift"
+        case .entry(let entry): return entry.source == .timetable ? t("Class", "Les") : "Toledo"
+        case .personal(let own): return own.weekly ? t("Personal, every week", "Persoonlijk, elke week") : t("Personal", "Persoonlijk")
+        case .shift: return t("Your shift", "Jouw shift")
         }
     }
 
@@ -262,22 +262,27 @@ struct DayList: View {
                 Button { editing = model.personal.first { $0.id == own.id } } label: { DayRow(item: item, day: day) }.buttonStyle(.plain)
                     .sheet(item: $editing) { PersonalItemEditor(item: $0) }
             case .shift:
-                ShiftRow(item: item, day: day)
-            case .entry:
-                DayRow(item: item, day: day)
+                LinkedRow(item: item, day: day, link: Links.myShifts)
+            case .entry(let entry):
+                if let room = entry.location.flatMap(Rooms.page) {
+                    LinkedRow(item: item, day: day, link: room)
+                } else {
+                    DayRow(item: item, day: day)
+                }
             }
         }
     }
 }
 
-/// A shift, which opens the student's shifts on Industria's site.
-private struct ShiftRow: View {
+/// A shift that opens the student's shifts on Industria's site, or a class that opens its room in the campus guide.
+private struct LinkedRow: View {
     let item: DayItem
     let day: Date
+    let link: String
     @State private var page: WebPage?
 
     var body: some View {
-        Button { page = WebPage(Links.myShifts) } label: { DayRow(item: item, day: day) }.buttonStyle(.plain).opens($page)
+        Button { page = WebPage(link) } label: { DayRow(item: item, day: day) }.buttonStyle(.plain).opens($page)
     }
 }
 

@@ -9,71 +9,141 @@ struct HomeView: View {
     @State private var page: WebPage?
     @State private var selected: IndustriaEvent?
     @State private var printing = false
+    @State private var settingsOpen = false
 
     var body: some View {
-        let today = model.items(on: model.today)
         Page(title: "Industria", subtitle: model.today.long, logo: true) {
-            if model.upcoming.isEmpty {
-                Text("No upcoming activities on the website right now.").foregroundStyle(.secondary)
-            } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(spacing: 12) {
-                        ForEach(model.upcoming.prefix(5)) { event in
-                            Button { selected = event } label: { HeroCard(event: event, now: model.now) }
-                                .buttonStyle(.plain)
-                                .containerRelativeFrame(.horizontal) { width, _ in width - 28 }
-                        }
-                    }
-                    .scrollTargetLayout()
-                }
-                .scrollTargetBehavior(.viewAligned)
-                .scrollClipDisabled()
-            }
+            ForEach(model.settings.home.filter { !model.settings.hidden.contains($0) }, id: \.self) { part($0) }
+        }
+        .overlay(alignment: .topTrailing) {
             HStack(spacing: 8) {
-                Tile(label: "Toledo", icon: "graduationcap.fill") { tab = .toledo }
-                Tile(label: "Mail", icon: "envelope.fill") { openMail($page) }
-                Tile(label: "Books", icon: "books.vertical.fill") { page = WebPage(Links.books) }
-                Tile(label: "Alma", icon: "fork.knife") {
-                    toledoPath = [.alma]
-                    tab = .toledo
+                round(t("Settings", "Instellingen"), "gearshape.fill") { settingsOpen = true }
+                round(darkMode ? t("Switch to light mode", "Lichte modus") : t("Switch to dark mode", "Donkere modus"), darkMode ? "sun.max.fill" : "moon.fill") { darkMode.toggle() }
+            }
+            .padding(.top, 16).padding(.trailing, 20)
+        }
+        .refreshable { await model.refresh() }
+        .opens($page)
+        .sheet(isPresented: $settingsOpen) { SettingsView() }
+        .sheet(isPresented: $printing) {
+            PrintView().overlay(alignment: .topTrailing) { Button(t("Done", "Klaar")) { printing = false }.padding(20) }
+        }
+        .sheet(item: $selected) { EventDetail(event: $0) }
+    }
+
+    private func round(_ label: String, _ icon: String, _ action: @escaping () -> Void) -> some View {
+        Button(label, systemImage: icon, action: action)
+            .labelStyle(.iconOnly).font(.title3).padding(12).background(Color.card, in: Circle())
+    }
+
+    private func openAlma() {
+        toledoPath = [.alma]
+        tab = .toledo
+    }
+
+    @ViewBuilder
+    private func part(_ section: HomeSection) -> some View {
+        switch section {
+        case .activities: activities
+        case .shortcuts: shortcuts
+        case .today: todayList
+        case .alma: if !model.settings.favouriteDishes.isEmpty { FavouriteDishes(open: openAlma).id(model.settings.almaRestaurant) }
+        case .library: if let id = model.settings.favouriteLibrary { FavouriteLibrary(id: id).id(id) }
+        }
+    }
+
+    @ViewBuilder
+    private var activities: some View {
+        if model.upcoming.isEmpty {
+            Text("No upcoming activities on the website right now.").foregroundStyle(.secondary)
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: 12) {
+                    ForEach(model.upcoming.prefix(5)) { event in
+                        Button { selected = event } label: { HeroCard(event: event, now: model.now) }
+                            .buttonStyle(.plain)
+                            .containerRelativeFrame(.horizontal) { width, _ in width - 28 }
+                    }
                 }
-                Tile(label: "Print", icon: "printer.fill") { printing = true }
+                .scrollTargetLayout()
             }
-            Button("KU Leuven Authenticator", systemImage: "key.fill") { openURL(URL(string: Links.authenticator)!) }
-                .font(.footnote)
-            HStack(alignment: .lastTextBaseline) {
-                SectionTitle("Today")
-                Spacer()
-                Button("Full agenda") { tab = .agenda }
+            .scrollTargetBehavior(.viewAligned)
+            .scrollClipDisabled()
+        }
+    }
+
+    @ViewBuilder
+    private var shortcuts: some View {
+        HStack(spacing: 8) {
+            Tile(label: "Toledo", icon: "graduationcap.fill") { tab = .toledo }
+            Tile(label: "Mail", icon: "envelope.fill") { openMail($page) }
+            Tile(label: t("Books", "Boeken"), icon: "books.vertical.fill") { page = WebPage(Links.books) }
+            Tile(label: "Alma", icon: "fork.knife", action: openAlma)
+            Tile(label: t("Print", "Printen"), icon: "printer.fill") { printing = true }
+        }
+        Button("KU Leuven Authenticator", systemImage: "key.fill") { openURL(URL(string: Links.authenticator)!) }
+            .font(.footnote)
+    }
+
+    @ViewBuilder
+    private var todayList: some View {
+        let today = model.items(on: model.today)
+        HStack(alignment: .lastTextBaseline) {
+            SectionTitle(t("Today", "Vandaag"))
+            Spacer()
+            Button(t("Full agenda", "Volledige agenda")) { tab = .agenda }
+        }
+        if today.isEmpty {
+            Text(model.hasTimetable ? t("Nothing planned today.", "Vandaag niets gepland.") : t("No Industria activities today.", "Vandaag geen activiteiten van Industria.")).foregroundStyle(.secondary)
+        }
+        DayList(items: today, day: model.today) { selected = $0 }
+        if !model.hasTimetable {
+            Button { tab = .toledo } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Add your class timetable").font(.headline)
+                    Text("See classes and activities together, and which ones overlap.")
+                }
+                .multilineTextAlignment(.leading).cardStyle()
             }
-            if today.isEmpty {
-                Text(model.hasTimetable ? "Nothing planned today." : "No Industria activities today.").foregroundStyle(.secondary)
-            }
-            DayList(items: today, day: model.today) { selected = $0 }
-            if !model.hasTimetable {
-                Button { tab = .toledo } label: {
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+/// Favourite dishes on the next menu of the student's restaurant.
+private struct FavouriteDishes: View {
+    @Environment(AppModel.self) private var model
+    let open: () -> Void
+    @State private var next: (Date, [Dish])?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if let (day, menu) = next {
+                let dishes = menu.filter(model.settings.isFavourite)
+                Button(action: open) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Add your class timetable").font(.headline)
-                        Text("See classes and activities together, and which ones overlap.")
+                        Text("\(Alma.restaurants.first { $0.0 == model.settings.almaRestaurant }?.1 ?? "Alma"), \(day.relative(to: model.today))").font(.headline)
+                        if dishes.isEmpty { Text(t("None of your favourite dishes is on the menu.", "Geen van je favoriete gerechten staat op het menu.")) }
+                        ForEach(dishes, id: \.self) { Label($0.name, systemImage: "heart.fill") }
                     }
                     .multilineTextAlignment(.leading).cardStyle()
                 }
                 .buttonStyle(.plain)
             }
         }
-        .overlay(alignment: .topTrailing) {
-            Button(darkMode ? "Switch to light mode" : "Switch to dark mode", systemImage: darkMode ? "sun.max.fill" : "moon.fill") {
-                darkMode.toggle()
-            }
-            .labelStyle(.iconOnly).font(.title3).padding(12)
-            .background(Color.card, in: Circle()).padding(.top, 16).padding(.trailing, 20)
-        }
-        .refreshable { await model.refresh() }
-        .opens($page)
-        .sheet(isPresented: $printing) {
-            PrintView().overlay(alignment: .topTrailing) { Button("Done") { printing = false }.padding(20) }
-        }
-        .sheet(item: $selected) { EventDetail(event: $0) }
+        .task(id: model.today) { next = try? await Alma.nextMenu(model.settings.almaRestaurant, from: model.today) }
+    }
+}
+
+/// Loads again whenever the app's clock moves on, because the count changes all the time.
+private struct FavouriteLibrary: View {
+    @Environment(AppModel.self) private var model
+    let id: String
+    @State private var library: Library?
+
+    var body: some View {
+        VStack(spacing: 0) { if let library { LibraryCard(library: library) } }
+            .task(id: model.now) { library = try? await Libraries.load(model.today).first { $0.id == id } }
     }
 }
 

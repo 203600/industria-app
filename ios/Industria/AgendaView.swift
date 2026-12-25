@@ -38,7 +38,7 @@ struct AgendaView: View {
             HStack {
                 PageTitle(title: "Agenda")
                 Spacer()
-                if day != model.today { Button("Today") { go(model.today) } }
+                if day != model.today { Button(t("Today", "Vandaag")) { go(model.today) } }
             }
             .padding(.horizontal, 20)
             ScrollView(.horizontal, showsIndicators: false) {
@@ -58,8 +58,8 @@ struct AgendaView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
                         Toggle("Industria", isOn: $showActivities)
-                        Toggle("Classes", isOn: $showClasses)
-                        Toggle("Personal", isOn: $showPersonal)
+                        Toggle(t("Classes", "Lessen"), isOn: $showClasses)
+                        Toggle(t("Personal", "Persoonlijk"), isOn: $showPersonal)
                     }
                     .toggleStyle(.button).buttonBorderShape(.capsule)
                     SectionTitle(day.relative(to: model.today))
@@ -68,10 +68,10 @@ struct AgendaView: View {
                     if items.isEmpty {
                         Text("Nothing planned.").foregroundStyle(.secondary)
                         if showActivities, let next = model.upcoming.first(where: { $0.start.daysAfter(day) > 0 }) {
-                            Button("Go to \(next.title), \(next.start.short)") { go(next.start) }
+                            Button(t("Go to \(next.title), \(next.start.short)", "Ga naar \(next.title), \(next.start.short)")) { go(next.start) }
                         }
                     }
-                    if !model.hasTimetable { Button("Add your class timetable") { tab = .toledo } }
+                    if !model.hasTimetable { Button(t("Add your class timetable", "Voeg je lessenrooster toe")) { tab = .toledo } }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.bottom, 90)
             }
@@ -82,7 +82,7 @@ struct AgendaView: View {
                 let start = leuvenCalendar.date(bySettingHour: 18, minute: 0, second: 0, of: day)!
                 adding = PersonalItem(title: "", start: start, end: start.addingTimeInterval(3600))
             } label: {
-                Label("Add", systemImage: "plus").font(.headline).foregroundStyle(Color(.systemBackground))
+                Label(t("Add", "Toevoegen"), systemImage: "plus").font(.headline).foregroundStyle(Color(.systemBackground))
                     .padding(.horizontal, 20).padding(.vertical, 16).background(Color.accentColor, in: Capsule())
             }
             .padding(20)
@@ -115,7 +115,7 @@ struct AgendaView: View {
         }
         .buttonStyle(.plain)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
-        .accessibilityLabel("\(date.long), \(items.count) planned")
+        .accessibilityLabel(t("\(date.long), \(items.count) planned", "\(date.long), \(items.count) gepland"))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

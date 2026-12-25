@@ -38,7 +38,7 @@ private struct PageContent: View {
         let questions = page.blocks.filter { if case .foldout = $0 { return true } else { return false } }
         LazyVStack(alignment: .leading, spacing: 12) {
             if questions.count > 6 {
-                TextField("Search questions", text: $query).textFieldStyle(.roundedBorder).autocorrectionDisabled()
+                TextField(t("Search questions", "Zoek in de vragen"), text: $query).textFieldStyle(.roundedBorder).autocorrectionDisabled()
             }
             if shown.isEmpty { Text("Nothing matches “\(words)”.").foregroundStyle(.secondary) }
             ForEach(Array(shown.enumerated()), id: \.element) { BlockView(block: $0.element) }

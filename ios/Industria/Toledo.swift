@@ -72,7 +72,7 @@ struct Toledo {
     func announcements(_ course: Course, limit: Int = 50) async throws -> [Announcement] {
         try await get("\(api)/v1/courses/\(course.id)/announcements?limit=\(limit)").results.compactMap {
             guard let id = $0.text("id") else { return nil }
-            return Announcement(id: id, course: course.name, title: $0.text("title") ?? "Announcement",
+            return Announcement(id: id, course: course.name, title: $0.text("title") ?? t("Announcement", "Mededeling"),
                                 html: $0.html("body"), posted: $0.time("created") ?? $0.time("modified"))
         }
         .sorted { ($0.posted ?? .distantPast) > ($1.posted ?? .distantPast) }
@@ -86,7 +86,7 @@ struct Toledo {
             let handler = item["contentHandler"] as? JSON
             let body = item.html("body")
             return ContentItem(
-                id: id, title: item.text("title") ?? "Untitled", html: body.isEmpty ? item.html("description") : body,
+                id: id, title: item.text("title") ?? t("Untitled", "Zonder titel"), html: body.isEmpty ? item.html("description") : body,
                 kind: Self.kind(handler?.text("id") ?? "", item["hasChildren"] as? Bool ?? false), url: handler?.text("url"))
         }
     }
@@ -104,7 +104,7 @@ struct Toledo {
 
     func attachments(_ courseId: String, _ contentId: String) async throws -> [Attachment] {
         try await get("\(api)/v1/courses/\(courseId)/contents/\(contentId)/attachments").results.compactMap { file in
-            file.text("id").map { Attachment(id: $0, name: file.text("fileName") ?? "File") }
+            file.text("id").map { Attachment(id: $0, name: file.text("fileName") ?? t("File", "Bestand")) }
         }
     }
 
@@ -120,7 +120,7 @@ struct Toledo {
         return try await pages("\(api)/v2/courses/\(courseId)/gradebook/columns?limit=100").compactMap { column in
             guard let id = column.text("id") else { return nil }
             let possible = (column["score"] as? JSON)?.number("possible")
-            return Grade(id: id, title: column.text("displayName") ?? column.text("name") ?? "Grade",
+            return Grade(id: id, title: column.text("displayName") ?? column.text("name") ?? t("Grade", "Punt"),
                          score: scores[id].flatMap { Self.shownScore($0, possible) },
                          due: (column["grading"] as? JSON)?.time("due"))
         }
@@ -141,7 +141,7 @@ struct Toledo {
         return try await pages("\(api)/v1/calendars/items?since=\(since)&until=\(until)&limit=200").compactMap {
             guard let end = $0.time("end") else { return nil }
             let deadline = $0.text("type") == "GradebookColumn"
-            return CalendarEntry(title: $0.text("title") ?? "Untitled", start: deadline ? end : $0.time("start") ?? end, end: end,
+            return CalendarEntry(title: $0.text("title") ?? t("Untitled", "Zonder titel"), start: deadline ? end : $0.time("start") ?? end, end: end,
                                  location: $0.text("location") ?? $0.text("calendarName"), source: .toledo)
         }
         .sorted { $0.start < $1.start }

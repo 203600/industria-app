@@ -38,11 +38,11 @@ struct IndustriaEvent: Codable, Identifiable, Equatable {
 enum CalendarSource: String, CaseIterable, Codable {
     case timetable, toledo
 
-    var label: String { self == .timetable ? "timetable" : "Toledo calendar" }
+    var label: String { self == .timetable ? t("timetable", "lessenrooster") : t("Toledo calendar", "Toledo-agenda") }
 }
 
 /// One item from a calendar link that the student added.
-struct CalendarEntry: Identifiable, Equatable {
+struct CalendarEntry: Codable, Identifiable, Equatable {
     let title: String
     let start: Date
     let end: Date

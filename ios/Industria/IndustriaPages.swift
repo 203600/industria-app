@@ -111,7 +111,7 @@ enum IndustriaPages {
             // A small line above a heading, which only repeats it.
             if classes.contains("fp-eyebrow") && !inCard { return [] }
             // The number of a step in a list of steps.
-            if classes.contains("fp-num") { return [.heading("Step \(text)", large: false)] }
+            if classes.contains("fp-num") { return [.heading(t("Step \(text)", "Stap \(text)"), large: false)] }
             if element.children().size() == 1, let link = element.children().first(), link.tagName() == "a", try link.text() == text {
                 return try action(link)
             }

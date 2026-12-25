@@ -2,7 +2,7 @@ import EventKitUI
 import SwiftUI
 
 struct EventsView: View {
-    private enum Filter: String, CaseIterable { case all = "All", saved = "Saved", signedUp = "Signed up", free = "Free" }
+    private enum Filter: String, CaseIterable { case all = t("All", "Alles"), saved = t("Saved", "Bewaard"), signedUp = t("Signed up", "Ingeschreven"), free = t("Free", "Gratis") }
 
     @Environment(AppModel.self) private var model
     @State private var query = ""
@@ -35,17 +35,17 @@ struct EventsView: View {
     }
 
     private var subtitle: String {
-        guard let updated = model.eventsUpdated else { return "From the website on 25 December. Pull down to refresh." }
-        return "Updated \(updated.daysAfter(model.today) == 0 ? "today" : updated.long) at \(updated.clock)"
+        guard let updated = model.eventsUpdated else { return t("From the website on 25 December. Pull down to refresh.", "Van de website op 25 december. Trek omlaag om te vernieuwen.") }
+        return t("Updated \(updated.daysAfter(model.today) == 0 ? "today" : updated.long) at \(updated.clock)", "Bijgewerkt: \(updated.daysAfter(model.today) == 0 ? "vandaag" : updated.long) om \(updated.clock)")
     }
 
     private var emptyText: String {
-        if !query.isEmpty { return "Nothing matches “\(query)”." }
+        if !query.isEmpty { return t("Nothing matches “\(query)”.", "Niets gevonden voor “\(query)”.") }
         switch filter {
-        case .all: return "No upcoming activities on the website right now."
-        case .saved: return "Save an activity with the bookmark and it shows up here."
-        case .signedUp: return "You haven't signed up for any upcoming activity."
-        case .free: return "Every upcoming activity overlaps a class."
+        case .all: return t("No upcoming activities on the website right now.", "Er staan nu geen komende activiteiten op de website.")
+        case .saved: return t("Save an activity with the bookmark and it shows up here.", "Bewaar een activiteit met de bladwijzer en ze verschijnt hier.")
+        case .signedUp: return t("You haven't signed up for any upcoming activity.", "Je bent niet ingeschreven voor een komende activiteit.")
+        case .free: return t("Every upcoming activity overlaps a class.", "Elke komende activiteit overlapt met een les.")
         }
     }
 
@@ -53,9 +53,9 @@ struct EventsView: View {
         Page(title: "Events", subtitle: subtitle) {
             HStack {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("Search activities", text: $query).autocorrectionDisabled().focused($searching)
+                TextField(t("Search activities", "Zoek activiteiten"), text: $query).autocorrectionDisabled().focused($searching)
                 if !query.isEmpty {
-                    Button("Clear search", systemImage: "xmark.circle.fill") { query = "" }
+                    Button(t("Clear search", "Zoekopdracht wissen"), systemImage: "xmark.circle.fill") { query = "" }
                         .labelStyle(.iconOnly).foregroundStyle(.secondary)
                 }
             }
@@ -116,7 +116,7 @@ private struct SaveButton: View {
         Button { model.toggleSaved(event.id) } label: {
             Image(systemName: saved ? "bookmark.fill" : "bookmark").font(.title3).frame(width: 44, height: 44)
         }
-        .accessibilityLabel(saved ? "Remove \(event.title) from saved" : "Save \(event.title)")
+        .accessibilityLabel(saved ? t("Remove \(event.title) from saved", "\(event.title) uit bewaard halen") : t("Save \(event.title)", "\(event.title) bewaren"))
     }
 }
 
@@ -151,14 +151,14 @@ struct EventDetail: View {
                     }
                     .buttonStyle(.borderedProminent).controlSize(.large)
                     HStack {
-                        Button("Add to calendar", systemImage: "calendar.badge.plus") { addingToCalendar = true }
+                        Button(t("Add to calendar", "In agenda zetten"), systemImage: "calendar.badge.plus") { addingToCalendar = true }
                         ShareLink(item: event.url, message: Text("\(event.title)\n\(event.dateText)"))
                     }
                     .buttonStyle(.bordered)
                 }
                 .padding(20)
             }
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(t("Done", "Klaar")) { dismiss() } } }
         }
         .opens($page)
         .sheet(isPresented: $addingToCalendar) { CalendarEditor(event: event).ignoresSafeArea() }

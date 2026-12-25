@@ -35,6 +35,7 @@ struct RootView: View {
                 TimetableImport { link in Task { await model.timetableFound(link) } }.frame(width: 1, height: 1).opacity(0).accessibilityHidden(true)
             }
         }
+        .onChange(of: model.reminders, initial: true) { _, reminders in Plan.schedule(reminders) }
         .onChange(of: model.toledo.userId) { _, id in if id != nil { model.importTimetable() } }
         .preferredColorScheme(darkMode ? .dark : .light)
         .onChange(of: phase, initial: true) { _, phase in

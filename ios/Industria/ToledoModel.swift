@@ -42,6 +42,12 @@ final class ToledoModel {
         calendar = [CalendarEntry(title: "Example report", start: due, end: due, location: "Example course A", source: .toledo)]
     }
 
+    /// The last deadlines, kept only so that their reminders stay when the app opens without Toledo.
+    static var savedDeadlines: [CalendarEntry] {
+        get { UserDefaults.standard.data(forKey: "deadlines").flatMap { try? JSONDecoder().decode([CalendarEntry].self, from: $0) } ?? [] }
+        set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: "deadlines") }
+    }
+
     /// Loads Toledo when the student has logged in on this phone before.
     func resume() async {
         if used && !signedIn { await refresh() }
@@ -66,7 +72,10 @@ final class ToledoModel {
                 return await group.reduce(into: []) { $0 += $1 }
             }
             news = Array(all.sorted { ($0.posted ?? .distantPast) > ($1.posted ?? .distantPast) }.prefix(20))
-            if let items = await items { calendar = items }
+            if let items = await items {
+                calendar = items
+                Self.savedDeadlines = items
+            }
         } catch is NotSignedIn {
             clear()
             expired = used
@@ -80,6 +89,7 @@ final class ToledoModel {
         try? FileManager.default.removeItem(at: folder)
         used = false
         expired = false
+        Self.savedDeadlines = []
         clear()
     }
 

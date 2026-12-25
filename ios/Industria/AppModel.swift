@@ -24,6 +24,12 @@ final class AppModel {
     private(set) var refreshing = false
     private(set) var connecting: CalendarSource?
     var message: String?
+    var settings = Settings() {
+        didSet {
+            if settings.language != oldValue.language { Lang.use(settings.language) }
+            if !demo { store.settings = settings }
+        }
+    }
 
     let toledo: ToledoModel
 
@@ -42,6 +48,7 @@ final class AppModel {
             now = leuvenDate(2027, 2, 9, 8)!
             events = snapshotEvents
             savedIds = []
+            Lang.use(ProcessInfo.processInfo.arguments.contains("-dutch") ? "nl" : "en")
             links = [.timetable: URL(string: "https://example.com/demo.ics")!]
             calendar = [lesson("Example class A", 9, 9, 11), lesson("Example class B", 9, 13, 15), lesson("Example class C", 11, 14, 16)]
         } else {
@@ -53,6 +60,8 @@ final class AppModel {
             shifts = store.shifts
             memberYear = store.memberYear
             personal = store.personal
+            settings = store.settings
+            Lang.use(settings.language)
             loadCalendars()
             // Earlier versions could link a Toledo calendar. Deadlines now come from the Toledo login.
             disconnect(.toledo)
@@ -73,6 +82,16 @@ final class AppModel {
             + personal.compactMap { $0.on(day) }.map(DayItem.personal)).sorted { $0.start < $1.start }
     }
 
+    /// The coming reminders that the student asked for.
+    var reminders: [Reminder] {
+        if demo || settings.reminders.isEmpty { return [] }
+        let mine = savedIds.union(signUps ?? [])
+        let deadlines = toledo.signedIn ? toledo.calendar : ToledoModel.savedDeadlines
+        let items = Plan.items(calendar: calendar + deadlines, shifts: shifts?.shifts ?? [], personal: personal,
+                               events: events.filter { mine.contains($0.id) }, now: now)
+        return Plan.reminders(items, settings.reminders, after: now)
+    }
+
     func refreshIfStale() async {
         guard !demo else { return }
         now = Date()
@@ -91,17 +110,17 @@ final class AppModel {
             store.events = events
             store.eventsUpdated = eventsUpdated
         } catch {
-            failures.append("activities")
+            failures.append(t("activities", "activiteiten"))
         }
-        do { try await loadSignUps() } catch { failures.append("sign-ups") }
-        do { try await loadShifts() } catch { failures.append("shifts") }
+        do { try await loadSignUps() } catch { failures.append(t("sign-ups", "inschrijvingen")) }
+        do { try await loadShifts() } catch { failures.append(t("shifts", "shiften")) }
         for (source, link) in links {
             do { store.setFeed(source, try await Web.calendar(link)) } catch { failures.append(source.label) }
         }
         loadCalendars()
         refreshing = false
         if !failures.isEmpty && !quiet {
-            message = "Couldn't refresh \(failures.joined(separator: " and ")). Showing the last version."
+            message = t("Couldn't refresh \(failures.joined(separator: " and ")). Showing the last version.", "Kon \(failures.joined(separator: " en ")) niet vernieuwen. Je ziet de laatste versie.")
         }
     }
 
@@ -112,9 +131,9 @@ final class AppModel {
         do {
             try await loadSignUps()
             try await loadShifts()
-            if !wasLoggedIn && signUps != nil { message = "You're logged in to Industria" }
+            if !wasLoggedIn && signUps != nil { message = t("You're logged in to Industria", "Je bent ingelogd bij Industria") }
         } catch {
-            message = "Couldn't check your Industria account. Try again later."
+            message = t("Couldn't check your Industria account. Try again later.", "Kon je Industria-account niet nakijken. Probeer het later opnieuw.")
         }
     }
 
@@ -169,7 +188,7 @@ final class AppModel {
 
     func connect(_ source: CalendarSource, _ input: String) async {
         guard let link = Web.normaliseLink(input) else {
-            message = "That doesn't look like a calendar link. It should start with https://"
+            message = t("That doesn't look like a calendar link. It should start with https://", "Dat lijkt geen agendalink. Een link begint met https://")
             return
         }
         connecting = source
@@ -182,9 +201,9 @@ final class AppModel {
             store.links = links
             store.autoTimetable = true
             loadCalendars()
-            message = "Your \(source.label) is connected"
+            message = t("Your \(source.label) is connected", "Je \(source.label) is gekoppeld")
         } catch {
-            message = "Couldn't read a calendar from that link. Check that you copied all of it."
+            message = t("Couldn't read a calendar from that link. Check that you copied all of it.", "Kon geen agenda lezen via die link. Kijk na of je de hele link hebt gekopieerd.")
         }
     }
 
@@ -230,6 +249,11 @@ private struct Store {
         nonmutating set { defaults.set(Array(newValue), forKey: "saved") }
     }
 
+    var settings: Settings {
+        get { defaults.data(forKey: "settings").flatMap { try? JSONDecoder().decode(Settings.self, from: $0) } ?? Settings() }
+        nonmutating set { defaults.set(try? JSONEncoder().encode(newValue), forKey: "settings") }
+    }
+
     var memberYear: Int {
         get { defaults.integer(forKey: "memberYear") }
         nonmutating set { defaults.set(newValue, forKey: "memberYear") }
@@ -252,8 +276,8 @@ private struct Store {
     }
 
     var shifts: MyShifts? {
-        get { defaults.data(forKey: "shifts").flatMap { try? JSONDecoder().decode(MyShifts.self, from: $0) } }
-        nonmutating set { defaults.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "shifts") }
+        get { defaults.data(forKey: t("shifts", "shiften")).flatMap { try? JSONDecoder().decode(MyShifts.self, from: $0) } }
+        nonmutating set { defaults.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: t("shifts", "shiften")) }
     }
 
     var eventsUpdated: Date? {

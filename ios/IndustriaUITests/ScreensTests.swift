@@ -107,6 +107,35 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Pal Tutor"].waitForExistence(timeout: 10))
     }
 
+    func testRecup() {
+        app.tabBars.buttons["Industria"].tap()
+        let recup = app.buttons["Recup, Free shifts, prices and parties"]
+        for _ in 0..<4 where !recup.isHittable { app.swipeUp() }
+        recup.tap()
+        // Recup's real shift list.
+        let loaded = app.staticTexts["Free shifts"].waitForExistence(timeout: 40)
+        shot("recup")
+        XCTAssertTrue(loaded)
+    }
+
+    func testSettings() {
+        app.buttons["Settings"].tap()
+        XCTAssertTrue(app.switches["Activities"].waitForExistence(timeout: 5))
+        app.buttons["Move Today up"].tap()
+        shot("settings")
+        app.buttons["Nederlands"].tap()
+        XCTAssertTrue(app.navigationBars["Instellingen"].waitForExistence(timeout: 5))
+        app.buttons["Klaar"].tap()
+        XCTAssertTrue(app.staticTexts["Dinsdag 9 februari"].waitForExistence(timeout: 5) || app.staticTexts["dinsdag 9 februari"].exists)
+        shot("home-dutch")
+        app.tabBars.buttons["Industria"].tap()
+        XCTAssertTrue(app.buttons["Inloggen"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Toledo"].tap()
+        app.buttons["Zoek een lokaal"].tap()
+        XCTAssertTrue(app.buttons["Pagina van het gebouw openen"].waitForExistence(timeout: 5))
+        shot("room-dutch")
+    }
+
     func testToledoCourse() {
         app.terminate()
         app.launchArguments = ["-demo", "-toledo"]

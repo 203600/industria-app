@@ -1,0 +1,7 @@
+[
+  {"id": "19", "afk": "cba", "zitjes": 700, "occupancy": 312, "hours": {"2": {"date": "20270209", "begin": "8.30", "einde": "22.00"}}},
+  {"id": "1", "afk": "agora", "zitjes": "500", "occupancy": "470", "hours": {"2": {"date": "20270209", "begin": "08.00", "einde": "24.00"}}},
+  {"id": "2", "afk": "ebib", "zitjes": 300, "occupancy": 0, "hours": {"2": {"date": "20270209", "begin": "", "einde": ""}}},
+  {"id": "3", "afk": "rbib", "zitjes": null, "occupancy": null, "hours": []},
+  {"id": "4", "afk": "something-new"}
+]

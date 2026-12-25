@@ -1,0 +1,161 @@
+import SwiftUI
+import UserNotifications
+
+/// The parts of Home, in their first order.
+enum HomeSection: String, Codable, CaseIterable {
+    case activities, shortcuts, today, alma, library
+
+    var label: String {
+        switch self {
+        case .activities: return t("Activities", "Activiteiten")
+        case .shortcuts: return t("Shortcuts", "Snelkoppelingen")
+        case .today: return t("Today", "Vandaag")
+        case .alma: return t("Favourite dishes at Alma", "Favoriete gerechten bij Alma")
+        case .library: return t("Favourite library", "Favoriete bibliotheek")
+        }
+    }
+}
+
+/// What the student chose in the app's settings.
+struct Settings: Codable, Equatable {
+    /// "nl", "en", or nil to follow the phone.
+    var language: String?
+    /// Minutes before the start that a reminder comes, for each kind that has reminders.
+    var reminders: [PlanKind: Int] = [:]
+    var home = HomeSection.allCases
+    var hidden: Set<HomeSection> = []
+    var almaRestaurant = "groep-t"
+    var favouriteDishes: Set<String> = []
+    /// The library to show on Home.
+    var favouriteLibrary: String?
+
+    private static func key(_ dish: Dish) -> String { dish.name.trimmingCharacters(in: .whitespaces).lowercased() }
+
+    func isFavourite(_ dish: Dish) -> Bool { favouriteDishes.contains(Self.key(dish)) }
+
+    mutating func toggleFavourite(_ dish: Dish) {
+        if favouriteDishes.remove(Self.key(dish)) == nil { favouriteDishes.insert(Self.key(dish)) }
+    }
+
+    /// Moves `section` one place up or down.
+    mutating func move(_ section: HomeSection, by step: Int) {
+        guard let from = home.firstIndex(of: section), home.indices.contains(from + step) else { return }
+        home.swapAt(from, from + step)
+    }
+}
+
+extension Settings {
+    /// A setting that this version adds gets its first value, and the others stay.
+    init(from decoder: Decoder) throws {
+        let saved = try decoder.container(keyedBy: CodingKeys.self)
+        func read<Value: Decodable>(_ key: CodingKeys, _ first: Value) -> Value { (try? saved.decodeIfPresent(Value.self, forKey: key)) ?? first }
+        language = try? saved.decodeIfPresent(String.self, forKey: .language)
+        reminders = read(.reminders, [:])
+        let order = read(.home, HomeSection.allCases)
+        home = order + HomeSection.allCases.filter { !order.contains($0) }
+        hidden = read(.hidden, [])
+        almaRestaurant = read(.almaRestaurant, "groep-t")
+        favouriteDishes = read(.favouriteDishes, [])
+        favouriteLibrary = try? saved.decodeIfPresent(String.self, forKey: .favouriteLibrary)
+    }
+}
+
+/// The kinds that can have reminders, with the times to choose from in minutes.
+private let reminderChoices: [(PlanKind, [Int])] = [
+    (.classes, [10, 15, 30, 60]), (.shift, [15, 30, 60, 120]), (.deadline, [60, 180, 1440, 2880]),
+    (.activity, [30, 60, 120, 1440]), (.personal, [10, 15, 30, 60]),
+]
+
+struct SettingsView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var refused = false
+
+    private func name(_ kind: PlanKind) -> String {
+        switch kind {
+        case .classes: return t("Classes", "Lessen")
+        case .shift: return t("Your shifts", "Jouw shiften")
+        case .deadline: return t("Toledo deadlines", "Toledo-deadlines")
+        case .activity: return t("Saved and signed-up activities", "Bewaarde activiteiten en inschrijvingen")
+        case .personal: return t("Your own items", "Je eigen items")
+        }
+    }
+
+    private func before(_ minutes: Int) -> String {
+        if minutes < 60 { return "\(minutes) min" }
+        if minutes < 1440 { return t("\(minutes / 60) h", "\(minutes / 60) u") }
+        return minutes == 1440 ? t("1 day", "1 dag") : t("\(minutes / 1440) days", "\(minutes / 1440) dagen")
+    }
+
+    private func setReminder(_ kind: PlanKind, _ minutes: Int?) {
+        model.settings.reminders[kind] = minutes
+        guard minutes != nil else { return }
+        Task {
+            let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
+            refused = !granted
+            if granted { Plan.schedule(model.reminders) }
+        }
+    }
+
+    var body: some View {
+        @Bindable var model = model
+        NavigationStack {
+            Form {
+                Section(t("Language", "Taal")) {
+                    Picker(t("Language", "Taal"), selection: Binding(
+                        get: { Lang.shared.dutch ? "nl" : "en" }, set: { model.settings.language = $0 })) {
+                        Text("English").tag("en")
+                        Text("Nederlands").tag("nl")
+                    }
+                    .pickerStyle(.segmented)
+                }
+                Section {
+                    ForEach(reminderChoices, id: \.0) { kind, choices in
+                        Toggle(name(kind), isOn: Binding(
+                            get: { model.settings.reminders[kind] != nil }, set: { setReminder(kind, $0 ? choices[1] : nil) }))
+                        if let chosen = model.settings.reminders[kind] {
+                            Picker(name(kind), selection: Binding(get: { chosen }, set: { setReminder(kind, $0) })) {
+                                ForEach(choices, id: \.self) { Text(before($0)).tag($0) }
+                            }
+                            .pickerStyle(.segmented)
+                        }
+                    }
+                    if refused {
+                        Text(t("Notifications are blocked. Allow them for Industria in your iPhone's settings.",
+                               "Meldingen zijn geblokkeerd. Sta ze voor Industria toe in de instellingen van je iPhone.")).foregroundStyle(.red)
+                    }
+                } header: {
+                    Text(t("Reminders", "Herinneringen"))
+                } footer: {
+                    Text(t("A notification before something starts. Open the app at least once a week, so that it knows about changes.",
+                           "Een melding voor iets begint. Open de app minstens één keer per week, zodat die wijzigingen kent."))
+                }
+                Section {
+                    ForEach(Array(model.settings.home.enumerated()), id: \.element) { index, section in
+                        HStack {
+                            Text(section.label)
+                            Spacer()
+                            Button(t("Move \(section.label) up", "\(section.label) omhoog"), systemImage: "chevron.up") {
+                                model.settings.move(section, by: -1)
+                            }
+                            .disabled(index == 0)
+                            Button(t("Move \(section.label) down", "\(section.label) omlaag"), systemImage: "chevron.down") {
+                                model.settings.move(section, by: 1)
+                            }
+                            .disabled(index == model.settings.home.count - 1).padding(.horizontal, 8)
+                            Toggle(section.label, isOn: Binding(
+                                get: { !model.settings.hidden.contains(section) },
+                                set: { if $0 { model.settings.hidden.remove(section) } else { model.settings.hidden.insert(section) } }))
+                                .labelsHidden()
+                        }
+                        .labelStyle(.iconOnly).buttonStyle(.borderless)
+                    }
+                } header: {
+                    Text(t("Your Home screen", "Jouw startscherm"))
+                }
+            }
+            .navigationTitle(t("Settings", "Instellingen")).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(t("Done", "Klaar")) { dismiss() } } }
+        }
+    }
+}
