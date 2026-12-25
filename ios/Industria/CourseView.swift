@@ -165,7 +165,7 @@ private struct ContentCard: View {
         }
         .cardStyle()
         .quickLookPreview($file)
-        .alert("Couldn't download this file", isPresented: $problem) { Button("OK", role: .cancel) {} }
+        .alert(t("Couldn't download this file", "Kon dit bestand niet downloaden"), isPresented: $problem) { Button("OK", role: .cancel) {} }
     }
 
     private var title: some View {
@@ -213,13 +213,13 @@ private struct GradeRow: View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(grade.title).font(.headline)
-                if let due = grade.due { Text("Due \(due.short)").font(.caption).foregroundStyle(.secondary) }
+                if let due = grade.due { Text(t("Due \(due.short)", "In te dienen op \(due.short)")).font(.caption).foregroundStyle(.secondary) }
             }
             Spacer()
             if let score = grade.score {
                 Text(score).font(.headline).foregroundStyle(Color.accentColor)
             } else {
-                Text("No grade yet").font(.caption).foregroundStyle(.secondary)
+                Text(t("No grade yet", "Nog geen punt")).font(.caption).foregroundStyle(.secondary)
             }
         }
         .cardStyle()

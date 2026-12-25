@@ -40,7 +40,7 @@ private struct PageContent: View {
             if questions.count > 6 {
                 TextField(t("Search questions", "Zoek in de vragen"), text: $query).textFieldStyle(.roundedBorder).autocorrectionDisabled()
             }
-            if shown.isEmpty { Text("Nothing matches “\(words)”.").foregroundStyle(.secondary) }
+            if shown.isEmpty { Text(t("Nothing matches “\(words)”.", "Niets gevonden voor “\(words)”.")).foregroundStyle(.secondary) }
             ForEach(Array(shown.enumerated()), id: \.element) { BlockView(block: $0.element) }
         }
     }

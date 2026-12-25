@@ -66,7 +66,7 @@ struct AgendaView: View {
                     let items = visible(day)
                     DayList(items: items, day: day) { selected = $0 }
                     if items.isEmpty {
-                        Text("Nothing planned.").foregroundStyle(.secondary)
+                        Text(t("Nothing planned.", "Niets gepland.")).foregroundStyle(.secondary)
                         if showActivities, let next = model.upcoming.first(where: { $0.start.daysAfter(day) > 0 }) {
                             Button(t("Go to \(next.title), \(next.start.short)", "Ga naar \(next.title), \(next.start.short)")) { go(next.start) }
                         }

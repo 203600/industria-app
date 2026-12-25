@@ -55,7 +55,7 @@ struct HomeView: View {
     @ViewBuilder
     private var activities: some View {
         if model.upcoming.isEmpty {
-            Text("No upcoming activities on the website right now.").foregroundStyle(.secondary)
+            Text(t("No upcoming activities on the website right now.", "Er staan nu geen komende activiteiten op de website.")).foregroundStyle(.secondary)
         } else {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: 12) {
@@ -100,8 +100,8 @@ struct HomeView: View {
         if !model.hasTimetable {
             Button { tab = .toledo } label: {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Add your class timetable").font(.headline)
-                    Text("See classes and activities together, and which ones overlap.")
+                    Text(t("Add your class timetable", "Voeg je lessenrooster toe")).font(.headline)
+                    Text(t("See classes and activities together, and which ones overlap.", "Zie lessen en activiteiten samen, en welke overlappen."))
                 }
                 .multilineTextAlignment(.leading).cardStyle()
             }

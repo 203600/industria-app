@@ -165,7 +165,7 @@ struct DayRow: View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading) {
                 if allDay {
-                    Text("All day").font(.subheadline.weight(.semibold))
+                    Text(t("All day", "Hele dag")).font(.subheadline.weight(.semibold))
                 } else {
                     Text(item.start.clock).font(.headline)
                     if let end { Text(end.clock).font(.caption).foregroundStyle(.secondary) }

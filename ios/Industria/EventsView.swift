@@ -158,7 +158,7 @@ struct EventDetail: View {
                     }
                     if !event.details.isEmpty { Text(event.details) }
                     Button { page = WebPage(url: event.url) } label: {
-                        Text("Details and sign-up on Industria").frame(maxWidth: .infinity).foregroundStyle(Color(.systemBackground))
+                        Text(t("Details and sign-up on Industria", "Details en inschrijven bij Industria")).frame(maxWidth: .infinity).foregroundStyle(Color(.systemBackground))
                     }
                     .buttonStyle(.borderedProminent).controlSize(.large)
                     HStack {

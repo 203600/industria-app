@@ -116,7 +116,7 @@ struct AssociationView: View {
             if let ids = model.signUps {
                 let events = model.upcoming.filter { ids.contains($0.id) }
                 SectionTitle(t("Your sign-ups", "Jouw inschrijvingen"))
-                if events.isEmpty { Text("You haven't signed up for any upcoming activity. Find one in Events.").foregroundStyle(.secondary) }
+                if events.isEmpty { Text(t("You haven't signed up for any upcoming activity. Find one in Events.", "Je bent nog niet ingeschreven voor een komende activiteit. Zoek er een bij Events.")).foregroundStyle(.secondary) }
                 ForEach(events) { event in EventCard(event: event) { selected = event } }
             }
             membership
@@ -131,7 +131,7 @@ struct AssociationView: View {
             }
             SectionTitle("Contact")
             VStack(alignment: .leading, spacing: 10) {
-                Text("Industria room, module 4, Campus Groep T\nAndreas Vesaliusstraat 13, 3000 Leuven")
+                Text(t("Industria room, module 4, Campus Groep T\nAndreas Vesaliusstraat 13, 3000 Leuven", "Industria-lokaal, module 4, Campus Groep T\nAndreas Vesaliusstraat 13, 3000 Leuven"))
                 buttons([
                     (t("Email", "E-mail"), "mailto:info@industria.be"), (t("Call", "Bellen"), "tel:+3216301048"),
                     (t("Map", "Kaart"), mapLink("Andreas Vesaliusstraat 13, 3000 Leuven")),
@@ -139,22 +139,22 @@ struct AssociationView: View {
                 ])
             }
             .cardStyle()
-            Text("Test version. Not an official app of Industria or KU Leuven. Information comes from industria.be, which has the latest details.")
+            Text(t("Test version. Not an official app of Industria or KU Leuven. Information comes from industria.be, which has the latest details.", "Testversie. Geen officiële app van Industria of KU Leuven. De informatie komt van industria.be, waar je de laatste details vindt."))
                 .font(.footnote).foregroundStyle(.secondary).padding(.top, 8)
         }
     }
 
     private var account: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Your Industria account").font(.headline)
+            Text(t("Your Industria account", "Je Industria-account")).font(.headline)
             if model.signUps != nil {
                 Text(model.shifts?.points.map { t("You're logged in and have \($0) points.", "Je bent ingelogd en hebt \($0) punten.") } ?? t("You're logged in.", "Je bent ingelogd."))
                 buttons([(t("My shifts", "Mijn shiften"), Links.myShifts), (t("Find a shift", "Shift zoeken"), Links.allShifts), (t("My rewards", "Mijn beloningen"), Links.myRewards), (t("My account", "Mijn account"), Links.account)])
                 Button(t("Log out", "Uitloggen")) { Task { await model.logOut() } }
             } else {
-                Text("Log in to sign up for activities and see your sign-ups here.")
+                Text(t("Log in to sign up for activities and see your sign-ups here.", "Log in om je in te schrijven voor activiteiten en je inschrijvingen hier te zien."))
                 Button { open(Links.accountLogin) } label: {
-                    Text("Log in").frame(maxWidth: .infinity).foregroundStyle(Color(.systemBackground))
+                    Text(t("Log in", "Inloggen")).frame(maxWidth: .infinity).foregroundStyle(Color(.systemBackground))
                 }
                 .buttonStyle(.borderedProminent).controlSize(.large)
                 buttons([(t("Create account", "Account maken"), Links.accountRegister)])
@@ -169,13 +169,13 @@ struct AssociationView: View {
             Label(model.member ? t("You're a member", "Je bent lid") : t("Membership \(String(year))-\(String(year + 1))", "Lidmaatschap \(String(year))-\(String(year + 1))"),
                   systemImage: model.member ? "checkmark.shield.fill" : "creditcard.fill").font(.headline)
             if model.member {
-                Text("Academic year \(String(year))-\(String(year + 1))\n10% off at the Kursusdienst and a discount on activities.")
+                Text(t("Academic year \(String(year))-\(String(year + 1))\n10% off at the Kursusdienst and a discount on activities.", "Academiejaar \(String(year))-\(String(year + 1))\n10% korting bij de Kursusdienst en korting op activiteiten."))
                 Button(t("Order course books", "Cursussen bestellen")) { open(Links.books) }.buttonStyle(.borderedProminent).tint(.logoRed)
                 Button(t("I'm not a member", "Ik ben geen lid")) { model.setMember(false) }
-                Text("You set this yourself, so it isn't proof of membership.").font(.footnote)
+                Text(t("You set this yourself, so it isn't proof of membership.", "Je hebt dit zelf ingesteld, dus het is geen bewijs van lidmaatschap.")).font(.footnote)
             } else {
-                Text("€13.33 for the whole academic year. You get 10% off at the Kursusdienst and a discount on activities.")
-                Button { model.setMember(true) } label: { Text("I'm already a member").foregroundStyle(Color(.systemBackground)) }
+                Text(t("€13.33 for the whole academic year. You get 10% off at the Kursusdienst and a discount on activities.", "€13,33 voor het hele academiejaar. Je krijgt 10% korting bij de Kursusdienst en korting op activiteiten."))
+                Button { model.setMember(true) } label: { Text(t("I'm already a member", "Ik ben al lid")).foregroundStyle(Color(.systemBackground)) }
                     .buttonStyle(.borderedProminent)
                 Button(t("Become a member", "Word lid")) { open(Links.membership) }.buttonStyle(.bordered)
             }

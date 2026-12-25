@@ -34,12 +34,12 @@ struct PrintView: View {
             .cardStyle()
             SectionTitle(t("Good to know", "Goed om te weten"))
             VStack(alignment: .leading, spacing: 8) {
-                Text("Files").font(.headline)
-                Text("PDF, Word and RTF work. Photos, Excel and PowerPoint don't, so save those as a PDF first.")
-                Text("Price").font(.headline)
-                Text("KULeuvenBlack costs €0.05 per page. The printer shows the price of colour pages before you print.")
-                Text("Credit").font(.headline)
-                Text("Check your balance under Summary, and add €2, €5, €10 or €25 under Print Credit Top-Up. Both are in the menu after you log in.")
+                Text(t("Files", "Bestanden")).font(.headline)
+                Text(t("PDF, Word and RTF work. Photos, Excel and PowerPoint don't, so save those as a PDF first.", "PDF, Word en RTF werken. Foto's, Excel en PowerPoint niet, dus sla die eerst op als PDF."))
+                Text(t("Price", "Prijs")).font(.headline)
+                Text(t("KULeuvenBlack costs €0.05 per page. The printer shows the price of colour pages before you print.", "KULeuvenBlack kost €0,05 per pagina. De printer toont de prijs van kleurenpagina's voor je print."))
+                Text(t("Credit", "Krediet")).font(.headline)
+                Text(t("Check your balance under Summary, and add €2, €5, €10 or €25 under Print Credit Top-Up. Both are in the menu after you log in.", "Bekijk je saldo bij Overzicht en voeg €2, €5, €10 of €25 toe bij Print Credit Top-Up. Beide staan in het menu nadat je bent ingelogd."))
             }
             .cardStyle()
             Button(t("KU Leuven's printing help", "Printhulp van KU Leuven")) { page = WebPage(Links.printHelp) }

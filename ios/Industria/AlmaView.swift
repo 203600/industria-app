@@ -38,13 +38,13 @@ struct AlmaView: View {
                         Text(chosen == nil ? t("No menu planned yet.", "Nog geen menu gepland.") : t("No menu for this day. The restaurant is probably closed.", "Geen menu voor deze dag. Het restaurant is waarschijnlijk gesloten.")).foregroundStyle(.secondary)
                     } else {
                         if chosen == nil && day != model.today {
-                            Text("No menu until then, so this is the next one.").foregroundStyle(.secondary)
+                            Text(t("No menu until then, so this is the next one.", "Tot dan is er geen menu, dus dit is het volgende.")).foregroundStyle(.secondary)
                         }
                         ForEach(Array(menu.enumerated()), id: \.offset) { index, dish in
                             if index == 0 || menu[index - 1].category != dish.category { SectionTitle(dish.category) }
                             DishRow(dish: dish)
                         }
-                        Text("Prices for KU Leuven students and staff. Source: alma.be").font(.footnote).foregroundStyle(.secondary)
+                        Text(t("Prices for KU Leuven students and staff. Source: alma.be", "Prijzen voor studenten en personeel van KU Leuven. Bron: alma.be")).font(.footnote).foregroundStyle(.secondary)
                     }
                 }
                 .id("\(restaurant) \(chosen?.timeIntervalSince1970 ?? 0)")
