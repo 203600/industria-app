@@ -13,7 +13,9 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -91,9 +93,10 @@ class ScreensTest {
     private val personal = mutableListOf<PersonalItem>()
     private var settings = Settings()
     private var wiezen by mutableStateOf(be.industriaapp.data.WiezenGame())
+    private var poepen by mutableStateOf(be.industriaapp.data.PoepenGame())
     private val actions = UiActions(
         open = { opened += it }, email = {}, dial = {}, map = {}, share = {}, addToCalendar = {},
-        toggleSaved = { saved += it }, toggleDarkMode = { opened += "dark" }, changeSettings = { settings = it }, savePersonal = { personal += it }, setWiezen = { wiezen = it }, deletePersonal = { opened += "delete $it" }, setMember = { opened += "member $it" }, refresh = {}, connect = { _, link -> connected += link }, disconnect = {}, logOut = {}, refreshToledo = {}, logOutToledo = {},
+        toggleSaved = { saved += it }, toggleDarkMode = { opened += "dark" }, changeSettings = { settings = it }, savePersonal = { personal += it }, setWiezen = { wiezen = it }, setPoepen = { poepen = it }, deletePersonal = { opened += "delete $it" }, setMember = { opened += "member $it" }, refresh = {}, connect = { _, link -> connected += link }, disconnect = {}, logOut = {}, refreshToledo = {}, logOutToledo = {},
         openLink = { opened += it }, openFile = { _, _, file -> opened += file.name },
     )
 
@@ -119,10 +122,14 @@ class ScreensTest {
     private fun show(state: AppState, tab: Tab = Tab.HOME, toledo: ToledoState = ToledoState()) =
         compose.setContent { IndustriaTheme(state.darkMode) {
             val colors = CourseColors(toledo.courses.map { it.name }, state.calendar.map { it.title })
-            CompositionLocalProvider(LocalCourseColors provides colors) { IndustriaScaffold(state, toledo, source, actions, { if ("magazine" in it) IndustriaPages.parse(MAGAZINE_PAGE)!! else if ("media" in it) IndustriaPages.parse(MEDIA_PAGE)!! else industriaPage }, { recup }, startTab = tab) }
+            CompositionLocalProvider(LocalCourseColors provides colors) { IndustriaScaffold(state.copy(poepen = poepen), toledo, source, actions, { if ("magazine" in it) IndustriaPages.parse(MAGAZINE_PAGE)!! else if ("media" in it) IndustriaPages.parse(MEDIA_PAGE)!! else industriaPage }, { recup }, startTab = tab) }
         } }
 
-    private fun shot(name: String) = captureScreenRoboImage("build/screens/$name.png")
+    private fun shot(name: String) {
+        // The picture would otherwise show what was there before the last tap.
+        compose.waitForIdle()
+        captureScreenRoboImage("build/screens/$name.png")
+    }
 
     @Test fun home() {
         show(connectedState)
@@ -403,6 +410,87 @@ class ScreensTest {
         compose.mainClock.advanceTimeBy(2850)
         shot("picker-one")
         area.performTouchInput { up(0); up(1) }
+    }
+
+    @Test fun bomb() {
+        show(fresh, Tab.GAMES)
+        compose.onNodeWithText("Ticking bomb").performClick()
+        shot("bomb-ready")
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Light the fuse").performClick()
+        compose.mainClock.advanceTimeBy(5000)
+        compose.onNodeWithText("Name one and pass it on!").assertExists()
+        shot("bomb")
+        compose.mainClock.advanceTimeBy(50_000)
+        compose.onNodeWithText("BOOM!").assertExists()
+        shot("bomb-boom")
+        compose.mainClock.autoAdvance = true
+    }
+
+    @Test fun poepen() {
+        show(fresh, Tab.GAMES)
+        compose.onNodeWithText("Chinees poepen").performClick()
+        shot("poepen-setup")
+        compose.onNodeWithText("Start").performClick()
+        compose.onNodeWithContentDescription("+ Player 2").performClick()
+        // One trick and one bid: the dealer has to change something.
+        compose.onNodeWithText("Play this round").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("+ Player 3").performClick()
+        compose.onNodeWithText("Play this round").performClick()
+        compose.onNodeWithText("Save round").assertIsNotEnabled()
+        shot("poepen-play")
+        compose.onNodeWithContentDescription("− Player 3").performClick()
+        compose.onNodeWithText("Save round").performClick()
+        compose.onNodeWithText("2 cards each").assertExists()
+        shot("poepen-score")
+    }
+
+    @Test fun mexico() {
+        show(fresh, Tab.GAMES)
+        compose.onNodeWithText("Mexico").performClick()
+        fun roll() {
+            compose.onNodeWithText("Throw").performClick()
+            compose.mainClock.advanceTimeBy(1500)
+        }
+        roll()
+        compose.onNodeWithText("Throw 1 of 3", substring = true).assertIsDisplayed()
+        compose.onAllNodesWithContentDescription("Die ", substring = true)[0].performClick()
+        compose.onNodeWithText("Stays").assertIsDisplayed()
+        shot("mexico")
+        compose.onNodeWithText("Done").performClick()
+        // Another tab in between doesn't end the game.
+        compose.onNodeWithText("Agenda").performClick()
+        compose.onNodeWithText("Games").performClick()
+        repeat(3) {
+            roll()
+            compose.onNodeWithText("Done").performClick()
+        }
+        compose.onNodeWithText("Next round").assertExists()
+        shot("mexico-end")
+    }
+
+    @Test fun undercover() {
+        show(fresh, Tab.GAMES)
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Undercover"))
+        compose.onNodeWithText("Undercover").performClick()
+        shot("undercover-setup")
+        compose.onNodeWithText("Start").performClick()
+        shot("undercover-pass")
+        repeat(5) {
+            compose.onNodeWithText("Show my word").performClick()
+            if (it == 0) shot("undercover-word")
+            compose.onNodeWithText("Hide it and pass on").performClick()
+        }
+        shot("undercover-vote")
+        // Everyone out in turn, until one side has won.
+        for (i in 1..5) {
+            if (compose.onAllNodesWithText("Won by").fetchSemanticsNodes().isNotEmpty()) break
+            compose.onNode(hasText("Player $i") and hasClickAction()).performClick()
+            if (i == 1) shot("undercover-out")
+            compose.onNodeWithText("Go on").performClick()
+        }
+        compose.onNodeWithText("Won by").assertExists()
+        shot("undercover-end")
     }
 
     @Test fun wiezenScore() {

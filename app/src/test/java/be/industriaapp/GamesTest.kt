@@ -1,10 +1,17 @@
 package be.industriaapp
 
+import be.industriaapp.data.Bomb
 import be.industriaapp.data.Bid
+import be.industriaapp.data.Mexico
 import be.industriaapp.data.PickMode
+import be.industriaapp.data.PoepenGame
+import be.industriaapp.data.PoepenRound
+import be.industriaapp.data.Role
+import be.industriaapp.data.Undercover
 import be.industriaapp.data.WiezenGame
 import be.industriaapp.data.WiezenKind
 import be.industriaapp.data.WiezenRound
+import be.industriaapp.ui.ShakeDetector
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -73,6 +80,98 @@ class GamesTest {
         assertEquals(game, WiezenGame.read(game.write()))
         assertEquals(WiezenGame(), WiezenGame.read("broken"))
         assertEquals(WiezenGame(), WiezenGame.read(null))
+    }
+
+    @Test fun poepenScoresAndRounds() {
+        var game = PoepenGame(List(3) { "" }, most = 3)
+        assertEquals(listOf(1, 2, 3, 2, 1), game.cards)
+        assertEquals(listOf(3, 2, 1, 1, 2, 3), game.copy(down = true).cards)
+        assertEquals(listOf(10, 14, -4, -8), game.score(PoepenRound(listOf(0, 2, 2, 0), listOf(0, 2, 4, 4))))
+        assertEquals(listOf(1, 2, 0), game.order)
+        assertEquals(false, game.allowed(listOf(0, 1, 0)))
+        game = game.copy(started = true, bids = listOf(1, 1, 0)).finish(listOf(0, 1, 0))
+        assertEquals(listOf(-2, 12, 10), game.totals)
+        assertEquals(listOf(1, 2), listOf(game.dealer, game.hand))
+        val playing = game.copy(bids = listOf(0, 0, 1))
+        assertEquals(playing, PoepenGame.read(playing.write()))
+        assertEquals(game, PoepenGame.read(game.write()))
+        assertEquals(game, playing.undo())
+        assertEquals(listOf(1, 1, 0), game.undo().bids)
+        repeat(4) { game = game.copy(bids = listOf(0, 0, 0)).finish(listOf(game.hand, 0, 0)) }
+        assertTrue(game.finished)
+        assertEquals(6, PoepenGame(most = 12).resized(8).most)
+        assertEquals(PoepenGame(), PoepenGame.read("broken"))
+    }
+
+    @Test fun mexicoScores() {
+        val throws = listOf(31, 32, 41, 65, 11, 66, 21).map { listOf(it % 10, it / 10) }
+        assertEquals(listOf(31, 32, 41, 65, 100, 600, Mexico.MEXICO), throws.map(Mexico::score))
+    }
+
+    @Test fun mexicoRound() {
+        fun Mexico.throwing(a: Int, b: Int) = roll().copy(dice = listOf(a, b))
+        var game = Mexico(List(3) { 0 })
+        assertEquals(game, game.next())
+        game = game.throwing(4, 2).keep(0)
+        val again = game.roll()
+        assertEquals(4, again.dice[0])
+        assertEquals(null, again.keep(0).kept)
+        game = again.copy(dice = listOf(4, 3)).next()
+        // The first player threw twice, so nobody may throw a third time.
+        assertEquals(listOf(1, 2, 0), listOf(game.turn, game.limit, game.throws))
+        assertEquals(false, game.roll().roll().canThrow)
+        game = game.throwing(1, 2).next()
+        assertEquals(2, game.limit)
+        game = game.throwing(1, 3).next()
+        assertEquals(listOf(2), game.losers)
+        assertEquals(listOf(0, 0, 2), game.lost)
+        assertEquals(Mexico(listOf(0, 0, 2), 2), game.newRound())
+        // After a Mexico by the first player, the next one sets the number of throws.
+        val lead = Mexico(List(3) { 0 }).throwing(2, 1).next()
+        assertEquals(3, lead.limit)
+        assertEquals(1, lead.throwing(6, 5).next().limit)
+    }
+
+    @Test fun undercoverRolesAndEnd() {
+        repeat(50) {
+            val game = Undercover.start(List(7) { "P$it" }, 2, true)
+            assertEquals(mapOf(Role.CIVILIAN to 4, Role.UNDERCOVER to 2, Role.MR_WHITE to 1), game.roles.groupingBy { it }.eachCount())
+            assertTrue(game.word != game.undercoverWord)
+        }
+        val game = Undercover(List(4) { "P$it" }, listOf(Role.CIVILIAN, Role.UNDERCOVER, Role.CIVILIAN, Role.CIVILIAN), "a", "b")
+        assertEquals(null, game.civiliansWon)
+        assertEquals(true, game.voteOut(1).civiliansWon)
+        assertEquals(null, game.voteOut(0).civiliansWon)
+        assertEquals(false, game.voteOut(0).voteOut(2).civiliansWon)
+        assertEquals(false, game.copy(whiteGuessed = true).civiliansWon)
+        // The civilians are always the majority at the start.
+        for (n in 3..12) for (white in listOf(false, true)) if (!white || n >= 5) {
+            val others = Undercover.most(n, white) + if (white) 1 else 0
+            assertTrue("$n $white", n - others > others)
+        }
+    }
+
+    @Test fun everyWordPairDiffersInEachLanguage() {
+        listOf("en", "nl", "fr").forEach { language ->
+            Lang.use(language)
+            assertTrue(Undercover.words.size >= 50)
+            Undercover.words.forEach { (a, b) -> assertTrue("$a $b", a != b) }
+        }
+        Lang.use("en")
+    }
+
+    @Test fun bombGoesOffInTime() {
+        repeat(200) { assertTrue(Bomb.fuse() in 15_000..50_000) }
+        assertEquals(listOf(1000L, 500L, 280L), listOf(0L, 30_000L, 60_000L).map(Bomb::pause))
+        val all = Bomb.categories
+        assertEquals(all.size, all.toSet().size)
+        assertEquals(all.last(), Bomb.category(all.dropLast(1).toSet()))
+        assertTrue(Bomb.category(all.toSet()) in all)
+    }
+
+    @Test fun shakingNeedsTwoHardMoves() {
+        val shake = ShakeDetector()
+        assertEquals(listOf(false, false, false, true, false, false), listOf(9.8f to 0L, 25f to 100L, 25f to 120L, 25f to 300L, 25f to 500L, 25f to 2000L).map { (force, time) -> shake.moved(force, time) })
     }
 
     @Test fun picksFingers() {

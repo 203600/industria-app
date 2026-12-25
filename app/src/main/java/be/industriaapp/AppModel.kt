@@ -15,6 +15,7 @@ import be.industriaapp.data.PrintCredit
 import be.industriaapp.data.Settings
 import be.industriaapp.data.Store
 import be.industriaapp.data.Web
+import be.industriaapp.data.PoepenGame
 import be.industriaapp.data.WiezenGame
 import be.industriaapp.data.snapshotEvents
 import kotlinx.coroutines.CancellationException
@@ -58,6 +59,7 @@ data class AppState(
     val timetableImport: TimetableImportState = TimetableImportState.IDLE,
     val printCredit: PrintCredit? = null,
     val wiezen: WiezenGame = WiezenGame(),
+    val poepen: PoepenGame = PoepenGame(),
 ) {
     val today: LocalDate get() = now.toLocalDate()
     val upcoming get() = events.filter { it.effectiveEnd > now }
@@ -86,6 +88,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
             settings = store.settings,
             printCredit = store.printCredit,
             wiezen = store.wiezen,
+            poepen = store.poepen,
             linked = CalendarSource.entries.filter { store.link(it) != null }.toSet(),
         ),
     )
@@ -203,6 +206,11 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         }
         mutable.update { it.copy(timetableImport = result) }
         if (!link.isNullOrEmpty()) connect(CalendarSource.TIMETABLE, link)
+    }
+
+    fun setPoepen(game: PoepenGame) {
+        store.poepen = game
+        mutable.update { it.copy(poepen = game) }
     }
 
     fun setWiezen(game: WiezenGame) {
