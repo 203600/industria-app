@@ -103,6 +103,7 @@ struct AssociationView: View {
 
     private var overview: some View {
         Page(title: "Industria", subtitle: t("Student association of Engineering Technology at Campus Groep T", "Studentenvereniging van Industriële Ingenieurswetenschappen op Campus Groep T", "Association étudiante de technologie de l'ingénieur au Campus Groep T"), logo: true) {
+            if model.signUps != nil, let points = model.shifts?.points { crewPoints(points) }
             account
             if let ids = model.signUps {
                 let events = model.upcoming.filter { ids.contains($0.id) }
@@ -135,12 +136,34 @@ struct AssociationView: View {
         }
     }
 
+    /// What the student earned with shifts for Industria.
+    private func crewPoints(_ points: Int) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(t("Your crew points", "Je crewpunten", "Tes points crew")).font(.headline)
+            Text("\(points)").font(.system(size: 64, weight: .black))
+            Text(t("Earn more by working a shift, and swap them for rewards.", "Verdien er meer met een shift en ruil ze voor beloningen.", "Gagne-en plus en faisant un shift et échange-les contre des récompenses."))
+            HStack(spacing: 16) {
+                Button { open(Links.myRewards) } label: { Text(t("My rewards", "Mijn beloningen", "Mes récompenses")).foregroundStyle(Color.logoRed) }
+                    .buttonStyle(.borderedProminent).tint(.white)
+                Button(t("Find a shift", "Shift zoeken", "Trouver un shift")) { open(Links.allShifts) }.tint(.white)
+            }
+            .padding(.top, 8)
+        }
+        .foregroundStyle(.white).padding(20).frame(maxWidth: .infinity, alignment: .leading)
+        .background(alignment: .topTrailing) {
+            // A large star that runs off the card.
+            Image(systemName: "star.fill").font(.system(size: 130)).foregroundStyle(.white.opacity(0.18)).offset(x: 30, y: -30)
+        }
+        .background(Color.logoRed).clipShape(RoundedRectangle(cornerRadius: 18))
+    }
+
     private var account: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(t("Your Industria account", "Je Industria-account", "Ton compte Industria")).font(.headline)
             if model.signUps != nil {
-                Text(model.shifts?.points.map { t("You're logged in and have \($0) points.", "Je bent ingelogd en hebt \($0) punten.", "Tu es connecté et tu as \($0) points.") } ?? t("You're logged in.", "Je bent ingelogd.", "Tu es connecté."))
-                buttons([(t("My shifts", "Mijn shiften", "Mes shifts"), Links.myShifts), (t("Find a shift", "Shift zoeken", "Trouver un shift"), Links.allShifts), (t("My rewards", "Mijn beloningen", "Mes récompenses"), Links.myRewards), (t("My account", "Mijn account", "Mon compte"), Links.account)])
+                Text(t("You're logged in.", "Je bent ingelogd.", "Tu es connecté."))
+                if model.shifts?.points == nil { buttons([(t("Find a shift", "Shift zoeken", "Trouver un shift"), Links.allShifts), (t("My rewards", "Mijn beloningen", "Mes récompenses"), Links.myRewards)]) }
+                buttons([(t("My shifts", "Mijn shiften", "Mes shifts"), Links.myShifts), (t("My account", "Mijn account", "Mon compte"), Links.account)])
                 Button(t("Log out", "Uitloggen", "Se déconnecter")) { Task { await model.logOut() } }
             } else {
                 Text(t("Log in to sign up for activities and see your sign-ups here.", "Log in om je in te schrijven voor activiteiten en je inschrijvingen hier te zien.", "Connecte-toi pour t'inscrire aux activités et voir tes inscriptions ici."))

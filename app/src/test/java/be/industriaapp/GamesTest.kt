@@ -3,6 +3,7 @@ package be.industriaapp
 import be.industriaapp.data.Bid
 import be.industriaapp.data.PickMode
 import be.industriaapp.data.WiezenGame
+import be.industriaapp.data.WiezenKind
 import be.industriaapp.data.WiezenRound
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -36,13 +37,35 @@ class GamesTest {
         assertEquals(listOf(24, -24, 0, 0), score(WiezenRound(Bid.SMALL_MISERE, 0, listOf(0, 1), won = setOf(0))))
     }
 
+    private fun plain(bid: Bid, player: Int, tricks: Int) =
+        score(WiezenRound(bid, 0, if (bid.side == be.industriaapp.data.Side.PAIR) listOf(player, player + 1) else listOf(player), tricks, kind = WiezenKind.PLAIN)).first()
+
+    /** The examples from Stay & Play's rules. */
+    @Test fun plainWiezen() {
+        assertEquals(listOf(2, 4, 14, -6, -8), listOf(8, 10, 13, 7, 6).map { plain(Bid.ASK, 0, it) })
+        assertEquals(listOf(6, 12, -12, -18), listOf(5, 7, 4, 3).map { plain(Bid.SOLO, 0, it) })
+        assertEquals(28, plain(Bid.TROEL, 0, 13))
+        assertEquals(listOf(15, -5, -5, -5), score(WiezenRound(Bid.ABONDANCE, 9, listOf(0), won = setOf(0), kind = WiezenKind.PLAIN)))
+        assertEquals(listOf(-21, 7, 7, 7), score(WiezenRound(Bid.MISERE, 0, listOf(0), kind = WiezenKind.PLAIN)))
+        assertEquals(listOf(90, -30, -30, -30), score(WiezenRound(Bid.SLIM, 0, listOf(0), won = setOf(0), kind = WiezenKind.PLAIN)))
+    }
+
+    @Test fun keepsBothKindsApart() {
+        val game = WiezenGame(rounds = listOf(WiezenRound(Bid.ASK, 8, listOf(0, 1), 8), WiezenRound(Bid.ASK, 0, listOf(0, 1), 8, kind = WiezenKind.PLAIN)))
+        assertEquals(listOf(8, 8, -8, -8), game.totals)
+        assertEquals(listOf(2, 2, -2, -2), game.copy(kind = WiezenKind.PLAIN).totals)
+        // What version 0.18.0 kept.
+        val old = game.write().replace(Regex(""","kind":"(COLOUR|PLAIN)"|"kind":"(COLOUR|PLAIN)",?"""), "")
+        assertEquals(2, WiezenGame.read(old).shown.size)
+    }
+
     @Test fun everyRoundAddsUpToZeroAndHasALabel() {
-        Bid.entries.forEach { bid ->
-            (bid.levels.ifEmpty { listOf(0) }).forEach { level ->
-                for (tricks in 0..13) assertEquals(0, score(WiezenRound(bid, level, if (bid.side == be.industriaapp.data.Side.PAIR) listOf(1, 3) else listOf(2), tricks)).sum())
+        for (kind in WiezenKind.entries) Bid.of(kind).forEach { bid ->
+            (bid.levels(kind).ifEmpty { listOf(0) }).forEach { level ->
+                for (tricks in 0..13) assertEquals(0, score(WiezenRound(bid, level, if (bid.side == be.industriaapp.data.Side.PAIR) listOf(1, 3) else listOf(2), tricks, kind = kind)).sum())
             }
         }
-        assertTrue(WiezenRound.DEFAULTS.keys.map(WiezenRound::label).let { it.size == it.toSet().size })
+        assertTrue(WiezenKind.entries.all { kind -> WiezenRound.keys(kind).map(WiezenRound::label).let { it.size == it.toSet().size } })
     }
 
     @Test fun keepsTheGame() {

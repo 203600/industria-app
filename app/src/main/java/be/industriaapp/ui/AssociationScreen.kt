@@ -1,6 +1,7 @@
 package be.industriaapp.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -11,7 +12,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -32,6 +35,7 @@ import androidx.compose.material.icons.rounded.Recycling
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.SportsSoccer
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.TheaterComedy
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.VolunteerActivism
@@ -54,7 +58,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import be.industriaapp.AppState
 import be.industriaapp.academicYear
 import be.industriaapp.data.Album
@@ -188,6 +194,7 @@ private fun Overview(state: AppState, actions: UiActions, list: LazyListState, o
     val signUps = state.upcoming.filter { it.id in state.signUps.orEmpty() }
     LazyColumn(Modifier.fillMaxSize(), list, screenPadding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { ScreenTitle("Industria", t("Student association of Engineering Technology at Campus Groep T", "Studentenvereniging van Industriële Ingenieurswetenschappen op Campus Groep T", "Association étudiante de technologie de l'ingénieur au Campus Groep T"), logo = true) }
+        state.shifts?.points?.takeIf { state.loggedIn }?.let { item { CrewPoints(it, actions) } }
         item { AccountCard(state, actions) }
         if (state.loggedIn) {
             item { SectionTitle(t("Your sign-ups", "Jouw inschrijvingen", "Tes inscriptions")) }
@@ -240,6 +247,28 @@ private fun Tile(topic: Topic, modifier: Modifier, onClick: () -> Unit) {
     }
 }
 
+/** What the student earned with shifts for Industria. */
+@Composable
+private fun CrewPoints(points: Int, actions: UiActions) =
+    Card(colors = CardDefaults.cardColors(LogoRed, Color.White)) {
+        Box {
+            // A large star that runs off the card.
+            Icon(
+                Icons.Rounded.Star, contentDescription = null, Modifier.align(Alignment.TopEnd).size(150.dp).offset(30.dp, (-30).dp),
+                tint = Color.White.copy(alpha = 0.18f),
+            )
+            Column(Modifier.fillMaxWidth().padding(20.dp), Arrangement.spacedBy(4.dp)) {
+                Text(t("Your crew points", "Je crewpunten", "Tes points crew"), style = MaterialTheme.typography.titleMedium)
+                Text("$points", fontSize = 64.sp, lineHeight = 68.sp, fontWeight = FontWeight.Black)
+                Text(t("Earn more by working a shift, and swap them for rewards.", "Verdien er meer met een shift en ruil ze voor beloningen.", "Gagne-en plus en faisant un shift et échange-les contre des récompenses."))
+                Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp)) {
+                    Button({ actions.open(Links.MY_REWARDS) }, colors = ButtonDefaults.buttonColors(Color.White, LogoRed)) { Text(t("My rewards", "Mijn beloningen", "Mes récompenses")) }
+                    TextButton({ actions.open(Links.ALL_SHIFTS) }) { Text(t("Find a shift", "Shift zoeken", "Trouver un shift"), color = Color.White) }
+                }
+            }
+        }
+    }
+
 @Composable
 private fun AccountCard(state: AppState, actions: UiActions) {
     val colors = MaterialTheme.colorScheme
@@ -247,11 +276,13 @@ private fun AccountCard(state: AppState, actions: UiActions) {
         Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(8.dp)) {
             Text(t("Your Industria account", "Je Industria-account", "Ton compte Industria"), style = MaterialTheme.typography.titleMedium)
             if (state.loggedIn) {
-                Text(state.shifts?.points?.let { t("You're logged in and have $it points.", "Je bent ingelogd en hebt $it punten.", "Tu es connecté et tu as $it points.") } ?: t("You're logged in.", "Je bent ingelogd.", "Tu es connecté."))
+                Text(t("You're logged in.", "Je bent ingelogd.", "Tu es connecté."))
                 Buttons {
                     OutlinedButton({ actions.open(Links.MY_SHIFTS) }) { Text(t("My shifts", "Mijn shiften", "Mes shifts")) }
-                    OutlinedButton({ actions.open(Links.ALL_SHIFTS) }) { Text(t("Find a shift", "Shift zoeken", "Trouver un shift")) }
-                    OutlinedButton({ actions.open(Links.MY_REWARDS) }) { Text(t("My rewards", "Mijn beloningen", "Mes récompenses")) }
+                    if (state.shifts?.points == null) {
+                        OutlinedButton({ actions.open(Links.ALL_SHIFTS) }) { Text(t("Find a shift", "Shift zoeken", "Trouver un shift")) }
+                        OutlinedButton({ actions.open(Links.MY_REWARDS) }) { Text(t("My rewards", "Mijn beloningen", "Mes récompenses")) }
+                    }
                     OutlinedButton({ actions.open(Links.ACCOUNT) }) { Text(t("My account", "Mijn account", "Mon compte")) }
                     OutlinedButton(actions.logOut) { Text(t("Log out", "Uitloggen", "Se déconnecter")) }
                 }

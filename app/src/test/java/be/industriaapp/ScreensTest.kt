@@ -370,6 +370,15 @@ class ScreensTest {
         assertEquals(listOf("https://print.kuleuven.be"), opened)
     }
 
+    @Test fun crewPoints() {
+        show(connectedState.copy(signUps = emptySet(), shifts = be.industriaapp.data.MyShifts(11, emptyList())), Tab.INDUSTRIA)
+        compose.onNodeWithText("Your crew points").assertIsDisplayed()
+        compose.onNodeWithText("11").assertIsDisplayed()
+        shot("crew-points")
+        compose.onNodeWithText("My rewards").performClick()
+        assertEquals(listOf("https://app.industria.be/shifts/rewards/"), opened)
+    }
+
     @Test fun games() {
         show(fresh, Tab.GAMES)
         shot("games")
@@ -378,14 +387,22 @@ class ScreensTest {
         compose.mainClock.autoAdvance = false
         val area = compose.onNodeWithTag("fingers")
         area.performTouchInput { listOf(0.2f to 0.3f, 0.7f to 0.25f, 0.3f to 0.7f, 0.75f to 0.65f).forEachIndexed { i, (x, y) -> down(i, percentOffset(x, y)) } }
-        compose.mainClock.advanceTimeBy(1000)
+        compose.mainClock.advanceTimeBy(1800)
         shot("picker-waiting")
+        compose.mainClock.advanceTimeBy(900)
+        shot("picker-burst")
         compose.mainClock.advanceTimeBy(3000)
         shot("picker-teams")
         area.performTouchInput { repeat(4) { up(it) } }
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         compose.onNodeWithText("Touch the screen to go again").assertIsDisplayed()
+        compose.onNodeWithText("One person").performClick()
+        compose.mainClock.autoAdvance = false
+        area.performTouchInput { down(0, percentOffset(0.3f, 0.3f)); down(1, percentOffset(0.7f, 0.6f)) }
+        compose.mainClock.advanceTimeBy(2850)
+        shot("picker-one")
+        area.performTouchInput { up(0); up(1) }
     }
 
     @Test fun wiezenScore() {
@@ -408,6 +425,15 @@ class ScreensTest {
         shot("wiezen")
         compose.onNodeWithText("Names and points").performClick()
         shot("wiezen-points")
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Plain wiezen").performClick()
+        compose.onNodeWithText("Add a round").performClick()
+        compose.onNodeWithText("Alone").performClick()
+        compose.onNodeWithText("Bo").performClick()
+        shot("wiezen-plain-add")
+        compose.onNodeWithText("Save round").performClick()
+        assertEquals(listOf(-2, 6, -2, -2), wiezen.totals)
+        shot("wiezen-plain")
     }
 
     @Test fun startsWhereAWidgetPoints() {
