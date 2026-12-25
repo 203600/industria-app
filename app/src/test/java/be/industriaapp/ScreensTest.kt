@@ -343,9 +343,17 @@ class ScreensTest {
 
     @Test fun printing() {
         show(fresh, Tab.PRINT)
+        compose.onNodeWithText("Your credit shows up here", substring = true).assertIsDisplayed()
         shot("print")
         compose.onNodeWithText("Print a document").performClick()
         assertEquals(listOf("https://print.kuleuven.be"), opened)
+    }
+
+    @Test fun printCredit() {
+        show(fresh.copy(printCredit = be.industriaapp.data.PrintCredit("€2,35", LocalDateTime.of(2027, 2, 9, 7, 45))), Tab.PRINT)
+        compose.onNodeWithText("€2,35").assertIsDisplayed()
+        compose.onNodeWithText("Last checked: Today, 07:45").assertIsDisplayed()
+        shot("print-credit")
     }
 
     @Test fun shiftInAgenda() {

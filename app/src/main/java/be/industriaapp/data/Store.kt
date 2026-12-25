@@ -70,6 +70,16 @@ class Store(context: Context) {
         get() = prefs.getString("shifts", null)?.let(MyShifts::read)
         set(value) = prefs.edit { putString("shifts", value?.write()) }
 
+    var printCredit: PrintCredit?
+        get() {
+            val at = prefs.getString("printCreditAt", null) ?: return null
+            return PrintCredit(prefs.getString("printCredit", null) ?: return null, LocalDateTime.parse(at))
+        }
+        set(value) = prefs.edit {
+            putString("printCredit", value?.amount)
+            putString("printCreditAt", value?.at?.toString())
+        }
+
     var eventsUpdated: Instant?
         get() = prefs.getLong("eventsUpdated", 0).takeIf { it > 0 }?.let(Instant::ofEpochMilli)
         set(value) = prefs.edit { putLong("eventsUpdated", value?.toEpochMilli() ?: 0) }

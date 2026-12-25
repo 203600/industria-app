@@ -27,6 +27,7 @@ final class ScreensTests: XCTestCase {
 
         app.buttons["Print"].tap()
         XCTAssertTrue(app.buttons["Print a document"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["€2.35"].exists)
         shot("print")
         app.buttons["Done"].tap()
 

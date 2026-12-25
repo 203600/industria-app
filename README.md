@@ -16,7 +16,7 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 - Open your Toledo courses, files, announcements and grades.
 - Check the Alma menu.
 - See your Industria shifts in your agenda.
-- Send a document to a KU Leuven printer.
+- Send a document to a KU Leuven printer and see your print credit.
 - Find free shifts at Recup and ask for one.
 - Get reminders for classes, shifts and deadlines. Android also has a widget.
 - See how busy the libraries are and find your classroom.

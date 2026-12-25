@@ -16,7 +16,8 @@ struct InAppWeb: View {
     var body: some View {
         NavigationStack {
             WebPageView(url: url, host: $host, loading: $loading, onDone: { dismiss() }, onFile: open,
-                            onTimetable: { link in dismiss(); Task { await model.timetableFound(link) } })
+                            onTimetable: { link in dismiss(); Task { await model.timetableFound(link) } },
+                            onPrintCredit: { model.printCreditFound($0) })
                 .ignoresSafeArea(edges: .bottom)
                 .overlay(alignment: .top) { if loading { ProgressView().padding() } }
             .navigationTitle(host).navigationBarTitleDisplayMode(.inline)
@@ -87,6 +88,7 @@ private struct WebPageView: UIViewRepresentable {
     let onDone: () -> Void
     let onFile: (URL) -> Void
     let onTimetable: (String) -> Void
+    let onPrintCredit: (String) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -135,6 +137,7 @@ private struct WebPageView: UIViewRepresentable {
             parent.loading = false
             if let address = webView.url, InAppWeb.loginFinished(parent.url, address) { parent.onDone() }
             Task { if let link = await KuLoket.readLink(webView) { parent.onTimetable(link) } }
+            if parent.url.absoluteString == Links.print { Task { if let amount = await PrintCredit.read(webView) { parent.onPrintCredit(amount) } } }
         }
 
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { parent.loading = false }

@@ -46,8 +46,10 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import be.industriaapp.data.KuLoket
+import be.industriaapp.data.PrintCredit
 import be.industriaapp.data.Toledo
 import be.industriaapp.t
+import org.json.JSONTokener
 
 /** Sites that open inside the app, so that they share one login with it. Others use the browser. */
 fun opensInApp(url: String): Boolean {
@@ -74,7 +76,13 @@ private const val LOGIN_SITE = "https://idp.kuleuven.be/"
 @SuppressLint("SetJavaScriptEnabled")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun InAppWeb(url: String, onDownload: (url: String, name: String) -> Unit, onTimetable: (String) -> Unit, onClose: () -> Unit) {
+fun InAppWeb(
+    url: String,
+    onDownload: (url: String, name: String) -> Unit,
+    onTimetable: (String) -> Unit,
+    onPrintCredit: (String) -> Unit,
+    onClose: () -> Unit,
+) {
     val context = LocalContext.current
     var host by remember { mutableStateOf(Uri.parse(url).host.orEmpty()) }
     var loading by remember { mutableStateOf(true) }
@@ -133,6 +141,13 @@ fun InAppWeb(url: String, onDownload: (url: String, name: String) -> Unit, onTim
                                 loading = false
                                 CookieManager.getInstance().flush()
                                 if (loginFinished(url, address)) onClose()
+                                // Not on a bank's page while topping up.
+                                if (url == Links.PRINT && Uri.parse(address).host.orEmpty().endsWith(".kuleuven.be")) {
+                                    view.evaluateJavascript(PrintCredit.SCRIPT) { text ->
+                                        val answer = runCatching { JSONTokener(text).nextValue() as? String }.getOrNull()
+                                        answer?.let(PrintCredit::amount)?.let(onPrintCredit)
+                                    }
+                                }
                                 if (url == KuLoket.FEED) readTimetableLink(view, address, onTimetable)
                             }
                         }

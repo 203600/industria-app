@@ -3,6 +3,7 @@ import SwiftUI
 /// Printing at KU Leuven. The text is from KU Leuven's "Web printing met PaperCut", August 2026.
 /// PrintScreen.kt has the same text.
 struct PrintView: View {
+    @Environment(AppModel.self) private var model
     @State private var page: WebPage?
 
     private var steps: [String] { [
@@ -20,6 +21,18 @@ struct PrintView: View {
                 Label(t("Print a document", "Document printen", "Imprimer un document"), systemImage: "printer.fill").frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent).controlSize(.large)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(t("Print credit", "Printkrediet", "Crédit d'impression")).font(.headline)
+                if let credit = model.printCredit {
+                    Text(credit.amount).font(.title.bold())
+                    let day = credit.at.relative(to: model.today)
+                    Text(t("Last checked: \(day), \(credit.at.clock)", "Laatst bekeken: \(day), \(credit.at.clock)", "Dernière vérification : \(day), \(credit.at.clock)")).foregroundStyle(.secondary)
+                    Text(t("To update it, tap Print a document on KU Leuven's Wi-Fi.", "Tik op Document printen op de wifi van KU Leuven om het bij te werken.", "Pour l'actualiser, touche Imprimer un document sur le Wi-Fi de KU Leuven."))
+                } else {
+                    Text(t("Your credit shows up here once you've logged in through Print a document.", "Je krediet verschijnt hier zodra je bent ingelogd via Document printen.", "Ton crédit apparaît ici une fois que tu t'es connecté via Imprimer un document."))
+                }
+            }
+            .cardStyle()
             SectionTitle(t("How it works", "Hoe het werkt", "Comment ça marche"))
             VStack(alignment: .leading, spacing: 12) {
                 ForEach(Array(steps.enumerated()), id: \.offset) { index, step in

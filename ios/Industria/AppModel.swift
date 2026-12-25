@@ -22,6 +22,9 @@ final class AppModel {
     private(set) var personal: [PersonalItem] = []
     private(set) var timetableImport = TimetableImportState.idle
     private(set) var refreshing = false
+    private(set) var printCredit: PrintCredit?
+    /// The page on screen is black in light mode too, so the clock above it has to be white.
+    var blackPage = false
     private(set) var connecting: CalendarSource?
     var message: String?
     var settings = Settings() {
@@ -48,6 +51,7 @@ final class AppModel {
             now = leuvenDate(2027, 2, 9, 8)!
             events = snapshotEvents
             savedIds = []
+            printCredit = PrintCredit(amount: "€2.35", at: leuvenDate(2027, 2, 8, 17, 30)!)
             Lang.use(ProcessInfo.processInfo.arguments.contains("-dutch") ? "nl" : "en")
             links = [.timetable: URL(string: "https://example.com/demo.ics")!]
             calendar = [lesson("Example class A", 9, 9, 11), lesson("Example class B", 9, 13, 15), lesson("Example class C", 11, 14, 16)]
@@ -61,6 +65,7 @@ final class AppModel {
             memberYear = store.memberYear
             personal = store.personal
             settings = store.settings
+            printCredit = store.printCredit
             Lang.use(settings.language)
             loadCalendars()
             // Earlier versions could link a Toledo calendar. Deadlines now come from the Toledo login.
@@ -181,6 +186,12 @@ final class AppModel {
         if let link, !link.isEmpty { await connect(.timetable, link) }
     }
 
+    func printCreditFound(_ amount: String) {
+        let credit = PrintCredit(amount: amount, at: .now)
+        printCredit = credit
+        if !demo { store.printCredit = credit }
+    }
+
     func toggleSaved(_ id: Int) {
         if savedIds.remove(id) == nil { savedIds.insert(id) }
         if !demo { store.savedIds = savedIds }
@@ -278,6 +289,11 @@ private struct Store {
     var shifts: MyShifts? {
         get { defaults.data(forKey: "shifts").flatMap { try? JSONDecoder().decode(MyShifts.self, from: $0) } }
         nonmutating set { defaults.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "shifts") }
+    }
+
+    var printCredit: PrintCredit? {
+        get { defaults.data(forKey: "printCredit").flatMap { try? JSONDecoder().decode(PrintCredit.self, from: $0) } }
+        nonmutating set { defaults.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "printCredit") }
     }
 
     var eventsUpdated: Date? {

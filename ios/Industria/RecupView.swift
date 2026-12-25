@@ -45,6 +45,8 @@ struct RecupView: View {
         .navigationTitle("Recup").navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.black, for: .navigationBar, .tabBar).toolbarBackground(.visible, for: .navigationBar, .tabBar)
         .toolbarColorScheme(.dark, for: .navigationBar, .tabBar)
+        .onAppear { model.blackPage = true }
+        .onDisappear { model.blackPage = false }
         .opens($page)
     }
 

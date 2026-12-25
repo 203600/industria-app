@@ -11,6 +11,7 @@ import be.industriaapp.data.IndustriaEvent
 import be.industriaapp.data.IndustriaPages
 import be.industriaapp.data.MyShifts
 import be.industriaapp.data.PersonalItem
+import be.industriaapp.data.PrintCredit
 import be.industriaapp.data.Settings
 import be.industriaapp.data.Store
 import be.industriaapp.data.Web
@@ -54,6 +55,7 @@ data class AppState(
     val darkMode: Boolean = false,
     val settings: Settings = Settings(),
     val timetableImport: TimetableImportState = TimetableImportState.IDLE,
+    val printCredit: PrintCredit? = null,
 ) {
     val today: LocalDate get() = now.toLocalDate()
     val upcoming get() = events.filter { it.effectiveEnd > now }
@@ -80,6 +82,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
             personal = store.personal,
             darkMode = store.darkMode,
             settings = store.settings,
+            printCredit = store.printCredit,
             linked = CalendarSource.entries.filter { store.link(it) != null }.toSet(),
         ),
     )
@@ -193,6 +196,12 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         }
         mutable.update { it.copy(timetableImport = result) }
         if (!link.isNullOrEmpty()) connect(CalendarSource.TIMETABLE, link)
+    }
+
+    fun printCreditFound(amount: String) {
+        val credit = PrintCredit(amount, LocalDateTime.now())
+        store.printCredit = credit
+        mutable.update { it.copy(printCredit = credit) }
     }
 
     /** Also call when Toledo's deadlines changed, which this model doesn't hold. */

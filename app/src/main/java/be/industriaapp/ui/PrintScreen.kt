@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import be.industriaapp.AppState
 import be.industriaapp.t
 
 // From KU Leuven's "Web printing met PaperCut", August 2026. PrintView.swift has the same text.
@@ -38,13 +39,27 @@ private val steps get() = listOf(
 )
 
 @Composable
-fun PrintScreen(actions: UiActions) {
+fun PrintScreen(state: AppState, actions: UiActions) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = screenPadding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { ScreenTitle(t("Print", "Printen", "Imprimer"), t("Send a document to a KU Leuven printer", "Stuur een document naar een printer van KU Leuven", "Envoie un document à une imprimante de KU Leuven")) }
         item {
             Button({ actions.open(Links.PRINT) }, Modifier.fillMaxWidth()) {
                 Icon(Icons.Rounded.Print, contentDescription = null, Modifier.padding(end = 8.dp))
                 Text(t("Print a document", "Document printen", "Imprimer un document"))
+            }
+        }
+        item {
+            InfoCard {
+                val credit = state.printCredit
+                Text(t("Print credit", "Printkrediet", "Crédit d'impression"), style = MaterialTheme.typography.titleMedium)
+                if (credit == null) {
+                    Text(t("Your credit shows up here once you've logged in through Print a document.", "Je krediet verschijnt hier zodra je bent ingelogd via Document printen.", "Ton crédit apparaît ici une fois que tu t'es connecté via Imprimer un document."))
+                } else {
+                    Text(credit.amount, style = MaterialTheme.typography.headlineMedium)
+                    val day = credit.at.toLocalDate().relative(state.today)
+                    Text(t("Last checked: $day, ${credit.at.clock()}", "Laatst bekeken: $day, ${credit.at.clock()}", "Dernière vérification : $day, ${credit.at.clock()}"))
+                    Text(t("To update it, tap Print a document on KU Leuven's Wi-Fi.", "Tik op Document printen op de wifi van KU Leuven om het bij te werken.", "Pour l'actualiser, touche Imprimer un document sur le Wi-Fi de KU Leuven."))
+                }
             }
         }
         item { SectionTitle(t("How it works", "Hoe het werkt", "Comment ça marche")) }

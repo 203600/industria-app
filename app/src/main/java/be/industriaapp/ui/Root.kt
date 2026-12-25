@@ -193,6 +193,7 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
             InAppWeb(
                 url, onDownload = download,
                 onTimetable = { page = null; model.timetableFound(it) },
+                onPrintCredit = model::printCreditFound,
             ) {
                 page = null
                 if ("kuleuven" in url) toledo.refresh() else model.accountPageClosed()
@@ -276,7 +277,7 @@ fun IndustriaScaffold(
                         else -> ToledoScreen(state, toledo, actions, onCourse = { toledoPage = it }, onAlma = { toledoPage = ALMA }, onLibraries = { toledoPage = LIBRARIES })
                     }
                 }
-                Tab.PRINT -> PrintScreen(actions)
+                Tab.PRINT -> PrintScreen(state, actions)
                 Tab.INDUSTRIA -> AssociationScreen(
                     state, actions, industriaPages, industriaPath, onPath = { industriaPath = it }, onEvent = { openEvent = it },
                 )

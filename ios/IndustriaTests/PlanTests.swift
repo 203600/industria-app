@@ -22,6 +22,14 @@ final class PlanTests: XCTestCase {
         XCTAssertEqual(Plan.reminders(items, [.classes: 15, .shift: 60], after: now + 0.75 * hour).count, 1)
     }
 
+    func testReadsPrintCredit() {
+        XCTAssertEqual(PrintCredit.amount("Balance €2.35"), "€2.35")
+        XCTAssertEqual(PrintCredit.amount("Overzicht\nSaldo:\n€ 1.002,35\nAfdrukken 12"), "€ 1.002,35")
+        XCTAssertEqual(PrintCredit.amount("Solde : -€0,10"), "-€0,10")
+        XCTAssertNil(PrintCredit.amount("Print Credit Top-Up\nAmount to add €5.00"))
+        XCTAssertNil(PrintCredit.amount("Balance history 12 January"))
+    }
+
     func testKeepsSettings() throws {
         var settings = Settings(language: "nl", reminders: [.classes: 30], hidden: [.alma], favouriteDishes: ["a \"b\""])
         settings.move(.today, by: -1)
