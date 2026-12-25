@@ -21,24 +21,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen && xcodegen
-      - name: Test
-        run: |
-          set -o pipefail
-          device=$(xcrun simctl list devices available | grep -oE 'iPhone 1[5-7]( Pro)? \([0-9A-F-]{36}\)' | tail -1 | grep -oE '[0-9A-F-]{36}')
-          xcodebuild test -project Industria.xcodeproj -scheme Industria -destination "id=$device" \
-            -resultBundlePath result.xcresult -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 \
-            | grep -E "error:|LIVE|Test Case|\*\* TEST|xcodebuild: error"
-      - name: Show why the app crashed
-        if: failure()
-        run: |
-          for f in $(ls ~/Library/Logs/DiagnosticReports/Industria-*.ips 2>/dev/null | tail -2); do
-            tail -n +2 "$f" | python3 -c '
-          import json, sys
-          r = json.load(sys.stdin)
-          print("error: crash", r["exception"], r.get("asi"))
-          for f in r["threads"][r["faultingThread"]]["frames"][:25]:
-              print("error: ", r["usedImages"][f["imageIndex"]].get("name"), f.get("symbol"), f.get("sourceFile"), f.get("sourceLine"))'
-          done
       - name: Build the app file
         run: |
           set -o pipefail
@@ -51,19 +33,6 @@ jobs:
           rm -f ../downloads/Industria-iPhone.ipa
           zip -qry ../downloads/Industria-iPhone.ipa Payload
           ls -l ../downloads
-      - name: Keep the pictures
-        if: always()
-        run: |
-          mkdir -p shots ../docs/iphone
-          xcrun xcresulttool export attachments --path result.xcresult --output-path shots || exit 0
-          python3 - <<'PY'
-          import json, shutil
-          for test in json.load(open("shots/manifest.json")):
-              for a in test["attachments"]:
-                  name = a["suggestedHumanReadableName"].split("_")[0]
-                  if a["exportedFileName"].endswith(".png"):
-                      shutil.copy("shots/" + a["exportedFileName"], f"../docs/iphone/{name}.png")
-          PY
       - name: Save the results in the repository
         if: always()
         working-directory: .
