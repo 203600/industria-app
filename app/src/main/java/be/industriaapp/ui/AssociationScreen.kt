@@ -57,6 +57,7 @@ import be.industriaapp.AppState
 import be.industriaapp.academicYear
 import be.industriaapp.data.IndustriaPage
 import be.industriaapp.data.IndustriaPages
+import be.industriaapp.data.RecupList
 import be.industriaapp.t
 
 object Links {
@@ -103,7 +104,7 @@ private val sections get() = listOf(
         Topic("Jobs", t("Internships and jobs", "Stages en jobs"), Icons.Rounded.Work, Navy, url = "https://br.industria.be/en/jobs-internships/"),
     ),
     t("Student life", "Studentenleven") to listOf(
-        Topic("Recup", t("The student bar", "De studentenbar"), Icons.Rounded.LocalBar, Pink, t("recup-en", "recup")),
+        Topic("Recup", t("Free shifts, prices and parties", "Vrije shiften, prijzen en feestjes"), Icons.Rounded.LocalBar, Pink, RECUP),
         Topic(t("Ski trip", "Skireis"), t("The yearly trip to the snow", "De jaarlijkse reis naar de sneeuw"), Icons.Rounded.DownhillSkiing, Blue, t("ski-en", "ski")),
         Topic("Sport", t("Teams and tournaments", "Ploegen en toernooien"), Icons.Rounded.SportsSoccer, Green, t("sport-en", "sport")),
         Topic(t("Recreation", "Ontspanning"), t("Relaxed activities", "Rustige activiteiten"), Icons.Rounded.TheaterComedy, Purple, t("ontspanning-en", "ontspanning")),
@@ -120,6 +121,9 @@ private val sections get() = listOf(
     ),
 )
 
+/** Not a page of industria.be but the app's own screen, which links to that page. */
+private const val RECUP = "@recup"
+
 /** [path] holds the open pages of industria.be, the last one on top. */
 @Composable
 fun AssociationScreen(
@@ -135,6 +139,8 @@ fun AssociationScreen(
     val page = path.lastOrNull()
     if (page == null) {
         Overview(state, actions, list, onPage = { onPath(listOf(it)) }, onEvent)
+    } else if (page == RECUP) {
+        RecupScreen(state, actions, onAbout = { onPath(path + t("recup-en", "recup")) }, onBack = { onPath(path.dropLast(1)) }) { RecupList.load(state.now.minusHours(5).toLocalDate()) }
     } else {
         val topic = sections.flatMap { it.second }.find { it.page == page }
         key(path.size, page) {
@@ -270,5 +276,5 @@ private fun MembershipCard(state: AppState, actions: UiActions) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Buttons(content: @Composable () -> Unit) =
+internal fun Buttons(content: @Composable () -> Unit) =
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }

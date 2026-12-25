@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performClick
@@ -35,7 +36,11 @@ import be.industriaapp.data.snapshotEvents
 import androidx.compose.runtime.CompositionLocalProvider
 import be.industriaapp.ui.AlmaScreen
 import be.industriaapp.ui.CourseColors
+import be.industriaapp.data.Recup
+import be.industriaapp.data.RecupContact
+import be.industriaapp.data.RecupList
 import be.industriaapp.ui.LibrariesScreen
+import be.industriaapp.ui.RecupScreen
 import be.industriaapp.ui.RoomForm
 import be.industriaapp.ui.LocalCourseColors
 import be.industriaapp.ui.CourseSource
@@ -300,6 +305,18 @@ class ScreensTest {
         compose.onNodeWithText("Room number").performTextInput("03.13.05")
         compose.onNodeWithText("Find").performClick()
         assertEquals(listOf("https://www.kuleuven.be/kulag/nl/lokaal/861-02-031305/onderwijs"), opened)
+    }
+
+    @Test fun recupShifts() {
+        val recup = Recup(RecupList.parse(org.jsoup.Jsoup.parse(javaClass.getResource("/recup.html")!!.readText())).sortedBy { it.date }, RecupContact("Robin", "https://m.me/robin.example"))
+        compose.setContent { IndustriaTheme { RecupScreen(fresh.copy(now = LocalDateTime.of(2027, 2, 15, 22, 0)), actions, onAbout = {}, onBack = {}) { recup } } }
+        compose.onNodeWithText("Tonight at Recup").assertIsDisplayed()
+        compose.onNodeWithText("Sunday 21 February: TESTPARTY").assertIsDisplayed()
+        compose.waitForIdle()
+        shot("recup")
+        compose.onNodeWithText("Photographer").performClick()
+        compose.onAllNodesWithText("Photographer, 23:00 – 01:00")[0].performClick()
+        assertEquals(listOf("https://m.me/robin.example"), opened)
     }
 
     @Test fun roomOfClass() {

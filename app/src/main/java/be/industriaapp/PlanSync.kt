@@ -18,6 +18,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import be.industriaapp.data.CalendarParser
@@ -150,6 +151,11 @@ object PlanSync {
         return views
     }
 
+    /** For work outside the app's screens, where a failure must not close the app. */
+    fun updateQuietly(context: Context) {
+        runCatching { update(context) }.onFailure { Log.w("Industria", "Could not update the widget and reminders", it) }
+    }
+
     /** Reads the timetable twice a day, so that a moved class also moves its reminder. */
     fun scheduleRefresh(context: Context) {
         val jobs = context.getSystemService(JobScheduler::class.java)
@@ -191,7 +197,7 @@ private fun BroadcastReceiver.inBackground(block: () -> Unit) {
 
 /** Runs for a due reminder, a widget change, and after a restart, an update or a clock change. */
 class PlanReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) = inBackground { PlanSync.update(context.applicationContext) }
+    override fun onReceive(context: Context, intent: Intent) = inBackground { PlanSync.updateQuietly(context.applicationContext) }
 
     companion object {
         const val REMIND = "be.industriaapp.REMIND"
@@ -201,10 +207,10 @@ class PlanReceiver : BroadcastReceiver() {
 
 class PlanWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
-        inBackground { PlanSync.update(context.applicationContext) }
+        inBackground { PlanSync.updateQuietly(context.applicationContext) }
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
-        inBackground { PlanSync.update(context.applicationContext) }
+        inBackground { PlanSync.updateQuietly(context.applicationContext) }
 }
 
 class RefreshJob : JobService() {
@@ -215,7 +221,7 @@ class RefreshJob : JobService() {
             val store = Store(applicationContext)
             // Without an answer the last timetable stays.
             runCatching { store.link(CalendarSource.TIMETABLE)?.let { store.setFeed(CalendarSource.TIMETABLE, Web().calendar(it)) } }
-            PlanSync.update(applicationContext)
+            PlanSync.updateQuietly(applicationContext)
             jobFinished(params, false)
         }
         return true

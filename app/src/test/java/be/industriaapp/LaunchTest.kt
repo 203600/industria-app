@@ -1,46 +1,49 @@
 package be.industriaapp
 
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
-import com.github.takahirom.roborazzi.captureScreenRoboImage
-import org.junit.Assume.assumeTrue
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import be.industriaapp.data.CalendarSource
+import be.industriaapp.data.Store
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.RuleChain
-import org.junit.rules.TestRule
 import org.junit.runner.RunWith
-import org.junit.runners.model.Statement
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 
-/** Starts the whole app and lets it load the real website. Run with LIVE_SITE=1; skipped otherwise. */
+/** Starts the whole app like a phone does, with a timetable already stored. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w411dp-h891dp-420dpi")
+@Config(sdk = [36])
 class LaunchTest {
-    private val compose = createAndroidComposeRule<MainActivity>()
+    @get:Rule val compose = createEmptyComposeRule()
 
-    @get:Rule val rules: RuleChain = RuleChain
-        .outerRule(TestRule { base, _ ->
-            object : Statement() {
-                override fun evaluate() {
-                    assumeTrue(System.getenv("LIVE_SITE") == "1")
-                    base.evaluate()
-                }
-            }
-        })
-        .around(compose)
+    /** Phones refuse the refresh job without it and close the app. Robolectric doesn't, so the test above can't notice. */
+    @Test fun `has the permission that its refresh job needs`() {
+        val app = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val asked = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty()
+        assertTrue(Manifest.permission.ACCESS_NETWORK_STATE in asked)
+    }
 
-    @OptIn(ExperimentalRoborazziApi::class)
-    @Test fun `starts and refreshes`() {
-        compose.onNodeWithText("Events").performClick()
-        compose.waitUntil(60_000) {
-            compose.onAllNodes(hasText("Updated today", substring = true)).fetchSemanticsNodes().isNotEmpty()
+    @Test fun `opens with a stored timetable`() {
+        val store = Store(ApplicationProvider.getApplicationContext())
+        val format = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss")
+        val start = LocalDateTime.now().plusHours(1)
+        store.setLink(CalendarSource.TIMETABLE, "https://example.invalid/timetable.ics")
+        store.setFeed(
+            CalendarSource.TIMETABLE,
+            "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:test\r\nBEGIN:VEVENT\r\nUID:1\r\nDTSTAMP:20260101T000000Z\r\n" +
+                "DTSTART:${start.format(format)}\r\nDTEND:${start.plusHours(1).format(format)}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+        )
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.onNodeWithText("Agenda").assertExists()
         }
-        captureScreenRoboImage("build/screens/live.png")
     }
 }

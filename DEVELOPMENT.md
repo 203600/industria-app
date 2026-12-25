@@ -22,6 +22,8 @@ To install the app, see the [README](README.md).
 - Seat counts come from KU Leuven Libraries' public feed (`data/Libraries.kt`). Booking opens KURT in the app.
   Classrooms open in KU Leuven's campus guide.
 - Every text is written as `t("English", "Nederlands")` (`Lang.kt`).
+- Free Recup shifts come from Recup's public Google Sheet (`data/Recup.kt`). It holds volunteers' names, so the app only
+  counts empty places and never keeps or shows a name. The coordinator's Messenger link is read from fakbarrecup.be.
 - Print opens print.kuleuven.be (PaperCut Web Print) inside the app. It needs the KU Leuven network.
 
 ## Build the iPhone app

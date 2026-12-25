@@ -87,7 +87,6 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     val pages = IndustriaPages(application.cacheDir)
 
     init {
-        Lang.use(store.settings.language)
         viewModelScope.launch { loadCalendars() }
         PlanSync.scheduleRefresh(application)
         viewModelScope.launch {

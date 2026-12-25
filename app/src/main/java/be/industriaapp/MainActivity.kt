@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import be.industriaapp.data.Store
 import be.industriaapp.ui.IndustriaRoot
 import be.industriaapp.ui.IndustriaTheme
 
@@ -19,6 +20,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Before the first screen is drawn, so that background work never reads a language that is still being set.
+        Lang.use(Store(this).settings.language)
         setContent {
             val dark = model.state.collectAsStateWithLifecycle().value.darkMode
             // The icons in the status bar follow the app's mode, not the phone's.
