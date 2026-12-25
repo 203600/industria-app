@@ -11,15 +11,7 @@ data class Issue(val title: String, val cover: String, val pdf: String)
 /** Magazine.swift reads the issues the same way. */
 object Magazine {
     /** The issues on the T-magazine page of industria.be, the newest first as on the page. */
-    fun issues(page: IndustriaPage): List<Issue> = page.blocks.flatMap(::issues)
-
-    private fun issues(block: PageBlock): List<Issue> {
-        val blocks = (block as? PageBlock.Group)?.blocks ?: return emptyList()
-        val pdf = blocks.firstNotNullOfOrNull { (it as? PageBlock.Action)?.url?.takeIf { url -> url.endsWith(".pdf") } }
-        val cover = blocks.firstNotNullOfOrNull { it as? PageBlock.Picture }
-        val title = blocks.firstNotNullOfOrNull { it as? PageBlock.Heading }
-        return if (pdf != null && cover != null && title != null) listOf(Issue(title.text, cover.url, pdf)) else blocks.flatMap(::issues)
-    }
+    fun issues(page: IndustriaPage): List<Issue> = page.cards { it.endsWith(".pdf") }.map { Issue(it.title, it.picture, it.url) }
 
     /** Downloads [pdf] once, so that an issue also opens without a connection later. */
     suspend fun file(pdf: String, cache: File): File = withContext(Dispatchers.IO) {

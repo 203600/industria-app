@@ -1,6 +1,7 @@
 package be.industriaapp
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -102,10 +103,15 @@ class ScreensTest {
         javaClass.getResource("/industria-page.json")!!.readText(),
     )!!
 
+    private val recup = Recup(
+        RecupList.parse(org.jsoup.Jsoup.parse(javaClass.getResource("/recup.html")!!.readText())).sortedBy { it.date },
+        RecupContact("Robin", "https://m.me/robin.example"),
+    )
+
     private fun show(state: AppState, tab: Tab = Tab.HOME, toledo: ToledoState = ToledoState()) =
         compose.setContent { IndustriaTheme(state.darkMode) {
             val colors = CourseColors(toledo.courses.map { it.name }, state.calendar.map { it.title })
-            CompositionLocalProvider(LocalCourseColors provides colors) { IndustriaScaffold(state, toledo, source, actions, { industriaPage }, startTab = tab) }
+            CompositionLocalProvider(LocalCourseColors provides colors) { IndustriaScaffold(state, toledo, source, actions, { if ("magazine" in it) IndustriaPages.parse(MAGAZINE_PAGE)!! else if ("media" in it) IndustriaPages.parse(MEDIA_PAGE)!! else industriaPage }, { recup }, startTab = tab) }
         } }
 
     private fun shot(name: String) = captureScreenRoboImage("build/screens/$name.png")
@@ -268,7 +274,7 @@ class ScreensTest {
         assertEquals(mapOf(PlanKind.SHIFT to 120), settings.reminders)
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription("Move Today up"))
         compose.onNodeWithContentDescription("Move Today up").performClick()
-        assertEquals(listOf(HomeSection.ACTIVITIES, HomeSection.TODAY, HomeSection.SHORTCUTS, HomeSection.ALMA, HomeSection.LIBRARY), settings.home)
+        assertEquals(listOf(HomeSection.ACTIVITIES, HomeSection.TODAY, HomeSection.SHORTCUTS, HomeSection.MAGAZINE, HomeSection.RECUP, HomeSection.ALMA, HomeSection.LIBRARY, HomeSection.PHOTOS), settings.home)
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Nederlands"))
         compose.onNodeWithText("Nederlands").performClick()
         assertEquals("nl", settings.language)
@@ -328,7 +334,6 @@ class ScreensTest {
     }
 
     @Test fun recupShifts() {
-        val recup = Recup(RecupList.parse(org.jsoup.Jsoup.parse(javaClass.getResource("/recup.html")!!.readText())).sortedBy { it.date }, RecupContact("Robin", "https://m.me/robin.example"))
         compose.setContent { IndustriaTheme { RecupScreen(fresh.copy(now = LocalDateTime.of(2027, 2, 15, 22, 0)), actions, onAbout = {}, onBack = {}) { recup } } }
         compose.onNodeWithText("Tonight at Recup").assertIsDisplayed()
         compose.onNodeWithText("TESTPARTY").assertIsDisplayed()
@@ -354,6 +359,27 @@ class ScreensTest {
         shot("print")
         compose.onNodeWithText("Print a document").performClick()
         assertEquals(listOf("https://print.kuleuven.be"), opened)
+    }
+
+    @Test fun homeCards() {
+        show(connectedState)
+        val list = compose.onNode(hasScrollToIndexAction() and hasAnyDescendant(hasText("KU Leuven Authenticator")))
+        list.performScrollToNode(hasText("T-magazine"))
+        compose.waitForIdle()
+        shot("home-cards")
+        compose.onNodeWithText("Newest issue: Week 3 & 4").assertIsDisplayed()
+        list.performScrollToNode(hasText("Photos"))
+        compose.waitForIdle()
+        shot("home-photos")
+        compose.onNode(hasText("Monday 15 February: BIG QUIZ")).assertIsDisplayed()
+        compose.onNodeWithText("Example party").performScrollTo().performClick()
+        assertEquals(listOf("https://media.industria.be/example/"), opened)
+        compose.onNodeWithText("Recup").performClick()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Home").performClick()
+        compose.onNode(hasScrollToIndexAction() and hasAnyDescendant(hasText("KU Leuven Authenticator"))).performScrollToNode(hasText("Newest issue: Week 3 & 4"))
+        compose.onNodeWithText("Newest issue: Week 3 & 4").performClick()
+        compose.onNodeWithText("Industria's student magazine, every two weeks.").assertIsDisplayed()
     }
 
     @Test fun magazine() {

@@ -30,6 +30,15 @@ final class PlanTests: XCTestCase {
         }
     }
 
+    func testReadsTheRealAlbums() async throws {
+        for slug in ["media", "media-en"] {
+            let albums = Albums.on(try await IndustriaPages.page(slug))
+            print("LIVE", slug, albums.map(\.title))
+            XCTAssertGreaterThanOrEqual(albums.count, 5)
+            XCTAssertTrue(albums.allSatisfy { $0.text?.isEmpty == false })
+        }
+    }
+
     func testFollowsThePhonesLanguage() {
         for (phone, code) in ["nl-BE": "nl", "fr-FR": "fr", "en-US": "en", "de-DE": "en"] {
             Lang.use(nil, phone: phone)
@@ -50,7 +59,7 @@ final class PlanTests: XCTestCase {
     func testKeepsSettings() throws {
         var settings = Settings(language: "nl", reminders: [.classes: 30], hidden: [.alma], favouriteDishes: ["a \"b\""])
         settings.move(.today, by: -1)
-        XCTAssertEqual(settings.home, [.activities, .today, .shortcuts, .alma, .library])
+        XCTAssertEqual(settings.home, [.activities, .today, .shortcuts, .magazine, .recup, .alma, .library, .photos])
         XCTAssertEqual(try JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(settings)), settings)
         XCTAssertEqual(try JSONDecoder().decode(Settings.self, from: Data("{}".utf8)), Settings())
     }

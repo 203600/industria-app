@@ -17,15 +17,16 @@ struct RootView: View {
     @State private var tab = AppTab.home
     @AppStorage("darkMode") private var darkMode = false
     @State private var toledoPath: [ToledoRoute] = []
+    @State private var industriaPath: [String] = []
 
     var body: some View {
         @Bindable var model = model
         TabView(selection: $tab) {
-            HomeView(tab: $tab, toledoPath: $toledoPath).tabItem { Label("Home", systemImage: "house.fill") }.tag(AppTab.home)
+            HomeView(tab: $tab, toledoPath: $toledoPath, industriaPath: $industriaPath).tabItem { Label("Home", systemImage: "house.fill") }.tag(AppTab.home)
             EventsView().tabItem { Label("Events", systemImage: "party.popper.fill") }.tag(AppTab.events)
             AgendaView(tab: $tab).tabItem { Label("Agenda", systemImage: "calendar") }.tag(AppTab.agenda)
             ToledoView(path: $toledoPath).tabItem { Label("Toledo", systemImage: "graduationcap.fill") }.tag(AppTab.toledo)
-            AssociationView().tabItem { Label("Industria", systemImage: "person.3.fill") }.tag(AppTab.industria)
+            AssociationView(path: $industriaPath).tabItem { Label("Industria", systemImage: "person.3.fill") }.tag(AppTab.industria)
         }
         .alert(model.message ?? "", isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
             Button("OK", role: .cancel) {}

@@ -49,7 +49,10 @@ val HomeSection.label
         HomeSection.ACTIVITIES -> t("Activities", "Activiteiten", "Activités")
         HomeSection.SHORTCUTS -> t("Shortcuts", "Snelkoppelingen", "Raccourcis")
         HomeSection.TODAY -> t("Today", "Vandaag", "Aujourd'hui")
+        HomeSection.MAGAZINE -> "T-magazine"
+        HomeSection.RECUP -> "Recup"
         HomeSection.ALMA -> t("Favourite dishes at Alma", "Favoriete gerechten bij Alma", "Plats favoris chez Alma")
+        HomeSection.PHOTOS -> t("Photos", "Foto's", "Photos")
         HomeSection.LIBRARY -> t("Favourite library", "Favoriete bibliotheek", "Bibliothèque favorite")
     }
 

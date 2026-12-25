@@ -67,7 +67,7 @@ import coil.compose.AsyncImage
 import java.time.LocalDate
 
 /** The look of fakbarrecup.be: black with yellow, in light and in dark mode. */
-private val RecupYellow = Color(0xFFE0DE4C)
+val RecupYellow = Color(0xFFE0DE4C)
 private val recupColors = darkColorScheme(
     primary = RecupYellow, onPrimary = Color.Black, secondaryContainer = RecupYellow, onSecondaryContainer = Color.Black,
     background = Color.Black, onBackground = Color.White, surface = Color.Black, onSurface = Color.White,
@@ -150,6 +150,14 @@ private fun LazyListScope.shifts(
     item { EmptyNote(t("From Recup's own shift list. ${recup.contact.name} decides who gets a shift.", "Uit de shiftenlijst van Recup. ${recup.contact.name} beslist wie een shift krijgt.", "D'après la liste de shifts de Recup. ${recup.contact.name} décide qui reçoit un shift."), side) }
 }
 
+/** A black and white photo of the crowd, from Recup's site. */
+@Composable
+fun RecupCrowd(modifier: Modifier) = AsyncImage(
+    "$PHOTOS/284769126_1703371296684055_8713728246592129440_n.jpg", contentDescription = null,
+    modifier, alpha = 0.55f, contentScale = ContentScale.Crop,
+    colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }),
+)
+
 /** Recup's logo over a photo of the crowd, with the slanted edge of their site. Both come from there. */
 @Composable
 private fun Header(onBack: () -> Unit) {
@@ -160,11 +168,7 @@ private fun Header(onBack: () -> Unit) {
         close()
     }
     Box(Modifier.fillMaxWidth().height(210.dp)) {
-        AsyncImage(
-            "$PHOTOS/284769126_1703371296684055_8713728246592129440_n.jpg", contentDescription = null,
-            Modifier.fillMaxSize().clip(slanted), alpha = 0.55f, contentScale = ContentScale.Crop,
-            colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }),
-        )
+        RecupCrowd(Modifier.fillMaxSize().clip(slanted))
         // The name stays readable when the logo can't load.
         var logo by remember { mutableStateOf(false) }
         if (!logo) Text("Recup", Modifier.align(Alignment.Center), style = MaterialTheme.typography.displayMedium, fontFamily = FontFamily.Serif)

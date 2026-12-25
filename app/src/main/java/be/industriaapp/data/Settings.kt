@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** The parts of Home, in their first order. */
-enum class HomeSection { ACTIVITIES, SHORTCUTS, TODAY, ALMA, LIBRARY }
+enum class HomeSection { ACTIVITIES, SHORTCUTS, TODAY, MAGAZINE, RECUP, ALMA, LIBRARY, PHOTOS }
 
 /** What the student chose in the app's settings. */
 data class Settings(

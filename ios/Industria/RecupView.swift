@@ -1,6 +1,6 @@
 import SwiftUI
 
-private extension Color {
+extension Color {
     static let recup = Color(hex: 0xE0DE4C)
 }
 
@@ -13,6 +13,19 @@ private struct Slanted: Shape {
             path.addLine(to: CGPoint(x: 0, y: rect.maxY * 0.8))
         }
     }
+}
+
+private func photoURL(_ name: String) -> URL? { URL(string: "https://fakbarrecup.be/images/2022/07/15/\(name)") }
+
+private func photo(_ name: String) -> some View {
+    Color(hex: 0x171717)
+        .overlay { AsyncImage(url: photoURL(name)) { $0.resizable().scaledToFill() } placeholder: { Color.clear } }
+        .clipped().accessibilityHidden(true)
+}
+
+/// A black and white photo of the crowd, from Recup's site.
+struct RecupCrowd: View {
+    var body: some View { photo("284769126_1703371296684055_8713728246592129440_n.jpg").grayscale(1).opacity(0.55) }
 }
 
 struct RecupView: View {
@@ -52,7 +65,7 @@ struct RecupView: View {
 
     /// Recup's logo over a photo of the crowd, with the slanted edge of their site. Both come from there.
     private var header: some View {
-        photo("284769126_1703371296684055_8713728246592129440_n.jpg").grayscale(1).opacity(0.55)
+        RecupCrowd()
             .frame(height: 200).clipShape(Slanted())
             .overlay {
                 AsyncImage(url: photoURL("cupppie.png")) { image in
@@ -62,14 +75,6 @@ struct RecupView: View {
                 }
                 .padding(.horizontal, 36).accessibilityHidden(true)
             }
-    }
-
-    private func photoURL(_ name: String) -> URL? { URL(string: "https://fakbarrecup.be/images/2022/07/15/\(name)") }
-
-    private func photo(_ name: String) -> some View {
-        Color(hex: 0x171717)
-            .overlay { AsyncImage(url: photoURL(name)) { $0.resizable().scaledToFill() } placeholder: { Color.clear } }
-            .clipped().accessibilityHidden(true)
     }
 
     /// A darkened photo with a yellow button that has the double edge of Recup's site.

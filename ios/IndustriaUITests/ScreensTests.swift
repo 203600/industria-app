@@ -126,6 +126,18 @@ final class ScreensTests: XCTestCase {
         shot("recup-shifts")
     }
 
+    func testHomeCards() {
+        let recup = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Recup, '")).firstMatch
+        XCTAssertTrue(app.staticTexts["Tuesday 9 February"].waitForExistence(timeout: 20))
+        for _ in 0..<5 { app.swipeUp() }
+        XCTAssertTrue(app.staticTexts["International Halloweenfak"].waitForExistence(timeout: 30) || app.staticTexts["Photos"].exists)
+        sleep(5) // The pictures and Recup's list.
+        shot("home-cards")
+        for _ in 0..<4 where !recup.isHittable { app.swipeDown() }
+        recup.tap()
+        XCTAssertTrue(app.navigationBars["Recup"].waitForExistence(timeout: 10))
+    }
+
     func testMagazine() {
         app.tabBars.buttons["Industria"].tap()
         let tile = app.buttons["T-magazine, Read all the issues"]

@@ -1,6 +1,8 @@
 package be.industriaapp.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,16 +10,20 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.DarkMode
@@ -41,21 +47,30 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import be.industriaapp.AppState
+import be.industriaapp.data.Albums
 import be.industriaapp.data.Alma
 import be.industriaapp.data.Dish
 import be.industriaapp.data.HomeSection
 import be.industriaapp.data.IndustriaEvent
+import be.industriaapp.data.IndustriaPage
 import be.industriaapp.data.Libraries
 import be.industriaapp.data.Library
+import be.industriaapp.data.Magazine
+import be.industriaapp.data.Recup
 import be.industriaapp.t
+import coil.compose.AsyncImage
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 
@@ -63,7 +78,10 @@ val screenPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun HomeScreen(state: AppState, actions: UiActions, onEvent: (Int) -> Unit, onTab: (Tab) -> Unit, onAlma: () -> Unit, onPersonal: (Long) -> Unit, onSettings: () -> Unit) {
+fun HomeScreen(
+    state: AppState, actions: UiActions, onEvent: (Int) -> Unit, onTab: (Tab) -> Unit, onAlma: () -> Unit, onPersonal: (Long) -> Unit, onSettings: () -> Unit,
+    onIndustria: (String) -> Unit, pages: suspend (String) -> IndustriaPage, recup: suspend (LocalDate) -> Recup,
+) {
     val upcoming = state.upcoming.take(5)
     val today = state.dayItems(state.today)
     PullToRefreshBox(state.refreshing, actions.refresh, Modifier.fillMaxSize()) {
@@ -160,8 +178,11 @@ fun HomeScreen(state: AppState, actions: UiActions, onEvent: (Int) -> Unit, onTa
                         }
                     }
                     }
+                    HomeSection.MAGAZINE -> item { MagazineCard(pages) { onIndustria(MAGAZINE) } }
+                    HomeSection.RECUP -> item { RecupCard(state, recup) { onIndustria(RECUP) } }
                     HomeSection.ALMA -> if (state.settings.favouriteDishes.isNotEmpty()) item { FavouriteDishes(state, onAlma) }
                     HomeSection.LIBRARY -> state.settings.favouriteLibrary?.let { id -> item { FavouriteLibrary(id, state, actions) } }
+                    HomeSection.PHOTOS -> item { Photos(pages, actions.open) }
                 }
             }
         }
@@ -201,19 +222,94 @@ private fun Shortcut(label: String, icon: ImageVector, modifier: Modifier, onCli
     }
 }
 
+/** What [load] gives, or null while it loads and when there is no connection. */
+@Composable
+private fun <T> loadedOrNull(key: Any, load: suspend () -> T?): T? = produceState<T?>(null, key) {
+    value = try {
+        load()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+}.value
+
+/** The newest photo albums, side by side. */
+@Composable
+private fun Photos(pages: suspend (String) -> IndustriaPage, onOpen: (String) -> Unit) {
+    val slug = t("media-en", "media")
+    val albums = loadedOrNull(slug) { Albums.on(pages(slug)) }.orEmpty()
+    Column {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Box(Modifier.weight(1f)) { SectionTitle(t("Photos", "Foto's", "Photos")) }
+            TextButton({ onOpen(Albums.ALL) }) { Text(t("All albums", "Alle albums", "Tous les albums")) }
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
+            albums.forEach { album ->
+                Column(Modifier.width(220.dp).clip(MaterialTheme.shapes.medium).clickable { onOpen(album.url) }) {
+                    AsyncImage(
+                        album.picture, contentDescription = null,
+                        Modifier.fillMaxWidth().aspectRatio(1.5f).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        contentScale = ContentScale.Crop,
+                    )
+                    Text(album.title, Modifier.padding(start = 4.dp, top = 8.dp, end = 4.dp), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    album.text?.let { Text(it, Modifier.padding(start = 4.dp, end = 4.dp, bottom = 8.dp), style = MaterialTheme.typography.bodySmall) }
+                }
+            }
+        }
+    }
+}
+
+/** The newest T-magazine. */
+@Composable
+private fun MagazineCard(pages: suspend (String) -> IndustriaPage, onClick: () -> Unit) {
+    val slug = t("t-magazine-en", "t-magazine")
+    val newest = loadedOrNull(slug) { Magazine.issues(pages(slug)).firstOrNull() }
+    Card(onClick, colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
+        Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+            Box(Modifier.size(72.dp, 102.dp).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceContainerHigh), Alignment.Center) {
+                Icon(Icons.AutoMirrored.Rounded.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                AsyncImage(newest?.cover, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            }
+            Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+                Text("T-magazine", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    newest?.let { t("Newest issue", "Nieuwste editie", "Dernier numéro") + ": " + it.title }
+                        ?: t("Read all the issues", "Lees alle edities", "Lis tous les numéros"),
+                )
+            }
+        }
+    }
+}
+
+/** Tonight's or the next party, in the look of Recup's site. */
+@Composable
+private fun RecupCard(state: AppState, load: suspend (LocalDate) -> Recup, onClick: () -> Unit) {
+    // A night at the bar runs until 5 in the morning.
+    val tonight = state.now.minusHours(5).toLocalDate()
+    val party = loadedOrNull(tonight) { load(tonight).days.find { it.party != null && it.date >= tonight } }
+    Card(onClick, colors = CardDefaults.cardColors(Color.Black, Color.White)) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 126.dp)) {
+            RecupCrowd(Modifier.matchParentSize())
+            Column(Modifier.align(Alignment.BottomStart).padding(16.dp), Arrangement.spacedBy(4.dp)) {
+                Text("Recup", fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    party?.let {
+                        val day = if (it.date == tonight) t("Tonight", "Vanavond", "Ce soir") else it.date.relative(state.today)
+                        "$day: ${it.party}"
+                    } ?: t("Free shifts, prices and parties", "Vrije shiften, prijzen en feestjes", "Shifts libres, prix et soirées"),
+                    color = RecupYellow, style = MaterialTheme.typography.titleMedium,
+                )
+            }
+        }
+    }
+}
+
 /** Favourite dishes on the next menu of the student's restaurant. */
 @Composable
 private fun FavouriteDishes(state: AppState, onAlma: () -> Unit) {
     val restaurant = state.settings.almaRestaurant
-    val next by produceState<Pair<LocalDate, List<Dish>>?>(null, restaurant, state.today) {
-        value = try {
-            Alma.nextMenu(restaurant, state.today)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
-        }
-    }
+    val next = loadedOrNull(restaurant to state.today) { Alma.nextMenu(restaurant, state.today) }
     val (day, menu) = next ?: return
     val name = Alma.restaurants.first { it.first == restaurant }.second
     val dishes = menu.filter(state.settings::isFavourite)

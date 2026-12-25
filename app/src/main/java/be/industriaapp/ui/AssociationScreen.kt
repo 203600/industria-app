@@ -124,8 +124,8 @@ private val sections get() = listOf(
 )
 
 /** Not a page of industria.be but the app's own screen, which links to that page. */
-private const val RECUP = "@recup"
-private const val MAGAZINE = "@magazine"
+const val RECUP = "@recup"
+const val MAGAZINE = "@magazine"
 
 /** Before the address and title of an issue. */
 private const val ISSUE = "@issue "

@@ -13,21 +13,8 @@ enum Magazine {
     static let instagram = "https://www.instagram.com/tmagindustria/"
 
     /// The issues on the T-magazine page of industria.be, the newest first as on the page.
-    static func issues(_ page: IndustriaPage) -> [Issue] { page.blocks.flatMap { issues(in: $0) } }
-
-    private static func issues(in block: PageBlock) -> [Issue] {
-        guard case .group(let blocks, _) = block else { return [] }
-        var pdf: URL?, cover: URL?, title: String?
-        for block in blocks {
-            switch block {
-            case .action(_, let link) where link.hasSuffix(".pdf"): pdf = pdf ?? URL(string: link)
-            case .picture(let url, _, _): cover = cover ?? url
-            case .heading(let text, _): title = title ?? text
-            default: break
-            }
-        }
-        if let pdf, let cover, let title { return [Issue(title: title, cover: cover, pdf: pdf)] }
-        return blocks.flatMap { issues(in: $0) }
+    static func issues(_ page: IndustriaPage) -> [Issue] {
+        page.cards { $0.hasSuffix(".pdf") }.map { Issue(title: $0.title, cover: $0.picture, pdf: $0.url) }
     }
 
     /// Downloads an issue once, so that it also opens without a connection later.

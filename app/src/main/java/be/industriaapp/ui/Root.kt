@@ -47,6 +47,8 @@ import be.industriaapp.data.CalendarSource
 import be.industriaapp.data.Course
 import be.industriaapp.data.IndustriaEvent
 import be.industriaapp.data.IndustriaPage
+import be.industriaapp.data.Recup
+import be.industriaapp.data.RecupList
 import be.industriaapp.data.KuLoket
 import be.industriaapp.data.NotSignedIn
 import be.industriaapp.data.PersonalItem
@@ -178,7 +180,7 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
         CourseColors(toledoState.courses.sortedBy { it.id }.map { it.name }, state.calendar.filter { !it.allDay }.map { it.title })
     }
     CompositionLocalProvider(LocalCourseColors provides colors) {
-        IndustriaScaffold(combined, toledoState, source, actions, model.pages::page, model::messageShown)
+        IndustriaScaffold(combined, toledoState, source, actions, model.pages::page, RecupList::recent, model::messageShown)
     }
 
     LaunchedEffect(toledoState.calendar) { model.syncPlan() }
@@ -210,6 +212,7 @@ fun IndustriaScaffold(
     source: CourseSource,
     actions: UiActions,
     industriaPages: suspend (String) -> IndustriaPage,
+    recup: suspend (LocalDate) -> Recup,
     onMessageShown: () -> Unit = {},
     startTab: Tab = Tab.HOME,
 ) {
@@ -261,6 +264,7 @@ fun IndustriaScaffold(
                 Tab.HOME -> if (settingsOpen) SettingsScreen(state, actions, onBack = { settingsOpen = false }) else HomeScreen(
                     state, actions, onSettings = { settingsOpen = true }, onEvent = { openEvent = it }, onTab = { tab = it },
                     onAlma = { toledoPage = ALMA; tab = Tab.TOLEDO }, onPersonal = { openPersonal = it },
+                    onIndustria = { industriaPath = listOf(it); tab = Tab.INDUSTRIA }, pages = industriaPages, recup = recup,
                 )
                 Tab.EVENTS -> EventsScreen(state, actions, onEvent = { openEvent = it })
                 Tab.AGENDA -> AgendaScreen(

@@ -4,6 +4,7 @@ struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Binding var tab: AppTab
     @Binding var toledoPath: [ToledoRoute]
+    @Binding var industriaPath: [String]
     @AppStorage("darkMode") private var darkMode = false
     @Environment(\.openURL) private var openURL
     @State private var page: WebPage?
@@ -41,12 +42,20 @@ struct HomeView: View {
         tab = .toledo
     }
 
+    private func openIndustria(_ screen: String) {
+        industriaPath = [screen]
+        tab = .industria
+    }
+
     @ViewBuilder
     private func part(_ section: HomeSection) -> some View {
         switch section {
         case .activities: activities
         case .shortcuts: shortcuts
         case .today: todayList
+        case .magazine: MagazineCard { openIndustria(magazinePage) }
+        case .recup: RecupCard { openIndustria(recupPage) }
+        case .photos: Photos { page = WebPage($0) }
         case .alma: if !model.settings.favouriteDishes.isEmpty { FavouriteDishes(open: openAlma).id(model.settings.almaRestaurant) }
         case .library: if let id = model.settings.favouriteLibrary { FavouriteLibrary(id: id).id(id) }
         }
@@ -106,6 +115,108 @@ struct HomeView: View {
                 .multilineTextAlignment(.leading).cardStyle()
             }
             .buttonStyle(.plain)
+        }
+    }
+}
+
+/// The newest T-magazine.
+private struct MagazineCard: View {
+    let open: () -> Void
+    @Environment(AppModel.self) private var model
+    @State private var newest: Issue?
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 16) {
+                Color.page.frame(width: 72, height: 102)
+                    .overlay {
+                        AsyncImage(url: newest?.cover) { $0.resizable().scaledToFill() } placeholder: { Image(systemName: "book.fill").foregroundStyle(Color.accentColor) }
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("T-magazine").font(.title3.bold())
+                    Text(newest.map { t("Newest issue", "Nieuwste editie", "Dernier numéro") + ": " + $0.title } ?? t("Read all the issues", "Lees alle edities", "Lis tous les numéros"))
+                }
+            }
+            .multilineTextAlignment(.leading).cardStyle()
+        }
+        .buttonStyle(.plain)
+        .task(id: model.today) {
+            if let page = try? await IndustriaPages.page(t("t-magazine-en", "t-magazine")) { newest = Magazine.issues(page).first }
+        }
+    }
+}
+
+/// Tonight's or the next party, in the look of Recup's site.
+private struct RecupCard: View {
+    let open: () -> Void
+    @Environment(AppModel.self) private var model
+    @State private var party: RecupDay?
+    /// The evening the list was last read for, because reading it takes a few seconds.
+    @State private var loaded: Date?
+
+    /// A night at the bar runs until 5 in the morning.
+    private var tonight: Date { leuvenCalendar.startOfDay(for: model.now.addingTimeInterval(-5 * 3600)) }
+
+    private var line: String {
+        guard let party, let name = party.party else { return t("Free shifts, prices and parties", "Vrije shiften, prijzen en feestjes", "Shifts libres, prix et soirées") }
+        return (party.date == tonight ? t("Tonight", "Vanavond", "Ce soir") : party.date.relative(to: model.today)) + ": " + name
+    }
+
+    var body: some View {
+        Button(action: open) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Recup").font(.system(.title, design: .serif).bold()).foregroundStyle(.white)
+                Text(line).font(.headline).foregroundStyle(Color.recup)
+            }
+            .multilineTextAlignment(.leading)
+            .padding(16).frame(maxWidth: .infinity, minHeight: 126, alignment: .bottomLeading)
+            .background { ZStack { Color.black; RecupCrowd() } }
+            .clipShape(RoundedRectangle(cornerRadius: 18)).contentShape(RoundedRectangle(cornerRadius: 18))
+        }
+        .buttonStyle(.plain)
+        .task(id: tonight) {
+            guard loaded != tonight, let (days, _) = try? await RecupList.load(from: tonight) else { return }
+            party = days.first { $0.party != nil }
+            loaded = tonight
+        }
+    }
+}
+
+/// The newest photo albums, side by side.
+private struct Photos: View {
+    let open: (String) -> Void
+    @Environment(AppModel.self) private var model
+    @State private var albums: [PictureCard] = []
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .lastTextBaseline) {
+                SectionTitle(t("Photos", "Foto's", "Photos"))
+                Spacer()
+                Button(t("All albums", "Alle albums", "Tous les albums")) { open(Albums.all) }
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .top, spacing: 12) {
+                    ForEach(albums, id: \.self) { album in
+                        Button { open(album.url.absoluteString) } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Color.card.frame(width: 220, height: 147)
+                                    .overlay { AsyncImage(url: album.picture) { $0.resizable().scaledToFill() } placeholder: { ProgressView() } }
+                                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                                Text(album.title).font(.headline).lineLimit(1).padding(.top, 6)
+                                if let text = album.text { Text(text).font(.caption).foregroundStyle(.secondary) }
+                            }
+                            .frame(width: 220).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .scrollClipDisabled()
+        }
+        .task(id: model.today) {
+            if let page = try? await IndustriaPages.page(t("media-en", "media")) { albums = Albums.on(page) }
         }
     }
 }

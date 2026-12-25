@@ -3,13 +3,16 @@ import UserNotifications
 
 /// The parts of Home, in their first order.
 enum HomeSection: String, Codable, CaseIterable {
-    case activities, shortcuts, today, alma, library
+    case activities, shortcuts, today, magazine, recup, alma, library, photos
 
     var label: String {
         switch self {
         case .activities: return t("Activities", "Activiteiten", "Activités")
         case .shortcuts: return t("Shortcuts", "Snelkoppelingen", "Raccourcis")
         case .today: return t("Today", "Vandaag", "Aujourd'hui")
+        case .magazine: return "T-magazine"
+        case .recup: return "Recup"
+        case .photos: return t("Photos", "Foto's", "Photos")
         case .alma: return t("Favourite dishes at Alma", "Favoriete gerechten bij Alma", "Plats favoris chez Alma")
         case .library: return t("Favourite library", "Favoriete bibliotheek", "Bibliothèque favorite")
         }

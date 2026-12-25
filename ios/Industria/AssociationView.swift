@@ -32,8 +32,8 @@ private struct Topic: Identifiable {
 private let blue = 0x2747A8, red = 0xB4233C, teal = 0x0F766E, purple = 0x7C3AED, pink = 0xBE185D, green = 0x15803D, navy = 0x092059
 
 /// Not a page of industria.be but the app's own screen, which links to that page.
-private let recup = "@recup"
-private let magazine = "@magazine"
+let recupPage = "@recup"
+let magazinePage = "@magazine"
 
 /// AssociationScreen.kt has the same tiles.
 private var sections: [(String, [Topic])] { [
@@ -46,12 +46,12 @@ private var sections: [(String, [Topic])] { [
         Topic(title: "Jobs", text: t("Internships and jobs", "Stages en jobs", "Stages et emplois"), icon: "briefcase.fill", color: navy, url: "https://br.industria.be/en/jobs-internships/"),
     ]),
     (t("Student life", "Studentenleven", "Vie étudiante"), [
-        Topic(title: "Recup", text: t("Free shifts, prices and parties", "Vrije shiften, prijzen en feestjes", "Shifts libres, prix et soirées"), icon: "wineglass.fill", color: pink, page: recup),
+        Topic(title: "Recup", text: t("Free shifts, prices and parties", "Vrije shiften, prijzen en feestjes", "Shifts libres, prix et soirées"), icon: "wineglass.fill", color: pink, page: recupPage),
         Topic(title: t("Ski trip", "Skireis", "Voyage au ski"), text: t("The yearly trip to the snow", "De jaarlijkse reis naar de sneeuw", "Le voyage annuel à la neige"), icon: "figure.skiing.downhill", color: blue, page: t("ski-en", "ski")),
         Topic(title: "Sport", text: t("Teams and tournaments", "Ploegen en toernooien", "Équipes et tournois"), icon: "soccerball", color: green, page: t("sport-en", "sport")),
         Topic(title: t("Recreation", "Ontspanning", "Détente"), text: t("Relaxed activities", "Rustige activiteiten", "Activités tranquilles"), icon: "theatermasks.fill", color: purple, page: t("ontspanning-en", "ontspanning")),
         Topic(title: t("Photos", "Foto's", "Photos"), text: t("Albums and aftermovies", "Albums en aftermovies", "Albums et aftermovies"), icon: "photo.on.rectangle.angled", color: red, page: t("media-en", "media")),
-        Topic(title: "T-magazine", text: t("Read all the issues", "Lees alle edities", "Lis tous les numéros"), icon: "magazine.fill", color: teal, page: magazine),
+        Topic(title: "T-magazine", text: t("Read all the issues", "Lees alle edities", "Lis tous les numéros"), icon: "magazine.fill", color: teal, page: magazinePage),
         Topic(title: t("First years", "Eerstejaars", "Première année"), text: t("Getting started at Groep T", "Je start bij Groep T", "Bien débuter à Groep T"), icon: "hand.wave.fill", color: navy, page: t("first-year-working", "eerstejaarswerking")),
         Topic(title: t("International", "Internationaal", "International"), text: t("For international students", "Voor internationale studenten", "Pour les étudiants internationaux"), icon: "globe.europe.africa.fill", color: pink, page: t("international-en", "international")),
     ]),
@@ -75,7 +75,7 @@ private func mapLink(_ place: String) -> String {
 struct AssociationView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
-    @State private var path: [String] = []
+    @Binding var path: [String]
     @State private var page: WebPage?
     @State private var selected: IndustriaEvent?
 
@@ -98,9 +98,9 @@ struct AssociationView: View {
             overview
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: String.self) { slug in
-                    if slug == recup {
+                    if slug == recupPage {
                         RecupView { path.append(t("recup-en", "recup")) }
-                    } else if slug == magazine {
+                    } else if slug == magazinePage {
                         MagazineView { path.append(t("t-magazine-en", "t-magazine")) }
                     } else {
                         IndustriaPageView(slug: slug)

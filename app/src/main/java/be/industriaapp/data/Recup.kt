@@ -52,13 +52,18 @@ object RecupList {
     private const val HELP = "https://fakbarrecup.be/index.php/help-mee"
     private val recup = RecupContact("Recup", "https://m.me/FakbarRecup")
 
+    @Volatile private var kept: Pair<LocalDate, Recup>? = null
+
+    /** For Home: the list as the app last read it today, because reading it takes a few seconds. */
+    suspend fun recent(today: LocalDate): Recup = kept?.takeIf { it.first == today }?.second ?: load(today)
+
     suspend fun load(today: LocalDate): Recup = withContext(Dispatchers.IO) {
         val tabs = tabs(get("$SHEET/htmlview").html())
         if (tabs.isEmpty()) throw IOException("No tabs in the shift list")
         val days = tabs.flatMap { parse(get("$SHEET/htmlview/sheet?headers=true&gid=$it")) }
         if (days.isEmpty()) throw IOException("The shift list could not be read")
         val contact = runCatching { contact(get(HELP)) }.getOrNull() ?: recup
-        Recup(days.filter { it.date >= today }.sortedBy { it.date }, contact)
+        Recup(days.filter { it.date >= today }.sortedBy { it.date }, contact).also { kept = today to it }
     }
 
     private fun get(url: String): Document = Jsoup.connect(url).timeout(20_000).maxBodySize(8 * 1024 * 1024).get()
