@@ -43,8 +43,8 @@ struct RecupView: View {
         // The look of fakbarrecup.be: black with yellow, in light and in dark mode.
         .background(Color.black).tint(.recup).environment(\.colorScheme, .dark)
         .navigationTitle("Recup").navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(.black, for: .navigationBar).toolbarBackground(.visible, for: .navigationBar)
-        .toolbarColorScheme(.dark, for: .navigationBar)
+        .toolbarBackground(.black, for: .navigationBar, .tabBar).toolbarBackground(.visible, for: .navigationBar, .tabBar)
+        .toolbarColorScheme(.dark, for: .navigationBar, .tabBar)
         .opens($page)
     }
 

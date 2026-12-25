@@ -75,6 +75,9 @@ final class ScreensTests: XCTestCase {
         shot("kuleuven")
         XCTAssertTrue(loaded)
         app.buttons["Close"].tap()
+        // The login page has to be gone before the tab under it can be used.
+        let closed = expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: app.buttons["Alma menu"])
+        wait(for: [closed], timeout: 15)
         app.buttons["Alma menu"].tap()
         XCTAssertTrue(app.staticTexts["Prices for KU Leuven students and staff. Source: alma.be"].waitForExistence(timeout: 30)
             || app.staticTexts["No menu planned yet."].exists)
