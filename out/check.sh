@@ -1,5 +1,6 @@
 tap() { python3 out/tap.py "$1"; }
 shot() { adb exec-out screencap -p > out/$1.png; }
+adb shell settings put global hide_error_dialogs 1
 adb install out/app.apk; adb logcat -c
 adb shell am start -W -n be.industriaapp/.MainActivity; sleep 8; sleep 15; tap Wait; shot home
 tap Wait; sleep 2
