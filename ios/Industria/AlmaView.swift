@@ -28,23 +28,23 @@ struct AlmaView: View {
                 }
                 .pickerStyle(.menu).buttonStyle(.bordered)
                 HStack {
-                    Button(t("Previous day", "Vorige dag"), systemImage: "chevron.left") { move(-1) }.disabled(day <= model.today)
+                    Button(t("Previous day", "Vorige dag", "Jour précédent"), systemImage: "chevron.left") { move(-1) }.disabled(day <= model.today)
                     Text(day.relative(to: model.today)).font(.headline).frame(maxWidth: .infinity)
-                    Button(t("Next day", "Volgende dag"), systemImage: "chevron.right") { move(1) }
+                    Button(t("Next day", "Volgende dag", "Jour suivant"), systemImage: "chevron.right") { move(1) }
                 }
                 .labelStyle(.iconOnly).padding(.vertical, 6)
                 Loaded(load: load) { menu in
                     if menu.isEmpty {
-                        Text(chosen == nil ? t("No menu planned yet.", "Nog geen menu gepland.") : t("No menu for this day. The restaurant is probably closed.", "Geen menu voor deze dag. Het restaurant is waarschijnlijk gesloten.")).foregroundStyle(.secondary)
+                        Text(chosen == nil ? t("No menu planned yet.", "Nog geen menu gepland.", "Pas encore de menu prévu.") : t("No menu for this day. The restaurant is probably closed.", "Geen menu voor deze dag. Het restaurant is waarschijnlijk gesloten.", "Pas de menu pour ce jour. Le restaurant est probablement fermé.")).foregroundStyle(.secondary)
                     } else {
                         if chosen == nil && day != model.today {
-                            Text(t("No menu until then, so this is the next one.", "Tot dan is er geen menu, dus dit is het volgende.")).foregroundStyle(.secondary)
+                            Text(t("No menu until then, so this is the next one.", "Tot dan is er geen menu, dus dit is het volgende.", "Pas de menu d'ici là, voici donc le prochain.")).foregroundStyle(.secondary)
                         }
                         ForEach(Array(menu.enumerated()), id: \.offset) { index, dish in
                             if index == 0 || menu[index - 1].category != dish.category { SectionTitle(dish.category) }
                             DishRow(dish: dish)
                         }
-                        Text(t("Prices for KU Leuven students and staff. Source: alma.be", "Prijzen voor studenten en personeel van KU Leuven. Bron: alma.be")).font(.footnote).foregroundStyle(.secondary)
+                        Text(t("Prices for KU Leuven students and staff. Source: alma.be", "Prijzen voor studenten en personeel van KU Leuven. Bron: alma.be", "Prix pour les étudiants et le personnel de KU Leuven. Source : alma.be")).font(.footnote).foregroundStyle(.secondary)
                     }
                 }
                 .id("\(restaurant) \(chosen?.timeIntervalSince1970 ?? 0)")
@@ -53,7 +53,7 @@ struct AlmaView: View {
         }
         .onChange(of: restaurant) { next = nil }
         .background(Color.page)
-        .navigationTitle(t("Alma menu", "Alma-menu")).navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(t("Alma menu", "Alma-menu", "Menu Alma")).navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -72,8 +72,8 @@ private struct DishRow: View {
             Spacer()
             if let price = dish.prices.first { Text(price).font(.headline).foregroundStyle(Color.accentColor) }
             let favourite = model.settings.isFavourite(dish)
-            Button(favourite ? t("Remove \(dish.name) from favourites", "\(dish.name) uit favorieten halen")
-                   : t("Add \(dish.name) to favourites", "\(dish.name) als favoriet bewaren"), systemImage: favourite ? "heart.fill" : "heart") {
+            Button(favourite ? t("Remove \(dish.name) from favourites", "\(dish.name) uit favorieten halen", "Retirer \(dish.name) des favoris")
+                   : t("Add \(dish.name) to favourites", "\(dish.name) als favoriet bewaren", "Ajouter \(dish.name) aux favoris"), systemImage: favourite ? "heart.fill" : "heart") {
                 model.settings.toggleFavourite(dish)
             }
             .labelStyle(.iconOnly).buttonStyle(.borderless).foregroundStyle(favourite ? Color.logoRed : .secondary)

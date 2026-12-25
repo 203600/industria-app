@@ -7,18 +7,18 @@ enum HomeSection: String, Codable, CaseIterable {
 
     var label: String {
         switch self {
-        case .activities: return t("Activities", "Activiteiten")
-        case .shortcuts: return t("Shortcuts", "Snelkoppelingen")
-        case .today: return t("Today", "Vandaag")
-        case .alma: return t("Favourite dishes at Alma", "Favoriete gerechten bij Alma")
-        case .library: return t("Favourite library", "Favoriete bibliotheek")
+        case .activities: return t("Activities", "Activiteiten", "Activités")
+        case .shortcuts: return t("Shortcuts", "Snelkoppelingen", "Raccourcis")
+        case .today: return t("Today", "Vandaag", "Aujourd'hui")
+        case .alma: return t("Favourite dishes at Alma", "Favoriete gerechten bij Alma", "Plats favoris chez Alma")
+        case .library: return t("Favourite library", "Favoriete bibliotheek", "Bibliothèque favorite")
         }
     }
 }
 
 /// What the student chose in the app's settings.
 struct Settings: Codable, Equatable {
-    /// "nl", "en", or nil to follow the phone.
+    /// "nl", "fr", "en", or nil to follow the phone.
     var language: String?
     /// Minutes before the start that a reminder comes, for each kind that has reminders.
     var reminders: [PlanKind: Int] = [:]
@@ -73,18 +73,18 @@ struct SettingsView: View {
 
     private func name(_ kind: PlanKind) -> String {
         switch kind {
-        case .classes: return t("Classes", "Lessen")
-        case .shift: return t("Your shifts", "Jouw shiften")
-        case .deadline: return t("Toledo deadlines", "Toledo-deadlines")
-        case .activity: return t("Saved and signed-up activities", "Bewaarde activiteiten en inschrijvingen")
-        case .personal: return t("Your own items", "Je eigen items")
+        case .classes: return t("Classes", "Lessen", "Cours")
+        case .shift: return t("Your shifts", "Jouw shiften", "Tes shifts")
+        case .deadline: return t("Toledo deadlines", "Toledo-deadlines", "Échéances Toledo")
+        case .activity: return t("Saved and signed-up activities", "Bewaarde activiteiten en inschrijvingen", "Activités enregistrées et inscriptions")
+        case .personal: return t("Your own items", "Je eigen items", "Tes propres éléments")
         }
     }
 
     private func before(_ minutes: Int) -> String {
         if minutes < 60 { return "\(minutes) min" }
-        if minutes < 1440 { return t("\(minutes / 60) h", "\(minutes / 60) u") }
-        return minutes == 1440 ? t("1 day", "1 dag") : t("\(minutes / 1440) days", "\(minutes / 1440) dagen")
+        if minutes < 1440 { return t("\(minutes / 60) h", "\(minutes / 60) u", "\(minutes / 60) h") }
+        return minutes == 1440 ? t("1 day", "1 dag", "1 jour") : t("\(minutes / 1440) days", "\(minutes / 1440) dagen", "\(minutes / 1440) jours")
     }
 
     private func setReminder(_ kind: PlanKind, _ minutes: Int?) {
@@ -101,11 +101,12 @@ struct SettingsView: View {
         @Bindable var model = model
         NavigationStack {
             Form {
-                Section(t("Language", "Taal")) {
-                    Picker(t("Language", "Taal"), selection: Binding(
-                        get: { Lang.shared.dutch ? "nl" : "en" }, set: { model.settings.language = $0 })) {
+                Section(t("Language", "Taal", "Langue")) {
+                    Picker(t("Language", "Taal", "Langue"), selection: Binding(
+                        get: { Lang.shared.code }, set: { model.settings.language = $0 })) {
                         Text("English").tag("en")
                         Text("Nederlands").tag("nl")
+                        Text("Français").tag("fr")
                     }
                     .pickerStyle(.segmented)
                 }
@@ -122,24 +123,26 @@ struct SettingsView: View {
                     }
                     if refused {
                         Text(t("Notifications are blocked. Allow them for Industria in your iPhone's settings.",
-                               "Meldingen zijn geblokkeerd. Sta ze voor Industria toe in de instellingen van je iPhone.")).foregroundStyle(.red)
+                               "Meldingen zijn geblokkeerd. Sta ze voor Industria toe in de instellingen van je iPhone.",
+                               "Les notifications sont bloquées. Autorise-les pour Industria dans les réglages de ton iPhone.")).foregroundStyle(.red)
                     }
                 } header: {
-                    Text(t("Reminders", "Herinneringen"))
+                    Text(t("Reminders", "Herinneringen", "Rappels"))
                 } footer: {
                     Text(t("A notification before something starts. Open the app at least once a week, so that it knows about changes.",
-                           "Een melding voor iets begint. Open de app minstens één keer per week, zodat die wijzigingen kent."))
+                           "Een melding voor iets begint. Open de app minstens één keer per week, zodat die wijzigingen kent.",
+                           "Une notification avant que quelque chose commence. Ouvre l'appli au moins une fois par semaine, pour qu'elle connaisse les changements."))
                 }
                 Section {
                     ForEach(Array(model.settings.home.enumerated()), id: \.element) { index, section in
                         HStack {
                             Text(section.label)
                             Spacer()
-                            Button(t("Move \(section.label) up", "\(section.label) omhoog"), systemImage: "chevron.up") {
+                            Button(t("Move \(section.label) up", "\(section.label) omhoog", "Monter \(section.label)"), systemImage: "chevron.up") {
                                 model.settings.move(section, by: -1)
                             }
                             .disabled(index == 0)
-                            Button(t("Move \(section.label) down", "\(section.label) omlaag"), systemImage: "chevron.down") {
+                            Button(t("Move \(section.label) down", "\(section.label) omlaag", "Descendre \(section.label)"), systemImage: "chevron.down") {
                                 model.settings.move(section, by: 1)
                             }
                             .disabled(index == model.settings.home.count - 1).padding(.horizontal, 8)
@@ -151,11 +154,11 @@ struct SettingsView: View {
                         .labelStyle(.iconOnly).buttonStyle(.borderless)
                     }
                 } header: {
-                    Text(t("Your Home screen", "Jouw startscherm"))
+                    Text(t("Your Home screen", "Jouw startscherm", "Ton écran d'accueil"))
                 }
             }
-            .navigationTitle(t("Settings", "Instellingen")).navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(t("Done", "Klaar")) { dismiss() } } }
+            .navigationTitle(t("Settings", "Instellingen", "Réglages")).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(t("Done", "Klaar", "OK")) { dismiss() } } }
         }
     }
 }

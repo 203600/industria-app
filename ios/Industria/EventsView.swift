@@ -7,10 +7,10 @@ struct EventsView: View {
 
         var label: String {
             switch self {
-            case .all: return t("All", "Alles")
-            case .saved: return t("Saved", "Bewaard")
-            case .signedUp: return t("Signed up", "Ingeschreven")
-            case .free: return t("Free", "Gratis")
+            case .all: return t("All", "Alles", "Tout")
+            case .saved: return t("Saved", "Bewaard", "Enregistrées")
+            case .signedUp: return t("Signed up", "Ingeschreven", "Inscrit")
+            case .free: return t("Free", "Gratis", "Gratuit")
             }
         }
     }
@@ -46,17 +46,17 @@ struct EventsView: View {
     }
 
     private var subtitle: String {
-        guard let updated = model.eventsUpdated else { return t("From the website on 25 December. Pull down to refresh.", "Van de website op 25 december. Trek omlaag om te vernieuwen.") }
-        return t("Updated \(updated.daysAfter(model.today) == 0 ? "today" : updated.long) at \(updated.clock)", "Bijgewerkt: \(updated.daysAfter(model.today) == 0 ? "vandaag" : updated.long) om \(updated.clock)")
+        guard let updated = model.eventsUpdated else { return t("From the website on 25 December. Pull down to refresh.", "Van de website op 25 december. Trek omlaag om te vernieuwen.", "Du site web, le 25 décembre. Tire vers le bas pour actualiser.") }
+        return t("Updated \(updated.daysAfter(model.today) == 0 ? "today" : updated.long) at \(updated.clock)", "Bijgewerkt: \(updated.daysAfter(model.today) == 0 ? "vandaag" : updated.long) om \(updated.clock)", "Mis à jour : \(updated.daysAfter(model.today) == 0 ? "today" : updated.long) à \(updated.clock)")
     }
 
     private var emptyText: String {
-        if !query.isEmpty { return t("Nothing matches “\(query)”.", "Niets gevonden voor “\(query)”.") }
+        if !query.isEmpty { return t("Nothing matches “\(query)”.", "Niets gevonden voor “\(query)”.", "Aucun résultat pour « \(query) ».") }
         switch filter {
-        case .all: return t("No upcoming activities on the website right now.", "Er staan nu geen komende activiteiten op de website.")
-        case .saved: return t("Save an activity with the bookmark and it shows up here.", "Bewaar een activiteit met de bladwijzer en ze verschijnt hier.")
-        case .signedUp: return t("You haven't signed up for any upcoming activity.", "Je bent niet ingeschreven voor een komende activiteit.")
-        case .free: return t("Every upcoming activity overlaps a class.", "Elke komende activiteit overlapt met een les.")
+        case .all: return t("No upcoming activities on the website right now.", "Er staan nu geen komende activiteiten op de website.", "Aucune activité à venir sur le site pour le moment.")
+        case .saved: return t("Save an activity with the bookmark and it shows up here.", "Bewaar een activiteit met de bladwijzer en ze verschijnt hier.", "Enregistre une activité avec le signet et elle apparaîtra ici.")
+        case .signedUp: return t("You haven't signed up for any upcoming activity.", "Je bent niet ingeschreven voor een komende activiteit.", "Tu n'es inscrit à aucune activité à venir.")
+        case .free: return t("Every upcoming activity overlaps a class.", "Elke komende activiteit overlapt met een les.", "Toutes les activités à venir chevauchent un cours.")
         }
     }
 
@@ -64,9 +64,9 @@ struct EventsView: View {
         Page(title: "Events", subtitle: subtitle) {
             HStack {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField(t("Search activities", "Zoek activiteiten"), text: $query).autocorrectionDisabled().focused($searching)
+                TextField(t("Search activities", "Zoek activiteiten", "Chercher une activité"), text: $query).autocorrectionDisabled().focused($searching)
                 if !query.isEmpty {
-                    Button(t("Clear search", "Zoekopdracht wissen"), systemImage: "xmark.circle.fill") { query = "" }
+                    Button(t("Clear search", "Zoekopdracht wissen", "Effacer la recherche"), systemImage: "xmark.circle.fill") { query = "" }
                         .labelStyle(.iconOnly).foregroundStyle(.secondary)
                 }
             }
@@ -127,7 +127,7 @@ private struct SaveButton: View {
         Button { model.toggleSaved(event.id) } label: {
             Image(systemName: saved ? "bookmark.fill" : "bookmark").font(.title3).frame(width: 44, height: 44)
         }
-        .accessibilityLabel(saved ? t("Remove \(event.title) from saved", "\(event.title) uit bewaard halen") : t("Save \(event.title)", "\(event.title) bewaren"))
+        .accessibilityLabel(saved ? t("Remove \(event.title) from saved", "\(event.title) uit bewaard halen", "Retirer \(event.title) des activités enregistrées") : t("Save \(event.title)", "\(event.title) bewaren", "Enregistrer \(event.title)"))
     }
 }
 
@@ -158,18 +158,18 @@ struct EventDetail: View {
                     }
                     if !event.details.isEmpty { Text(event.details) }
                     Button { page = WebPage(url: event.url) } label: {
-                        Text(t("Details and sign-up on Industria", "Details en inschrijven bij Industria")).frame(maxWidth: .infinity).foregroundStyle(Color(.systemBackground))
+                        Text(t("Details and sign-up on Industria", "Details en inschrijven bij Industria", "Détails et inscription sur Industria")).frame(maxWidth: .infinity).foregroundStyle(Color(.systemBackground))
                     }
                     .buttonStyle(.borderedProminent).controlSize(.large)
                     HStack {
-                        Button(t("Add to calendar", "In agenda zetten"), systemImage: "calendar.badge.plus") { addingToCalendar = true }
+                        Button(t("Add to calendar", "In agenda zetten", "Ajouter au calendrier"), systemImage: "calendar.badge.plus") { addingToCalendar = true }
                         ShareLink(item: event.url, message: Text("\(event.title)\n\(event.dateText)"))
                     }
                     .buttonStyle(.bordered)
                 }
                 .padding(20)
             }
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(t("Done", "Klaar")) { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(t("Done", "Klaar", "OK")) { dismiss() } } }
         }
         .opens($page)
         .sheet(isPresented: $addingToCalendar) { CalendarEditor(event: event).ignoresSafeArea() }

@@ -6,21 +6,21 @@ struct PrintView: View {
     @State private var page: WebPage?
 
     private var steps: [String] { [
-        t("Connect to KU Leuven's Wi-Fi, Campusroam or eduroam. Printing only works on their network.", "Verbind met de wifi van KU Leuven, Campusroam of eduroam. Printen werkt alleen op hun netwerk."),
-        t("Tap Print a document and log in with your student number.", "Tik op Document printen en log in met je studentennummer."),
-        t("Tap Submit a Job (Opdracht aanbieden) under Web Print.", "Tik onder Web Print op Opdracht aanbieden (Submit a Job)."),
-        t("Choose KULeuvenBlack or KULeuvenColor, single or double-sided, and the number of copies.", "Kies KULeuvenBlack of KULeuvenColor, enkel- of dubbelzijdig, en het aantal kopieën."),
-        t("Upload your file from this phone and wait until the job is held in the queue.", "Laad je bestand op van deze telefoon en wacht tot de opdracht in de wachtrij staat."),
-        t("Go to a Ricoh printer with a Print Anywhere sticker and hold your student card to it.", "Ga naar een Ricoh-printer met een sticker Print Anywhere en hou je studentenkaart ertegen."),
+        t("Connect to KU Leuven's Wi-Fi, Campusroam or eduroam. Printing only works on their network.", "Verbind met de wifi van KU Leuven, Campusroam of eduroam. Printen werkt alleen op hun netwerk.", "Connecte-toi au Wi-Fi de KU Leuven, Campusroam ou eduroam. L'impression ne marche que sur leur réseau."),
+        t("Tap Print a document and log in with your student number.", "Tik op Document printen en log in met je studentennummer.", "Touche Imprimer un document et connecte-toi avec ton numéro d'étudiant."),
+        t("Tap Submit a Job (Opdracht aanbieden) under Web Print.", "Tik onder Web Print op Opdracht aanbieden (Submit a Job).", "Touche Submit a Job (Opdracht aanbieden) sous Web Print."),
+        t("Choose KULeuvenBlack or KULeuvenColor, single or double-sided, and the number of copies.", "Kies KULeuvenBlack of KULeuvenColor, enkel- of dubbelzijdig, en het aantal kopieën.", "Choisis KULeuvenBlack ou KULeuvenColor, recto ou recto verso, et le nombre de copies."),
+        t("Upload your file from this phone and wait until the job is held in the queue.", "Laad je bestand op van deze telefoon en wacht tot de opdracht in de wachtrij staat.", "Envoie ton fichier depuis ce téléphone et attends que l'impression soit en file d'attente."),
+        t("Go to a Ricoh printer with a Print Anywhere sticker and hold your student card to it.", "Ga naar een Ricoh-printer met een sticker Print Anywhere en hou je studentenkaart ertegen.", "Va à une imprimante Ricoh avec un autocollant Print Anywhere et présente ta carte d'étudiant."),
     ] }
 
     var body: some View {
-        Page(title: t("Print", "Printen"), subtitle: t("Send a document to a KU Leuven printer", "Stuur een document naar een printer van KU Leuven")) {
+        Page(title: t("Print", "Printen", "Imprimer"), subtitle: t("Send a document to a KU Leuven printer", "Stuur een document naar een printer van KU Leuven", "Envoie un document à une imprimante de KU Leuven")) {
             Button { page = WebPage(Links.print) } label: {
-                Label(t("Print a document", "Document printen"), systemImage: "printer.fill").frame(maxWidth: .infinity)
+                Label(t("Print a document", "Document printen", "Imprimer un document"), systemImage: "printer.fill").frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent).controlSize(.large)
-            SectionTitle(t("How it works", "Hoe het werkt"))
+            SectionTitle(t("How it works", "Hoe het werkt", "Comment ça marche"))
             VStack(alignment: .leading, spacing: 12) {
                 ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -32,17 +32,17 @@ struct PrintView: View {
                 }
             }
             .cardStyle()
-            SectionTitle(t("Good to know", "Goed om te weten"))
+            SectionTitle(t("Good to know", "Goed om te weten", "Bon à savoir"))
             VStack(alignment: .leading, spacing: 8) {
-                Text(t("Files", "Bestanden")).font(.headline)
-                Text(t("PDF, Word and RTF work. Photos, Excel and PowerPoint don't, so save those as a PDF first.", "PDF, Word en RTF werken. Foto's, Excel en PowerPoint niet, dus sla die eerst op als PDF."))
-                Text(t("Price", "Prijs")).font(.headline)
-                Text(t("KULeuvenBlack costs €0.05 per page. The printer shows the price of colour pages before you print.", "KULeuvenBlack kost €0,05 per pagina. De printer toont de prijs van kleurenpagina's voor je print."))
-                Text(t("Credit", "Krediet")).font(.headline)
-                Text(t("Check your balance under Summary, and add €2, €5, €10 or €25 under Print Credit Top-Up. Both are in the menu after you log in.", "Bekijk je saldo bij Overzicht en voeg €2, €5, €10 of €25 toe bij Print Credit Top-Up. Beide staan in het menu nadat je bent ingelogd."))
+                Text(t("Files", "Bestanden", "Fichiers")).font(.headline)
+                Text(t("PDF, Word and RTF work. Photos, Excel and PowerPoint don't, so save those as a PDF first.", "PDF, Word en RTF werken. Foto's, Excel en PowerPoint niet, dus sla die eerst op als PDF.", "PDF, Word et RTF fonctionnent. Pas les photos, Excel ni PowerPoint : enregistre-les d'abord en PDF."))
+                Text(t("Price", "Prijs", "Prix")).font(.headline)
+                Text(t("KULeuvenBlack costs €0.05 per page. The printer shows the price of colour pages before you print.", "KULeuvenBlack kost €0,05 per pagina. De printer toont de prijs van kleurenpagina's voor je print.", "KULeuvenBlack coûte 0,05 € par page. L'imprimante affiche le prix des pages en couleur avant d'imprimer."))
+                Text(t("Credit", "Krediet", "Crédit")).font(.headline)
+                Text(t("Check your balance under Summary, and add €2, €5, €10 or €25 under Print Credit Top-Up. Both are in the menu after you log in.", "Bekijk je saldo bij Overzicht en voeg €2, €5, €10 of €25 toe bij Print Credit Top-Up. Beide staan in het menu nadat je bent ingelogd.", "Vérifie ton solde sous Summary et ajoute 2, 5, 10 ou 25 € sous Print Credit Top-Up. Les deux sont dans le menu une fois connecté."))
             }
             .cardStyle()
-            Button(t("KU Leuven's printing help", "Printhulp van KU Leuven")) { page = WebPage(Links.printHelp) }
+            Button(t("KU Leuven's printing help", "Printhulp van KU Leuven", "Aide à l'impression de KU Leuven")) { page = WebPage(Links.printHelp) }
         }
         .opens($page)
     }

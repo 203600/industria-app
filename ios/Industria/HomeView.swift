@@ -17,8 +17,8 @@ struct HomeView: View {
         }
         .overlay(alignment: .topTrailing) {
             HStack(spacing: 8) {
-                round(t("Settings", "Instellingen"), "gearshape.fill") { settingsOpen = true }
-                round(darkMode ? t("Switch to light mode", "Lichte modus") : t("Switch to dark mode", "Donkere modus"), darkMode ? "sun.max.fill" : "moon.fill") { darkMode.toggle() }
+                round(t("Settings", "Instellingen", "Réglages"), "gearshape.fill") { settingsOpen = true }
+                round(darkMode ? t("Switch to light mode", "Lichte modus", "Passer en mode clair") : t("Switch to dark mode", "Donkere modus", "Passer en mode sombre"), darkMode ? "sun.max.fill" : "moon.fill") { darkMode.toggle() }
             }
             .padding(.top, 16).padding(.trailing, 20)
         }
@@ -26,7 +26,7 @@ struct HomeView: View {
         .opens($page)
         .sheet(isPresented: $settingsOpen) { SettingsView() }
         .sheet(isPresented: $printing) {
-            PrintView().overlay(alignment: .topTrailing) { Button(t("Done", "Klaar")) { printing = false }.padding(20) }
+            PrintView().overlay(alignment: .topTrailing) { Button(t("Done", "Klaar", "OK")) { printing = false }.padding(20) }
         }
         .sheet(item: $selected) { EventDetail(event: $0) }
     }
@@ -55,7 +55,7 @@ struct HomeView: View {
     @ViewBuilder
     private var activities: some View {
         if model.upcoming.isEmpty {
-            Text(t("No upcoming activities on the website right now.", "Er staan nu geen komende activiteiten op de website.")).foregroundStyle(.secondary)
+            Text(t("No upcoming activities on the website right now.", "Er staan nu geen komende activiteiten op de website.", "Aucune activité à venir sur le site pour le moment.")).foregroundStyle(.secondary)
         } else {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: 12) {
@@ -77,9 +77,9 @@ struct HomeView: View {
         HStack(spacing: 8) {
             Tile(label: "Toledo", icon: "graduationcap.fill") { tab = .toledo }
             Tile(label: "Mail", icon: "envelope.fill") { openMail($page) }
-            Tile(label: t("Books", "Boeken"), icon: "books.vertical.fill") { page = WebPage(Links.books) }
+            Tile(label: t("Books", "Boeken", "Livres"), icon: "books.vertical.fill") { page = WebPage(Links.books) }
             Tile(label: "Alma", icon: "fork.knife", action: openAlma)
-            Tile(label: t("Print", "Printen"), icon: "printer.fill") { printing = true }
+            Tile(label: t("Print", "Printen", "Imprimer"), icon: "printer.fill") { printing = true }
         }
         Button("KU Leuven Authenticator", systemImage: "key.fill") { openURL(URL(string: Links.authenticator)!) }
             .font(.footnote)
@@ -89,19 +89,19 @@ struct HomeView: View {
     private var todayList: some View {
         let today = model.items(on: model.today)
         HStack(alignment: .lastTextBaseline) {
-            SectionTitle(t("Today", "Vandaag"))
+            SectionTitle(t("Today", "Vandaag", "Aujourd'hui"))
             Spacer()
-            Button(t("Full agenda", "Volledige agenda")) { tab = .agenda }
+            Button(t("Full agenda", "Volledige agenda", "Agenda complet")) { tab = .agenda }
         }
         if today.isEmpty {
-            Text(model.hasTimetable ? t("Nothing planned today.", "Vandaag niets gepland.") : t("No Industria activities today.", "Vandaag geen activiteiten van Industria.")).foregroundStyle(.secondary)
+            Text(model.hasTimetable ? t("Nothing planned today.", "Vandaag niets gepland.", "Rien de prévu aujourd'hui.") : t("No Industria activities today.", "Vandaag geen activiteiten van Industria.", "Pas d'activité d'Industria aujourd'hui.")).foregroundStyle(.secondary)
         }
         DayList(items: today, day: model.today) { selected = $0 }
         if !model.hasTimetable {
             Button { tab = .toledo } label: {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(t("Add your class timetable", "Voeg je lessenrooster toe")).font(.headline)
-                    Text(t("See classes and activities together, and which ones overlap.", "Zie lessen en activiteiten samen, en welke overlappen."))
+                    Text(t("Add your class timetable", "Voeg je lessenrooster toe", "Ajoute ton horaire de cours")).font(.headline)
+                    Text(t("See classes and activities together, and which ones overlap.", "Zie lessen en activiteiten samen, en welke overlappen.", "Vois les cours et les activités ensemble, et lesquels se chevauchent."))
                 }
                 .multilineTextAlignment(.leading).cardStyle()
             }
@@ -123,7 +123,7 @@ private struct FavouriteDishes: View {
                 Button(action: open) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("\(Alma.restaurants.first { $0.0 == model.settings.almaRestaurant }?.1 ?? "Alma"), \(day.relative(to: model.today))").font(.headline)
-                        if dishes.isEmpty { Text(t("None of your favourite dishes is on the menu.", "Geen van je favoriete gerechten staat op het menu.")) }
+                        if dishes.isEmpty { Text(t("None of your favourite dishes is on the menu.", "Geen van je favoriete gerechten staat op het menu.", "Aucun de tes plats favoris n'est au menu.")) }
                         ForEach(dishes, id: \.self) { Label($0.name, systemImage: "heart.fill") }
                     }
                     .multilineTextAlignment(.leading).cardStyle()

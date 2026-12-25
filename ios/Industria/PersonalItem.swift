@@ -35,28 +35,28 @@ struct PersonalItemEditor: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField(t("What", "Wat"), text: $item.title)
-                    TextField(t("Where (optional)", "Waar (optioneel)"), text: Binding(get: { item.location ?? "" }, set: { item.location = $0.isEmpty ? nil : $0 }))
+                    TextField(t("What", "Wat", "Quoi"), text: $item.title)
+                    TextField(t("Where (optional)", "Waar (optioneel)", "Où (facultatif)"), text: Binding(get: { item.location ?? "" }, set: { item.location = $0.isEmpty ? nil : $0 }))
                 }
                 Section {
-                    Toggle(t("All day", "Hele dag"), isOn: $item.allDay)
-                    DatePicker(t("From", "Van"), selection: Binding(get: { item.start }, set: move),
+                    Toggle(t("All day", "Hele dag", "Toute la journée"), isOn: $item.allDay)
+                    DatePicker(t("From", "Van", "De"), selection: Binding(get: { item.start }, set: move),
                                displayedComponents: item.allDay ? .date : [.date, .hourAndMinute])
-                    if !item.allDay { DatePicker(t("To", "Tot"), selection: $item.end, in: item.start...) }
-                    Toggle(t("Repeat every week", "Elke week herhalen"), isOn: $item.weekly)
+                    if !item.allDay { DatePicker(t("To", "Tot", "À"), selection: $item.end, in: item.start...) }
+                    Toggle(t("Repeat every week", "Elke week herhalen", "Répéter chaque semaine"), isOn: $item.weekly)
                 }
                 if exists {
-                    Button(item.weekly ? t("Delete every week", "Elke week verwijderen") : t("Delete", "Verwijderen"), role: .destructive) {
+                    Button(item.weekly ? t("Delete every week", "Elke week verwijderen", "Supprimer chaque semaine") : t("Delete", "Verwijderen", "Supprimer"), role: .destructive) {
                         model.deletePersonal(item.id)
                         dismiss()
                     }
                 }
             }
             .environment(\.timeZone, leuven)
-            .navigationTitle(exists ? t("Change agenda item", "Agenda-item wijzigen") : t("New agenda item", "Nieuw in je agenda")).navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(exists ? t("Change agenda item", "Agenda-item wijzigen", "Modifier l'élément d'agenda") : t("New agenda item", "Nieuw in je agenda", "Nouvel élément d'agenda")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(t("Cancel", "Annuleren")) { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button(t("Save", "Bewaren"), action: save).disabled(title.isEmpty) }
+                ToolbarItem(placement: .cancellationAction) { Button(t("Cancel", "Annuleren", "Annuler")) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button(t("Save", "Bewaren", "Enregistrer"), action: save).disabled(title.isEmpty) }
             }
         }
     }

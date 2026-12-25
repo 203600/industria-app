@@ -46,11 +46,11 @@ import be.industriaapp.t
 
 val HomeSection.label
     get() = when (this) {
-        HomeSection.ACTIVITIES -> t("Activities", "Activiteiten")
-        HomeSection.SHORTCUTS -> t("Shortcuts", "Snelkoppelingen")
-        HomeSection.TODAY -> t("Today", "Vandaag")
-        HomeSection.ALMA -> t("Favourite dishes at Alma", "Favoriete gerechten bij Alma")
-        HomeSection.LIBRARY -> t("Favourite library", "Favoriete bibliotheek")
+        HomeSection.ACTIVITIES -> t("Activities", "Activiteiten", "Activités")
+        HomeSection.SHORTCUTS -> t("Shortcuts", "Snelkoppelingen", "Raccourcis")
+        HomeSection.TODAY -> t("Today", "Vandaag", "Aujourd'hui")
+        HomeSection.ALMA -> t("Favourite dishes at Alma", "Favoriete gerechten bij Alma", "Plats favoris chez Alma")
+        HomeSection.LIBRARY -> t("Favourite library", "Favoriete bibliotheek", "Bibliothèque favorite")
     }
 
 /** The kinds that can have reminders, with the times to choose from in minutes. */
@@ -63,18 +63,18 @@ private val reminderChoices = listOf(
 )
 
 private fun reminderName(kind: PlanKind) = when (kind) {
-    PlanKind.CLASS -> t("Classes", "Lessen")
-    PlanKind.SHIFT -> t("Your shifts", "Jouw shiften")
-    PlanKind.DEADLINE -> t("Toledo deadlines", "Toledo-deadlines")
-    PlanKind.ACTIVITY -> t("Saved and signed-up activities", "Bewaarde activiteiten en inschrijvingen")
-    PlanKind.PERSONAL -> t("Your own items", "Je eigen items")
+    PlanKind.CLASS -> t("Classes", "Lessen", "Cours")
+    PlanKind.SHIFT -> t("Your shifts", "Jouw shiften", "Tes shifts")
+    PlanKind.DEADLINE -> t("Toledo deadlines", "Toledo-deadlines", "Échéances Toledo")
+    PlanKind.ACTIVITY -> t("Saved and signed-up activities", "Bewaarde activiteiten en inschrijvingen", "Activités enregistrées et inscriptions")
+    PlanKind.PERSONAL -> t("Your own items", "Je eigen items", "Tes propres éléments")
 }
 
 private fun before(minutes: Int) = when {
     minutes < 60 -> "$minutes min"
-    minutes < 1440 -> t("${minutes / 60} h", "${minutes / 60} u")
-    minutes == 1440 -> t("1 day", "1 dag")
-    else -> t("${minutes / 1440} days", "${minutes / 1440} dagen")
+    minutes < 1440 -> t("${minutes / 60} h", "${minutes / 60} u", "${minutes / 60} h")
+    minutes == 1440 -> t("1 day", "1 dag", "1 jour")
+    else -> t("${minutes / 1440} days", "${minutes / 1440} dagen", "${minutes / 1440} jours")
 }
 
 @Composable
@@ -87,24 +87,26 @@ fun SettingsScreen(state: AppState, actions: UiActions, onBack: () -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = screenPadding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Back", "Terug")) }
-                ScreenTitle(t("Settings", "Instellingen"))
+                IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Back", "Terug", "Retour")) }
+                ScreenTitle(t("Settings", "Instellingen", "Réglages"))
             }
         }
-        item { SectionTitle(t("Language", "Taal")) }
+        item { SectionTitle(t("Language", "Taal", "Langue")) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(!Lang.dutch, { actions.changeSettings(settings.copy(language = "en")) }, { Text("English") })
-                FilterChip(Lang.dutch, { actions.changeSettings(settings.copy(language = "nl")) }, { Text("Nederlands") })
+                listOf("en" to "English", "nl" to "Nederlands", "fr" to "Français").forEach { (code, name) ->
+                    FilterChip(Lang.code == code, { actions.changeSettings(settings.copy(language = code)) }, { Text(name) })
+                }
             }
         }
-        item { SectionTitle(t("Reminders", "Herinneringen")) }
-        item { Text(t("A notification before something starts.", "Een melding voor iets begint.")) }
+        item { SectionTitle(t("Reminders", "Herinneringen", "Rappels")) }
+        item { Text(t("A notification before something starts.", "Een melding voor iets begint.", "Une notification avant que quelque chose commence.")) }
         if (refused) item {
             Text(
                 t(
                     "Notifications are blocked. Allow them for Industria in your phone's settings.",
                     "Meldingen zijn geblokkeerd. Sta ze voor Industria toe in de instellingen van je telefoon.",
+                    "Les notifications sont bloquées. Autorise-les pour Industria dans les réglages de ton téléphone.",
                 ),
                 color = MaterialTheme.colorScheme.error,
             )
@@ -138,7 +140,7 @@ fun SettingsScreen(state: AppState, actions: UiActions, onBack: () -> Unit) {
                 }
             }
         }
-        item { SectionTitle(t("Your Home screen", "Jouw startscherm")) }
+        item { SectionTitle(t("Your Home screen", "Jouw startscherm", "Ton écran d'accueil")) }
         item {
             SettingsCard {
                 settings.home.forEachIndexed { i, section ->
@@ -146,10 +148,10 @@ fun SettingsScreen(state: AppState, actions: UiActions, onBack: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(name, Modifier.weight(1f))
                         IconButton({ actions.changeSettings(settings.move(section, -1)) }, enabled = i > 0) {
-                            Icon(Icons.Rounded.KeyboardArrowUp, t("Move $name up", "$name omhoog"))
+                            Icon(Icons.Rounded.KeyboardArrowUp, t("Move $name up", "$name omhoog", "Monter $name"))
                         }
                         IconButton({ actions.changeSettings(settings.move(section, 1)) }, enabled = i < settings.home.lastIndex) {
-                            Icon(Icons.Rounded.KeyboardArrowDown, t("Move $name down", "$name omlaag"))
+                            Icon(Icons.Rounded.KeyboardArrowDown, t("Move $name down", "$name omlaag", "Descendre $name"))
                         }
                         Switch(
                             section !in settings.hidden,
@@ -166,6 +168,7 @@ fun SettingsScreen(state: AppState, actions: UiActions, onBack: () -> Unit) {
                 t(
                     "To see your next classes and shifts without opening the app, hold an empty spot on your phone's home screen, tap Widgets and choose Industria.",
                     "Wil je je volgende lessen en shiften zien zonder de app te openen? Houd een lege plek op het startscherm van je telefoon ingedrukt, tik op Widgets en kies Industria.",
+                    "Pour voir tes prochains cours et shifts sans ouvrir l'appli, maintiens un endroit vide de l'écran d'accueil de ton téléphone, touche Widgets et choisis Industria.",
                 ),
             )
         }

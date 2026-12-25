@@ -75,7 +75,7 @@ fun AgendaScreen(state: AppState, onEvent: (Int) -> Unit, onPersonal: (Long) -> 
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { ScreenTitle("Agenda") }
-                if (selected != state.today) TextButton({ go(state.today) }) { Text(t("Today", "Vandaag")) }
+                if (selected != state.today) TextButton({ go(state.today) }) { Text(t("Today", "Vandaag", "Aujourd'hui")) }
             }
             HorizontalPager(pager, Modifier.fillMaxWidth()) { week ->
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
@@ -89,25 +89,25 @@ fun AgendaScreen(state: AppState, onEvent: (Int) -> Unit, onPersonal: (Long) -> 
                 item {
                     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(activities, { activities = !activities }, { Text("Industria") })
-                        FilterChip(classes, { classes = !classes }, { Text(t("Classes", "Lessen")) })
-                        FilterChip(personal, { personal = !personal }, { Text(t("Personal", "Persoonlijk")) })
+                        FilterChip(classes, { classes = !classes }, { Text(t("Classes", "Lessen", "Cours")) })
+                        FilterChip(personal, { personal = !personal }, { Text(t("Personal", "Persoonlijk", "Personnel")) })
                     }
                 }
                 item { SectionTitle(selected.relative(state.today)) }
                 val items = visible(selected)
                 items(items) { DayItemRow(it, selected, onEvent, onPersonal, onShift, onRoom) }
                 if (items.isEmpty()) {
-                    item { EmptyNote(t("Nothing planned.", "Niets gepland.")) }
+                    item { EmptyNote(t("Nothing planned.", "Niets gepland.", "Rien de prévu.")) }
                     state.upcoming.firstOrNull { it.start.toLocalDate() > selected }?.takeIf { activities }?.let { next ->
                         item {
                             TextButton({ go(next.start.toLocalDate()) }) {
-                                Text(t("Go to ${next.title}, ${next.start.toLocalDate().short()}", "Ga naar ${next.title}, ${next.start.toLocalDate().short()}"))
+                                Text(t("Go to ${next.title}, ${next.start.toLocalDate().short()}", "Ga naar ${next.title}, ${next.start.toLocalDate().short()}", "Aller à ${next.title}, ${next.start.toLocalDate().short()}"))
                             }
                         }
                     }
                 }
                 if (!state.hasTimetable) item {
-                    TextButton(onConnect) { Text(t("Add your class timetable", "Voeg je lessenrooster toe")) }
+                    TextButton(onConnect) { Text(t("Add your class timetable", "Voeg je lessenrooster toe", "Ajoute ton horaire de cours")) }
                 }
                 // Room to scroll the last item above the button.
                 item { Spacer(Modifier.height(72.dp)) }
@@ -118,7 +118,7 @@ fun AgendaScreen(state: AppState, onEvent: (Int) -> Unit, onPersonal: (Long) -> 
             containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
         ) {
             Icon(Icons.Rounded.Add, contentDescription = null)
-            Text(t("Add", "Toevoegen"), Modifier.padding(start = 8.dp))
+            Text(t("Add", "Toevoegen", "Ajouter"), Modifier.padding(start = 8.dp))
         }
     }
 }
@@ -138,7 +138,7 @@ private fun DayCell(
             .background(if (selected) colors.primary else Color.Transparent)
             .selectable(selected, role = Role.Tab, onClick = onClick)
             .clearAndSetSemantics {
-                contentDescription = t("${day.long()}, ${items.size} planned", "${day.long()}, ${items.size} gepland")
+                contentDescription = t("${day.long()}, ${items.size} planned", "${day.long()}, ${items.size} gepland", "${day.long()}, ${items.size} prévus")
             }
             .padding(vertical = 10.dp),
         Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally,

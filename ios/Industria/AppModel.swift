@@ -110,17 +110,17 @@ final class AppModel {
             store.events = events
             store.eventsUpdated = eventsUpdated
         } catch {
-            failures.append(t("activities", "activiteiten"))
+            failures.append(t("activities", "activiteiten", "activités"))
         }
-        do { try await loadSignUps() } catch { failures.append(t("sign-ups", "inschrijvingen")) }
-        do { try await loadShifts() } catch { failures.append(t("shifts", "shiften")) }
+        do { try await loadSignUps() } catch { failures.append(t("sign-ups", "inschrijvingen", "inscriptions")) }
+        do { try await loadShifts() } catch { failures.append(t("shifts", "shiften", "shifts")) }
         for (source, link) in links {
             do { store.setFeed(source, try await Web.calendar(link)) } catch { failures.append(source.label) }
         }
         loadCalendars()
         refreshing = false
         if !failures.isEmpty && !quiet {
-            message = t("Couldn't refresh \(failures.joined(separator: " and ")). Showing the last version.", "Kon \(failures.joined(separator: " en ")) niet vernieuwen. Je ziet de laatste versie.")
+            message = t("Couldn't refresh \(failures.joined(separator: " and ")). Showing the last version.", "Kon \(failures.joined(separator: " en ")) niet vernieuwen. Je ziet de laatste versie.", "Actualisation impossible : \(failures.joined(separator: " et ")). Voici la dernière version.")
         }
     }
 
@@ -131,9 +131,9 @@ final class AppModel {
         do {
             try await loadSignUps()
             try await loadShifts()
-            if !wasLoggedIn && signUps != nil { message = t("You're logged in to Industria", "Je bent ingelogd bij Industria") }
+            if !wasLoggedIn && signUps != nil { message = t("You're logged in to Industria", "Je bent ingelogd bij Industria", "Tu es connecté à Industria") }
         } catch {
-            message = t("Couldn't check your Industria account. Try again later.", "Kon je Industria-account niet nakijken. Probeer het later opnieuw.")
+            message = t("Couldn't check your Industria account. Try again later.", "Kon je Industria-account niet nakijken. Probeer het later opnieuw.", "Impossible de vérifier ton compte Industria. Réessaie plus tard.")
         }
     }
 
@@ -188,7 +188,7 @@ final class AppModel {
 
     func connect(_ source: CalendarSource, _ input: String) async {
         guard let link = Web.normaliseLink(input) else {
-            message = t("That doesn't look like a calendar link. It should start with https://", "Dat lijkt geen agendalink. Een link begint met https://")
+            message = t("That doesn't look like a calendar link. It should start with https://", "Dat lijkt geen agendalink. Een link begint met https://", "Ça ne ressemble pas à un lien d'agenda. Il doit commencer par https://")
             return
         }
         connecting = source
@@ -201,9 +201,9 @@ final class AppModel {
             store.links = links
             store.autoTimetable = true
             loadCalendars()
-            message = t("Your \(source.label) is connected", "Je \(source.label) is gekoppeld")
+            message = t("Your \(source.label) is connected", "Je \(source.label) is gekoppeld", "Connecté : \(source.label)")
         } catch {
-            message = t("Couldn't read a calendar from that link. Check that you copied all of it.", "Kon geen agenda lezen via die link. Kijk na of je de hele link hebt gekopieerd.")
+            message = t("Couldn't read a calendar from that link. Check that you copied all of it.", "Kon geen agenda lezen via die link. Kijk na of je de hele link hebt gekopieerd.", "Impossible de lire un agenda avec ce lien. Vérifie que tu l'as copié en entier.")
         }
     }
 
@@ -276,8 +276,8 @@ private struct Store {
     }
 
     var shifts: MyShifts? {
-        get { defaults.data(forKey: t("shifts", "shiften")).flatMap { try? JSONDecoder().decode(MyShifts.self, from: $0) } }
-        nonmutating set { defaults.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: t("shifts", "shiften")) }
+        get { defaults.data(forKey: "shifts").flatMap { try? JSONDecoder().decode(MyShifts.self, from: $0) } }
+        nonmutating set { defaults.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "shifts") }
     }
 
     var eventsUpdated: Date? {

@@ -138,6 +138,16 @@ final class ScreensTests: XCTestCase {
         app.buttons["Zoek een lokaal"].tap()
         XCTAssertTrue(app.buttons["Pagina van het gebouw openen"].waitForExistence(timeout: 5))
         shot("room-dutch")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.tabBars.buttons["Home"].tap()
+        app.buttons["Instellingen"].tap()
+        app.buttons["Français"].tap()
+        XCTAssertTrue(app.navigationBars["Réglages"].waitForExistence(timeout: 5))
+        app.buttons["OK"].tap()
+        XCTAssertTrue(app.staticTexts["Aujourd'hui"].waitForExistence(timeout: 5))
+        shot("home-french")
+        app.tabBars.buttons["Industria"].tap()
+        XCTAssertTrue(app.buttons["Se connecter"].waitForExistence(timeout: 5))
     }
 
     func testToledoCourse() {

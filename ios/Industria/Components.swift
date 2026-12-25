@@ -130,7 +130,7 @@ struct SignedUpPill: View {
 
     var body: some View {
         if model.signUps?.contains(event.id) == true {
-            Label(t("You're signed up", "Je bent ingeschreven"), systemImage: "checkmark.circle.fill")
+            Label(t("You're signed up", "Je bent ingeschreven", "Tu es inscrit"), systemImage: "checkmark.circle.fill")
                 .font(.caption.weight(.medium)).padding(.horizontal, 10).padding(.vertical, 5)
                 .foregroundStyle(.white).background(Color.logoRed, in: Capsule())
         }
@@ -146,7 +146,7 @@ struct ClashPill: View {
         if model.hasTimetable {
             let classes = clashes(event, model.calendar)
             let free = classes.isEmpty
-            let text = free ? t("No class then", "Dan geen les") : classes.count == 1 ? t("Class: \(classes[0].title)", "Les: \(classes[0].title)") : t("Overlaps \(classes.count) classes", "Overlapt met \(classes.count) lessen")
+            let text = free ? t("No class then", "Dan geen les", "Sans cours") : classes.count == 1 ? t("Class: \(classes[0].title)", "Les: \(classes[0].title)", "Cours : \(classes[0].title)") : t("Overlaps \(classes.count) classes", "Overlapt met \(classes.count) lessen", "Chevauche \(classes.count) cours")
             Label(text, systemImage: free ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                 .font(.caption.weight(.medium)).lineLimit(1)
                 .padding(.horizontal, 10).padding(.vertical, 5)
@@ -165,7 +165,7 @@ struct DayRow: View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading) {
                 if allDay {
-                    Text(t("All day", "Hele dag")).font(.subheadline.weight(.semibold))
+                    Text(t("All day", "Hele dag", "Toute la journée")).font(.subheadline.weight(.semibold))
                 } else {
                     Text(item.start.clock).font(.headline)
                     if let end { Text(end.clock).font(.caption).foregroundStyle(.secondary) }
@@ -227,9 +227,9 @@ struct DayRow: View {
     private var kind: String {
         switch item {
         case .activity: return "Industria"
-        case .entry(let entry): return entry.source == .timetable ? t("Class", "Les") : "Toledo"
-        case .personal(let own): return own.weekly ? t("Personal, every week", "Persoonlijk, elke week") : t("Personal", "Persoonlijk")
-        case .shift: return t("Your shift", "Jouw shift")
+        case .entry(let entry): return entry.source == .timetable ? t("Class", "Les", "Cours") : "Toledo"
+        case .personal(let own): return own.weekly ? t("Personal, every week", "Persoonlijk, elke week", "Personnel, chaque semaine") : t("Personal", "Persoonlijk", "Personnel")
+        case .shift: return t("Your shift", "Jouw shift", "Ton shift")
         }
     }
 

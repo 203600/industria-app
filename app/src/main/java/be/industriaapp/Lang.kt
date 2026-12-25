@@ -7,15 +7,21 @@ import java.util.Locale
 
 /** The language of the app. Screens redraw when it changes. */
 object Lang {
-    var dutch by mutableStateOf(false)
+    /** "en", "nl" or "fr". */
+    var code by mutableStateOf("en")
         private set
 
-    val locale: Locale get() = if (dutch) Locale("nl", "BE") else Locale.ENGLISH
+    val locale: Locale get() = if (code == "en") Locale.ENGLISH else Locale(code, "BE")
 
-    /** [choice] is "nl", "en", or null to follow the phone. */
+    /** [choice] is a language code, or null to follow the phone. */
     fun use(choice: String?) {
-        dutch = (choice ?: Locale.getDefault().language) == "nl"
+        code = (choice ?: Locale.getDefault().language).takeIf { it == "nl" || it == "fr" } ?: "en"
     }
 }
 
-fun t(english: String, dutch: String) = if (Lang.dutch) dutch else english
+/** Industria's own pages have no French version, so links to them leave [french] out. */
+fun t(english: String, dutch: String, french: String = english) = when (Lang.code) {
+    "nl" -> dutch
+    "fr" -> french
+    else -> english
+}

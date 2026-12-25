@@ -66,7 +66,7 @@ fun IndustriaPageScreen(
                 .padding(start = 4.dp, end = 20.dp, top = 14.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Back", "Terug"), tint = Color.White) }
+            IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Back", "Terug", "Retour"), tint = Color.White) }
             Text(
                 title, Modifier.semantics { heading() }, color = Color.White,
                 style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -94,14 +94,14 @@ private fun PageContent(page: IndustriaPage, member: Boolean, onLink: (String) -
     ) {
         if (questions > 6) item {
             OutlinedTextField(
-                query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text(t("Search questions", "Zoek in de vragen")) },
+                query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text(t("Search questions", "Zoek in de vragen", "Chercher dans les questions")) },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                 singleLine = true, shape = MaterialTheme.shapes.medium,
             )
         }
-        if (query.isNotBlank() && shown.isEmpty()) item { EmptyNote(t("Nothing matches “$query”.", "Niets gevonden voor “$query”.")) }
+        if (query.isNotBlank() && shown.isEmpty()) item { EmptyNote(t("Nothing matches “$query”.", "Niets gevonden voor “$query”.", "Aucun résultat pour « $query ».")) }
         items(shown) { Block(it, onLink) }
-        item { TextButton({ onLink(page.url + BROWSER) }) { Text(t("See this page on the website", "Bekijk deze pagina op de website")) } }
+        item { TextButton({ onLink(page.url + BROWSER) }) { Text(t("See this page on the website", "Bekijk deze pagina op de website", "Voir cette page sur le site")) } }
     }
 }
 
@@ -147,7 +147,7 @@ private fun Block(block: PageBlock, onLink: (String) -> Unit) {
                 Column(Modifier.padding(16.dp), Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(block.title, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                        Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, if (open) t("Collapse", "Inklappen") else t("Expand", "Uitklappen"))
+                        Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, if (open) t("Collapse", "Inklappen", "Réduire") else t("Expand", "Uitklappen", "Développer"))
                     }
                     if (open) block.blocks.forEach { Block(it, onLink) }
                 }

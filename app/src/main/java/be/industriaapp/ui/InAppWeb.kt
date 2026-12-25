@@ -99,7 +99,7 @@ fun InAppWeb(url: String, onDownload: (url: String, name: String) -> Unit, onTim
         Column(Modifier.navigationBarsPadding().imePadding()) {
             TopAppBar(
                 title = { Text(host, maxLines = 1) },
-                navigationIcon = { IconButton(onClose) { Icon(Icons.Rounded.Close, t("Close", "Sluiten")) } },
+                navigationIcon = { IconButton(onClose) { Icon(Icons.Rounded.Close, t("Close", "Sluiten", "Fermer")) } },
             )
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
             AndroidView(

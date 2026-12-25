@@ -6,11 +6,11 @@ enum PlanKind: String, Codable, CaseIterable {
 
     var label: String {
         switch self {
-        case .classes: return t("Class", "Les")
-        case .shift: return t("Your shift", "Jouw shift")
+        case .classes: return t("Class", "Les", "Cours")
+        case .shift: return t("Your shift", "Jouw shift", "Ton shift")
         case .deadline: return "Deadline"
         case .activity: return "Industria"
-        case .personal: return t("Personal", "Persoonlijk")
+        case .personal: return t("Personal", "Persoonlijk", "Personnel")
         }
     }
 }

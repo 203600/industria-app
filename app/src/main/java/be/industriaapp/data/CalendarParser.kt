@@ -50,7 +50,7 @@ object CalendarParser {
             starts.map { s ->
                 val begin = s.toInstant().atZone(zone).toLocalDateTime()
                 CalendarEntry(
-                    title = event.summary?.value?.trim().orEmpty().ifEmpty { t("Untitled", "Zonder titel") },
+                    title = event.summary?.value?.trim().orEmpty().ifEmpty { t("Untitled", "Zonder titel", "Sans titre") },
                     start = begin,
                     end = Date(s.time + length).toInstant().atZone(zone).toLocalDateTime(),
                     location = event.location?.value?.trim()?.ifEmpty { null },

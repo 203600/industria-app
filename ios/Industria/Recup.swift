@@ -6,10 +6,10 @@ enum RecupRole: Int, CaseIterable {
 
     var label: String {
         switch self {
-        case .bar: return t("Bartender", "Tapper")
+        case .bar: return t("Bartender", "Tapper", "Bar")
         case .steward: return "Steward"
         case .dj: return "DJ"
-        case .photographer: return t("Photographer", "Fotograaf")
+        case .photographer: return t("Photographer", "Fotograaf", "Photographe")
         }
     }
 }
@@ -23,7 +23,7 @@ struct RecupShift: Hashable {
 
     var hours: String? {
         guard let from else { return nil }
-        return to.map { "\(from) – \($0)" } ?? t("from \(from)", "vanaf \(from)")
+        return to.map { "\(from) – \($0)" } ?? t("from \(from)", "vanaf \(from)", "à partir de \(from)")
     }
 }
 

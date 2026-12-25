@@ -20,9 +20,9 @@ struct InAppWeb: View {
                 .ignoresSafeArea(edges: .bottom)
                 .overlay(alignment: .top) { if loading { ProgressView().padding() } }
             .navigationTitle(host).navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(t("Close", "Sluiten")) { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(t("Close", "Sluiten", "Fermer")) { dismiss() } } }
             .quickLookPreview($file)
-            .alert(t("Couldn't download this file", "Kon dit bestand niet downloaden"), isPresented: $problem) { Button("OK", role: .cancel) {} }
+            .alert(t("Couldn't download this file", "Kon dit bestand niet downloaden", "Impossible de télécharger ce fichier"), isPresented: $problem) { Button("OK", role: .cancel) {} }
         }
     }
 

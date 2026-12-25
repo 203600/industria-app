@@ -73,42 +73,42 @@ fun ToledoScreen(state: AppState, toledo: ToledoState, actions: UiActions, onCou
             if (!toledo.signedIn) item { LoginCard(toledo, actions) }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ToledoTile(t("Alma menu", "Alma-menu"), Icons.Rounded.Restaurant, Modifier.weight(1f), onAlma)
+                    ToledoTile(t("Alma menu", "Alma-menu", "Menu Alma"), Icons.Rounded.Restaurant, Modifier.weight(1f), onAlma)
                     ToledoTile("Mail", Icons.Rounded.Mail, Modifier.weight(1f)) { actions.open(Links.MAIL) }
                     ToledoTile("KU Loket", Icons.Rounded.ManageAccounts, Modifier.weight(1f)) { actions.open(Links.KU_LOKET) }
                 }
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ToledoTile(t("Libraries", "Bibliotheken"), Icons.Rounded.LocalLibrary, Modifier.weight(1f), onLibraries)
-                    ToledoTile(t("Find a room", "Lokaal zoeken"), Icons.Rounded.MeetingRoom, Modifier.weight(1f)) { findRoom = true }
+                    ToledoTile(t("Libraries", "Bibliotheken", "Bibliothèques"), Icons.Rounded.LocalLibrary, Modifier.weight(1f), onLibraries)
+                    ToledoTile(t("Find a room", "Lokaal zoeken", "Trouver un local"), Icons.Rounded.MeetingRoom, Modifier.weight(1f)) { findRoom = true }
                 }
             }
             if (toledo.signedIn) {
-                if (toledo.failed) item { EmptyNote(t("Couldn't refresh Toledo. Pull down to try again.", "Kon Toledo niet vernieuwen. Trek omlaag om opnieuw te proberen.")) }
+                if (toledo.failed) item { EmptyNote(t("Couldn't refresh Toledo. Pull down to try again.", "Kon Toledo niet vernieuwen. Trek omlaag om opnieuw te proberen.", "Impossible d'actualiser Toledo. Tire vers le bas pour réessayer.")) }
                 item { SectionTitle("Deadlines") }
-                if (deadlines.isEmpty()) item { EmptyNote(t("Nothing due in the coming weeks.", "De komende weken hoef je niets in te dienen.")) }
+                if (deadlines.isEmpty()) item { EmptyNote(t("Nothing due in the coming weeks.", "De komende weken hoef je niets in te dienen.", "Rien à remettre dans les prochaines semaines.")) }
                 deadlines.groupBy { it.start.toLocalDate() }.forEach { (day, entries) ->
                     item { Text(day.relative(state.today), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     items(entries) { DayItemRow(DayItem.Entry(it), day, onEvent = {}) }
                 }
-                item { SectionTitle(t("Courses", "Vakken")) }
+                item { SectionTitle(t("Courses", "Vakken", "Cours")) }
                 if (toledo.courses.size > 6) item {
                     OutlinedTextField(
                         query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
-                        placeholder = { Text(t("Search courses", "Zoek vakken")) }, shape = MaterialTheme.shapes.medium,
+                        placeholder = { Text(t("Search courses", "Zoek vakken", "Chercher un cours")) }, shape = MaterialTheme.shapes.medium,
                     )
                 }
-                if (courses.isEmpty() && !toledo.loading) item { EmptyNote(t("No courses found.", "Geen vakken gevonden.")) }
+                if (courses.isEmpty() && !toledo.loading) item { EmptyNote(t("No courses found.", "Geen vakken gevonden.", "Aucun cours trouvé.")) }
                 items(courses, key = { it.id }) { CourseRow(it) { onCourse(it.id) } }
                 if (toledo.news.isNotEmpty()) {
-                    item { SectionTitle(t("Announcements", "Aankondigingen")) }
+                    item { SectionTitle(t("Announcements", "Aankondigingen", "Annonces")) }
                     items(toledo.news) { AnnouncementCard(it, true, actions) }
                 }
             }
-            item { SectionTitle(t("Class timetable", "Lessenrooster")) }
+            item { SectionTitle(t("Class timetable", "Lessenrooster", "Horaire de cours")) }
             item { TimetableCard(state, actions) }
-            if (toledo.signedIn) item { TextButton(actions.logOutToledo) { Text(t("Log out of Toledo", "Uitloggen bij Toledo")) } }
+            if (toledo.signedIn) item { TextButton(actions.logOutToledo) { Text(t("Log out of Toledo", "Uitloggen bij Toledo", "Se déconnecter de Toledo")) } }
         }
     }
 }
@@ -118,13 +118,13 @@ private fun LoginCard(toledo: ToledoState, actions: UiActions) {
     val colors = MaterialTheme.colorScheme
     Card(colors = CardDefaults.cardColors(colors.primaryContainer, colors.onPrimaryContainer)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(8.dp)) {
-            Text(if (toledo.expired) t("Log in to Toledo again", "Log opnieuw in bij Toledo") else t("Log in to Toledo", "Log in bij Toledo"), style = MaterialTheme.typography.titleMedium)
+            Text(if (toledo.expired) t("Log in to Toledo again", "Log opnieuw in bij Toledo", "Reconnecte-toi à Toledo") else t("Log in to Toledo", "Log in bij Toledo", "Connecte-toi à Toledo"), style = MaterialTheme.typography.titleMedium)
             Text(
-                if (toledo.failed) t("Couldn't reach Toledo. Check your connection and try again.", "Kon Toledo niet bereiken. Controleer je verbinding en probeer opnieuw.")
-                else t("See your courses, files, announcements, grades and deadlines here. You log in on KU Leuven's own page.", "Zie hier je vakken, bestanden, aankondigingen, punten en deadlines. Je logt in op de pagina van KU Leuven zelf."),
+                if (toledo.failed) t("Couldn't reach Toledo. Check your connection and try again.", "Kon Toledo niet bereiken. Controleer je verbinding en probeer opnieuw.", "Impossible de joindre Toledo. Vérifie ta connexion et réessaie.")
+                else t("See your courses, files, announcements, grades and deadlines here. You log in on KU Leuven's own page.", "Zie hier je vakken, bestanden, aankondigingen, punten en deadlines. Je logt in op de pagina van KU Leuven zelf.", "Vois ici tes cours, fichiers, annonces, notes et échéances. Tu te connectes sur la page de KU Leuven même."),
             )
             Button({ actions.open(Toledo.LOGIN) }, Modifier.fillMaxWidth(), enabled = !toledo.loading) {
-                if (toledo.loading) CircularProgressIndicator(Modifier.padding(4.dp)) else Text(t("Log in with KU Leuven", "Inloggen met KU Leuven"))
+                if (toledo.loading) CircularProgressIndicator(Modifier.padding(4.dp)) else Text(t("Log in with KU Leuven", "Inloggen met KU Leuven", "Se connecter avec KU Leuven"))
             }
         }
     }
@@ -188,32 +188,32 @@ private fun TimetableCard(state: AppState, actions: UiActions) {
         Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (linked) t("In your agenda", "In je agenda") else if (loading) t("Loading from KU Loket…", "Laden uit KU Loket…") else t("Not in your agenda yet", "Nog niet in je agenda"),
+                    if (linked) t("In your agenda", "In je agenda", "Dans ton agenda") else if (loading) t("Loading from KU Loket…", "Laden uit KU Loket…", "Chargement depuis KU Loket…") else t("Not in your agenda yet", "Nog niet in je agenda", "Pas encore dans ton agenda"),
                     Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
                 )
-                if (linked) TextButton({ actions.disconnect(source) }) { Text(t("Remove", "Verwijderen")) }
+                if (linked) TextButton({ actions.disconnect(source) }) { Text(t("Remove", "Verwijderen", "Retirer")) }
                 if (loading) CircularProgressIndicator(Modifier.size(24.dp))
             }
             if (!linked && !loading) {
                 if (state.timetableImport == TimetableImportState.NO_LINK) {
-                    Text(t("KU Loket has no calendar for you yet. Turn on Agenda Sync there, then close the page.", "KU Loket heeft nog geen agenda voor jou. Zet daar Agenda Sync aan en sluit dan de pagina."))
-                    Button({ actions.open(KuLoket.AGENDA_SYNC) }, Modifier.fillMaxWidth()) { Text(t("Turn on in KU Loket", "Aanzetten in KU Loket")) }
+                    Text(t("KU Loket has no calendar for you yet. Turn on Agenda Sync there, then close the page.", "KU Loket heeft nog geen agenda voor jou. Zet daar Agenda Sync aan en sluit dan de pagina.", "KU Loket n'a pas encore d'agenda pour toi. Active Agenda Sync là-bas, puis ferme la page."))
+                    Button({ actions.open(KuLoket.AGENDA_SYNC) }, Modifier.fillMaxWidth()) { Text(t("Turn on in KU Loket", "Aanzetten in KU Loket", "Activer dans KU Loket")) }
                 } else {
-                    if (state.timetableImport == TimetableImportState.FAILED) Text(t("KU Loket needs you to log in once more.", "Je moet nog eens inloggen bij KU Loket."))
-                    Button({ actions.open(KuLoket.FEED) }, Modifier.fillMaxWidth()) { Text(t("Load my timetable", "Mijn lessenrooster laden")) }
+                    if (state.timetableImport == TimetableImportState.FAILED) Text(t("KU Loket needs you to log in once more.", "Je moet nog eens inloggen bij KU Loket.", "Tu dois te connecter encore une fois à KU Loket."))
+                    Button({ actions.open(KuLoket.FEED) }, Modifier.fillMaxWidth()) { Text(t("Load my timetable", "Mijn lessenrooster laden", "Charger mon horaire")) }
                 }
-                TextButton({ open = !open }) { Text(if (open) t("Close", "Sluiten") else t("Use a calendar link instead", "Gebruik een agendalink")) }
+                TextButton({ open = !open }) { Text(if (open) t("Close", "Sluiten", "Fermer") else t("Use a calendar link instead", "Gebruik een agendalink", "Utiliser un lien d'agenda")) }
             }
             if (open && !linked) {
                 OutlinedTextField(
                     link, { link = it }, Modifier.fillMaxWidth(),
-                    label = { Text(t("Calendar link", "Agendalink")) }, placeholder = { Text("https://…/calendar.ics") }, singleLine = true,
+                    label = { Text(t("Calendar link", "Agendalink", "Lien d'agenda")) }, placeholder = { Text("https://…/calendar.ics") }, singleLine = true,
                 )
                 Text(
-                    t("The link stays on this phone. Anyone who has it can read your timetable, so don't share it.", "De link blijft op deze telefoon. Wie de link heeft, kan je rooster lezen, dus deel hem niet."),
+                    t("The link stays on this phone. Anyone who has it can read your timetable, so don't share it.", "De link blijft op deze telefoon. Wie de link heeft, kan je rooster lezen, dus deel hem niet.", "Le lien reste sur ce téléphone. Toute personne qui l'a peut lire ton horaire, donc ne le partage pas."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                 )
-                Button({ actions.connect(source, link) }, enabled = link.isNotBlank() && !loading) { Text(t("Save link", "Link bewaren")) }
+                Button({ actions.connect(source, link) }, enabled = link.isNotBlank() && !loading) { Text(t("Save link", "Link bewaren", "Enregistrer le lien")) }
             }
         }
     }

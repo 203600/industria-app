@@ -18,8 +18,8 @@ fun LocalDate.short(): String = format(pattern("EEE d MMM"))
 fun LocalDateTime.clock(): String = format(clock)
 
 fun LocalDate.relative(today: LocalDate): String = when (this) {
-    today -> t("Today", "Vandaag")
-    today.plusDays(1) -> t("Tomorrow", "Morgen")
+    today -> t("Today", "Vandaag", "Aujourd'hui")
+    today.plusDays(1) -> t("Tomorrow", "Morgen", "Demain")
     else -> long().replaceFirstChar { it.uppercase() }
 }
 
@@ -36,13 +36,13 @@ fun IndustriaEvent.dateText(): String {
 }
 
 fun IndustriaEvent.countdown(now: LocalDateTime): String {
-    if (start <= now) return t("Happening now", "Nu bezig")
+    if (start <= now) return t("Happening now", "Nu bezig", "En ce moment")
     val days = ChronoUnit.DAYS.between(now.toLocalDate(), start.toLocalDate())
     val minutes = Duration.between(now, start).toMinutes()
     return when {
-        days == 0L && minutes < 60 -> t("In ${minutes.coerceAtLeast(1)} min", "Over ${minutes.coerceAtLeast(1)} min")
-        days == 0L -> t("Today at ${start.clock()}", "Vandaag om ${start.clock()}")
-        days == 1L -> t("Tomorrow", "Morgen")
-        else -> t("In $days days", "Over $days dagen")
+        days == 0L && minutes < 60 -> t("In ${minutes.coerceAtLeast(1)} min", "Over ${minutes.coerceAtLeast(1)} min", "Dans ${minutes.coerceAtLeast(1)} min")
+        days == 0L -> t("Today at ${start.clock()}", "Vandaag om ${start.clock()}", "Aujourd'hui à ${start.clock()}")
+        days == 1L -> t("Tomorrow", "Morgen", "Demain")
+        else -> t("In $days days", "Over $days dagen", "Dans $days jours")
     }
 }

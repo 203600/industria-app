@@ -280,6 +280,19 @@ class ScreensTest {
         }
     }
 
+    @Test fun french() {
+        Lang.use("fr")
+        show(connectedState.copy(signUps = setOf(76), shifts = be.industriaapp.data.MyShifts(11, emptyList())))
+        compose.onNodeWithText("Mardi 9 février", ignoreCase = true).assertIsDisplayed()
+        compose.waitForIdle()
+        shot("fr-home")
+        listOf("Events", "Agenda", "Toledo", "Imprimer", "Industria").forEach {
+            compose.onNode(hasText(it) and hasClickAction()).performClick()
+            compose.waitForIdle()
+            shot("fr-${it.lowercase()}")
+        }
+    }
+
     @org.junit.After fun english() = Lang.use("en")
 
     @Test fun hiddenHomeSection() {

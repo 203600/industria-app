@@ -77,13 +77,13 @@ fun HomeScreen(state: AppState, actions: UiActions, onEvent: (Int) -> Unit, onTa
                     IconButton(actions.toggleDarkMode) {
                         Icon(
                             if (state.darkMode) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                            if (state.darkMode) t("Switch to light mode", "Lichte modus") else t("Switch to dark mode", "Donkere modus"),
+                            if (state.darkMode) t("Switch to light mode", "Lichte modus", "Passer en mode clair") else t("Switch to dark mode", "Donkere modus", "Passer en mode sombre"),
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     }
-                    IconButton(onSettings) { Icon(Icons.Rounded.Settings, t("Settings", "Instellingen"), tint = MaterialTheme.colorScheme.primary) }
+                    IconButton(onSettings) { Icon(Icons.Rounded.Settings, t("Settings", "Instellingen", "Réglages"), tint = MaterialTheme.colorScheme.primary) }
                     IconButton({ onTab(Tab.INDUSTRIA) }) {
-                        Icon(Icons.Rounded.AccountCircle, t("Your Industria account", "Je Industria-account"), Modifier.size(32.dp), MaterialTheme.colorScheme.primary)
+                        Icon(Icons.Rounded.AccountCircle, t("Your Industria account", "Je Industria-account", "Ton compte Industria"), Modifier.size(32.dp), MaterialTheme.colorScheme.primary)
                     }
                 }
             }
@@ -92,7 +92,7 @@ fun HomeScreen(state: AppState, actions: UiActions, onEvent: (Int) -> Unit, onTa
                     HomeSection.ACTIVITIES -> {
                     item {
                         if (upcoming.isEmpty()) {
-                            EmptyNote(t("No upcoming activities on the website right now.", "Er staan nu geen komende activiteiten op de website."))
+                            EmptyNote(t("No upcoming activities on the website right now.", "Er staan nu geen komende activiteiten op de website.", "Aucune activité à venir sur le site pour le moment."))
                         } else {
                             val pager = rememberPagerState { upcoming.size }
                             HorizontalPager(pager, pageSpacing = 12.dp, contentPadding = PaddingValues(end = if (upcoming.size > 1) 28.dp else 0.dp)) {
@@ -111,7 +111,7 @@ fun HomeScreen(state: AppState, actions: UiActions, onEvent: (Int) -> Unit, onTa
                         ) {
                             Shortcut("Toledo", Icons.Rounded.School, Modifier.weight(1f)) { onTab(Tab.TOLEDO) }
                             Shortcut("Mail", Icons.Rounded.Mail, Modifier.weight(1f)) { actions.open(Links.MAIL) }
-                            Shortcut(t("Books", "Boeken"), Icons.Rounded.AutoStories, Modifier.weight(1f)) { actions.open(Links.BOOKS) }
+                            Shortcut(t("Books", "Boeken", "Livres"), Icons.Rounded.AutoStories, Modifier.weight(1f)) { actions.open(Links.BOOKS) }
                             Shortcut("Alma", Icons.Rounded.Restaurant, Modifier.weight(1f), onAlma)
                         }
                     }
@@ -125,12 +125,12 @@ fun HomeScreen(state: AppState, actions: UiActions, onEvent: (Int) -> Unit, onTa
                     HomeSection.TODAY -> {
                     item {
                         Row(verticalAlignment = Alignment.Bottom) {
-                            Box(Modifier.weight(1f)) { SectionTitle(t("Today", "Vandaag")) }
-                            TextButton({ onTab(Tab.AGENDA) }) { Text(t("Full agenda", "Volledige agenda")) }
+                            Box(Modifier.weight(1f)) { SectionTitle(t("Today", "Vandaag", "Aujourd'hui")) }
+                            TextButton({ onTab(Tab.AGENDA) }) { Text(t("Full agenda", "Volledige agenda", "Agenda complet")) }
                         }
                     }
                     if (today.isEmpty()) {
-                        item { EmptyNote(if (state.hasTimetable) t("Nothing planned today.", "Vandaag niets gepland.") else t("No Industria activities today.", "Vandaag geen activiteiten van Industria.")) }
+                        item { EmptyNote(if (state.hasTimetable) t("Nothing planned today.", "Vandaag niets gepland.", "Rien de prévu aujourd'hui.") else t("No Industria activities today.", "Vandaag geen activiteiten van Industria.", "Pas d'activité d'Industria aujourd'hui.")) }
                     }
                     items(today) { DayItemRow(it, state.today, onEvent, onPersonal, onShift = { actions.open(Links.MY_SHIFTS) }, onRoom = actions.open) }
                     if (!state.hasTimetable) {
@@ -140,8 +140,8 @@ fun HomeScreen(state: AppState, actions: UiActions, onEvent: (Int) -> Unit, onTa
                                 colors = CardDefaults.cardColors(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer),
                             ) {
                                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                                    Text(t("Add your class timetable", "Voeg je lessenrooster toe"), style = MaterialTheme.typography.titleMedium)
-                                    Text(t("See classes and activities together, and which ones overlap.", "Zie lessen en activiteiten samen, en welke overlappen."))
+                                    Text(t("Add your class timetable", "Voeg je lessenrooster toe", "Ajoute ton horaire de cours"), style = MaterialTheme.typography.titleMedium)
+                                    Text(t("See classes and activities together, and which ones overlap.", "Zie lessen en activiteiten samen, en welke overlappen.", "Vois les cours et les activités ensemble, et lesquels se chevauchent."))
                                 }
                             }
                         }
@@ -207,7 +207,7 @@ private fun FavouriteDishes(state: AppState, onAlma: () -> Unit) {
     Card(onAlma, colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Text("$name, ${day.relative(state.today)}", style = MaterialTheme.typography.titleMedium)
-            if (dishes.isEmpty()) Text(t("None of your favourite dishes is on the menu.", "Geen van je favoriete gerechten staat op het menu."))
+            if (dishes.isEmpty()) Text(t("None of your favourite dishes is on the menu.", "Geen van je favoriete gerechten staat op het menu.", "Aucun de tes plats favoris n'est au menu."))
             dishes.forEach { Text("♥ ${it.name}") }
         }
     }

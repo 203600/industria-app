@@ -89,8 +89,8 @@ fun RecupScreen(state: AppState, actions: UiActions, onAbout: () -> Unit, onBack
                 item { Header(onBack) }
                 item {
                     Row(Modifier.padding(horizontal = 20.dp).height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
-                        PhotoTile("drank-2.jpg", t("Price list", "Prijslijst"), t("Our prices", "Onze prijzen"), Modifier.weight(1f)) { actions.open(RecupList.PRICES) }
-                        PhotoTile("rood-2.jpg", t("The bar", "De fakbar"), t("About Recup", "Over Recup"), Modifier.weight(1f), onAbout)
+                        PhotoTile("drank-2.jpg", t("Price list", "Prijslijst", "Liste des prix"), t("Our prices", "Onze prijzen", "Nos prix"), Modifier.weight(1f)) { actions.open(RecupList.PRICES) }
+                        PhotoTile("rood-2.jpg", t("The bar", "De fakbar", "Le bar"), t("About Recup", "Over Recup", "À propos de Recup"), Modifier.weight(1f), onAbout)
                     }
                 }
                 item {
@@ -117,7 +117,7 @@ private fun LazyListScope.shifts(
     recup.days.find { it.date == tonight }?.party?.let { item { Column(side) { TonightCard(it) } } }
     if (parties.isNotEmpty()) item {
         Column(side) {
-            Heading(t("Coming up", "Binnenkort"))
+            Heading(t("Coming up", "Binnenkort", "Bientôt"))
             parties.forEach { day ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(14.dp)) {
                     Text(day.date.short(), Modifier.widthIn(min = 92.dp), color = RecupYellow)
@@ -128,11 +128,12 @@ private fun LazyListScope.shifts(
     }
     item {
         Column(side, Arrangement.spacedBy(8.dp)) {
-            Heading(t("Free shifts", "Vrije shiften"))
+            Heading(t("Free shifts", "Vrije shiften", "Shifts libres"))
             Text(
                 t(
                     "Tap a shift to ask ${recup.contact.name} for it. The app copies a message, which you paste in Messenger.",
                     "Tik op een shift om die aan ${recup.contact.name} te vragen. De app kopieert een bericht, dat je in Messenger plakt.",
+                    "Touche un shift pour le demander à ${recup.contact.name}. L'appli copie un message, que tu colles dans Messenger.",
                 ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -140,13 +141,13 @@ private fun LazyListScope.shifts(
     }
     item {
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), Arrangement.spacedBy(8.dp)) {
-            FilterChip(role == null, { onRole(null) }, { Text(t("All", "Alles")) }, shape = card)
+            FilterChip(role == null, { onRole(null) }, { Text(t("All", "Alles", "Tout")) }, shape = card)
             roles.forEach { FilterChip(role == it, { onRole(it) }, { Text(it.label) }, shape = card) }
         }
     }
-    if (days.isEmpty()) item { EmptyNote(t("No free shifts in the list right now.", "Er staan nu geen vrije shiften in de lijst."), side) }
+    if (days.isEmpty()) item { EmptyNote(t("No free shifts in the list right now.", "Er staan nu geen vrije shiften in de lijst.", "Aucun shift libre dans la liste pour le moment."), side) }
     items(days, key = { it.date.toString() }) { Column(side) { DayCard(it, recup.contact, state, actions) } }
-    item { EmptyNote(t("From Recup's own shift list. ${recup.contact.name} decides who gets a shift.", "Uit de shiftenlijst van Recup. ${recup.contact.name} beslist wie een shift krijgt."), side) }
+    item { EmptyNote(t("From Recup's own shift list. ${recup.contact.name} decides who gets a shift.", "Uit de shiftenlijst van Recup. ${recup.contact.name} beslist wie een shift krijgt.", "D'après la liste de shifts de Recup. ${recup.contact.name} décide qui reçoit un shift."), side) }
 }
 
 /** Recup's logo over a photo of the crowd, with the slanted edge of their site. Both come from there. */
@@ -171,7 +172,7 @@ private fun Header(onBack: () -> Unit) {
             "$PHOTOS/cupppie.png", contentDescription = if (logo) "Recup" else null,
             Modifier.align(Alignment.Center).fillMaxWidth(0.8f).height(150.dp), contentScale = ContentScale.Fit, onSuccess = { logo = true },
         )
-        IconButton(onBack, Modifier.padding(4.dp)) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Back", "Terug")) }
+        IconButton(onBack, Modifier.padding(4.dp)) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Back", "Terug", "Retour")) }
     }
 }
 
@@ -197,7 +198,7 @@ private fun PhotoTile(photo: String, title: String, button: String, modifier: Mo
 @Composable
 private fun TonightCard(party: String) {
     Column(Modifier.fillMaxWidth().border(2.dp, RecupYellow).padding(6.dp).background(RecupYellow).padding(16.dp), Arrangement.spacedBy(4.dp)) {
-        Text(t("Tonight at Recup", "Vanavond in Recup"), color = Color.Black)
+        Text(t("Tonight at Recup", "Vanavond in Recup", "Ce soir au Recup"), color = Color.Black)
         Text(party, color = Color.Black, fontFamily = FontFamily.Serif, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
     }
 }
@@ -210,7 +211,7 @@ private fun DayCard(day: RecupDay, contact: RecupContact, state: AppState, actio
         day.party?.let { Text(it, Modifier.padding(horizontal = 16.dp), color = RecupYellow, style = MaterialTheme.typography.labelLarge) }
         day.free.forEach { shift ->
             Row(
-                Modifier.fillMaxWidth().clickable(onClickLabel = t("Ask ${contact.name}", "Vraag ${contact.name}")) {
+                Modifier.fillMaxWidth().clickable(onClickLabel = t("Ask ${contact.name}", "Vraag ${contact.name}", "Demander à ${contact.name}")) {
                     clipboard.setText(AnnotatedString(request(day, shift, contact)))
                     actions.open(contact.url)
                 }.padding(horizontal = 16.dp, vertical = 10.dp),
@@ -219,7 +220,7 @@ private fun DayCard(day: RecupDay, contact: RecupContact, state: AppState, actio
                 Column(Modifier.weight(1f)) {
                     Text(listOfNotNull(shift.role.label, shift.hours).joinToString(", "))
                     Text(
-                        if (shift.free == 1) t("1 place free", "1 plaats vrij") else t("${shift.free} places free", "${shift.free} plaatsen vrij"),
+                        if (shift.free == 1) t("1 place free", "1 plaats vrij", "1 place libre") else t("${shift.free} places free", "${shift.free} plaatsen vrij", "${shift.free} places libres"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -235,5 +236,6 @@ private fun request(day: RecupDay, shift: RecupShift, contact: RecupContact): St
     return t(
         "Hi ${contact.name}! Is the $role shift at Recup on ${day.date.long()}$time still free? I'd like to do it.",
         "Hoi ${contact.name}! Is de shift als $role in Recup op ${day.date.long()}$time nog vrij? Ik wil die graag doen.",
+        "Salut ${contact.name} ! Le shift ($role) au Recup le ${day.date.long()}$time est-il encore libre ? J'aimerais le faire.",
     )
 }

@@ -60,18 +60,18 @@ fun AlmaScreen(
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(start = 4.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Back", "Terug")) }
-            Text(t("Alma menu", "Alma-menu"), style = MaterialTheme.typography.titleLarge)
+            IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Back", "Terug", "Retour")) }
+            Text(t("Alma menu", "Alma-menu", "Menu Alma"), style = MaterialTheme.typography.titleLarge)
         }
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), Arrangement.spacedBy(8.dp)) {
             Alma.restaurants.forEach { (id, name) -> FilterChip(restaurant == id, { onSettings(settings.copy(almaRestaurant = id)) }, { Text(name) }) }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton({ chosen = day.minusDays(1) }, enabled = day > today) {
-                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, t("Previous day", "Vorige dag"))
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, t("Previous day", "Vorige dag", "Jour précédent"))
             }
             Text(day.relative(today), Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
-            IconButton({ chosen = day.plusDays(1) }) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, t("Next day", "Volgende dag")) }
+            IconButton({ chosen = day.plusDays(1) }) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, t("Next day", "Volgende dag", "Jour suivant")) }
         }
         val menu: suspend () -> List<Dish> = {
             chosen?.let { load(restaurant, it).menu } ?: Alma.nextMenu(restaurant, today, load)?.let { (first, dishes) -> next = first; dishes }.orEmpty()
@@ -81,13 +81,13 @@ fun AlmaScreen(
                 Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                if (menu.isEmpty()) item { EmptyNote(if (chosen == null) t("No menu planned yet.", "Nog geen menu gepland.") else t("No menu for this day. The restaurant is probably closed.", "Geen menu voor deze dag. Het restaurant is waarschijnlijk gesloten.")) }
-                if (chosen == null && day != today && menu.isNotEmpty()) item { EmptyNote(t("No menu until then, so this is the next one.", "Tot dan is er geen menu, dus dit is het volgende.")) }
+                if (menu.isEmpty()) item { EmptyNote(if (chosen == null) t("No menu planned yet.", "Nog geen menu gepland.", "Pas encore de menu prévu.") else t("No menu for this day. The restaurant is probably closed.", "Geen menu voor deze dag. Het restaurant is waarschijnlijk gesloten.", "Pas de menu pour ce jour. Le restaurant est probablement fermé.")) }
+                if (chosen == null && day != today && menu.isNotEmpty()) item { EmptyNote(t("No menu until then, so this is the next one.", "Tot dan is er geen menu, dus dit is het volgende.", "Pas de menu d'ici là, voici donc le prochain.")) }
                 menu.groupBy { it.category }.forEach { (category, dishes) ->
                     item { SectionTitle(category) }
                     items(dishes) { DishRow(it, settings.isFavourite(it)) { onSettings(settings.toggleFavourite(it)) } }
                 }
-                if (menu.isNotEmpty()) item { EmptyNote(t("Prices for KU Leuven students and staff. Source: alma.be", "Prijzen voor studenten en personeel van KU Leuven. Bron: alma.be")) }
+                if (menu.isNotEmpty()) item { EmptyNote(t("Prices for KU Leuven students and staff. Source: alma.be", "Prijzen voor studenten en personeel van KU Leuven. Bron: alma.be", "Prix pour les étudiants et le personnel de KU Leuven. Source : alma.be")) }
             }
         }
     }
@@ -112,7 +112,7 @@ private fun DishRow(dish: Dish, favourite: Boolean, onFavourite: () -> Unit) {
             IconButton(onFavourite) {
                 Icon(
                     if (favourite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                    if (favourite) t("Remove ${dish.name} from favourites", "${dish.name} uit favorieten halen") else t("Add ${dish.name} to favourites", "${dish.name} als favoriet bewaren"),
+                    if (favourite) t("Remove ${dish.name} from favourites", "${dish.name} uit favorieten halen", "Retirer ${dish.name} des favoris") else t("Add ${dish.name} to favourites", "${dish.name} als favoriet bewaren", "Ajouter ${dish.name} aux favoris"),
                     tint = if (favourite) LogoRed else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

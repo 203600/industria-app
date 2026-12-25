@@ -101,7 +101,7 @@ object PlanSync {
     private fun notify(context: Context, item: PlanItem) {
         if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val manager = context.getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(CHANNEL, t("Reminders", "Herinneringen"), NotificationManager.IMPORTANCE_HIGH))
+        manager.createNotificationChannel(NotificationChannel(CHANNEL, t("Reminders", "Herinneringen", "Rappels"), NotificationManager.IMPORTANCE_HIGH))
         val day = item.start.toLocalDate().relative(LocalDateTime.now().toLocalDate())
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_reminder).setContentTitle(item.title)
@@ -128,7 +128,7 @@ object PlanSync {
                     }
                     is Plan.Row.Item -> RemoteViews(context.packageName, R.layout.widget_item).apply {
                         val item = row.item
-                        setTextViewText(R.id.time, if (item.allDay) t("All day", "Hele dag") else item.start.clock())
+                        setTextViewText(R.id.time, if (item.allDay) t("All day", "Hele dag", "Toute la journée") else item.start.clock())
                         setTextViewText(R.id.title, item.title)
                         setTextViewText(R.id.place, listOfNotNull(item.kind.label, item.location).joinToString(" · "))
                         setTextColor(R.id.time, text)
@@ -143,7 +143,7 @@ object PlanSync {
             views.addView(
                 R.id.rows,
                 RemoteViews(context.packageName, R.layout.widget_day).apply {
-                    setTextViewText(R.id.day, t("Nothing planned", "Niets gepland"))
+                    setTextViewText(R.id.day, t("Nothing planned", "Niets gepland", "Rien de prévu"))
                     setTextColor(R.id.day, quiet)
                 },
             )
@@ -169,11 +169,11 @@ object PlanSync {
 
 val PlanKind.label
     get() = when (this) {
-        PlanKind.CLASS -> t("Class", "Les")
-        PlanKind.SHIFT -> t("Your shift", "Jouw shift")
-        PlanKind.DEADLINE -> t("Deadline", "Deadline")
+        PlanKind.CLASS -> t("Class", "Les", "Cours")
+        PlanKind.SHIFT -> t("Your shift", "Jouw shift", "Ton shift")
+        PlanKind.DEADLINE -> t("Deadline", "Deadline", "Échéance")
         PlanKind.ACTIVITY -> "Industria"
-        PlanKind.PERSONAL -> t("Personal", "Persoonlijk")
+        PlanKind.PERSONAL -> t("Personal", "Persoonlijk", "Personnel")
     }
 
 private val PlanKind.color

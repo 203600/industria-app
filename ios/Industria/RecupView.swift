@@ -30,8 +30,8 @@ struct RecupView: View {
             LazyVStack(alignment: .leading, spacing: 12) {
                 header
                 HStack(spacing: 12) {
-                    tile("drank-2.jpg", t("Price list", "Prijslijst"), t("Our prices", "Onze prijzen")) { page = WebPage(RecupList.prices) }
-                    tile("rood-2.jpg", t("The bar", "De fakbar"), t("About Recup", "Over Recup"), action: onAbout)
+                    tile("drank-2.jpg", t("Price list", "Prijslijst", "Liste des prix"), t("Our prices", "Onze prijzen", "Nos prix")) { page = WebPage(RecupList.prices) }
+                    tile("rood-2.jpg", t("The bar", "De fakbar", "Le bar"), t("About Recup", "Over Recup", "À propos de Recup"), action: onAbout)
                 }
                 .padding(.horizontal, 20)
                 Button("Instagram @fakbar_recup") { openURL(URL(string: RecupList.instagram)!) }.padding(.horizontal, 20)
@@ -101,14 +101,14 @@ struct RecupView: View {
         return LazyVStack(alignment: .leading, spacing: 12) {
             if let party = days.first(where: { $0.date == tonight })?.party {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(t("Tonight at Recup", "Vanavond in Recup"))
+                    Text(t("Tonight at Recup", "Vanavond in Recup", "Ce soir au Recup"))
                     Text(party).font(.system(.title, design: .serif).bold())
                 }
                 .foregroundStyle(.black).padding(16).frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.recup).padding(6).border(Color.recup, width: 2)
             }
             if !parties.isEmpty {
-                heading(t("Coming up", "Binnenkort"))
+                heading(t("Coming up", "Binnenkort", "Bientôt"))
                 ForEach(parties) { day in
                     HStack(spacing: 14) {
                         Text(day.date.short).foregroundStyle(Color.recup).frame(minWidth: 92, alignment: .leading)
@@ -117,22 +117,24 @@ struct RecupView: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-            heading(t("Free shifts", "Vrije shiften"))
+            heading(t("Free shifts", "Vrije shiften", "Shifts libres"))
             Text(t("Tap a shift to ask \(contact.name) for it. The app copies a message, which you paste in Messenger.",
-                   "Tik op een shift om die aan \(contact.name) te vragen. De app kopieert een bericht, dat je in Messenger plakt."))
+                   "Tik op een shift om die aan \(contact.name) te vragen. De app kopieert een bericht, dat je in Messenger plakt.",
+                   "Touche un shift pour le demander à \(contact.name). L'appli copie un message, que tu colles dans Messenger."))
                 .foregroundStyle(.secondary)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    chip(t("All", "Alles"), nil)
+                    chip(t("All", "Alles", "Tout"), nil)
                     ForEach(RecupRole.allCases, id: \.self) { chip($0.label, $0) }
                 }
             }
             if shown.isEmpty {
-                Text(t("No free shifts in the list right now.", "Er staan nu geen vrije shiften in de lijst.")).foregroundStyle(.secondary)
+                Text(t("No free shifts in the list right now.", "Er staan nu geen vrije shiften in de lijst.", "Aucun shift libre dans la liste pour le moment.")).foregroundStyle(.secondary)
             }
             ForEach(shown) { card($0, contact) }
             Text(t("From Recup's own shift list. \(contact.name) decides who gets a shift.",
-                   "Uit de shiftenlijst van Recup. \(contact.name) beslist wie een shift krijgt.")).font(.footnote).foregroundStyle(.secondary)
+                   "Uit de shiftenlijst van Recup. \(contact.name) beslist wie een shift krijgt.",
+                   "D'après la liste de shifts de Recup. \(contact.name) décide qui reçoit un shift.")).font(.footnote).foregroundStyle(.secondary)
         }
     }
 
@@ -157,7 +159,7 @@ struct RecupView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text([shift.role.label, shift.hours].compactMap { $0 }.joined(separator: ", ")).foregroundStyle(.white)
-                            Text(shift.free == 1 ? t("1 place free", "1 plaats vrij") : t("\(shift.free) places free", "\(shift.free) plaatsen vrij"))
+                            Text(shift.free == 1 ? t("1 place free", "1 plaats vrij", "1 place libre") : t("\(shift.free) places free", "\(shift.free) plaatsen vrij", "\(shift.free) places libres"))
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
@@ -165,7 +167,7 @@ struct RecupView: View {
                     }
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain).accessibilityHint(t("Asks \(contact.name)", "Vraagt het aan \(contact.name)"))
+                .buttonStyle(.plain).accessibilityHint(t("Asks \(contact.name)", "Vraagt het aan \(contact.name)", "Demande à \(contact.name)"))
             }
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading)
@@ -177,7 +179,8 @@ struct RecupView: View {
         let time = shift.hours.map { " (\($0))" } ?? ""
         UIPasteboard.general.string = t(
             "Hi \(contact.name)! Is the \(role) shift at Recup on \(day.date.long)\(time) still free? I'd like to do it.",
-            "Hoi \(contact.name)! Is de shift als \(role) in Recup op \(day.date.long)\(time) nog vrij? Ik wil die graag doen.")
+            "Hoi \(contact.name)! Is de shift als \(role) in Recup op \(day.date.long)\(time) nog vrij? Ik wil die graag doen.",
+            "Salut \(contact.name) ! Le shift (\(role)) au Recup le \(day.date.long)\(time) est-il encore libre ? J'aimerais le faire.")
         openURL(URL(string: contact.url)!)
     }
 }
