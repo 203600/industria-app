@@ -1,7 +1,8 @@
 tap() { python3 out/tap.py "$1"; }
 shot() { adb exec-out screencap -p > out/$1.png; }
 adb install out/app.apk; adb logcat -c
-adb shell am start -W -n be.industriaapp/.MainActivity; sleep 8; shot home
+adb shell am start -W -n be.industriaapp/.MainActivity; sleep 8; sleep 15; tap Wait; shot home
+tap Wait; sleep 2
 for i in 1 2 3 4 5; do adb shell input swipe 540 1700 540 700 300; sleep 1; done
 sleep 8; shot cards
 tap "International Halloweenfak"; sleep 10; shot album
