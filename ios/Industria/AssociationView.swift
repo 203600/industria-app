@@ -9,7 +9,8 @@ enum Links {
     static let accountLogin = "https://app.industria.be/user/login/?next=/activities/me/"
     static let accountRegister = "https://app.industria.be/user/register/"
     static let mySignUps = "https://app.industria.be/activities/me/"
-    static let myShifts = "https://app.industria.be/shifts/"
+    static let myShifts = "https://app.industria.be/shifts/me/"
+    static let allShifts = "https://app.industria.be/shifts/"
     static let myRewards = "https://app.industria.be/shifts/rewards/"
     /// KU Leuven Authenticator. Its App Store page has an Open button when it is installed.
     static let authenticator = "itms-apps://apps.apple.com/be/app/id1313409950"
@@ -138,8 +139,8 @@ struct AssociationView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Your Industria account").font(.headline)
             if model.signUps != nil {
-                Text("You're logged in.")
-                buttons([("My shifts", Links.myShifts), ("My rewards", Links.myRewards), ("My account", Links.account)])
+                Text(model.shifts?.points.map { "You're logged in and have \($0) points." } ?? "You're logged in.")
+                buttons([("My shifts", Links.myShifts), ("Find a shift", Links.allShifts), ("My rewards", Links.myRewards), ("My account", Links.account)])
                 Button("Log out") { Task { await model.logOut() } }
             } else {
                 Text("Log in to sign up for activities and see your sign-ups here.")

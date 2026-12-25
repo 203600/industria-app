@@ -34,6 +34,18 @@ class Web {
         else EventParser.listIds(response.parse()).toSet()
     }
 
+    /** The student's own shifts, or null when [cookie] is not logged in. */
+    suspend fun shifts(cookie: String): MyShifts? = withContext(Dispatchers.IO) {
+        fun load(url: String): Document? {
+            val response = Jsoup.connect(url).header("Cookie", cookie).timeout(15_000).execute()
+            return response.parse().takeIf { response.url().path.trimEnd('/') == URL(SHIFTS).path.trimEnd('/') }
+        }
+        val page = load(SHIFTS) ?: return@withContext null
+        val first = ShiftParser.parse(page)
+        val more = ShiftParser.activityIds(page).take(MAX_SHIFT_PAGES).mapNotNull { load("$SHIFTS?a=$it") }
+        MyShifts(first.points, (first.shifts + more.flatMap { ShiftParser.parse(it).shifts }).distinct().sortedBy { it.start })
+    }
+
     private fun page(url: String): Document = Jsoup.connect(url).timeout(15_000).get()
 
     suspend fun calendar(link: String): String = withContext(Dispatchers.IO) {
@@ -65,6 +77,8 @@ class Web {
     companion object {
         const val ACCOUNT_SITE = "https://app.industria.be"
         const val SIGN_UPS = "$ACCOUNT_SITE/activities/me/"
+        const val SHIFTS = "$ACCOUNT_SITE/shifts/me/"
+        private const val MAX_SHIFT_PAGES = 10
         private const val MAX_FEED_BYTES = 8 * 1024 * 1024
 
         /** Cleans up a pasted calendar link. Null when it is not a secure web address. */

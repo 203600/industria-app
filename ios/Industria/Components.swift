@@ -202,6 +202,7 @@ struct DayRow: View {
         case .activity(let event): return event.title
         case .entry(let entry): return entry.title
         case .personal(let own): return own.title
+        case .shift(let shift): return shift.title
         }
     }
 
@@ -210,6 +211,7 @@ struct DayRow: View {
         case .activity(let event): return event.location
         case .entry(let entry): return entry.location
         case .personal(let own): return own.location
+        case .shift(let shift): return shift.location
         }
     }
 
@@ -218,6 +220,7 @@ struct DayRow: View {
         case .activity(let event): return event.end
         case .entry(let entry): return entry.end > entry.start ? entry.end : nil
         case .personal(let own): return own.end > own.start ? own.end : nil
+        case .shift(let shift): return shift.end
         }
     }
 
@@ -226,12 +229,13 @@ struct DayRow: View {
         case .activity: return "Industria"
         case .entry(let entry): return entry.source == .timetable ? "Class" : "Toledo"
         case .personal(let own): return own.weekly ? "Personal, every week" : "Personal"
+        case .shift: return "Your shift"
         }
     }
 
     private var accent: Color {
         switch item {
-        case .activity: return .logoRed
+        case .activity, .shift: return .logoRed
         case .personal: return .personal
         case .entry(let entry):
             let colors = model.courseColors
@@ -257,10 +261,23 @@ struct DayList: View {
                 // A repeated item is changed from its first day.
                 Button { editing = model.personal.first { $0.id == own.id } } label: { DayRow(item: item, day: day) }.buttonStyle(.plain)
                     .sheet(item: $editing) { PersonalItemEditor(item: $0) }
+            case .shift:
+                ShiftRow(item: item, day: day)
             case .entry:
                 DayRow(item: item, day: day)
             }
         }
+    }
+}
+
+/// A shift, which opens the student's shifts on Industria's site.
+private struct ShiftRow: View {
+    let item: DayItem
+    let day: Date
+    @State private var page: WebPage?
+
+    var body: some View {
+        Button { page = WebPage(Links.myShifts) } label: { DayRow(item: item, day: day) }.buttonStyle(.plain).opens($page)
     }
 }
 

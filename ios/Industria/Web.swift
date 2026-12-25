@@ -35,13 +35,31 @@ enum Web {
     /// Ids of the activities the student signed up for, or nil when `cookie` is not logged in.
     /// The site sends visitors without a login from this page to its welcome page.
     static func signUps(cookie: String) async throws -> Set<Int>? {
-        var request = URLRequest(url: URL(string: Links.mySignUps)!)
+        guard let html = try await accountPage(Links.mySignUps, cookie: cookie) else { return nil }
+        return Set(try EventParser.listIds(html))
+    }
+
+    /// The student's own shifts, or nil when `cookie` is not logged in.
+    static func shifts(cookie: String) async throws -> MyShifts? {
+        guard let page = try await accountPage(Links.myShifts, cookie: cookie) else { return nil }
+        var result = try ShiftParser.parse(page)
+        for id in try ShiftParser.activityIds(page).prefix(10) {
+            guard let more = try await accountPage("\(Links.myShifts)?a=\(id)", cookie: cookie) else { continue }
+            for shift in try ShiftParser.parse(more).shifts where !result.shifts.contains(shift) { result.shifts.append(shift) }
+        }
+        result.shifts.sort { $0.start < $1.start }
+        return result
+    }
+
+    private static func accountPage(_ link: String, cookie: String) async throws -> String? {
+        let url = URL(string: link)!
+        var request = URLRequest(url: url)
         request.setValue(cookie, forHTTPHeaderField: "Cookie")
         request.httpShouldHandleCookies = false
         let (data, response) = try await session.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw Failure() }
-        guard let path = response.url?.path, path.hasPrefix("/activities/me") else { return nil }
-        return Set(try EventParser.listIds(String(decoding: data, as: UTF8.self)))
+        guard let path = response.url?.path, path.hasPrefix(url.path) else { return nil }
+        return String(decoding: data, as: UTF8.self)
     }
 
     static func calendar(_ link: URL) async throws -> String {

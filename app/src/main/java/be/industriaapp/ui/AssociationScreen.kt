@@ -66,7 +66,8 @@ object Links {
     const val ACCOUNT_LOGIN = "https://app.industria.be/user/login/?next=/activities/me/"
     const val ACCOUNT_REGISTER = "https://app.industria.be/user/register/"
     const val MY_SIGN_UPS = "https://app.industria.be/activities/me/"
-    const val MY_SHIFTS = "https://app.industria.be/shifts/"
+    const val MY_SHIFTS = "https://app.industria.be/shifts/me/"
+    const val ALL_SHIFTS = "https://app.industria.be/shifts/"
     const val MY_REWARDS = "https://app.industria.be/shifts/rewards/"
     const val BOOKS = "https://kd.industria.be/modules/"
     const val MEMBERSHIP = "https://kd.industria.be/nl/winkelkarretje/?selected_modules%5B%5D=15"
@@ -211,9 +212,10 @@ private fun AccountCard(state: AppState, actions: UiActions) {
         Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(8.dp)) {
             Text("Your Industria account", style = MaterialTheme.typography.titleMedium)
             if (state.loggedIn) {
-                Text("You're logged in.")
+                Text(state.shifts?.points?.let { "You're logged in and have $it points." } ?: "You're logged in.")
                 Buttons {
                     OutlinedButton({ actions.open(Links.MY_SHIFTS) }) { Text("My shifts") }
+                    OutlinedButton({ actions.open(Links.ALL_SHIFTS) }) { Text("Find a shift") }
                     OutlinedButton({ actions.open(Links.MY_REWARDS) }) { Text("My rewards") }
                     OutlinedButton({ actions.open(Links.ACCOUNT) }) { Text("My account") }
                     OutlinedButton(actions.logOut) { Text("Log out") }

@@ -252,7 +252,8 @@ fun IndustriaScaffold(
                 )
                 Tab.EVENTS -> EventsScreen(state, actions, onEvent = { openEvent = it })
                 Tab.AGENDA -> AgendaScreen(
-                    state, onEvent = { openEvent = it }, onPersonal = { openPersonal = it }, onAdd = { addOn = it },
+                    state, onEvent = { openEvent = it }, onPersonal = { openPersonal = it },
+                    onShift = { actions.open(Links.MY_SHIFTS) }, onAdd = { addOn = it },
                     onConnect = { tab = Tab.TOLEDO },
                 )
                 Tab.TOLEDO -> {

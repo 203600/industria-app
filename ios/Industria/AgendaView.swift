@@ -26,7 +26,7 @@ struct AgendaView: View {
     private func visible(_ day: Date) -> [DayItem] {
         model.items(on: day).filter {
             switch $0 {
-            case .activity: return showActivities
+            case .activity, .shift: return showActivities
             case .entry: return showClasses
             case .personal: return showPersonal
             }
@@ -94,7 +94,7 @@ struct AgendaView: View {
     private func dayCell(_ date: Date) -> some View {
         let isSelected = date == day
         let items = visible(date)
-        let hasActivity = items.contains { if case .activity = $0 { return true } else { return false } }
+        let hasActivity = items.contains { if case .activity = $0 { return true } else if case .shift = $0 { return true } else { return false } }
         let hasEntry = items.contains { if case .entry = $0 { return true } else { return false } }
         let hasPersonal = items.contains { if case .personal = $0 { return true } else { return false } }
         let color: Color = isSelected ? Color(.systemBackground) : date == model.today ? .accentColor : .primary

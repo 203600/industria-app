@@ -113,7 +113,7 @@ fun HomeScreen(state: AppState, actions: UiActions, onEvent: (Int) -> Unit, onTa
             if (today.isEmpty()) {
                 item { EmptyNote(if (state.hasTimetable) "Nothing planned today." else "No Industria activities today.") }
             }
-            items(today) { DayItemRow(it, state.today, onEvent, onPersonal) }
+            items(today) { DayItemRow(it, state.today, onEvent, onPersonal, onShift = { actions.open(Links.MY_SHIFTS) }) }
             if (!state.hasTimetable) {
                 item {
                     Card(

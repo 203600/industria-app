@@ -50,7 +50,7 @@ private const val WEEKS_BACK = 2
 private const val WEEKS = WEEKS_BACK + 30
 
 @Composable
-fun AgendaScreen(state: AppState, onEvent: (Int) -> Unit, onPersonal: (Long) -> Unit, onAdd: (LocalDate) -> Unit, onConnect: () -> Unit) {
+fun AgendaScreen(state: AppState, onEvent: (Int) -> Unit, onPersonal: (Long) -> Unit, onShift: () -> Unit, onAdd: (LocalDate) -> Unit, onConnect: () -> Unit) {
     var selected by rememberSaveable { mutableStateOf(state.today) }
     var classes by rememberSaveable { mutableStateOf(true) }
     var activities by rememberSaveable { mutableStateOf(true) }
@@ -64,7 +64,7 @@ fun AgendaScreen(state: AppState, onEvent: (Int) -> Unit, onPersonal: (Long) -> 
     }
     fun visible(day: LocalDate) = state.dayItems(day).filter {
         when (it) {
-            is DayItem.Activity -> activities
+            is DayItem.Activity, is DayItem.OwnShift -> activities
             is DayItem.Entry -> classes
             is DayItem.Personal -> personal
         }
@@ -94,7 +94,7 @@ fun AgendaScreen(state: AppState, onEvent: (Int) -> Unit, onPersonal: (Long) -> 
                 }
                 item { SectionTitle(selected.relative(state.today)) }
                 val items = visible(selected)
-                items(items) { DayItemRow(it, selected, onEvent, onPersonal) }
+                items(items) { DayItemRow(it, selected, onEvent, onPersonal, onShift) }
                 if (items.isEmpty()) {
                     item { EmptyNote("Nothing planned.") }
                     state.upcoming.firstOrNull { it.start.toLocalDate() > selected }?.takeIf { activities }?.let { next ->
@@ -145,7 +145,7 @@ private fun DayCell(
         Text(day.short().take(3), color = content, style = MaterialTheme.typography.labelMedium)
         Text("${day.dayOfMonth}", color = content, style = MaterialTheme.typography.titleMedium)
         Row(Modifier.height(6.dp), Arrangement.spacedBy(3.dp)) {
-            if (items.any { it is DayItem.Activity }) Dot(LogoRed)
+            if (items.any { it is DayItem.Activity || it is DayItem.OwnShift }) Dot(LogoRed)
             if (items.any { it is DayItem.Personal }) Dot(PersonalColor)
             if (items.any { it is DayItem.Entry }) Dot(if (selected) colors.onPrimary else colors.primary)
         }

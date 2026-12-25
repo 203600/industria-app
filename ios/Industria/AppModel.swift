@@ -15,6 +15,7 @@ final class AppModel {
     private(set) var links: [CalendarSource: URL]
     /// Activities the student signed up for. Nil when not logged in to Industria.
     private(set) var signUps: Set<Int>?
+    private(set) var shifts: MyShifts?
     /// The academic year in which the student said to be a member. A membership lasts one year.
     private var memberYear = 0
     /// What the student put in the agenda.
@@ -49,6 +50,7 @@ final class AppModel {
             savedIds = store.savedIds
             links = store.links
             signUps = store.signUps
+            shifts = store.shifts
             memberYear = store.memberYear
             personal = store.personal
             loadCalendars()
@@ -66,7 +68,7 @@ final class AppModel {
     }
 
     func items(on day: Date) -> [DayItem] {
-        ((events.map(DayItem.activity) + (calendar + toledo.calendar).map(DayItem.entry))
+        ((events.map(DayItem.activity) + (shifts?.shifts ?? []).map(DayItem.shift) + (calendar + toledo.calendar).map(DayItem.entry))
             .filter { $0.occurs(on: day) }
             + personal.compactMap { $0.on(day) }.map(DayItem.personal)).sorted { $0.start < $1.start }
     }
@@ -92,6 +94,7 @@ final class AppModel {
             failures.append("activities")
         }
         do { try await loadSignUps() } catch { failures.append("sign-ups") }
+        do { try await loadShifts() } catch { failures.append("shifts") }
         for (source, link) in links {
             do { store.setFeed(source, try await Web.calendar(link)) } catch { failures.append(source.label) }
         }
@@ -108,6 +111,7 @@ final class AppModel {
         let wasLoggedIn = signUps != nil
         do {
             try await loadSignUps()
+            try await loadShifts()
             if !wasLoggedIn && signUps != nil { message = "You're logged in to Industria" }
         } catch {
             message = "Couldn't check your Industria account. Try again later."
@@ -118,11 +122,18 @@ final class AppModel {
         await InAppWeb.logOut(of: ["industria.be"])
         signUps = nil
         store.signUps = nil
+        shifts = nil
+        store.shifts = nil
     }
 
     private func loadSignUps() async throws {
         if let cookie = await InAppWeb.cookieHeader(for: URL(string: Links.mySignUps)!) { signUps = try await Web.signUps(cookie: cookie) } else { signUps = nil }
         store.signUps = signUps
+    }
+
+    private func loadShifts() async throws {
+        if let cookie = await InAppWeb.cookieHeader(for: URL(string: Links.myShifts)!) { shifts = try await Web.shifts(cookie: cookie) } else { shifts = nil }
+        store.shifts = shifts
     }
 
     func setMember(_ member: Bool) {
@@ -238,6 +249,11 @@ private struct Store {
     var signUps: Set<Int>? {
         get { (defaults.array(forKey: "signUps") as? [Int]).map(Set.init) }
         nonmutating set { defaults.set(newValue.map(Array.init), forKey: "signUps") }
+    }
+
+    var shifts: MyShifts? {
+        get { defaults.data(forKey: "shifts").flatMap { try? JSONDecoder().decode(MyShifts.self, from: $0) } }
+        nonmutating set { defaults.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "shifts") }
     }
 
     var eventsUpdated: Date? {

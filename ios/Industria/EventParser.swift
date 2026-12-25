@@ -100,7 +100,7 @@ enum EventParser {
     }
 
     /// Visible text, with one entry per block element or line break.
-    private static func textLines(_ root: Element) -> [String] {
+    static func textLines(_ root: Element) -> [String] {
         var out = ""
         func walk(_ element: Element) {
             for node in element.getChildNodes() {

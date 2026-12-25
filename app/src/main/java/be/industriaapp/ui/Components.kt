@@ -48,6 +48,7 @@ import be.industriaapp.data.CalendarEntry
 import be.industriaapp.data.CalendarSource
 import be.industriaapp.data.IndustriaEvent
 import be.industriaapp.data.PersonalItem
+import be.industriaapp.data.Shift
 import be.industriaapp.data.clashes
 import coil.compose.AsyncImage
 import java.time.LocalDate
@@ -144,6 +145,10 @@ sealed interface DayItem {
         override val start get() = event.start
     }
 
+    data class OwnShift(val shift: Shift) : DayItem {
+        override val start get() = shift.start
+    }
+
     data class Personal(val item: PersonalItem) : DayItem {
         override val start get() = item.start
     }
@@ -155,13 +160,14 @@ sealed interface DayItem {
 
 fun AppState.dayItems(day: LocalDate): List<DayItem> =
     (events.filter { it.occursOn(day) }.map { DayItem.Activity(it) } +
+        shifts?.shifts.orEmpty().filter { it.occursOn(day) }.map { DayItem.OwnShift(it) } +
         calendar.filter { it.occursOn(day) }.map { DayItem.Entry(it) } +
         personal.mapNotNull { it.on(day) }.map { DayItem.Personal(it) }).sortedBy { it.start }
 
 val PersonalColor = Color(0xFF9333EA)
 
 @Composable
-fun DayItemRow(item: DayItem, day: LocalDate, onEvent: (Int) -> Unit, onPersonal: (Long) -> Unit = {}) {
+fun DayItemRow(item: DayItem, day: LocalDate, onEvent: (Int) -> Unit, onPersonal: (Long) -> Unit = {}, onShift: () -> Unit = {}) {
     val colors = MaterialTheme.colorScheme
     val kind: String
     val title: String
@@ -173,6 +179,10 @@ fun DayItemRow(item: DayItem, day: LocalDate, onEvent: (Int) -> Unit, onPersonal
         is DayItem.Activity -> {
             kind = "Industria"; title = item.event.title; place = item.event.location
             end = item.event.end; allDay = item.event.start.toLocalDate() != day; accent = LogoRed
+        }
+        is DayItem.OwnShift -> {
+            kind = "Your shift"; title = item.shift.title; place = item.shift.location
+            end = item.shift.end; allDay = item.shift.start.toLocalDate() != day; accent = LogoRed
         }
         is DayItem.Personal -> {
             val own = item.item
@@ -195,6 +205,7 @@ fun DayItemRow(item: DayItem, day: LocalDate, onEvent: (Int) -> Unit, onPersonal
         onClick = {
             when (item) {
                 is DayItem.Activity -> onEvent(item.event.id)
+                is DayItem.OwnShift -> onShift()
                 is DayItem.Personal -> onPersonal(item.item.id)
                 is DayItem.Entry -> Unit
             }

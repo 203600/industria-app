@@ -95,7 +95,7 @@ object EventParser {
     private fun Element.ownTextWithout(icon: String) = text().replace(icon, "").trim().ifEmpty { null }
 
     /** Visible text, with one entry per block element or line break. */
-    private fun textLines(root: Element): List<String> {
+    fun textLines(root: Element): List<String> {
         val out = StringBuilder()
         fun walk(e: Element) {
             for (node in e.childNodes()) when {

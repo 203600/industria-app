@@ -36,6 +36,11 @@ class Store(context: Context) {
         get() = prefs.getStringSet("signUps", null)?.mapNotNull { it.toIntOrNull() }?.toSet()
         set(value) = prefs.edit { putStringSet("signUps", value?.map { it.toString() }?.toSet()) }
 
+    /** Null when not logged in to Industria, or when the shifts were never read. */
+    var shifts: MyShifts?
+        get() = prefs.getString("shifts", null)?.let(MyShifts::read)
+        set(value) = prefs.edit { putString("shifts", value?.write()) }
+
     var eventsUpdated: Instant?
         get() = prefs.getLong("eventsUpdated", 0).takeIf { it > 0 }?.let(Instant::ofEpochMilli)
         set(value) = prefs.edit { putLong("eventsUpdated", value?.toEpochMilli() ?: 0) }

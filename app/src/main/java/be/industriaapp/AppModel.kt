@@ -9,6 +9,7 @@ import be.industriaapp.data.CalendarParser
 import be.industriaapp.data.CalendarSource
 import be.industriaapp.data.IndustriaEvent
 import be.industriaapp.data.IndustriaPages
+import be.industriaapp.data.MyShifts
 import be.industriaapp.data.PersonalItem
 import be.industriaapp.data.Store
 import be.industriaapp.data.Web
@@ -36,6 +37,7 @@ data class AppState(
     val savedIds: Set<Int> = emptySet(),
     /** Activities the student signed up for. Null when not logged in to Industria. */
     val signUps: Set<Int>? = null,
+    val shifts: MyShifts? = null,
     /** The academic year in which the student said to be a member, or 0. */
     val memberYear: Int = 0,
     val calendar: List<CalendarEntry> = emptyList(),
@@ -67,6 +69,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
             eventsUpdated = store.eventsUpdated,
             savedIds = store.savedIds,
             signUps = store.signUps,
+            shifts = store.shifts,
             memberYear = store.memberYear,
             personal = store.personal,
             darkMode = store.darkMode,
@@ -103,6 +106,8 @@ class AppModel(application: Application) : AndroidViewModel(application) {
 
             attempt { loadSignUps() }.onFailure { failures += "sign-ups" }
 
+            attempt { loadShifts() }.onFailure { failures += "shifts" }
+
             for (source in state.value.linked) {
                 val link = store.link(source) ?: continue
                 attempt {
@@ -126,6 +131,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         val wasLoggedIn = state.value.loggedIn
         viewModelScope.launch {
             attempt { loadSignUps() }.onFailure { show("Couldn't check your Industria account. Try again later.") }
+            attempt { loadShifts() }.onFailure { show("Couldn't check your shifts. Try again later.") }
             if (!wasLoggedIn && state.value.loggedIn) show("You're logged in to Industria")
         }
     }
@@ -133,11 +139,22 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     fun logOut() {
         clearCookies(Web.ACCOUNT_SITE)
         setSignUps(null)
+        setShifts(null)
     }
 
     private suspend fun loadSignUps() {
         val cookie = CookieManager.getInstance().getCookie(Web.ACCOUNT_SITE)
         setSignUps(if (cookie.isNullOrEmpty()) null else web.signUps(cookie))
+    }
+
+    private suspend fun loadShifts() {
+        val cookie = CookieManager.getInstance().getCookie(Web.ACCOUNT_SITE)
+        setShifts(if (cookie.isNullOrEmpty()) null else web.shifts(cookie))
+    }
+
+    private fun setShifts(shifts: MyShifts?) {
+        store.shifts = shifts
+        mutable.update { it.copy(shifts = shifts) }
     }
 
     private fun setSignUps(ids: Set<Int>?) {
