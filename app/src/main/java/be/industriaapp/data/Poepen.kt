@@ -8,7 +8,7 @@ import org.json.JSONObject
 data class PoepenRound(val bids: List<Int>, val won: List<Int>)
 
 /**
- * The score sheet of Chinees poepen, also called boerenbridge or Oh Hell: everyone bids how many tricks
+ * The score sheet of Oh Hell, called boerenbridge or poepen in Dutch: everyone bids how many tricks
  * they will win, and only an exact bid pays. The usual points come from Stay & Play's rules.
  * Poepen.swift has the same rules.
  */

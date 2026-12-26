@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** The parts of Home, in their first order. */
-enum class HomeSection { ACTIVITIES, SHORTCUTS, TODAY, MAGAZINE, RECUP, ALMA, LIBRARY, PHOTOS }
+enum class HomeSection { ACTIVITIES, SHORTCUTS, EXAMS, TODAY, MAGAZINE, RECUP, ALMA, LIBRARY, PHOTOS }
 
 /** What the student chose in the app's settings. */
 data class Settings(
@@ -18,6 +18,8 @@ data class Settings(
     val favouriteDishes: Set<String> = emptySet(),
     /** The library to show on Home. */
     val favouriteLibrary: String? = null,
+    /** The calendars on the phone that the agenda shows too. */
+    val phoneCalendars: Set<Long> = emptySet(),
 ) {
     fun isFavourite(dish: Dish) = key(dish) in favouriteDishes
 
@@ -36,6 +38,7 @@ data class Settings(
         .put("reminders", JSONObject(reminders.mapKeys { it.key.name }))
         .put("home", JSONArray(home.map { it.name })).put("hidden", JSONArray(hidden.map { it.name }))
         .putOpt("favouriteLibrary", favouriteLibrary)
+        .put("phoneCalendars", JSONArray(phoneCalendars))
         .put("almaRestaurant", almaRestaurant).put("favouriteDishes", JSONArray(favouriteDishes))
         .toString()
 
@@ -51,10 +54,13 @@ data class Settings(
             Settings(
                 language = o.optString("language").ifEmpty { null },
                 reminders = PlanKind.entries.filter { reminders.has(it.name) }.associateWith { reminders.getInt(it.name) },
-                // Parts that a newer version added go at the end.
-                home = home + (HomeSection.entries - home.toSet()), hidden = sections("hidden").toSet(),
+                home = HomeSection.entries.fold(home) { all, section ->
+                    // A part that a newer version added goes after the one that it follows by default.
+                    if (section in all) all else all.toMutableList().apply { add(all.indexOf(HomeSection.entries.getOrNull(section.ordinal - 1)) + 1, section) }
+                }, hidden = sections("hidden").toSet(),
                 almaRestaurant = o.getString("almaRestaurant"), favouriteDishes = list("favouriteDishes").toSet(),
                 favouriteLibrary = o.optString("favouriteLibrary").ifEmpty { null },
+                phoneCalendars = o.optJSONArray("phoneCalendars")?.let { a -> List(a.length()) { a.getLong(it) } }.orEmpty().toSet(),
             )
         }.getOrDefault(Settings())
     }

@@ -50,7 +50,7 @@ private val clock = DateTimeFormatter.ofPattern("HH:mm")
 /** Adds an item on [day], or changes [item]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PersonalItemSheet(item: PersonalItem?, day: LocalDate, actions: UiActions, onDismiss: () -> Unit) {
+fun PersonalItemSheet(item: PersonalItem?, day: LocalDate, actions: UiActions, onDismiss: () -> Unit, asExam: Boolean = false) {
     var title by rememberSaveable { mutableStateOf(item?.title.orEmpty()) }
     var place by rememberSaveable { mutableStateOf(item?.location.orEmpty()) }
     var date by rememberSaveable { mutableStateOf(item?.start?.toLocalDate() ?: day) }
@@ -58,6 +58,7 @@ fun PersonalItemSheet(item: PersonalItem?, day: LocalDate, actions: UiActions, o
     var to by rememberSaveable { mutableStateOf(item?.end?.toLocalTime() ?: LocalTime.of(19, 0)) }
     var allDay by rememberSaveable { mutableStateOf(item?.allDay ?: false) }
     var weekly by rememberSaveable { mutableStateOf(item?.weekly ?: false) }
+    var exam by rememberSaveable { mutableStateOf(item?.exam ?: asExam) }
     var picking by rememberSaveable { mutableStateOf<Picking?>(null) }
 
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
@@ -76,13 +77,14 @@ fun PersonalItemSheet(item: PersonalItem?, day: LocalDate, actions: UiActions, o
             }
             if (!allDay && to < from) Text(t("Ends the next day", "Eindigt de volgende dag", "Se termine le lendemain"), style = MaterialTheme.typography.bodySmall)
             Toggle(t("All day", "Hele dag", "Toute la journée"), allDay) { allDay = it }
-            Toggle(t("Repeat every week", "Elke week herhalen", "Répéter chaque semaine"), weekly) { weekly = it }
+            Toggle(t("This is an exam", "Dit is een examen", "C'est un examen"), exam) { exam = it }
+            if (!exam) Toggle(t("Repeat every week", "Elke week herhalen", "Répéter chaque semaine"), weekly) { weekly = it }
             Button(
                 {
                     val start = if (allDay) date.atStartOfDay() else date.atTime(from)
                     val end = if (allDay) date.atTime(23, 59) else date.atTime(to).let { if (it < start) it.plusDays(1) else it }
                     actions.savePersonal(
-                        PersonalItem(item?.id ?: System.currentTimeMillis(), title.trim(), start, end, place.trim().ifEmpty { null }, allDay, weekly),
+                        PersonalItem(item?.id ?: System.currentTimeMillis(), title.trim(), start, end, place.trim().ifEmpty { null }, allDay, weekly && !exam, exam),
                     )
                     onDismiss()
                 },

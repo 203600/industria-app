@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -40,6 +41,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import be.industriaapp.AppState
+import be.industriaapp.data.CalendarSource
 import be.industriaapp.t
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -51,7 +53,7 @@ private const val WEEKS_BACK = 2
 private const val WEEKS = WEEKS_BACK + 30
 
 @Composable
-fun AgendaScreen(state: AppState, onEvent: (Int) -> Unit, onPersonal: (Long) -> Unit, onShift: () -> Unit, onRoom: (String) -> Unit, onAdd: (LocalDate) -> Unit, onConnect: () -> Unit) {
+fun AgendaScreen(state: AppState, onEvent: (Int) -> Unit, onPersonal: (Long) -> Unit, onShift: () -> Unit, onRoom: (String) -> Unit, onAdd: (LocalDate) -> Unit, onConnect: () -> Unit, show: LocalDate? = null, onShown: () -> Unit = {}) {
     var selected by rememberSaveable { mutableStateOf(state.today) }
     var classes by rememberSaveable { mutableStateOf(true) }
     var activities by rememberSaveable { mutableStateOf(true) }
@@ -63,10 +65,18 @@ fun AgendaScreen(state: AppState, onEvent: (Int) -> Unit, onPersonal: (Long) -> 
         selected = day
         scope.launch { pager.animateScrollToPage(ChronoUnit.WEEKS.between(firstMonday, day).toInt().coerceIn(0, WEEKS - 1)) }
     }
+    // The search asked for a day.
+    LaunchedEffect(show) {
+        if (show != null) {
+            go(show)
+            onShown()
+        }
+    }
     fun visible(day: LocalDate) = state.dayItems(day).filter {
         when (it) {
             is DayItem.Activity, is DayItem.OwnShift -> activities
-            is DayItem.Entry -> classes
+            is DayItem.ExamItem -> classes
+            is DayItem.Entry -> if (it.entry.source == CalendarSource.PHONE) personal else classes
             is DayItem.Personal -> personal
         }
     }
@@ -123,6 +133,9 @@ fun AgendaScreen(state: AppState, onEvent: (Int) -> Unit, onPersonal: (Long) -> 
     }
 }
 
+/** From the student, in this app or in another calendar on the phone. */
+private val DayItem.own get() = this is DayItem.Personal || (this is DayItem.Entry && entry.source == CalendarSource.PHONE)
+
 @Composable
 private fun DayCell(
     day: LocalDate, selected: Boolean, today: Boolean, items: List<DayItem>, modifier: Modifier, onClick: () -> Unit,
@@ -147,8 +160,9 @@ private fun DayCell(
         Text("${day.dayOfMonth}", color = content, style = MaterialTheme.typography.titleMedium)
         Row(Modifier.height(6.dp), Arrangement.spacedBy(3.dp)) {
             if (items.any { it is DayItem.Activity || it is DayItem.OwnShift }) Dot(LogoRed)
-            if (items.any { it is DayItem.Personal }) Dot(PersonalColor)
-            if (items.any { it is DayItem.Entry }) Dot(if (selected) colors.onPrimary else colors.primary)
+            if (items.any { it is DayItem.ExamItem }) Dot(ExamColor)
+            if (items.any { it.own }) Dot(PersonalColor)
+            if (items.any { it is DayItem.Entry && !it.own }) Dot(if (selected) colors.onPrimary else colors.primary)
         }
     }
 }

@@ -15,6 +15,7 @@ data class PersonalItem(
     val location: String? = null,
     val allDay: Boolean = false,
     val weekly: Boolean = false,
+    val exam: Boolean = false,
 ) {
     /** This item as it falls on [day], or null when it does not. */
     fun on(day: LocalDate): PersonalItem? {
@@ -28,7 +29,7 @@ data class PersonalItem(
         fun write(items: List<PersonalItem>): String = JSONArray(
             items.map {
                 JSONObject().put("id", it.id).put("title", it.title).put("start", it.start.toString()).put("end", it.end.toString())
-                    .putOpt("location", it.location).put("allDay", it.allDay).put("weekly", it.weekly)
+                    .putOpt("location", it.location).put("allDay", it.allDay).put("weekly", it.weekly).put("exam", it.exam)
             },
         ).toString()
 
@@ -39,7 +40,7 @@ data class PersonalItem(
                 PersonalItem(
                     o.getLong("id"), o.getString("title"), LocalDateTime.parse(o.getString("start")),
                     LocalDateTime.parse(o.getString("end")), o.optString("location").ifEmpty { null },
-                    o.getBoolean("allDay"), o.getBoolean("weekly"),
+                    o.getBoolean("allDay"), o.getBoolean("weekly"), o.optBoolean("exam"),
                 )
             }
         }

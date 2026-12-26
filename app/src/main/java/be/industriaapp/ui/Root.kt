@@ -55,7 +55,10 @@ import be.industriaapp.data.PersonalItem
 import be.industriaapp.data.Recup
 import be.industriaapp.data.RecupList
 import be.industriaapp.data.Settings
+import be.industriaapp.data.Findable
 import be.industriaapp.data.PoepenGame
+import be.industriaapp.data.Song
+import be.industriaapp.data.Songs
 import be.industriaapp.data.WiezenGame
 import be.industriaapp.t
 import java.time.LocalDate
@@ -89,6 +92,7 @@ class UiActions(
     val deletePersonal: (Long) -> Unit,
     val setWiezen: (WiezenGame) -> Unit,
     val setPoepen: (PoepenGame) -> Unit,
+    val setSongs: (List<Song>) -> Unit,
     val refresh: () -> Unit,
     val connect: (CalendarSource, String) -> Unit,
     val disconnect: (CalendarSource) -> Unit,
@@ -152,6 +156,7 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
             deletePersonal = model::deletePersonal,
             setWiezen = model::setWiezen,
             setPoepen = model::setPoepen,
+            setSongs = model::setSongs,
             refresh = { model.refresh() },
             connect = model::connect,
             disconnect = model::disconnect,
@@ -193,8 +198,14 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
     }
 
     LaunchedEffect(toledoState.calendar) { model.syncPlan() }
-    LaunchedEffect(toledoState.userId) { if (toledoState.signedIn) model.importTimetable() }
+    LaunchedEffect(toledoState.userId) {
+        if (toledoState.signedIn) {
+            model.importTimetable()
+            model.importExams()
+        }
+    }
     if (state.timetableImport == TimetableImportState.LOADING) TimetableImport(model::timetableFound)
+    else if (state.examImport) ExamImport(model::examsFound)
     page?.let { url ->
         // A dialog, so that it also covers an open activity sheet.
         Dialog(
@@ -205,6 +216,11 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
                 url, onDownload = download,
                 onTimetable = { page = null; model.timetableFound(it) },
                 onPrintCredit = model::printCreditFound,
+                onExams = {
+                    page = null
+                    model.examsFound(it)
+                    tell(if (it.isEmpty()) t("KU Loket has no exams for you yet", "KU Loket heeft nog geen examens voor jou", "KU Loket n'a pas encore d'examens pour toi") else t("Exams found: ${it.size}", "Examens gevonden: ${it.size}", "Examens trouvés : ${it.size}"))
+                },
             ) {
                 page = null
                 if ("kuleuven" in url) toledo.refresh() else model.accountPageClosed()
@@ -232,7 +248,10 @@ fun IndustriaScaffold(
     // The own agenda item that is being changed, or the day to add one on.
     var openPersonal by rememberSaveable { mutableStateOf<Long?>(null) }
     var addOn by rememberSaveable { mutableStateOf<LocalDate?>(null) }
-    // Inside the Toledo tab: a course id, ALMA, LIBRARIES, PRINT, or null for the overview.
+    var addExam by rememberSaveable { mutableStateOf(false) }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var agendaDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    // Inside the Toledo tab: a course id, ALMA, LIBRARIES, PRINT, EXAMS, or null for the overview.
     var toledoPage by rememberSaveable { mutableStateOf<String?>(null) }
     var game by rememberSaveable { mutableStateOf<String?>(null) }
     val games = remember { GamesState() }
@@ -246,6 +265,7 @@ fun IndustriaScaffold(
     LaunchedEffect(start) {
         if (start == null) return@LaunchedEffect
         settingsOpen = false
+        searching = false
         openEvent = null
         fromHome = false
         when (start) {
@@ -292,7 +312,10 @@ fun IndustriaScaffold(
                             // Tapping the open tab again returns to its first screen.
                             if (it == Tab.TOLEDO && tab == it) toledoPage = null
                             if (it == Tab.GAMES && tab == it) game = null
-                            if (it == Tab.HOME) settingsOpen = false
+                            if (it == Tab.HOME) {
+                                settingsOpen = false
+                                searching = false
+                            }
                             if (it == Tab.INDUSTRIA && tab == it) industriaPath = emptyList()
                             fromHome = false
                             tab = it
@@ -306,8 +329,17 @@ fun IndustriaScaffold(
     ) { padding ->
         Crossfade(tab, Modifier.fillMaxSize().padding(padding), label = "tab") { current ->
             when (current) {
-                Tab.HOME -> if (settingsOpen) SettingsScreen(state, actions, onBack = { settingsOpen = false }) else HomeScreen(
-                    state, actions, onSettings = { settingsOpen = true }, onEvent = { openEvent = it }, onTab = { tab = it },
+                Tab.HOME -> if (settingsOpen) SettingsScreen(state, actions, onBack = { settingsOpen = false }) else if (searching) {
+                    val context = LocalContext.current
+                    val songs = remember { Songs.shipped(context) }
+                    val all = findables(
+                        state, toledo, songs, actions, onEvent = { openEvent = it }, onPersonal = { openPersonal = it }, onTab = { tab = it },
+                        onDay = { agendaDay = it; tab = Tab.AGENDA }, onToledo = { toledoPage = it; tab = Tab.TOLEDO }, onGame = { game = it; tab = Tab.GAMES },
+                        onIndustria = { industriaPath = listOf(it); fromHome = true; tab = Tab.INDUSTRIA }, onSettings = { settingsOpen = true },
+                    )
+                    SearchScreen(all) { searching = false }
+                } else HomeScreen(
+                    state, actions, onSearch = { searching = true }, onExams = { toledoPage = EXAMS; tab = Tab.TOLEDO }, onSettings = { settingsOpen = true }, onEvent = { openEvent = it }, onTab = { tab = it },
                     onAlma = { toledoPage = ALMA; tab = Tab.TOLEDO }, onPersonal = { openPersonal = it },
                     list = home,
                     onIndustria = { industriaPath = listOf(it); fromHome = true; tab = Tab.INDUSTRIA }, pages = industriaPages, recup = recup,
@@ -316,7 +348,7 @@ fun IndustriaScaffold(
                 Tab.AGENDA -> AgendaScreen(
                     state, onEvent = { openEvent = it }, onPersonal = { openPersonal = it },
                     onShift = { actions.open(Links.MY_SHIFTS) }, onRoom = actions.open, onAdd = { addOn = it },
-                    onConnect = { tab = Tab.TOLEDO },
+                    onConnect = { tab = Tab.TOLEDO }, show = agendaDay, onShown = { agendaDay = null },
                 )
                 Tab.TOLEDO -> {
                     val course = toledo.courses.find { it.id == toledoPage }
@@ -324,8 +356,9 @@ fun IndustriaScaffold(
                         toledoPage == ALMA -> AlmaScreen(state.today, state.settings, actions.changeSettings, onBack = { toledoPage = null })
                         toledoPage == LIBRARIES -> LibrariesScreen(state, actions, onBack = { toledoPage = null })
                         toledoPage == PRINT -> PrintScreen(state, actions, onBack = { toledoPage = null })
+                        toledoPage == EXAMS -> ExamsScreen(state, actions, onPersonal = { openPersonal = it }, onAdd = { addExam = true }, onBack = { toledoPage = null })
                         course != null -> key(course.id) { CourseScreen(course, source, actions, onBack = { toledoPage = null }) }
-                        else -> ToledoScreen(state, toledo, actions, onCourse = { toledoPage = it }, onAlma = { toledoPage = ALMA }, onLibraries = { toledoPage = LIBRARIES }, onPrint = { toledoPage = PRINT })
+                        else -> ToledoScreen(state, toledo, actions, onCourse = { toledoPage = it }, onAlma = { toledoPage = ALMA }, onLibraries = { toledoPage = LIBRARIES }, onPrint = { toledoPage = PRINT }, onExams = { toledoPage = EXAMS })
                     }
                 }
                 Tab.GAMES -> GamesScreen(state.wiezen, actions.setWiezen, state.poepen, actions.setPoepen, game, games) { game = it }
@@ -344,11 +377,48 @@ fun IndustriaScaffold(
         EventSheet(it, state, actions, onDismiss = { openEvent = null })
     }
     addOn?.let { PersonalItemSheet(null, it, actions, onDismiss = { addOn = null }) }
+    if (addExam) PersonalItemSheet(null, state.today, actions, onDismiss = { addExam = false }, asExam = true)
     state.personal.find { it.id == openPersonal }?.let {
         PersonalItemSheet(it, it.start.toLocalDate(), actions, onDismiss = { openPersonal = null })
     }
 }
 
+/** Everything that the search on Home can find. */
+private fun findables(
+    state: AppState, toledo: ToledoState, songs: List<Song>, actions: UiActions, onEvent: (Int) -> Unit, onPersonal: (Long) -> Unit, onTab: (Tab) -> Unit,
+    onDay: (LocalDate) -> Unit, onToledo: (String) -> Unit, onGame: (String) -> Unit, onIndustria: (String) -> Unit, onSettings: () -> Unit,
+): List<Findable> {
+    val industria = "Industria"
+    val screens = listOf(
+        Findable(t("Alma menu", "Alma-menu", "Menu Alma"), "Toledo", "eten lunch restaurant food manger") { onToledo(ALMA) },
+        Findable(t("Libraries", "Bibliotheken", "Bibliothèques"), "Toledo", "bib agora library kurt plaats seat place studeren study") { onToledo(LIBRARIES) },
+        Findable(t("Print", "Printen", "Imprimer"), "Toledo", "printer afdrukken kopie copy scan") { onToledo(PRINT) },
+        Findable(t("Exams", "Examens", "Examens"), "Toledo", "ku loket") { onToledo(EXAMS) },
+        Findable("Agenda", t("Classes, activities and your own items", "Lessen, activiteiten en je eigen items", "Cours, activités et tes éléments"), "lessenrooster timetable horaire kalender calendar") { onTab(Tab.AGENDA) },
+        Findable("Events", industria, "activiteiten activités activities") { onTab(Tab.EVENTS) },
+        Findable(t("Settings", "Instellingen", "Réglages"), t("Language, reminders and Home", "Taal, herinneringen en startscherm", "Langue, rappels et accueil"), "widget melding notification google") { onSettings() },
+        Findable("Mail", "KU Leuven", "outlook e-mail") { actions.open(Links.MAIL) },
+        Findable("KU Loket", "KU Leuven") { actions.open(Links.KU_LOKET) },
+    )
+    val games = listOf(
+        PICKER to t("Finger picker", "Vingerkiezer", "Doigt au hasard"), WIEZEN to "Wiezen", POEPEN to t("Oh Hell", "Boerenbridge", "L'ascenseur"), MEXICO to "Mexico",
+        BOMB to t("Ticking bomb", "Tikkende bom", "Bombe à retardement"), UNDERCOVER to "Undercover",
+    ).map { (page, name) -> Findable(name, Tab.GAMES.label, "spelletjes games jeux dobbelstenen kaarten" + if (page == POEPEN) " poepen" else "") { onGame(page) } }
+    val exams = state.exams.map { Findable(it.title, t("Exam", "Examen", "Examen") + ", " + it.day.relative(state.today), it.location.orEmpty()) { onDay(it.day) } }
+    val events = state.upcoming.map { Findable(it.title, listOfNotNull(it.dateText(), it.location).joinToString(", "), "$industria ${it.description}") { onEvent(it.id) } }
+    val courses = toledo.courses.map { Findable(it.name, "Toledo", it.code) { onToledo(it.id) } }
+    val news = toledo.news.map { item -> Findable(item.title, item.course) { toledo.courses.find { it.name == item.course }?.let { onToledo(it.id) } ?: onTab(Tab.TOLEDO) } }
+    // Every class once, on its next day.
+    val entries = (state.calendar + state.phone).filter { it.end > state.now }.sortedBy { it.start }.distinctBy { it.title to it.source }
+        .map { Findable(it.title, listOfNotNull(it.start.toLocalDate().relative(state.today), it.location).joinToString(", ")) { onDay(it.start.toLocalDate()) } }
+    val shifts = state.shifts?.shifts.orEmpty().filter { it.start > state.now }
+        .map { Findable(it.title, t("Your shift", "Jouw shift", "Ton shift") + ", " + it.start.toLocalDate().relative(state.today)) { onDay(it.start.toLocalDate()) } }
+    val personal = state.personal.filter { !it.exam }.map { Findable(it.title, t("Personal", "Persoonlijk", "Personnel"), it.location.orEmpty()) { onPersonal(it.id) } }
+    val lyrics = (songs + state.songs).map { Findable(it.title, t("Songbook", "Liederboek", "Chansonnier"), it.text) { onIndustria(SONG + it.title) } }
+    return screens + games + exams + courses + events + shifts + entries + personal + associationPages(onIndustria, actions.open) + news + lyrics
+}
+
 private const val ALMA = "alma"
 private const val LIBRARIES = "libraries"
 private const val PRINT = "print"
+private const val EXAMS = "exams"

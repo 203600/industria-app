@@ -40,6 +40,15 @@ struct RootView: View {
                 TimetableImport { link in Task { await model.timetableFound(link) } }.frame(width: 1, height: 1).opacity(0).accessibilityHidden(true)
             }
         }
+        .onOpenURL { url in
+            switch WidgetLink(url) {
+            case .alma: (toledoPath, tab) = ([.alma], .toledo)
+            case .recup: (industriaPath, tab) = ([recupPage], .industria)
+            case .magazine: (industriaPath, tab) = ([magazinePage], .industria)
+            case .events: tab = .events
+            case nil: break
+            }
+        }
         .onChange(of: model.reminders, initial: true) { _, reminders in Plan.schedule(reminders) }
         .onChange(of: model.toledo.userId) { _, id in if id != nil { model.importTimetable() } }
         .preferredColorScheme(darkMode || model.blackPage ? .dark : .light)

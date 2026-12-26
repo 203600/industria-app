@@ -49,7 +49,7 @@ object PlanSync {
         val mine = store.savedIds + store.signUps.orEmpty()
         return Plan.items(
             classes + store.deadlines, store.shifts?.shifts.orEmpty(), store.personal,
-            store.events().orEmpty().filter { it.id in mine }, now,
+            store.events().orEmpty().filter { it.id in mine }, now, exams = store.exams,
         )
     }
 
@@ -174,6 +174,7 @@ val PlanKind.label
         PlanKind.DEADLINE -> t("Deadline", "Deadline", "Échéance")
         PlanKind.ACTIVITY -> "Industria"
         PlanKind.PERSONAL -> t("Personal", "Persoonlijk", "Personnel")
+        PlanKind.EXAM -> t("Exam", "Examen", "Examen")
     }
 
 private val PlanKind.color
@@ -182,6 +183,7 @@ private val PlanKind.color
         PlanKind.SHIFT, PlanKind.ACTIVITY -> 0xFFD23850
         PlanKind.DEADLINE -> 0xFF0F8F85
         PlanKind.PERSONAL -> 0xFF9333EA
+        PlanKind.EXAM -> 0xFF9F1239
     }.toInt()
 
 fun BroadcastReceiver.inBackground(block: () -> Unit) {

@@ -11,15 +11,16 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.18.0"
-    CURRENT_PROJECT_VERSION: "16"
+    MARKETING_VERSION: "0.20.0"
+    CURRENT_PROJECT_VERSION: "18"
 targets:
   Industria:
     type: application
     platform: iOS
-    sources: [Industria]
+    sources: [Industria, Widgets/WidgetInfo.swift]
     dependencies:
       - package: SwiftSoup
+      - target: IndustriaWidgets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: be.industriaapp.ios
@@ -35,6 +36,43 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
+        CFBundleURLTypes:
+          - CFBundleURLName: be.industriaapp.ios
+            CFBundleURLSchemes: [industria]
+  # The widgets load everything themselves. They can't see what the app keeps, because Sideloadly
+  # signs without the app group that sharing needs.
+  IndustriaWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widgets
+      - Industria/Albums.swift
+      - Industria/Alma.swift
+      - Industria/EventParser.swift
+      - Industria/Format.swift
+      - Industria/HexColor.swift
+      - Industria/IndustriaPages.swift
+      - Industria/Issues.swift
+      - Industria/Lang.swift
+      - Industria/Links.swift
+      - Industria/Models.swift
+      - Industria/Recup.swift
+      - Industria/Shifts.swift
+      - Industria/Web.swift
+    dependencies:
+      - package: SwiftSoup
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: be.industriaapp.ios.widgets
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Industria
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
   IndustriaTests:
     type: bundle.unit-test
     platform: iOS

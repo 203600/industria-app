@@ -19,6 +19,10 @@ struct WiezenView: View {
     var body: some View {
         let game = game
         List {
+            Picker(t("Kind of wiezen", "Soort wiezen", "Type de whist"), selection: Binding(get: { game.kind }, set: { kind in save { $0.kind = kind } })) {
+                ForEach(WiezenKind.allCases, id: \.self) { Text($0.label) }
+            }
+            .pickerStyle(.segmented).listRowBackground(Color.clear).listRowInsets(EdgeInsets())
             Section {
                 HStack {
                     ForEach(0..<4, id: \.self) { player in
@@ -34,14 +38,14 @@ struct WiezenView: View {
             Section {
                 Button(t("Add a round", "Ronde toevoegen", "Ajouter une manche"), systemImage: "plus") { adding = true }
                 Button(t("Names and points", "Namen en punten", "Noms et points"), systemImage: "person.2") { editing = true }
-                if !game.rounds.isEmpty {
+                if !game.shown.isEmpty {
                     Button(t("New game", "Nieuw spel", "Nouvelle partie"), systemImage: "arrow.counterclockwise") { asking = true }
                 }
             }
             Section {
-                ForEach(game.rounds.indices.reversed(), id: \.self) { row(game, $0) }
+                ForEach(game.shown.indices.reversed(), id: \.self) { row(game, $0) }
             } footer: {
-                Text(game.rounds.isEmpty
+                Text(game.shown.isEmpty
                      ? t("No rounds yet. Tap Names and points first to fill in who plays and to check the points.", "Nog geen rondes. Tik eerst op Namen en punten om in te vullen wie speelt en de punten na te kijken.", "Pas encore de manches. Touche d'abord Noms et points pour indiquer qui joue et vérifier les valeurs.")
                      : t("Swipe a round to the left to delete it.", "Veeg een ronde naar links om ze te verwijderen.", "Balaie une manche vers la gauche pour la supprimer."))
             }
@@ -50,16 +54,31 @@ struct WiezenView: View {
         .sheet(isPresented: $adding) { AddRound(game: game) { round in save { $0.rounds.append(round) } } }
         .sheet(isPresented: $editing) { PointsView(game: Binding(get: { self.game }, set: { next in save { $0 = next } })) }
         .alert(t("Start a new game?", "Nieuw spel beginnen?", "Commencer une nouvelle partie ?"), isPresented: $asking) {
-            Button(t("Clear rounds", "Rondes wissen", "Effacer"), role: .destructive) { save { $0.rounds = [] } }
+            Button(t("Clear rounds", "Rondes wissen", "Effacer"), role: .destructive) { clear() }
             Button(t("Cancel", "Annuleren", "Annuler"), role: .cancel) {}
         } message: {
             Text(t("This clears all rounds. The names and points stay.", "Alle rondes worden gewist. De namen en puntentelling blijven.", "Toutes les manches sont effacées. Les noms et les valeurs restent."))
         }
     }
 
+    /// Removes the rounds of the kind on screen.
+    private func clear() {
+        let kind = game.kind
+        save { game in game.rounds.removeAll { round in round.kind == kind } }
+    }
+
+    private func delete(_ index: Int) {
+        save { game in
+            var kept = game.shown
+            kept.remove(at: index)
+            game.rounds = game.rounds.filter { $0.kind != game.kind } + kept
+        }
+    }
+
     private func row(_ game: WiezenGame, _ index: Int) -> some View {
-        let round = game.rounds[index]
-        let bid = round.bid.label + (round.bid.levels.isEmpty ? "" : " \(round.level)") + (round.doubled ? " ×2" : "")
+        let round = game.shown[index]
+        let number = !round.bid.levels(round.kind).isEmpty ? " \(round.level)" : round.bid.countsTricks(round.kind) ? " \(round.tricks)" : ""
+        let bid = round.bid.label + number + (round.doubled ? " ×2" : "")
         let score = round.score(game.points)
         return VStack(alignment: .leading, spacing: 8) {
             Text("\(index + 1). \(bid): \(round.players.map(game.name).joined(separator: ", "))")
@@ -70,7 +89,7 @@ struct WiezenView: View {
             }
         }
         .swipeActions {
-            Button(t("Delete", "Verwijderen", "Supprimer"), role: .destructive) { save { $0.rounds.remove(at: index) } }
+            Button(t("Delete", "Verwijderen", "Supprimer"), role: .destructive) { delete(index) }
         }
     }
 }
@@ -79,7 +98,17 @@ private struct AddRound: View {
     @Environment(\.dismiss) private var dismiss
     let game: WiezenGame
     let onSave: (WiezenRound) -> Void
-    @State private var round = WiezenRound()
+    @State private var round: WiezenRound
+
+    init(game: WiezenGame, onSave: @escaping (WiezenRound) -> Void) {
+        self.game = game
+        self.onSave = onSave
+        _round = State(initialValue: Self.first(.ask, game.kind))
+    }
+
+    private static func first(_ bid: Bid, _ kind: WiezenKind) -> WiezenRound {
+        WiezenRound(bid: bid, level: bid.levels(kind).first ?? 0, tricks: bid.minimum(kind), kind: kind)
+    }
 
     private var complete: Bool { round.players.count == 2 || (!round.players.isEmpty && round.bid.side != .pair) }
 
@@ -109,9 +138,9 @@ private struct AddRound: View {
         NavigationStack {
             Form {
                 Section {
-                    Picker(t("Bid", "Bod", "Annonce"), selection: $round.bid) { ForEach(Bid.allCases, id: \.self) { Text($0.label) } }
-                    if !round.bid.levels.isEmpty {
-                        Picker(t("Tricks bid", "Geboden slagen", "Plis annoncés"), selection: $round.level) { ForEach(round.bid.levels, id: \.self) { Text("\($0)") } }
+                    Picker(t("Bid", "Bod", "Annonce"), selection: $round.bid) { ForEach(Bid.all(game.kind), id: \.self) { Text($0.label) } }
+                    if !round.bid.levels(game.kind).isEmpty {
+                        Picker(t("Tricks bid", "Geboden slagen", "Plis annoncés"), selection: $round.level) { ForEach(round.bid.levels(game.kind), id: \.self) { Text("\($0)") } }
                     }
                 }
                 Section(question) {
@@ -127,7 +156,7 @@ private struct AddRound: View {
                     }
                 }
                 Section(t("Result", "Resultaat", "Résultat")) {
-                    if round.bid.countsTricks {
+                    if round.bid.countsTricks(game.kind) {
                         Stepper(t("Tricks won: \(round.tricks)", "Gehaalde slagen: \(round.tricks)", "Plis gagnés : \(round.tricks)"), value: $round.tricks, in: 0...13)
                     } else if round.bid == .troel {
                         Picker(t("Result", "Resultaat", "Résultat"), selection: $round.tricks) {
@@ -149,8 +178,12 @@ private struct AddRound: View {
                     }
                 }
             }
-            .onChange(of: round.bid) { _, bid in round = WiezenRound(bid: bid, level: bid.levels.first ?? 0, tricks: bid.levels.first ?? 8, doubled: round.doubled) }
-            .onChange(of: round.level) { _, level in if !round.bid.levels.isEmpty { round.tricks = level } }
+            .onChange(of: round.bid) { _, bid in
+                let doubled = round.doubled
+                round = Self.first(bid, game.kind)
+                round.doubled = doubled
+            }
+            .onChange(of: round.level) { _, level in if !round.bid.levels(game.kind).isEmpty { round.tricks = level } }
             .navigationTitle(t("Add a round", "Ronde toevoegen", "Ajouter une manche")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(t("Cancel", "Annuleren", "Annuler")) { dismiss() } }
@@ -182,15 +215,15 @@ private struct PointsView: View {
                     }
                 }
                 Section {
-                    ForEach(WiezenRound.defaults, id: \.key) { key, standard in
+                    ForEach(WiezenRound.defaults(game.kind), id: \.key) { key, standard in
                         let value = game.points[key] ?? standard
                         Stepper("\(WiezenRound.label(key)): \(value)", value: Binding(get: { value }, set: { game.points[key] = $0 }), in: 0...200)
                     }
-                    if !game.points.isEmpty {
-                        Button(t("Back to the usual points", "Terug naar de gewone punten", "Revenir aux valeurs habituelles")) { game.points = [:] }
+                    if WiezenRound.defaults(game.kind).contains(where: { game.points[$0.key] != nil }) {
+                        Button(t("Back to the usual points", "Terug naar de gewone punten", "Revenir aux valeurs habituelles")) { for (key, _) in WiezenRound.defaults(game.kind) { game.points[key] = nil } }
                     }
                 } header: {
-                    Text(t("Points", "Punten", "Valeurs"))
+                    Text(game.kind.label)
                 } footer: {
                     Text(t("What each opponent pays. Changing these also changes the rounds you already played.", "Wat elke tegenstander betaalt. Als je dit aanpast, veranderen ook de rondes die je al speelde.", "Ce que paie chaque adversaire. Un changement modifie aussi les manches déjà jouées."))
                 }

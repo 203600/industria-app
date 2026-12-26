@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -34,6 +35,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,13 +53,19 @@ import be.industriaapp.PlanWidget
 import be.industriaapp.RecupWidget
 import be.industriaapp.ShortcutsWidget
 import be.industriaapp.data.HomeSection
+import be.industriaapp.data.PhoneCalendar
+import be.industriaapp.data.PhoneCalendars
 import be.industriaapp.data.PlanKind
+import be.industriaapp.data.Settings
 import be.industriaapp.t
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 val HomeSection.label
     get() = when (this) {
         HomeSection.ACTIVITIES -> t("Activities", "Activiteiten", "Activités")
         HomeSection.SHORTCUTS -> t("Shortcuts", "Snelkoppelingen", "Raccourcis")
+        HomeSection.EXAMS -> t("Exams", "Examens", "Examens")
         HomeSection.TODAY -> t("Today", "Vandaag", "Aujourd'hui")
         HomeSection.MAGAZINE -> "T-magazine"
         HomeSection.RECUP -> "Recup"
@@ -73,6 +81,7 @@ private val reminderChoices = listOf(
     PlanKind.DEADLINE to listOf(60, 180, 1440, 2880),
     PlanKind.ACTIVITY to listOf(30, 60, 120, 1440),
     PlanKind.PERSONAL to listOf(10, 15, 30, 60),
+    PlanKind.EXAM to listOf(60, 120, 1440, 2880),
 )
 
 private fun reminderName(kind: PlanKind) = when (kind) {
@@ -81,6 +90,7 @@ private fun reminderName(kind: PlanKind) = when (kind) {
     PlanKind.DEADLINE -> t("Toledo deadlines", "Toledo-deadlines", "Échéances Toledo")
     PlanKind.ACTIVITY -> t("Saved and signed-up activities", "Bewaarde activiteiten en inschrijvingen", "Activités enregistrées et inscriptions")
     PlanKind.PERSONAL -> t("Your own items", "Je eigen items", "Tes propres éléments")
+    PlanKind.EXAM -> t("Exams", "Examens", "Examens")
 }
 
 private fun before(minutes: Int) = when {
@@ -154,6 +164,8 @@ fun SettingsScreen(state: AppState, actions: UiActions, onBack: () -> Unit) {
                 }
             }
         }
+        item { SectionTitle(t("Your phone's calendar", "Je telefoonagenda", "L'agenda de ton téléphone")) }
+        item { PhoneCalendarCard(settings, actions) }
         item { SectionTitle(t("Your Home screen", "Jouw startscherm", "Ton écran d'accueil")) }
         item {
             SettingsCard {
@@ -200,6 +212,47 @@ fun SettingsScreen(state: AppState, actions: UiActions, onBack: () -> Unit) {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Lets the student choose which calendars on the phone the agenda also shows. */
+@Composable
+private fun PhoneCalendarCard(settings: Settings, actions: UiActions) {
+    val context = LocalContext.current
+    var allowed by remember { mutableStateOf(PhoneCalendars.allowed(context)) }
+    var refused by remember { mutableStateOf(false) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it; refused = !it }
+    val calendars by produceState(emptyList<PhoneCalendar>(), allowed) {
+        value = withContext(Dispatchers.IO) { runCatching { PhoneCalendars.list(context) }.getOrDefault(emptyList()) }
+    }
+    SettingsCard {
+        Text(t(
+            "Shows appointments from other calendars, such as Google Calendar, between your classes. They stay on your phone.",
+            "Toont afspraken uit andere agenda's, zoals Google Agenda, tussen je lessen. Ze blijven op je telefoon.",
+            "Montre les rendez-vous d'autres agendas, comme Google Agenda, entre tes cours. Ils restent sur ton téléphone.",
+        ))
+        if (!allowed) {
+            Button({ permission.launch(PhoneCalendars.PERMISSION) }) { Text(t("Choose calendars", "Agenda's kiezen", "Choisir des agendas")) }
+            if (refused) Text(
+                t("Allow the calendar for Industria in your phone's settings.", "Sta de agenda voor Industria toe in de instellingen van je telefoon.", "Autorise l'agenda pour Industria dans les réglages de ton téléphone."),
+                color = MaterialTheme.colorScheme.error,
+            )
+        } else if (calendars.isEmpty()) {
+            Text(t("There are no calendars on this phone.", "Er staan geen agenda's op deze telefoon.", "Il n'y a pas d'agenda sur ce téléphone."))
+        }
+        calendars.forEach { calendar ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(calendar.name)
+                    if (calendar.account != calendar.name) Text(calendar.account, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(
+                    calendar.id in settings.phoneCalendars,
+                    { on -> actions.changeSettings(settings.copy(phoneCalendars = if (on) settings.phoneCalendars + calendar.id else settings.phoneCalendars - calendar.id)) },
+                    Modifier.semantics { contentDescription = calendar.name },
+                )
             }
         }
     }
