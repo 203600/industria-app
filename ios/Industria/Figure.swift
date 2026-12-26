@@ -59,29 +59,34 @@ let runName = "Praesidium Run"
 struct RunView: View {
     let look: String
     @AppStorage("runBest") private var best = 0
+    /// The record of the 24-hour run, in tenths of a lap.
+    @AppStorage("runLaps") private var laps = 0
     @AppStorage("darkMode") private var darkMode = false
 
     var body: some View {
-        FigureView(start: Self.start(look: look, best: best, night: darkMode)) { best = $0 }
+        FigureView(start: Self.start(look: look, best: best, laps: laps, night: darkMode)) { name, count in
+            if name == "laps" { laps = count } else { best = count }
+        }
             .navigationTitle(runName)
             .navigationBarTitleDisplayMode(.inline)
     }
 
-    static func start(look: String, best: Int, night: Bool) -> String {
-        "play({ look: \(look), best: \(best), lang: '\(Lang.shared.code)', night: \(night) })"
+    static func start(look: String, best: Int, laps: Int, night: Bool) -> String {
+        "play({ look: \(look), best: \(best), bestLaps: \(laps), lang: '\(Lang.shared.code)', night: \(night) })"
     }
 }
 
 /// The page with the 3D figures. `start` is what it does first.
 private struct FigureView: UIViewRepresentable {
     let start: String
-    var record: (Int) -> Void = { _ in }
+    /// Hears about a new record: "best" in points or "laps" in tenths of a lap.
+    var record: (String, Int) -> Void = { _, _ in }
 
     func makeCoordinator() -> Coordinator { Coordinator(start, record) }
 
     func makeUIView(context: Context) -> WKWebView {
         let settings = WKWebViewConfiguration()
-        settings.userContentController.add(context.coordinator, name: "best")
+        for name in ["best", "laps"] { settings.userContentController.add(context.coordinator, name: name) }
         let view = WKWebView(frame: .zero, configuration: settings)
         view.isOpaque = false
         view.backgroundColor = .clear
@@ -101,9 +106,9 @@ private struct FigureView: UIViewRepresentable {
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         private let start: String
-        private let record: (Int) -> Void
+        private let record: (String, Int) -> Void
 
-        init(_ start: String, _ record: @escaping (Int) -> Void) {
+        init(_ start: String, _ record: @escaping (String, Int) -> Void) {
             self.start = start
             self.record = record
         }
@@ -113,7 +118,7 @@ private struct FigureView: UIViewRepresentable {
         }
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-            if let points = message.body as? Int { record(points) }
+            if let count = message.body as? Int { record(message.name, count) }
         }
     }
 }

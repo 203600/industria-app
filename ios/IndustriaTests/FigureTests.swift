@@ -18,8 +18,8 @@ final class FigureTests: XCTestCase {
     }
 
     @MainActor
-    func testTheGameStartsWithTheFigureAndTheRecord() {
-        XCTAssertEqual(RunView.start(look: "{}", best: 12, night: true), "play({ look: {}, best: 12, lang: '\(Lang.shared.code)', night: true })")
+    func testTheGameStartsWithTheFigureAndTheRecords() {
+        XCTAssertEqual(RunView.start(look: "{}", best: 12, laps: 25, night: true), "play({ look: {}, best: 12, bestLaps: 25, lang: '\(Lang.shared.code)', night: true })")
     }
 
     func testTheAppHasTheFigures() throws {
