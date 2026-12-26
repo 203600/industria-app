@@ -11,6 +11,9 @@ on:
       mac:
         description: The kind of Mac to use. Try macos-15-intel when GitHub has no other Mac free.
         default: macos-15
+      only:
+        description: Only run these tests, such as IndustriaUITests/ScreensTests/testSkiing. Separate them with spaces.
+        default: ""
 
 permissions:
   contents: write
@@ -26,11 +29,15 @@ jobs:
       - uses: actions/checkout@v4
       - run: brew install xcodegen && xcodegen
       - name: Test
+        env:
+          ONLY: ${{ inputs.only }}
         run: |
           set -o pipefail
+          only=()
+          for test in $ONLY; do only+=("-only-testing:$test"); done
           device=$(xcrun simctl list devices available | grep -oE 'iPhone 1[5-7]( Pro)? \([0-9A-F-]{36}\)' | tail -1 | grep -oE '[0-9A-F-]{36}')
           xcodebuild test -project Industria.xcodeproj -scheme Industria -destination "id=$device" \
-            -resultBundlePath result.xcresult -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 \
+            -resultBundlePath result.xcresult -derivedDataPath build CODE_SIGNING_ALLOWED=NO ${only[@]+"${only[@]}"} 2>&1 \
             | grep -E "error:|LIVE|Test Case|\*\* TEST|xcodebuild: error"
       - name: Show why the app crashed
         if: failure()
