@@ -431,7 +431,7 @@ class ScreensTest {
     }
 
     private val examState = fresh.copy(
-        loketExams = listOf(be.industriaapp.data.Exam("Example exam", LocalDateTime.of(2027, 2, 21, 9, 0), LocalDateTime.of(2027, 2, 21, 12, 0), "GT 03.14.01", "Written")),
+        loketExams = listOf(be.industriaapp.data.Exam("Example exam", LocalDateTime.of(2027, 2, 21, 9, 0), LocalDateTime.of(2027, 2, 21, 12, 0), "GT 03.14.01", "Written"), be.industriaapp.data.Exam("Example exam in June", LocalDateTime.of(2027, 6, 14, 9, 0), null)),
         personal = listOf(be.industriaapp.data.PersonalItem(7, "Example oral", LocalDateTime.of(2027, 2, 24, 14, 0), LocalDateTime.of(2027, 2, 24, 15, 0), exam = true)),
         phone = listOf(CalendarEntry("Dentist", LocalDateTime.of(2027, 2, 9, 17, 0), LocalDateTime.of(2027, 2, 9, 17, 30), null, CalendarSource.PHONE)),
     )
@@ -439,10 +439,12 @@ class ScreensTest {
     @Test fun exams() {
         show(examState)
         compose.onAllNodes(hasScrollToNodeAction())[0].performScrollToNode(hasText("In 12 days"))
-        compose.onNodeWithText("And 1 more after that").assertExists()
+        compose.onNodeWithText("And 1 more in this exam period").assertExists()
         shot("exam-home")
         compose.onNodeWithText("In 12 days").performClick()
         compose.onNodeWithText("in 15 days").assertExists()
+        compose.onNodeWithText("Exam period of January 2027").assertExists()
+        compose.onNodeWithText("Exam period of June 2027").assertExists()
         shot("exams")
         compose.onNodeWithText("Example oral").performClick()
         compose.onNodeWithText("This is an exam").assertExists()

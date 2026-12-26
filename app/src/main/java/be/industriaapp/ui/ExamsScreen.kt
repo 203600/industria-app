@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import be.industriaapp.AppState
 import be.industriaapp.data.Exam
+import be.industriaapp.data.ExamPeriod
 import be.industriaapp.data.KuLoket
 import be.industriaapp.t
 import java.time.LocalDate
@@ -50,23 +51,29 @@ fun ExamsScreen(state: AppState, actions: UiActions, onPersonal: (Long) -> Unit,
                 "Pas encore d'examens. KU Loket ne les donne qu'une fois ton horaire publié. D'ici là, tu peux les ajouter toi-même.",
             ))
         }
-        items(state.exams) { exam ->
-            Card(
-                { exam.personalId?.let(onPersonal) }, Modifier.fillMaxWidth(), enabled = exam.personalId != null,
-                colors = tint(ExamColor).let { CardDefaults.cardColors(it, MaterialTheme.colorScheme.onSurface, it, MaterialTheme.colorScheme.onSurface) },
-            ) {
-                Row(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(exam.title, style = MaterialTheme.typography.titleMedium)
-                        Text(exam.whenText())
-                        listOfNotNull(exam.note, exam.location).joinToString(" · ").ifEmpty { null }?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    }
-                    Text(exam.countdown(state.today), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                }
-            }
+        state.exams.groupBy { ExamPeriod.of(it.day) }.forEach { (period, exams) ->
+            item { SectionTitle(period.first.label(period.second)) }
+            items(exams) { ExamCard(it, state.today, onPersonal) }
         }
         item { Button({ actions.open(KuLoket.EXAMS) }, Modifier.fillMaxWidth()) { Text(t("Get them from KU Loket", "Ophalen uit KU Loket", "Récupérer depuis KU Loket")) } }
         item { OutlinedButton(onAdd, Modifier.fillMaxWidth()) { Text(t("Add an exam", "Examen toevoegen", "Ajouter un examen")) } }
+    }
+}
+
+@Composable
+private fun ExamCard(exam: Exam, today: LocalDate, onPersonal: (Long) -> Unit) {
+    Card(
+        { exam.personalId?.let(onPersonal) }, Modifier.fillMaxWidth(), enabled = exam.personalId != null,
+        colors = tint(ExamColor).let { CardDefaults.cardColors(it, MaterialTheme.colorScheme.onSurface, it, MaterialTheme.colorScheme.onSurface) },
+    ) {
+        Row(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(exam.title, style = MaterialTheme.typography.titleMedium)
+                Text(exam.whenText())
+                listOfNotNull(exam.note, exam.location).joinToString(" · ").ifEmpty { null }?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+            Text(exam.countdown(today), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        }
     }
 }
 
@@ -80,8 +87,10 @@ fun NextExam(state: AppState, onClick: () -> Unit) {
             Text(next.countdown(state.today).replaceFirstChar(Char::uppercase), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text(next.title, style = MaterialTheme.typography.titleMedium)
             Text(next.whenText())
-            val more = state.exams.size - 1
-            if (more > 0) Text(if (more == 1) t("And 1 more after that", "En daarna nog 1", "Et encore 1 après") else t("And $more more after that", "En daarna nog $more", "Et encore $more après"))
+            // Only this exam period, because the next one is months away.
+            val period = ExamPeriod.of(next.day)
+            val more = state.exams.count { ExamPeriod.of(it.day) == period } - 1
+            if (more > 0) Text(if (more == 1) t("And 1 more in this exam period", "Daarna nog 1 in deze examenperiode", "Et encore 1 dans cette session") else t("And $more more in this exam period", "Daarna nog $more in deze examenperiode", "Et encore $more dans cette session"))
         }
     }
 }
