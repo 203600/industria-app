@@ -338,6 +338,16 @@ final class ScreensTests: XCTestCase {
         shot("song")
     }
 
+    func testToledoDown() {
+        app.terminate()
+        app.launchArguments = ["-demo", "-toledo-down"]
+        app.launch()
+        app.buttons["tab toledo"].tap()
+        XCTAssertTrue(app.staticTexts["Toledo is down right now"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Try again"].exists)
+        shot("toledo-down")
+    }
+
     func testToledoCourse() {
         app.terminate()
         app.launchArguments = ["-demo", "-toledo"]
