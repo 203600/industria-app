@@ -592,7 +592,7 @@ class ScreensTest {
     }
 
     @Test fun runningGameStartsWithTheFigureAndTheRecords() {
-        assertEquals("play({ look: {\"skin\":\"#fff\"}, \"best\":12,\"bestLaps\":25,\"lang\":\"en\",\"night\":true})", be.industriaapp.ui.RunGame("{\"skin\":\"#fff\"}", 12, 25, true, {}, {}).start())
+        assertEquals("play({ look: {\"skin\":\"#fff\"}, team: [], \"best\":12,\"bestLaps\":25,\"lang\":\"en\",\"night\":true})", be.industriaapp.ui.RunGame("{\"skin\":\"#fff\"}", 12, 25, true, {}, {}).start("{}"))
     }
 
     @Test fun noAdmin() {
