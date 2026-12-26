@@ -7,6 +7,7 @@ a newer version. You can dismiss that.
 
 | Version | Date | What's new | Android | iPhone |
 | --- | --- | --- | --- | --- |
+| 0.47.0 | 26 December 2026 | A pause button in Praesidium Run and Les Sybelles. | [Download](https://github.com/203600/industria-app/raw/8ecd44681d67/downloads/Industria-Android.apk) |  |
 | 0.46.0 | 26 December 2026 | Les Sybelles has its snowpark with jumps, two boardercross courses and the moguls of Perrons Haut. | [Download](https://github.com/203600/industria-app/raw/f72de1b4fc2e/downloads/Industria-Android.apk) |  |
 | 0.45.0 | 26 December 2026 | Les Sybelles has a navigator: plan a route to a slope, lift or village, ski it in the game or let it guide you on the mountain. | [Download](https://github.com/203600/industria-app/raw/d2fa4545f7ea/downloads/Industria-Android.apk) |  |
 | 0.44.0 | 26 December 2026 | A snowboard in the ski game: choose it at the hotel. | [Download](https://github.com/203600/industria-app/raw/19fd232a75e0/downloads/Industria-Android.apk) |  |
