@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum Game: Hashable { case picker, wiezen, poepen, mexico, bomb, undercover, four, chess, run }
+enum Game: Hashable { case picker, wiezen, poepen, mexico, bomb, undercover, four, chess, run, ski }
 
 struct GamesView: View {
     @Environment(AppModel.self) private var model
@@ -11,10 +11,11 @@ struct GamesView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(t("For Recup, your kot or a break between classes", "Voor in Recup, op kot of tussen de lessen", "Pour Recup, le kot ou entre deux cours")).foregroundStyle(.secondary)
-                    if model.ownFigure != nil {
-                        NavigationLink(value: Game.run) {
-                            card(runName, t("Run through Leuven with your own figure, dodge everything and collect Recup jetons. Only for the praesidium.", "Ren door Leuven met je eigen figuur, ontwijk alles en verzamel jetons van de Recup. Alleen voor het praesidium.", "Cours dans Louvain avec ta propre figurine, évite tout et ramasse des jetons du Recup. Réservé au praesidium."), "figure.run", .navy)
-                        }
+                    NavigationLink(value: Game.ski) {
+                        card(skiName, t("Ski down the real slopes of Les Sybelles as someone from the praesidium.", "Ski van de echte pistes van Les Sybelles als iemand van het praesidium.", "Dévale les vraies pistes des Sybelles avec quelqu'un du praesidium."), "figure.skiing.downhill", .navyBright)
+                    }
+                    NavigationLink(value: Game.run) {
+                        card(runName, t("Run up the spiral or in the 24-hour run as someone from the praesidium, and dodge everything.", "Ren de spiraal op of in de 24 urenloop als iemand van het praesidium, en ontwijk alles.", "Cours dans la spirale ou aux 24 heures avec quelqu'un du praesidium, et évite tout."), "figure.run", .logoRed)
                     }
                     NavigationLink(value: Game.picker) {
                         card(t("Finger picker", "Vingerkiezer", "Doigt au hasard"), t("Everyone puts a finger on the screen, and the app picks someone, makes teams or decides the order.", "Iedereen legt een vinger op het scherm en de app kiest iemand, maakt teams of bepaalt de volgorde.", "Chacun pose un doigt sur l'écran, et l'appli choisit quelqu'un, forme des équipes ou décide de l'ordre."), "hand.point.up.left.fill", .logoRed)
@@ -55,7 +56,7 @@ struct GamesView: View {
                 case .undercover: UndercoverView()
                 case .four: FourView()
                 case .chess: ChessView()
-                case .run: if let look = model.ownFigure { RunView(look: look) }
+                case .run, .ski: FigureGameView(skiing: game == .ski, look: model.ownFigure)
                 }
             }
         }

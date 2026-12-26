@@ -160,9 +160,7 @@ final class AppModel {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
         let newVersion = store.refreshedBy != version
         store.refreshedBy = version
-        // The praesidium runs along in the game, but an older figure can't open the others.
-        let alone = figure.map { Figure.team($0, figures: Figure.shipped) == nil } ?? false
-        if !newVersion, !alone, let eventsUpdated, now.timeIntervalSince(eventsUpdated) < 6 * 3600 { return }
+        if !newVersion, let eventsUpdated, now.timeIntervalSince(eventsUpdated) < 6 * 3600 { return }
         await refresh(quiet: true)
     }
 
