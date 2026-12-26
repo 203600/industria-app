@@ -1,6 +1,7 @@
 package be.industriaapp
 
 import be.industriaapp.data.Exam
+import be.industriaapp.data.ExamPeriod
 import be.industriaapp.data.Findable
 import be.industriaapp.data.HomeSection
 import be.industriaapp.data.PersonalItem
@@ -10,6 +11,7 @@ import be.industriaapp.data.Search
 import be.industriaapp.data.Settings
 import be.industriaapp.data.Songs
 import java.io.File
+import java.time.LocalDate
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -37,6 +39,12 @@ class ExamsTest {
         assertEquals(emptyList<Exam>(), Exam.parse("""{"d":{"results":[]}}"""))
         assertEquals(null, Exam.parse("Log in"))
         assertEquals(null, Exam.parse("""{"error":{"code":"x"}}"""))
+    }
+
+    @Test fun examsBelongToAPeriod() {
+        fun period(year: Int, month: Int, day: Int) = ExamPeriod.of(LocalDate.of(year, month, day))
+        assertEquals(List(3) { ExamPeriod.WINTER to 2027 }, listOf(period(2026, 11, 9), period(2027, 1, 11), period(2027, 2, 5)))
+        assertEquals(listOf(ExamPeriod.SUMMER to 2027, ExamPeriod.SUMMER to 2027, ExamPeriod.RESIT to 2027, ExamPeriod.RESIT to 2027), listOf(period(2027, 6, 1), period(2027, 7, 2), period(2027, 8, 16), period(2027, 9, 4)))
     }
 
     @Test fun examsJoinThePlan() {

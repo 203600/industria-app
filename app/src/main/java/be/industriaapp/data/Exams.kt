@@ -1,5 +1,6 @@
 package be.industriaapp.data
 
+import be.industriaapp.t
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Duration
@@ -8,6 +9,30 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneOffset
+
+/**
+ * One of KU Leuven's three exam periods: January, June, or August and September. An exam outside them,
+ * such as a partial exam in November, belongs to the next period.
+ */
+enum class ExamPeriod {
+    WINTER, SUMMER, RESIT;
+
+    fun label(year: Int) = when (this) {
+        WINTER -> t("Exam period of January $year", "Examenperiode januari $year", "Session de janvier $year")
+        SUMMER -> t("Exam period of June $year", "Examenperiode juni $year", "Session de juin $year")
+        RESIT -> t("Exam period of August and September $year", "Examenperiode augustus en september $year", "Session d'août et septembre $year")
+    }
+
+    companion object {
+        /** The period of [day] and its year. */
+        fun of(day: LocalDate): Pair<ExamPeriod, Int> = when (day.monthValue) {
+            in 10..12 -> WINTER to day.year + 1
+            1, 2 -> WINTER to day.year
+            in 3..7 -> SUMMER to day.year
+            else -> RESIT to day.year
+        }
+    }
+}
 
 /** An exam from KU Loket, or one that the student added. */
 data class Exam(
