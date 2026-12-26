@@ -454,6 +454,7 @@ final class ScreensTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Les Sybelles'")).firstMatch.tap()
         let map = app.webViews.buttons["Ski map"].firstMatch
         XCTAssertTrue(map.waitForExistence(timeout: 30))
+        app.webViews.buttons["Snowboard"].tap()
         shot("ski-hotel")
         map.tap()
         let begin = app.webViews.buttons["Start here"]
