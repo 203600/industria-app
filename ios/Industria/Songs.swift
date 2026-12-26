@@ -16,6 +16,7 @@ enum Songs {
 
 struct SongsView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openURL) private var openURL
     let open: (Song) -> Void
     @State private var query = ""
     @State private var adding = false
@@ -26,6 +27,8 @@ struct SongsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 TextField(t("Search a title or a line", "Zoek een titel of een regel", "Cherche un titre ou une ligne"), text: $query).textFieldStyle(.roundedBorder).autocorrectionDisabled()
+                // Newer songs are still under copyright, so those stay on Rondgezang's own site.
+                Button { openURL(URL(string: Links.rondgezang)!) } label: { Text(t("More songs on Rondgezang", "Meer liederen op Rondgezang", "Plus de chansons sur Rondgezang")).frame(maxWidth: .infinity) }.buttonStyle(.bordered).controlSize(.large)
                 ForEach(songs, id: \.title) { song in
                     Button { open(song) } label: {
                         VStack(alignment: .leading, spacing: 2) {
@@ -38,7 +41,7 @@ struct SongsView: View {
                 }
                 if songs.isEmpty { Text(t("No song found.", "Geen lied gevonden.", "Aucune chanson trouvée.")).foregroundStyle(.secondary) }
                 Button { adding = true } label: { Text(t("Add your own song", "Eigen lied toevoegen", "Ajouter ta chanson")).frame(maxWidth: .infinity) }.buttonStyle(.bordered).controlSize(.large)
-                Text(t("These songs are no longer under copyright. Songs that you add stay on this phone.", "Op deze liederen rust geen auteursrecht meer. Liederen die je toevoegt, blijven op deze telefoon.", "Ces chansons ne sont plus protégées par le droit d'auteur. Celles que tu ajoutes restent sur ce téléphone."))
+                Text(t("Most of these texts come from Rondgezang. They are no longer under copyright. Songs that you add stay on this phone.", "De meeste teksten komen van Rondgezang. Er rust geen auteursrecht meer op. Liederen die je toevoegt, blijven op deze telefoon.", "La plupart des textes viennent de Rondgezang. Ils ne sont plus protégés par le droit d'auteur. Les chansons que tu ajoutes restent sur ce téléphone."))
                     .font(.footnote).foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding(20)
