@@ -6,12 +6,16 @@ import { drawn } from './shapes.js'
 
 const short = { front: 0.6, side: 0, top: 0.18, sides: 0.05 }, long = { front: 0.42, side: 0.1, top: 0.12, sides: 0.1, part: 0.32, long: 1.6, overEars: true, back: -0.7 }
 const LOOKS = [
-  { top: '#c8553d', skin: '#8a5a3c', hair: '#17130f', smile: 0.9, tshirt: true, bag: '#2b4a7f', style: { ...short, top: 0.34, sides: 0.26, curls: 0.12, overEars: true } },
+  { top: '#c8553d', skin: '#f3c9ab', hair: '#5d4029', smile: 0.9, tshirt: true, bag: '#2b4a7f', style: { ...short, quiff: 0.12, messy: 0.7 } },
   { top: '#e3c14f', skin: '#f3c9ab', hair: '#c4622d', brow: '#9a5230', lashes: true, open: true, tshirt: true, style: { ...long, long: 1.2, curls: 0.13, wavy: 0.05 } },
+  { top: '#7a5aa6', skin: '#f7d5bf', hair: '#d9b36a', brow: '#a5803f', eyes: '#5b87ad', lashes: true, tshirt: true, style: { ...long, long: 1.5 } },
+  { top: '#5d86b8', skin: '#8a5a3c', hair: '#17130f', open: true, tshirt: true, bag: '#38404d', style: { ...short, top: 0.34, sides: 0.26, curls: 0.12, overEars: true } },
+  { top: '#4d7a4a', skin: '#f7d5bf', hair: '#a9803f', brow: '#8a6530', eyes: '#5b87ad', beard: 'stubble', smile: 0.7, tshirt: true, style: { ...short, sweep: 0.9, top: 0.2, sides: 0.09 } },
+  { top: '#d9d5cb', skin: '#eab68f', hair: '#3a281c', smile: 0.7, cap: '#a62b38', tshirt: true, style: { ...short, top: 0.07, sides: 0.07 } },
   { top: '#3f7d6b', skin: '#dba47a', hair: '#17130f', hijab: '#7f97b8', lashes: true, smile: 0.8, bag: '#a14d5c', style: long },
-  { top: '#7a5aa6', skin: '#f7d5bf', hair: '#3f6fb0', brow: '#3a2a20', lashes: true, glasses: { shape: 'round', color: '#c9a23a', thick: 0.016 }, tshirt: true, style: { ...long, long: 0.9, fringe: 0.3 } },
-  { top: '#5d86b8', skin: '#5b3a28', hair: '#17130f', open: true, beard: 'stubble', tshirt: true, bag: '#38404d', style: { ...short, top: 0.07, sides: 0.04 } },
-  { top: '#d9d5cb', skin: '#eab68f', hair: '#1a1512', smile: 0.7, cap: '#a62b38', tshirt: true, style: { ...short, top: 0.07, sides: 0.07 } },
+  { top: '#b8697d', skin: '#f7d5bf', hair: '#4a3222', lashes: true, glasses: { shape: 'round', color: '#c9a23a', thick: 0.016 }, tshirt: true, style: { ...long, long: 0.9, fringe: 0.3 } },
+  { top: '#e8e4da', skin: '#eab68f', hair: '#33231a', lashes: true, open: true, tshirt: true, bag: '#7b6148', style: { ...long, long: 1.4, wavy: 0.05 } },
+  { top: '#33476b', skin: '#f3c9ab', hair: '#c79a55', brow: '#94703a', eyes: '#6d8558', glasses: { shape: 'square', color: '#23262f', thick: 0.02 }, tshirt: true, style: { ...short, top: 0.27, sides: 0.15, curls: 0.12 } },
 ]
 export const COUNT = LOOKS.length
 
@@ -27,7 +31,7 @@ function together(parts, middle, coarse, face = 0.045) {
   for (const part of parts) part.traverse((o) => {
     if (!o.isMesh || o.name === 'glass' || o.name === 'name') return
     number++
-    const size = o.parent.name === 'eye' ? 0.035 : o.parent.name === 'head' && o === o.parent.children[0] ? face : coarse
+    const size = o.parent.name === 'eye' ? 0.035 : o.name === 'thin' ? 0.04 : o.parent.name === 'head' && o === o.parent.children[0] ? face : coarse
     const place = o.geometry.attributes.position, own = o.material.vertexColors && o.geometry.attributes.color, base = o.material.map ? jeans : o.material.color
     const order = o.geometry.index, count = order ? order.count : place.count, points = new Int32Array(place.count)
     for (let i = 0; i < place.count; i++) {
@@ -82,15 +86,17 @@ export function student(i) {
   return made
 }
 
-// All the other teams, by their number.
-const RUNNING = [2, 4, 7, 1, 14, 9, 8, 5, 16, 12, 21, 17, 13, 10, 18, 3, 20, 15, 6]
+// All the other teams: their number, one of the looks, and what's different when that look comes back.
+const RUNNING = [
+  [2, 0], [4, 1], [7, 4], [1, 2], [14, 5], [9, 7], [8, 3], [5, 8], [16, 9], [12, 0, { hair: '#cfa257', brow: '#9a7436', eyes: '#5b87ad' }], [21, 2, { hair: '#5a3a26', brow: '#40291b', eyes: '#6d8558' }],
+  [17, 4, { hair: '#4a3222', brow: '#33231a', beard: undefined }], [13, 6], [10, 1, { hair: '#54382a', brow: '#3d291f' }], [18, 5, { hair: '#a9803f', cap: '#1f3f94', skin: '#f3c9ab' }], [3, 7, { hair: '#d0a45c', brow: '#96733c' }],
+  [20, 8, { hair: '#a5532c', brow: '#80431f', skin: '#f7d5bf' }], [15, 9, { hair: '#3f2b1f', brow: '#2f2018', glasses: undefined }], [6, 0, { hair: '#2b1d15', beard: 'stubble', skin: '#eab68f' }],
+]
 export const RACERS = RUNNING.length
-// Each made-up look comes back for a few teams, with another colour of hijab or cap, or of hair for those who don't have black hair.
-const OTHER = [{}, { hair: '#5a3620', brow: '#40271a', hijab: '#8d3f52', cap: '#1f3f94' }, { hair: '#1f1713', brow: '#1f1713', hijab: '#e4ddd0', cap: '#23262f' }, { hair: '#d0a45c', brow: '#96733c' }]
 
 /** Runner number `i` of another team: the body and the head, both arms, both legs, and the number on the shirt. */
 export function racer(i) {
-  const { top, bag, ...look } = LOOKS[(i * 5 + 1) % COUNT], other = Object.entries(OTHER[Math.floor(i / COUNT)]).filter(([name]) => look[name === 'hair' ? 'brow' : name]), number = RUNNING[i], [color, print] = TEAMS[number], figure = buildFigure({ ...look, ...Object.fromEntries(other), run: { color, print, number } }, { rough: true }), part = (name) => figure.getObjectByName(name)
+  const [number, like, other] = RUNNING[i], { top, bag, ...look } = LOOKS[like], [color, print] = TEAMS[number], figure = buildFigure({ ...look, ...other, run: { color, print, number } }, { rough: true }), part = (name) => figure.getObjectByName(name)
   for (const name of ['forearm', 'forearmLeft']) part(name).rotation.x = -1.3
   figure.updateMatrixWorld(true)
   const moving = ['arm', 'armLeft', 'leg', 'legLeft'].map(part), names = figure.children.filter((o) => o.name === 'name')
