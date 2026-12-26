@@ -6,6 +6,9 @@ import SwiftSoup
 /// A member sees "Je bent lid voor het academiejaar 2026-2027." there; the other wordings are guesses.
 /// It only says yes when the page clearly does. Any sign of the opposite, such as an offer to buy a membership, means unknown.
 enum MembershipParser {
+    /// The site only shows this link to people who may open its administration. The site itself checks that again.
+    static func isAdmin(_ html: String) throws -> Bool { try SwiftSoup.parse(html).select("a[href=/admin/]").first() != nil }
+
     private static func words(_ pattern: String) -> NSRegularExpression {
         try! NSRegularExpression(pattern: #"(?<![\p{L}\d])(?:"# + pattern + #")(?![\p{L}\d])"#, options: .caseInsensitive)
     }

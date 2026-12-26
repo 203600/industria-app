@@ -441,7 +441,32 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["What's new on Toledo"].waitForExistence(timeout: 20))
         XCTAssertFalse(app.buttons["Show my courses and updates"].exists)
         XCTAssertTrue(app.staticTexts["New slides"].exists)
+        XCTAssertFalse(app.staticTexts["Reading list"].exists)
         shot("toledo-portal")
+        app.buttons["Show all 6"].tap()
+        XCTAssertTrue(app.staticTexts["Reading list"].waitForExistence(timeout: 5))
+    }
+
+    func testCrewAndAdmin() {
+        app.terminate()
+        app.launchArguments = ["-demo", "-crew"]
+        app.launch()
+        app.buttons["tab industria"].tap()
+        XCTAssertTrue(app.buttons["Rewards"].waitForExistence(timeout: 20))
+        shot("crew")
+        app.buttons["Rewards"].tap()
+        XCTAssertTrue(app.staticTexts["9 points to go"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["You have enough points"].exists)
+        shot("rewards")
+        app.buttons["Earn more points with a shift"].tap()
+        XCTAssertTrue(app.staticTexts["2 of 3 places free"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Bar"].exists)
+        shot("open-shifts")
+        app.buttons["tab industria"].tap()
+        app.buttons["Admin"].tap()
+        XCTAssertTrue(app.staticTexts["Message of the day"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS '5 of 8 places taken'")).firstMatch.waitForExistence(timeout: 5))
+        shot("admin")
     }
 
     func testToledoCourse() {

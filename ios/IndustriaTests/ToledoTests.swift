@@ -85,10 +85,14 @@ final class ToledoTests: XCTestCase {
         """)
         Stub.answers["/portal/api/events"] = .json("""
         [{"id":1,"title":"Old","source":"Dynamics","date":1700000000000,"dismissed":false},
-         {"id":2,"title":"New slides","source":"Dynamics","date":1800000000000,"dismissed":false},
+         {"id":2,"title":"New slides","source":"Dynamics","sourceId":"U1","subType":"content","date":1800000000000,"dismissed":false},
          {"id":3,"title":"Gone","source":"Dynamics","date":1800000000001,"dismissed":true}]
         """)
+        Stub.answers["/portal/api/emails/unread"] = .json(#"{"origin":"x","value":4}"#)
         let portal = try await toledo().portal()
+        XCTAssertEqual(portal.unreadMail, 4)
+        XCTAssertEqual(portal.updates.map(\.kind), [.content, .other])
+        XCTAssertEqual(portal.updates.first?.courseCode, portal.courses.last?.code)
         XCTAssertEqual(portal.courses.map(\.name), ["Students", "Dynamics"])
         XCTAssertEqual(portal.courses.map(\.community), [true, false])
         XCTAssertEqual(portal.updates.map(\.title), ["New slides", "Old"])

@@ -21,6 +21,8 @@ final class AppModel {
     private var memberYear = 0
     /// The academic year of the membership on their Industria account, or 0 when unknown.
     private var accountYear = 0
+    /// Their Industria account may open the site's administration.
+    private(set) var admin = false
     /// What the student put in the agenda.
     private(set) var personal: [PersonalItem] = []
     private(set) var timetableImport = TimetableImportState.idle
@@ -82,6 +84,11 @@ final class AppModel {
                            Exam(title: "Example course C", start: leuvenDate(2027, 6, 14, 9)!, end: leuvenDate(2027, 6, 14, 12))]
             Lang.use(ProcessInfo.processInfo.arguments.contains("-dutch") ? "nl" : "en")
             links = [.timetable: URL(string: "https://example.com/demo.ics")!]
+            if ProcessInfo.processInfo.arguments.contains("-crew") {
+                signUps = []
+                shifts = MyShifts(points: 11, shifts: [])
+                admin = true
+            }
             calendar = [lesson("Example class A", 9, 9, 11), lesson("Example class B", 9, 13, 15), lesson("Example class C", 11, 14, 16)]
             settings.toured = !ProcessInfo.processInfo.arguments.contains("-tour")
             if ProcessInfo.processInfo.arguments.contains("-update") { update = AppUpdate(build: 999, version: "9.9") }
@@ -94,6 +101,7 @@ final class AppModel {
             shifts = store.shifts
             memberYear = store.memberYear
             accountYear = store.accountYear
+            admin = store.admin
             personal = store.personal
             settings = store.settings
             loketExams = store.exams
@@ -199,8 +207,33 @@ final class AppModel {
         store.signUps = nil
         shifts = nil
         store.shifts = nil
-        accountYear = 0
-        store.accountYear = 0
+        setAccount(nil, admin: false)
+    }
+
+    private func setAccount(_ year: Int?, admin: Bool) {
+        accountYear = year ?? 0
+        store.accountYear = accountYear
+        self.admin = admin
+        store.admin = admin
+    }
+
+    /// All shifts of Industria's activities, also the full ones.
+    func openShifts() async throws -> [OpenShift] {
+        guard !demo else {
+            func shift(_ title: String, _ hour: Int, _ taken: Int, _ places: Int) -> OpenShift {
+                OpenShift(title: title, start: leuvenDate(2027, 2, 11, hour)!, end: leuvenDate(2027, 2, 11, hour + 2), activity: "Example activity", activityId: 1,
+                          description: title == "Set up" ? "Put the tables ready" : nil, taken: taken, places: places, points: 2)
+            }
+            return [shift("Set up", 17, 1, 3), shift("Bar", 19, 4, 4), shift("Clean up", 21, 0, 1)]
+        }
+        guard let cookie = await InAppWeb.cookieHeader(for: URL(string: Links.allShifts)!) else { throw Web.Failure() }
+        return try await Web.openShifts(cookie: cookie)
+    }
+
+    func rewards() async throws -> [Reward] {
+        guard !demo else { return [Reward(title: "Example token", description: "For one drink", points: 5), Reward(title: "Example shirt", description: "In your size", points: 20)] }
+        guard let cookie = await InAppWeb.cookieHeader(for: URL(string: Links.myRewards)!) else { throw Web.Failure() }
+        return try await Web.rewards(cookie: cookie)
     }
 
     /// Removes everything the app keeps on the phone, also the logins.
@@ -213,6 +246,7 @@ final class AppModel {
             while refreshing || toledo.loading { try? await Task.sleep(for: .milliseconds(100)) }
             store.erase()
             Plan.schedule([])
+            ToledoNews.schedule(false)
             UNUserNotificationCenter.current().removeAllDeliveredNotifications()
         }
         erased = true
@@ -228,13 +262,11 @@ final class AppModel {
         store.shifts = shifts
         // Not worth a warning: without this, students can still say it themselves.
         guard let cookie = await InAppWeb.cookieHeader(for: URL(string: Links.account)!) else {
-            accountYear = 0
-            store.accountYear = 0
-            return
+            return setAccount(nil, admin: false)
         }
         do {
-            accountYear = try await Web.membership(cookie: cookie, current: academicYear(today)) ?? 0
-            store.accountYear = accountYear
+            let account = try await Web.account(cookie: cookie, current: academicYear(today))
+            setAccount(account.year, admin: account.admin)
         } catch {}
     }
 
@@ -378,13 +410,18 @@ private struct Store {
     }
 
     var settings: Settings {
-        get { defaults.data(forKey: "settings").flatMap { try? JSONDecoder().decode(Settings.self, from: $0) } ?? Settings(toured: false) }
+        get { Settings.saved }
         nonmutating set { defaults.set(try? JSONEncoder().encode(newValue), forKey: "settings") }
     }
 
     var accountYear: Int {
         get { defaults.integer(forKey: "accountYear") }
         nonmutating set { defaults.set(newValue, forKey: "accountYear") }
+    }
+
+    var admin: Bool {
+        get { defaults.bool(forKey: "admin") }
+        nonmutating set { defaults.set(newValue, forKey: "admin") }
     }
 
     var memberYear: Int {

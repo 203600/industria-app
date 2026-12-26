@@ -15,6 +15,7 @@ struct ToledoView: View {
     @State private var file: URL?
     @State private var problem = false
     @State private var query = ""
+    @State private var allUpdates = false
 
     private var toledo: ToledoModel { model.toledo }
 
@@ -61,7 +62,7 @@ struct ToledoView: View {
             if !toledo.signedIn { loginCard }
             HStack(spacing: 10) {
                 Tile(label: t("Alma menu", "Alma-menu", "Menu Alma"), icon: "fork.knife") { path.append(.alma) }
-                Tile(label: "Mail", icon: "envelope.fill") { openMail($page) }
+                Tile(label: "Mail", icon: "envelope.fill", badge: toledo.portal?.unreadMail ?? 0) { openMail($page) }
                 Tile(label: "KU Loket", icon: "person.text.rectangle.fill") { page = WebPage(Links.kuLoket) }
             }
             HStack(spacing: 10) {
@@ -90,6 +91,7 @@ struct ToledoView: View {
                     }
                     DayRow(item: .entry(entry), day: entry.start)
                 }
+                if toledo.portal != nil { updateList }
                 SectionTitle(t("Courses", "Vakken", "Cours"))
                 if toledo.courses.count > 6 {
                     TextField(t("Search courses", "Zoek vakken", "Chercher un cours"), text: $query).textFieldStyle(.roundedBorder).autocorrectionDisabled()
@@ -103,7 +105,11 @@ struct ToledoView: View {
                     ForEach(toledo.news, id: \.self) { AnnouncementCard(announcement: $0, showCourse: true) }
                 }
             }
-            if let portal = toledo.portal { portalSections(portal) }
+            if !toledo.signedIn, let portal = toledo.portal {
+                updateList
+                SectionTitle(t("Courses", "Vakken", "Cours"))
+                ForEach(portal.courses) { courseLabel($0) }
+            }
             SectionTitle(t("Class timetable", "Lessenrooster", "Horaire de cours"))
             TimetableCard()
             if toledo.signedIn || toledo.portal != nil { Button(t("Log out of Toledo", "Uitloggen bij Toledo", "Se déconnecter de Toledo")) { Task { await toledo.logOut() } }.padding(.top, 8) }
@@ -118,20 +124,32 @@ struct ToledoView: View {
             .background(model.courseColors[course.name] ?? .navyBright, in: RoundedRectangle(cornerRadius: 18))
     }
 
-    @ViewBuilder private func portalSections(_ portal: Portal) -> some View {
+    /// What is new according to the start page, which only gives titles.
+    @ViewBuilder private var updateList: some View {
+        let updates = toledo.updates
         SectionTitle(t("What's new on Toledo", "Nieuw op Toledo", "Nouveautés sur Toledo"))
-        if portal.updates.isEmpty { Text(t("No updates right now.", "Geen updates op dit moment.", "Aucune nouveauté pour le moment.")).foregroundStyle(.secondary) }
-        ForEach(portal.updates) { update in
-            VStack(alignment: .leading, spacing: 4) {
-                Text(update.title).font(.headline)
-                Text([update.course.isEmpty ? nil : update.course, update.posted?.short].compactMap { $0 }.joined(separator: " · "))
-                    .font(.caption).foregroundStyle(.secondary)
+        if updates.isEmpty { Text(t("No updates right now.", "Geen updates op dit moment.", "Aucune nouveauté pour le moment.")).foregroundStyle(.secondary) }
+        ForEach(allUpdates ? updates : Array(updates.prefix(5))) { update in
+            if let course = toledo.course(of: update) {
+                Button { path.append(.course(course)) } label: { updateRow(update) }.buttonStyle(.plain)
+            } else {
+                updateRow(update)
             }
-            .frame(maxWidth: .infinity, alignment: .leading).cardStyle()
         }
-        if !toledo.signedIn {
-            SectionTitle(t("Courses", "Vakken", "Cours"))
-            ForEach(portal.courses) { courseLabel($0) }
+        if !allUpdates && updates.count > 5 {
+            Button(t("Show all \(updates.count)", "Alle \(updates.count) tonen", "Tout afficher (\(updates.count))")) { withAnimation { allUpdates = true } }
+        }
+    }
+
+    private func updateRow(_ update: ToledoUpdate) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(update.title).font(.headline)
+            Text([update.kind.label, update.course.isEmpty ? nil : update.course, update.posted?.short].compactMap { $0 }.joined(separator: " · "))
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .multilineTextAlignment(.leading).cardStyle()
+        .overlay(alignment: .leading) {
+            if let color = model.courseColors[update.course] { Capsule().fill(color).frame(width: 5).padding(.vertical, 12) }
         }
     }
 
@@ -139,7 +157,7 @@ struct ToledoView: View {
     private var downText: String { t("The part of Toledo with your courses isn't answering. Its start page, with your updates, may still work.", "Het deel van Toledo met je vakken antwoordt niet. De startpagina met je updates werkt misschien nog wel.", "La partie de Toledo avec tes cours ne répond pas. Sa page d'accueil, avec tes nouveautés, fonctionne peut-être encore.") }
 
     private var loginText: String {
-        if toledo.portal != nil {
+        if toledo.down && toledo.portal != nil {
             return t("Below are your courses and what's new, from Toledo's start page. You can open courses and files again when Toledo is back.", "Hieronder staan je vakken en wat er nieuw is, van de startpagina van Toledo. Vakken en bestanden kun je weer openen als Toledo terug is.", "Voici tes cours et les nouveautés, depuis la page d'accueil de Toledo. Tu pourras rouvrir les cours et fichiers quand Toledo sera de retour.")
         }
         if toledo.down { return downText }

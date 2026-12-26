@@ -38,6 +38,8 @@ struct Settings: Codable, Equatable {
     var toured = true
     /// The build of the last update that the student didn't want to hear about any more.
     var skippedUpdate = 0
+    /// Notifications for what is new on Toledo.
+    var toledoNews = false
 
     private static func key(_ dish: Dish) -> String { dish.name.trimmingCharacters(in: .whitespaces).lowercased() }
 
@@ -55,6 +57,10 @@ struct Settings: Codable, Equatable {
 }
 
 extension Settings {
+    static var saved: Settings {
+        UserDefaults.standard.data(forKey: "settings").flatMap { try? JSONDecoder().decode(Settings.self, from: $0) } ?? Settings(toured: false)
+    }
+
     /// A setting that this version adds gets its first value, and the others stay.
     init(from decoder: Decoder) throws {
         let saved = try decoder.container(keyedBy: CodingKeys.self)
@@ -72,6 +78,7 @@ extension Settings {
         favouriteDishes = read(.favouriteDishes, [])
         toured = read(.toured, false)
         skippedUpdate = read(.skippedUpdate, 0)
+        toledoNews = read(.toledoNews, false)
         phoneCalendars = read(.phoneCalendars, [])
         favouriteLibrary = try? saved.decodeIfPresent(String.self, forKey: .favouriteLibrary)
     }
@@ -107,6 +114,13 @@ struct SettingsView: View {
         if minutes < 60 { return "\(minutes) min" }
         if minutes < 1440 { return t("\(minutes / 60) h", "\(minutes / 60) u", "\(minutes / 60) h") }
         return minutes == 1440 ? t("1 day", "1 dag", "1 jour") : t("\(minutes / 1440) days", "\(minutes / 1440) dagen", "\(minutes / 1440) jours")
+    }
+
+    private func setToledoNews(_ on: Bool) {
+        model.settings.toledoNews = on
+        if !model.demo { ToledoNews.schedule(on) }
+        guard on else { return }
+        Task { refused = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) != true }
     }
 
     private func setReminder(_ kind: PlanKind, _ minutes: Int?) {
@@ -155,6 +169,18 @@ struct SettingsView: View {
                     Text(t("A notification before something starts. Open the app at least once a week, so that it knows about changes.",
                            "Een melding voor iets begint. Open de app minstens één keer per week, zodat die wijzigingen kent.",
                            "Une notification avant que quelque chose commence. Ouvre l'appli au moins une fois par semaine, pour qu'elle connaisse les changements."))
+                }
+                if !agendaOnly {
+                    Section {
+                        Toggle(t("Notifications for new updates", "Meldingen voor nieuwe updates", "Notifications des nouveautés"),
+                               isOn: Binding(get: { model.settings.toledoNews }, set: { setToledoNews($0) }))
+                    } header: {
+                        Text(t("New on Toledo", "Nieuw op Toledo", "Nouveau sur Toledo"))
+                    } footer: {
+                        Text(t("For new files, grades, tests and messages. Your iPhone decides when the app may look, so a notification can come hours late. If you swipe the app away or KU Leuven logs you out, open the app again.",
+                               "Voor nieuwe bestanden, punten, tests en berichten. Je iPhone beslist wanneer de app mag kijken, dus een melding kan uren later komen. Als je de app wegveegt of KU Leuven je uitlogt, open de app dan opnieuw.",
+                               "Pour les nouveaux fichiers, notes, tests et messages. Ton iPhone décide quand l'appli peut regarder, donc une notification peut arriver des heures en retard. Si tu fermes l'appli en la balayant ou si KU Leuven te déconnecte, rouvre l'appli."))
+                    }
                 }
                 PhoneCalendarSection()
                 if !agendaOnly {

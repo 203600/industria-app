@@ -311,12 +311,21 @@ private struct LinkedRow: View {
 struct Tile: View {
     let label: String
     let icon: String
+    /// A number on the icon, such as unread mail.
+    var badge = 0
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             VStack(spacing: 8) {
                 Image(systemName: icon).font(.title2).frame(height: 28).foregroundStyle(Color.accentColor)
+                    .overlay(alignment: .topTrailing) {
+                        if badge > 0 {
+                            Text(badge > 99 ? "99+" : "\(badge)").font(.caption2.bold()).foregroundStyle(.white).fixedSize()
+                                .padding(.horizontal, 5).padding(.vertical, 1).background(Color.logoRed, in: Capsule())
+                                .offset(x: 12, y: -6).accessibilityLabel(t("\(badge) unread", "\(badge) ongelezen", "\(badge) non lus"))
+                        }
+                    }
                 Text(label).font(.footnote.weight(.medium)).lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity).padding(.vertical, 14).padding(.horizontal, 4)

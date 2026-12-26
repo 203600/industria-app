@@ -11,8 +11,8 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.30.0"
-    CURRENT_PROJECT_VERSION: "34"
+    MARKETING_VERSION: "0.31.0"
+    CURRENT_PROJECT_VERSION: "35"
 targets:
   Industria:
     type: application
@@ -41,6 +41,8 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [be.industriaapp.toledo]
         NSCalendarsFullAccessUsageDescription: The agenda can show appointments from the calendars that you choose. They stay on your iPhone.
         CFBundleURLTypes:
           - CFBundleURLName: be.industriaapp.ios
@@ -54,6 +56,7 @@ targets:
       - Widgets
       - Industria/Albums.swift
       - Industria/Alma.swift
+      - Industria/Crew.swift
       - Industria/EventParser.swift
       - Industria/Format.swift
       - Industria/HexColor.swift

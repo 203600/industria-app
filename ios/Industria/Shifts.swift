@@ -65,7 +65,11 @@ enum ShiftParser {
     private static let cardTime = try! NSRegularExpression(
         pattern: #"(\d{2})/(\d{2})/(\d{4})\D{1,3}(\d{1,2}):(\d{2})\s*[–-]\s*(?:(\d{2})/(\d{2})/(\d{4})\D{1,3})?(\d{1,2}):(\d{2})"#)
 
-    private static func card(_ card: Element) throws -> Shift? {
+    static func hasCardTime(_ text: String) -> Bool {
+        cardTime.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
+    }
+
+    static func card(_ card: Element) throws -> Shift? {
         let text = try card.text()
         guard let match = cardTime.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
         func number(_ i: Int) -> Int? { Range(match.range(at: i), in: text).flatMap { Int(text[$0]) } }

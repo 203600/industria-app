@@ -16,10 +16,38 @@ struct Announcement: Identifiable, Hashable {
     let posted: Date?
 }
 
-/// What KU Leuven's own start page for Toledo knows: the names of the courses, and what is new in them.
+enum UpdateKind {
+    case announcement, content, deadline, grade, test, message, other
+
+    var label: String? {
+        switch self {
+        case .announcement: return t("Announcement", "Aankondiging", "Annonce")
+        case .content: return t("New in the course", "Nieuw in het vak", "Nouveau dans le cours")
+        case .deadline: return t("Deadline", "Deadline", "Échéance")
+        case .grade: return t("Grade", "Punten", "Note")
+        case .test: return "Test"
+        case .message: return t("Message", "Bericht", "Message")
+        case .other: return nil
+        }
+    }
+}
+
+/// Something new in a course. `courseCode` is the same as the `code` of a course.
+struct ToledoUpdate: Identifiable, Hashable {
+    let id: String
+    let title: String
+    let course: String
+    let courseCode: String?
+    let kind: UpdateKind
+    let posted: Date?
+    var read = false
+}
+
+/// What KU Leuven's own start page for Toledo knows. `unreadMail` is nil when it doesn't say.
 struct Portal {
     let courses: [Course]
-    let updates: [Announcement]
+    let updates: [ToledoUpdate]
+    var unreadMail: Int?
 }
 
 enum ContentKind { case folder, document, file, link, task, other }
@@ -226,15 +254,30 @@ struct Toledo {
         func favorite(_ item: JSON) -> Bool { item["favorite"] as? Bool ?? false }
         let courses = (thisYear.filter(favorite) + thisYear.filter { !favorite($0) }).compactMap { item -> Course? in
             guard let name = item.text("title") else { return nil }
-            return Course(id: item.text("learningUnitId") ?? name, name: name, code: "", community: item.text("type") == "community", lastOpened: nil)
+            return Course(id: item.text("learningUnitId") ?? name, name: name, code: item.text("learningUnitId") ?? "", community: item.text("type") == "community", lastOpened: nil)
         }
-        let updates = try await portalList("events").compactMap { item -> Announcement? in
+        let updates = try await portalList("events").compactMap { item -> ToledoUpdate? in
             guard item["dismissed"] as? Bool != true, let title = item.text("title") else { return nil }
-            return Announcement(id: item.id("id") ?? title, course: item.text("source") ?? "", title: title, html: "",
-                                posted: item.number("date").map { Date(timeIntervalSince1970: $0 / 1000) })
+            return ToledoUpdate(id: item.id("id") ?? title, title: title, course: item.text("source") ?? "", courseCode: item.id("sourceId"),
+                                kind: Self.updateKind(item), posted: item.number("date").map { Date(timeIntervalSince1970: $0 / 1000) },
+                                read: item["read"] as? Bool ?? false)
         }
         .sorted { ($0.posted ?? .distantPast) > ($1.posted ?? .distantPast) }
-        return Portal(courses: Self.unique(courses), updates: Array(Self.unique(updates).prefix(20)))
+        // Without this number, the rest is still useful.
+        let mail = (try? await get(Self.portal + "/portal/api/emails/unread"))?.number("value").map { Int($0) }
+        return Portal(courses: Self.unique(courses), updates: Array(Self.unique(updates).prefix(50)), unreadMail: mail)
+    }
+
+    private static func updateKind(_ event: JSON) -> UpdateKind {
+        switch event.text("subType") {
+        case "announcement": return .announcement
+        case "content": return .content
+        case "due": return .deadline
+        case "gradebook": return .grade
+        case "test": return .test
+        case "course_message": return .message
+        default: return event.text("eventType") == "message" ? .message : .other
+        }
     }
 
     private static func unique<Item: Identifiable>(_ items: [Item]) -> [Item] {

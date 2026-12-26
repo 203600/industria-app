@@ -76,6 +76,8 @@ struct HomeView: View {
             Findable(title: t("Print", "Printen", "Imprimer"), detail: "Toledo", words: "printer afdrukken kopie copy scan") { openToledo(.printing) },
             Findable(title: t("Find a room", "Zoek een lokaal", "Trouver un local"), detail: "Toledo", words: "campus map kaart plan") { openToledo(.room) },
             Findable(title: t("Exams", "Examens", "Examens"), detail: "Toledo", words: "ku loket") { openToledo(.exams) },
+            Findable(title: t("Free shifts", "Vrije shiften", "Shifts libres"), detail: "Industria", words: "crew helpen help work") { openIndustria(shiftsPage) },
+            Findable(title: t("Rewards", "Beloningen", "Récompenses"), detail: "Industria", words: "crew points punten") { openIndustria(rewardsPage) },
             Findable(title: "Agenda", detail: t("Classes, activities and your own items", "Lessen, activiteiten en je eigen items", "Cours, activités et tes éléments"), words: "lessenrooster timetable horaire kalender calendar") { tab = .agenda },
             Findable(title: "Events", detail: "Industria", words: "activiteiten activités activities") { tab = .events },
             Findable(title: t("Settings", "Instellingen", "Réglages"), detail: t("Language, reminders and Home", "Taal, herinneringen en startscherm", "Langue, rappels et accueil"), words: "melding notification google") { settingsOpen = true },
@@ -158,7 +160,7 @@ struct HomeView: View {
     private var shortcuts: some View {
         HStack(spacing: 8) {
             Tile(label: "Toledo", icon: "graduationcap.fill") { tab = .toledo }
-            Tile(label: "Mail", icon: "envelope.fill") { openMail($page) }
+            Tile(label: "Mail", icon: "envelope.fill", badge: model.toledo.portal?.unreadMail ?? 0) { openMail($page) }
             Tile(label: t("Books", "Boeken", "Livres"), icon: "books.vertical.fill") { page = WebPage(Links.books) }
             Tile(label: "Alma", icon: "fork.knife", action: openAlma)
         }

@@ -13,6 +13,7 @@ enum Links {
     static let print = "https://print.kuleuven.be"
     static let printHelp = "https://www.kuleuven.be/print"
     static let myShifts = "https://app.industria.be/shifts/me/"
+    static let admin = "https://app.industria.be/admin/"
     static let allShifts = "https://app.industria.be/shifts/"
     static let myRewards = "https://app.industria.be/shifts/rewards/"
     /// KU Leuven Authenticator. Its App Store page has an Open button when it is installed.

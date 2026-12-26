@@ -13,6 +13,11 @@ final class MembershipTests: XCTestCase {
         XCTAssertNil(try year("<div>Je bent geen lid voor het academiejaar 2026-2027.</div>" + form))
     }
 
+    func testKnowsWhoMayOpenTheAdministration() throws {
+        XCTAssertTrue(try MembershipParser.isAdmin("<nav><a href='/admin/'>Admin</a></nav><main></main>"))
+        XCTAssertFalse(try MembershipParser.isAdmin("<nav><a href='/user/'>Account</a></nav><main>/admin/</main>"))
+    }
+
     func testReadsOtherWordings() throws {
         XCTAssertEqual(try year("<dl><dt>Membership</dt><dd>2026 – 27</dd></dl>"), 2026)
         XCTAssertEqual(try year("<p>You are a member</p>"), 2026)
