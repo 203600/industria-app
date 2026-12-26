@@ -116,8 +116,8 @@ struct ToledoView: View {
         .refreshable { await toledo.refresh() }
     }
 
-    private var downTitle: String { t("Toledo is down right now", "Toledo ligt even plat", "Toledo est en panne pour le moment") }
-    private var downText: String { t("The problem is at KU Leuven, not with your phone or your login. Try again later.", "Het probleem ligt bij KU Leuven, niet bij je telefoon of je login. Probeer het later opnieuw.", "Le problème vient de la KU Leuven, pas de ton téléphone ni de ta connexion. Réessaie plus tard.") }
+    private var downTitle: String { t("Your courses can't be reached right now", "Je vakken zijn even niet bereikbaar", "Tes cours sont inaccessibles pour le moment") }
+    private var downText: String { t("The part of Toledo with your courses isn't answering. Its start page, with your updates, may still work.", "Het deel van Toledo met je vakken antwoordt niet. De startpagina met je updates werkt misschien nog wel.", "La partie de Toledo avec tes cours ne répond pas. Sa page d'accueil, avec tes nouveautés, fonctionne peut-être encore.") }
 
     private var loginCard: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -132,6 +132,8 @@ struct ToledoView: View {
                 .frame(maxWidth: .infinity).foregroundStyle(Color(.systemBackground))
             }
             .buttonStyle(.borderedProminent).controlSize(.large).disabled(toledo.loading)
+            if toledo.down { Button { page = WebPage(Toledo.portal) } label: { Text(t("Open Toledo's start page", "Startpagina van Toledo openen", "Ouvrir la page d'accueil de Toledo")).frame(maxWidth: .infinity) }.buttonStyle(.bordered).controlSize(.large) }
+            if toledo.failed { Button(t("Log in with KU Leuven", "Inloggen met KU Leuven", "Se connecter avec KU Leuven")) { page = WebPage(Toledo.login) }.frame(maxWidth: .infinity) }
         }
         .cardStyle()
     }

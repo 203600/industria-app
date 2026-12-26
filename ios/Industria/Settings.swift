@@ -36,6 +36,8 @@ struct Settings: Codable, Equatable {
     var phoneCalendars: Set<String> = []
     /// False until the student has seen or skipped the walkthrough.
     var toured = true
+    /// The build of the last update that the student didn't want to hear about any more.
+    var skippedUpdate = 0
 
     private static func key(_ dish: Dish) -> String { dish.name.trimmingCharacters(in: .whitespaces).lowercased() }
 
@@ -69,6 +71,7 @@ extension Settings {
         almaRestaurant = read(.almaRestaurant, "groep-t")
         favouriteDishes = read(.favouriteDishes, [])
         toured = read(.toured, false)
+        skippedUpdate = read(.skippedUpdate, 0)
         phoneCalendars = read(.phoneCalendars, [])
         favouriteLibrary = try? saved.decodeIfPresent(String.self, forKey: .favouriteLibrary)
     }
@@ -171,6 +174,13 @@ struct SettingsView: View {
                     }
                 } header: {
                     Text(t("Your Home screen", "Jouw startscherm", "Ton écran d'accueil"))
+                }
+                Section {
+                    if let update = model.update {
+                        Link(t("Update to version \(update.version)", "Updaten naar versie \(update.version)", "Passer à la version \(update.version)"), destination: URL(string: AppUpdate.help)!)
+                    }
+                } footer: {
+                    Text(t("You have version \(AppUpdate.installedVersion).", "Je hebt versie \(AppUpdate.installedVersion).", "Tu as la version \(AppUpdate.installedVersion)."))
                 }
             }
             .fullScreenCover(isPresented: $touring) { TourView { touring = false } }

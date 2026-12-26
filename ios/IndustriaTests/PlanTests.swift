@@ -74,6 +74,12 @@ final class PlanTests: XCTestCase {
         XCTAssertNil(PrintCredit.amount("Balance history 12 January"))
     }
 
+    func testOnlyTellsAboutNewerVersions() throws {
+        let json = #"{"android": {"build": 50, "version": "0.40.0"}, "iphone": {"build": 27, "version": "0.24.0"}}"#
+        XCTAssertEqual(try AppUpdate.parse(json, installed: 26), AppUpdate(build: 27, version: "0.24.0"))
+        XCTAssertNil(try AppUpdate.parse(json, installed: 27))
+    }
+
     func testKeepsSettings() throws {
         var settings = Settings(language: "nl", reminders: [.classes: 30], hidden: [.alma], favouriteDishes: ["a \"b\""])
         settings.move(.today, by: -1)
