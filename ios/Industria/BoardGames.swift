@@ -85,13 +85,7 @@ struct FourView: View {
             turns: game.moves.count, thinking: thinking, takeBack: { model.four.takeBack($0) }, restart: { model.four = FourInARow() },
             rules: t("Tap a column to drop a disc. Four in a row wins: across, down or slanted.", "Tik op een kolom om een schijf te laten vallen. Vier op een rij wint: naast elkaar, boven elkaar of schuin.", "Touche une colonne pour lâcher un jeton. Quatre alignés gagnent : en ligne, en colonne ou en diagonale.")
         ) {
-            GeometryReader { area in
-                HStack(spacing: 0) {
-                    ForEach(0..<FourInARow.columns, id: \.self) { column($0, area.size.width / 7) }
-                }
-            }
-            .aspectRatio(7.0 / 6, contentMode: .fit)
-            .background(Color.navyBright).clipShape(RoundedRectangle(cornerRadius: 18))
+            board
         }
         .task(id: Turn(played: game.moves.count, opponent: model.fourOpponent)) {
             guard thinking else { return }
@@ -103,27 +97,45 @@ struct FourView: View {
         }
     }
 
+    private var board: some View {
+        GeometryReader { area in
+            HStack(spacing: 0) {
+                ForEach(0..<FourInARow.columns, id: \.self) { index in column(index, area.size.width / 7) }
+            }
+        }
+        .aspectRatio(CGFloat(7) / 6, contentMode: .fit)
+        .background(Color.navyBright).clipShape(RoundedRectangle(cornerRadius: 18))
+    }
+
     private func drop(_ column: Int) { withAnimation(.easeIn(duration: 0.32)) { model.four.drop(column) } }
 
+    private func place(_ row: Int, _ column: Int, _ step: CGFloat) -> some View {
+        let place = row * FourInARow.columns + column
+        let player = game.cells[place]
+        let disc: Color = player == 1 ? .logoRed : .white
+        let ring: Color = player == 1 ? .white : .logoRed
+        let height = step * CGFloat(row + 1)
+        return ZStack {
+            Circle().fill(Color.navy)
+            if player != 0 {
+                Circle().fill(disc)
+                    .overlay {
+                        if game.line.contains(place) { Circle().stroke(ring, lineWidth: step * 0.08).padding(step * 0.18) }
+                    }
+                    .transition(.asymmetric(insertion: .offset(y: -height), removal: .identity))
+            }
+        }
+        .padding(step * 0.09).frame(width: step, height: step)
+    }
+
     private func column(_ column: Int, _ step: CGFloat) -> some View {
-        let discs = (0..<FourInARow.rows).reversed().map { game.cells[$0 * FourInARow.columns + column] }.filter { $0 != 0 }
-            .map { $0 == 1 ? t("Red", "Rood", "Rouge") : t("White", "Wit", "Blanc") }
+        let places: [Int] = (0..<FourInARow.rows).reversed().map { game.cells[$0 * FourInARow.columns + column] }
+        let discs: [String] = places.filter { $0 != 0 }.map { $0 == 1 ? t("Red", "Rood", "Rouge") : t("White", "Wit", "Blanc") }
         let label = [t("Column \(column + 1)", "Kolom \(column + 1)", "Colonne \(column + 1)")] + discs
         return Button { drop(column) } label: {
             VStack(spacing: 0) {
                 ForEach(0..<FourInARow.rows, id: \.self) { row in
-                    let place = row * FourInARow.columns + column, player = game.cells[place]
-                    ZStack {
-                        Circle().fill(Color.navy)
-                        if player != 0 {
-                            Circle().fill(player == 1 ? Color.logoRed : .white)
-                                .overlay {
-                                    if game.line.contains(place) { Circle().stroke(player == 1 ? Color.white : .logoRed, lineWidth: step * 0.08).padding(step * 0.18) }
-                                }
-                                .transition(.asymmetric(insertion: .offset(y: -step * CGFloat(row + 1)), removal: .identity))
-                        }
-                    }
-                    .padding(step * 0.09).frame(width: step, height: step)
+                    place(row, column, step)
                 }
             }
             .contentShape(Rectangle()).clipped()
@@ -154,9 +166,14 @@ struct ChessView: View {
         case .repetition: return t("Draw: the same position came up three times", "Remise: drie keer dezelfde stelling", "Nulle : trois fois la même position")
         case .fiftyMoves: return t("Draw: 50 moves without a capture or a pawn move", "Remise: 50 zetten zonder slag of pionzet", "Nulle : 50 coups sans prise ni coup de pion")
         case nil:
-            let turn = thinking ? thinks
-                : phone ? t("Your turn. You are white.", "Jouw beurt. Jij bent wit.", "À toi. Tu as les blancs.")
-                : white ? t("White's turn", "Wit is aan zet", "Aux blancs") : t("Black's turn", "Zwart is aan zet", "Aux noirs")
+            let turn: String
+            if thinking {
+                turn = thinks
+            } else if phone {
+                turn = t("Your turn. You are white.", "Jouw beurt. Jij bent wit.", "À toi. Tu as les blancs.")
+            } else {
+                turn = white ? t("White's turn", "Wit is aan zet", "Aux blancs") : t("Black's turn", "Zwart is aan zet", "Aux noirs")
+            }
             return turn + (game.position.check ? t(" Check!", " Schaak!", " Échec !") : "")
         }
     }
@@ -218,13 +235,18 @@ struct ChessView: View {
         let mine = piece != 0 && (piece > 0) == game.position.white
         let dark = (square / 8 + square % 8) % 2 == 1
         let last = game.played.last.map { $0.from == square || $0.to == square } ?? false
-        let color: Color = check && mine && kind == ChessPiece.king ? .logoRed
-            : chosen == square ? Color(hex: 0x16A34A)
-            : last ? Color(hex: dark ? 0x5E9E86 : 0xB5DDC8)
-            : Color(hex: dark ? 0x7D95D6 : 0xE8ECFB)
+        var color = Color(hex: dark ? 0x7D95D6 : 0xE8ECFB)
+        if check && mine && kind == ChessPiece.king {
+            color = .logoRed
+        } else if chosen == square {
+            color = Color(hex: 0x16A34A)
+        } else if last {
+            color = Color(hex: dark ? 0x5E9E86 : 0xB5DDC8)
+        }
         var label = [ChessPosition.name(square)]
         if piece != 0 { label.append(piece > 0 ? t("white \(Self.name(kind))", "witte \(Self.name(kind))", "\(Self.name(kind)) blanc") : t("black \(Self.name(kind))", "zwarte \(Self.name(kind))", "\(Self.name(kind)) noir")) }
         if chosen == square { label.append(t("chosen", "gekozen", "choisi")) } else if target { label.append(t("possible move", "mogelijke zet", "coup possible")) }
+        let field = color
         return Button { tap(square) } label: {
             Canvas { context, size in
                 if piece != 0 { ChessDrawing.draw(&context, size.width / 100, kind, white: piece > 0) }
@@ -234,7 +256,7 @@ struct ChessView: View {
                     if piece == 0 { context.fill(circle, with: .color(.navy.opacity(0.55))) } else { context.stroke(circle, with: .color(.logoRed), lineWidth: size.width * 0.08) }
                 }
             }
-            .background(color).contentShape(Rectangle())
+            .background(field).contentShape(Rectangle())
         }
         .buttonStyle(.plain).disabled(thinking || game.end != nil || !(mine || target))
         .accessibilityLabel(label.joined(separator: ", "))
