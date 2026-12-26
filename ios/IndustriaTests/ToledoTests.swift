@@ -105,6 +105,10 @@ final class ToledoTests: XCTestCase {
         XCTAssertEqual(text.runs.compactMap(\.link), [URL(string: "https://ultra.edu.kuleuven.cloud/bbcswebdav/x")])
     }
 
+    func testEveryKringSongHasAnAddress() {
+        for song in KringSong.all { XCTAssertTrue(InAppWeb.handles(URL(string: song.url)!), song.kring) }
+    }
+
     func testVideosOpenOnTheirPage() {
         let page = Toledo.pageURL("_1_1", "_2_1")
         let text = teacherText(#"<p><a href="#" data-bbtype="embedded-app" data-bbfile='{"displayName":"Example clip"}'></a></p>"#, page: page)

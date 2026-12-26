@@ -39,7 +39,7 @@ struct InAppWeb: View {
     /// Sites that open here, so that they share one login with the app. Others open in Safari's view.
     static func handles(_ url: URL) -> Bool {
         guard url.scheme == "https", let host = url.host else { return false }
-        return ["industria.be", "kuleuven.be", "kuleuven.cloud", "alma.be", "outlook.office.com"]
+        return ["industria.be", "kuleuven.be", "kuleuven.cloud", "alma.be", "outlook.office.com", "rondgezang.be", "academia-studentica.eu", "atlasleuven.be", "klaleuven.be"]
             .contains { host == $0 || host.hasSuffix("." + $0) }
     }
 

@@ -20,13 +20,32 @@ struct SongsView: View {
     let open: (Song) -> Void
     @State private var query = ""
     @State private var adding = false
+    @State private var allKringen = false
 
     var body: some View {
         let words = Search.plain(query)
         let songs = model.allSongs.filter { words.isEmpty || Search.plain($0.title).contains(words) || Search.plain($0.text).contains(words) }
+        // Only Industria's own song until someone asks for more.
+        let kringen = words.isEmpty ? Array(KringSong.all.prefix(allKringen ? KringSong.all.count : 1)) : KringSong.all.filter { Search.plain($0.title).contains(words) }
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 TextField(t("Search a title or a line", "Zoek een titel of een regel", "Cherche un titre ou une ligne"), text: $query).textFieldStyle(.roundedBorder).autocorrectionDisabled()
+                ForEach(kringen, id: \.kring) { song in
+                    Button { openURL(URL(string: song.url)!) } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(song.title).font(.headline)
+                            Text(t("Opens the page with the text", "Opent de pagina met de tekst", "Ouvre la page avec le texte")).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        .multilineTextAlignment(.leading).cardStyle()
+                    }
+                    .buttonStyle(.plain)
+                }
+                if words.isEmpty {
+                    Button { allKringen.toggle() } label: {
+                        Text(allKringen ? t("Show fewer", "Minder tonen", "Afficher moins") : t("Songs of all student associations", "Liederen van alle Leuvense kringen", "Chansons de tous les cercles de Louvain")).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered).controlSize(.large)
+                }
                 // Newer songs are still under copyright, so those stay on Rondgezang's own site.
                 Button { openURL(URL(string: Links.rondgezang)!) } label: { Text(t("More songs on Rondgezang", "Meer liederen op Rondgezang", "Plus de chansons sur Rondgezang")).frame(maxWidth: .infinity) }.buttonStyle(.bordered).controlSize(.large)
                 ForEach(songs, id: \.title) { song in
@@ -39,7 +58,7 @@ struct SongsView: View {
                     }
                     .buttonStyle(.plain)
                 }
-                if songs.isEmpty { Text(t("No song found.", "Geen lied gevonden.", "Aucune chanson trouvée.")).foregroundStyle(.secondary) }
+                if songs.isEmpty && kringen.isEmpty { Text(t("No song found.", "Geen lied gevonden.", "Aucune chanson trouvée.")).foregroundStyle(.secondary) }
                 Button { adding = true } label: { Text(t("Add your own song", "Eigen lied toevoegen", "Ajouter ta chanson")).frame(maxWidth: .infinity) }.buttonStyle(.bordered).controlSize(.large)
                 Text(t("Most of these texts come from Rondgezang. They are no longer under copyright. Songs that you add stay on this phone.", "De meeste teksten komen van Rondgezang. Er rust geen auteursrecht meer op. Liederen die je toevoegt, blijven op deze telefoon.", "La plupart des textes viennent de Rondgezang. Ils ne sont plus protégés par le droit d'auteur. Les chansons que tu ajoutes restent sur ce téléphone."))
                     .font(.footnote).foregroundStyle(.secondary)
