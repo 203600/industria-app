@@ -323,6 +323,36 @@ final class ScreensTests: XCTestCase {
         shot("bomb-boom")
     }
 
+    func testBoardGames() {
+        func square(_ name: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch }
+        app.buttons["tab games"].tap()
+        openGame("Four in a row")
+        XCTAssertTrue(app.staticTexts["Red's turn"].waitForExistence(timeout: 5))
+        for column in [1, 2, 1, 2, 3, 3, 1, 2] { square("Column \(column)").tap() }
+        shot("four")
+        square("Column 1").tap()
+        XCTAssertTrue(app.staticTexts["Red wins!"].waitForExistence(timeout: 5))
+        app.buttons["Phone, hard"].tap()
+        XCTAssertTrue(app.buttons["Column 1"].waitForExistence(timeout: 5))
+        square("Column 4").tap()
+        XCTAssertTrue(app.staticTexts["Your turn. You are red."].waitForExistence(timeout: 30))
+        app.navigationBars.buttons.firstMatch.tap()
+
+        openGame("Chess")
+        XCTAssertTrue(app.staticTexts["White's turn"].waitForExistence(timeout: 5))
+        for name in ["e2", "e4", "d7", "d5", "e4"] { square(name).tap() }
+        XCTAssertTrue(app.buttons["d5, black pawn, possible move"].waitForExistence(timeout: 5))
+        shot("chess")
+        app.buttons["New game"].tap()
+        for name in ["f2", "f3", "e7", "e5", "g2", "g4", "d8", "h4"] { square(name).tap() }
+        XCTAssertTrue(app.staticTexts["Checkmate. Black wins!"].waitForExistence(timeout: 5))
+        app.buttons["Phone, hard"].tap()
+        XCTAssertTrue(app.staticTexts["Your turn. You are white."].waitForExistence(timeout: 5))
+        square("e2").tap()
+        square("e4").tap()
+        XCTAssertTrue(app.staticTexts["Your turn. You are white."].waitForExistence(timeout: 90))
+    }
+
     func testExamsSearchAndSongs() {
         XCTAssertTrue(app.staticTexts["Tuesday 9 February"].waitForExistence(timeout: 20))
         app.buttons["tab toledo"].tap()

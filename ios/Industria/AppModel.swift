@@ -32,6 +32,10 @@ final class AppModel {
     var mexico = Mexico()
     var undercover: Undercover?
     var undercoverSetup = UndercoverSetup()
+    var four = FourInARow()
+    var fourOpponent = Opponent.person
+    var chess = ChessGame()
+    var chessOpponent = Opponent.person
     var bombCategories: Set<String> = []
     private(set) var refreshing = false
     /// A newer version of the app, or nil when this is the newest.
