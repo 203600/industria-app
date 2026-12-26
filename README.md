@@ -11,8 +11,6 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 
 **What you can do with it**
 
-Exams, the phone's own calendar, search, the songbook and the games Mexico, Undercover, ticking bomb and boerenbridge are on Android first. The iPhone version gets them next.
-
 - See upcoming Industria activities and sign up for them.
 - See your classes, deadlines, activities and your own plans in one agenda.
 - Open your Toledo courses, files, announcements and grades.
