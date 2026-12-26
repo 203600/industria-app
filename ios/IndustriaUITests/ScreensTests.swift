@@ -179,9 +179,14 @@ final class ScreensTests: XCTestCase {
     func testSettings() {
         app.buttons["Settings"].tap()
         XCTAssertTrue(app.switches["Activities"].waitForExistence(timeout: 5))
-        app.buttons["Move Today up"].tap()
         shot("settings")
-        app.buttons["Nederlands"].tap()
+        // Below the reminders and calendars.
+        let today = app.buttons["Move Today up"]
+        for _ in 0..<5 where !(today.exists && today.isHittable) { app.swipeUp() }
+        today.tap()
+        let dutch = app.buttons["Nederlands"]
+        for _ in 0..<5 where !(dutch.exists && dutch.isHittable) { app.swipeDown() }
+        dutch.tap()
         XCTAssertTrue(app.navigationBars["Instellingen"].waitForExistence(timeout: 5))
         app.buttons["Klaar"].tap()
         XCTAssertTrue(app.staticTexts["Dinsdag 9 februari"].waitForExistence(timeout: 5) || app.staticTexts["dinsdag 9 februari"].exists)
