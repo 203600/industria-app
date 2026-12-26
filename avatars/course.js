@@ -4,13 +4,15 @@ import * as THREE from 'three'
 import mark from '../app/src/main/res/drawable-nodpi/industria_mark.png'
 import { LANE } from './run.js'
 import { Shapes, drawn } from './shapes.js'
+import { TREES } from './trees.js'
 
 const FAR = 70, ROAD = LANE * 3 + 0.5, PIECE = 12
 // Two straights and two half circles, all as long.
 const LONG = 11 * PIECE, LAP = 4 * LONG, ROUND = LONG / Math.PI
-// The run starts just before the bridge next to the stand of Industria. The arch is a bit further.
-const START = 4.7 * PIECE, BRIDGE = 6.6 * PIECE, ARCH = 10 * PIECE
+// The run starts just before the bridge next to the stand of Industria. The finish is between the stands of Industria and Ekonomika.
+const START = 4.7 * PIECE, BRIDGE = 6.6 * PIECE, FINISH = 8 * PIECE
 
+const UP = new THREE.Vector3(0, 1, 0), placed = new THREE.Matrix4(), where = new THREE.Vector3(), turned = new THREE.Quaternion(), large = new THREE.Vector3()
 const RED = '#c62a3f', BLUE = '#2348b5'
 
 /** Colour and print of the shirt of each team, by its number. */
@@ -82,11 +84,14 @@ function supporter(shapes, random, [x, y, z], legs, team) {
   }
 }
 
-function tree(shapes, [x, y, z], size, color) {
-  shapes.rod(0.12 * size, 2.6 * size, '#4b3a2a', [x, y + 1.3 * size, z], [0, 0, 0], 6)
-  for (const [a, b, c, r] of [[0, 3.1, 0, 1.25], [0.6, 3.9, 0.5, 0.95], [-0.6, 3.8, -0.4, 1], [0.1, 4.7, 0, 0.8]]) {
-    shapes.add(new THREE.IcosahedronGeometry(r * size, 1), new THREE.Color(color).multiplyScalar(0.8 + b * 0.07), [x + a * size, y + b * size, z + c * size])
+/** A tree of 1 metre high, with light leaves: each tree gives them its own colour. */
+function tree() {
+  const shapes = new Shapes()
+  shapes.rod(0.022, 0.5, '#8a7560', [0, 0.25, 0], [0, 0, 0], 6)
+  for (const [x, y, z, r] of [[0, 0.52, 0, 0.21], [0.12, 0.64, 0.09, 0.17], [-0.12, 0.62, -0.07, 0.18], [0.03, 0.5, -0.15, 0.15], [0.02, 0.8, 0, 0.17]]) {
+    shapes.add(new THREE.IcosahedronGeometry(r, 1), new THREE.Color('#ffffff').multiplyScalar(0.5 + y * 0.6), [x, y, z])
   }
+  return shapes.geometry()
 }
 
 /** The course. Like the spiral, it says where something on the way is, and moves along with the runner. */
@@ -108,8 +113,8 @@ export class Course {
     this.pieces = []
     this.way = START
     this.lap = LAP
-    // The next runner takes over in front of the stand of Industria.
-    this.line = 7.5 * PIECE - START
+    // The next runner takes over at the finish.
+    this.line = FINISH - START
     let seed = 23
     const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
     const solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, side: THREE.DoubleSide })
@@ -143,8 +148,7 @@ export class Course {
 
     const cloth = (map) => new THREE.MeshStandardMaterial({ map, roughness: 0.75, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: night ? 0.4 : 0.12 })
     const ours = cloth(banner()), name24 = cloth(board('24 URENLOOP', '#1f3f94', '#ffffff')), name = cloth(board('INDUSTRIA', '#f4f5f8', '#1f3f94'))
-    const greens = ['#4f6b35', '#b8862f', '#3f5f34', '#a5682c', '#6d7a35']
-    const kinds = { park: this.park(random, solid, greens), wood: this.park(random, solid, greens, true), track: this.track(random, solid), tribune: this.tribune(random, solid, glow, [ours, ours]) }
+    const kinds = { park: this.park(random, solid), wood: this.park(random, solid, true), track: this.track(random, solid), tribune: this.tribune(random, solid, glow, [ours, ours]) }
     for (const [s, row] of [[-1, INSIDE], [1, OUTSIDE]]) row.forEach((what, i) => {
       const team = TEAMS[what], size = SIZES[what], piece = new THREE.Group(), cheer = () => cloth(board(i % 2 ? 'HUP HUP HUP!' : 'GO GO GO!', ...team))
       piece.add(...(!team ? kinds[what].map((mesh) => mesh.clone()) : size ? this.booth(random, solid, glow, size, team, what === 11 ? [name, ours] : [cheer()]) : this.tent(random, solid, glow, team, cheer())))
@@ -182,7 +186,7 @@ export class Course {
     bridge.add(new THREE.Mesh(over.geometry(), solid), ...people.children, front)
     this.pieces.push({ piece: bridge, side: 0, way: BRIDGE })
 
-    // The arch with lights over the road, and the line under it.
+    // The arch with lights over the finish, and the line under it.
     const arch = new Shapes(), lights = new Shapes(), wide = ROAD / 2 + 0.2, steel = '#aeb5c0', high = 5.5
     for (const s of [-1, 1]) for (const [a, b] of [[0, -0.16], [0, 0.16]]) arch.rod(0.035, high, steel, [s * wide + a, high / 2, b], [0, 0, 0], 6)
     for (const y of [high - 0.35, high]) for (const z of [-0.16, 0.16]) arch.rod(0.03, wide * 2, steel, [0, y, z], [0, 0, Math.PI / 2], 6)
@@ -190,11 +194,21 @@ export class Course {
     for (let i = 0; i < 6; i++) { const x = (i - 2.5) * wide / 3.2; arch.rod(0.11, 0.26, '#1b1f2a', [x, high - 0.52, 0.12], [0.5, 0, 0], 10); lights.rod(0.09, 0.02, '#ffffff', [x, high - 0.645, 0.19], [0.5, 0, 0], 10) }
     for (let i = 0; i < 16; i++) for (const k of [0, 1]) arch.box(ROAD / 16, 0.008, 0.3, (i + k) % 2 ? '#f4f5f8' : '#1b1d24', [(i - 7.5) * ROAD / 16, 0.004, k * 0.3])
     const truss = arch.geometry(), lit = lights.geometry(), sign = new THREE.PlaneGeometry(wide * 1.5, wide * 0.24)
-    const thing = new THREE.Group(), title = new THREE.Mesh(sign, name24)
+    const thing = new THREE.Group(), title = new THREE.Mesh(sign, cloth(board('FINISH', '#c62a3f', '#ffffff')))
     title.position.set(0, high + 0.32, 0.2)
     thing.add(new THREE.Mesh(truss, solid), new THREE.Mesh(lit, glow), title)
-    this.pieces.push({ piece: thing, side: 0, way: ARCH })
+    this.pieces.push({ piece: thing, side: 0, way: FINISH })
     scene.add(...this.pieces.map(({ piece }) => piece))
+
+    // The trees, drawn in one go. Behind a stand or a tent they stay clear of it.
+    const greens = ['#6f9148', '#d9a03c', '#5a8449', '#c9823a', '#8f9c46']
+    this.trees = TREES.map(([way, across, high]) => {
+      const team = OUTSIDE[Math.floor(way / PIECE)], room = ROAD / 2 + (across < 0 ? 2.2 : SIZES[team] ? SIZES[team][1] + 2 : TEAMS[team] ? TENT[1] + 2.2 : 3)
+      return { way, across: Math.sign(across) * Math.max(room, Math.abs(across)), high, turn: random() * 6.28, color: new THREE.Color(greens[Math.floor(random() * greens.length)]).multiplyScalar(0.85 + random() * 0.25) }
+    })
+    this.leaves = new THREE.InstancedMesh(tree(), solid, this.trees.length)
+    this.leaves.frustumCulled = false
+    scene.add(this.leaves)
 
     // A dark wood far away, all around. It turns along the bends.
     const wood = new Shapes()
@@ -278,7 +292,6 @@ export class Course {
       const z = s * (wide / 2 + open / 2)
       barrier(frame, open - 0.15, 0, z)
       for (let i = 0; i < 3; i++) { supporter(crowds[i % 2], random, [-0.45 - random() * 0.5, 0, z + (i - 1) * 0.9 + random() * 0.3], true, team); frame.add(new THREE.IcosahedronGeometry(0.62, 1), i % 2 ? '#3d5c2f' : '#476a35', [-2, 0.35, z + (i - 1)]) }
-      tree(frame, [-6.5 - random() * 2.5, 0, z], 1.2 + random() * 0.4, ['#4f6b35', '#b8862f', '#6d7a35'][Math.floor(random() * 3)])
     }
   }
 
@@ -305,13 +318,12 @@ export class Course {
     return [...meshes, ...this.crowd(crowds, solid)]
   }
 
-  /** A barrier with supporters behind it, a hedge and trees. `wild` has more trees and fewer people. */
-  park(random, solid, greens, wild) {
+  /** A barrier with supporters behind it, and a hedge. `wild` has fewer people. */
+  park(random, solid, wild) {
     const ground = new Shapes(), crowds = [new Shapes(), new Shapes()], count = wild ? 4 : 11
     for (let i = 0; i < 4; i++) barrier(ground, 2.8, 0, (i - 1.5) * 3)
     for (let i = 0; i < count; i++) supporter(crowds[i % 2], random, [-0.5 - random() * 0.5, 0, (i - (count - 1) / 2) * (11 / count) + random() * 0.4], true)
     for (let i = 0; i < 12; i++) ground.add(new THREE.IcosahedronGeometry(0.62, 1), i % 2 ? '#3d5c2f' : '#476a35', [-2, 0.35, i - 5.5])
-    for (let i = 0; i < (wild ? 5 : 3); i++) tree(ground, [-4 - random() * 4, 0, (i + 0.5) * PIECE / (wild ? 5 : 3) - 6], 1.1 + random() * 0.6, greens[Math.floor(random() * greens.length)])
     // A lamp post.
     ground.rod(0.06, 6, '#8b919c', [-1.3, 3, 4.5], [0, 0, 0], 8).box(0.7, 0.1, 0.24, '#5b616d', [-1, 6, 4.5])
     return [new THREE.Mesh(ground.geometry(), solid), ...this.crowd(crowds, solid)]
@@ -361,6 +373,17 @@ export class Course {
       piece.position.set(spot.x, 0, spot.z)
       piece.rotation.y = spot.turn + (side > 0 ? Math.PI : 0)
     }
+    // Only the trees that are close enough to see.
+    let count = 0
+    for (const { way, across, high, turn, color } of this.trees) {
+      const ahead = (((way - this.way + 20) % LAP) + LAP) % LAP - 20
+      if (ahead > FAR + 8) continue
+      const spot = this.at(ahead, across, 0), wide = high * 0.35 + 2.5
+      this.leaves.setMatrixAt(count, placed.compose(where.set(spot.x, 0, spot.z), turned.setFromAxisAngle(UP, turn + spot.turn), large.set(wide, high, wide)))
+      this.leaves.setColorAt(count++, color)
+    }
+    this.leaves.count = count
+    this.leaves.instanceMatrix.needsUpdate = this.leaves.instanceColor.needsUpdate = true
     this.wood.rotation.y = -this.here[2]
   }
 

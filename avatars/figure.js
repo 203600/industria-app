@@ -367,6 +367,11 @@ function addFace(group, person) {
       const dots = 0.72 + 0.28 * Math.sin(az * 173 + Math.sin(el * 131) * 4) * Math.sin(el * 157)
       c.lerp(stubble, 0.6 * Math.max(lip, jaw) * dots)
     }
+    // Two stripes of paint on each cheek, for the supporters.
+    person.paint?.forEach((color, i) => {
+      const along = a - 0.68, across = el + 0.17 + i * 0.135 - along * 0.28
+      c.lerp(new THREE.Color(color), 0.92 * smooth(0.21, 0.17, Math.abs(along)) * smooth(0.055, 0.035, Math.abs(across)))
+    })
     return c
   }, skinned({ vertexColors: true }), 260))
 
@@ -426,6 +431,23 @@ function addEye(group, person, side) {
   group.add(brow.mesh(hairy()))
 }
 
+/** A knitted scarf with broad stripes: once around the neck, and both ends in front. */
+function addScarf(figure, [color, stripe]) {
+  const base = new THREE.Color(color), light = new THREE.Color(stripe), material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }), pile = new Pile()
+  const knit = (at) => (at % 1 < 0.3 ? light : base).clone()
+  pile.grid(72, 12, (u, v) => {
+    const a = u * 2 * Math.PI, b = v * 2 * Math.PI, r = 0.115 + 0.012 * Math.sin(a * 5 + b)
+    return vec(Math.sin(a) * (0.37 + r * Math.cos(b)), -1.13 - 0.07 * Math.cos(a) + r * 1.15 * Math.sin(b), Math.cos(a) * (0.34 + r * Math.cos(b)) + 0.01)
+  }, (u) => knit(u * 6 + 0.35))
+  for (const side of [-1, 1]) for (const back of [0, 1]) pile.grid(8, 40, (u, v) => {
+    const x = side * 0.2 + (u - 0.5) * 0.24 + side * 0.05 * v, y = -1.2 - v * (side < 0 ? 0.92 : 0.78)
+    return vec(x, y, 0.36 + 0.16 * smooth(0, 0.45, v) - (x * x) * 0.25 + 0.012 * Math.sin(u * 9 + v * 5) - back * 0.045)
+  }, (u, v) => knit(v * 4 + 0.6))
+  // 'thin' keeps the stripes sharp on the runners of the other teams.
+  const scarf = pile.mesh(material)
+  scarf.name = 'thin'
+  figure.add(scarf)
+}
 function addMouth(group, person) {
   const smile = Math.max(0.5, person.smile ?? 0.6), wide = person.open ? 0.24 : 0.2
   const color = new THREE.Color(person.lips ?? tint(person.skin, '#8f2f33', 0.6))
@@ -655,6 +677,7 @@ function addBody(figure, person) {
     figure.add(tube([-1.2, -1.4, -1.6, -1.8, -2.1, -2.5].map((y) => vec(0, y, SHIRT.reduce((a, b) => Math.abs(b[1] - y) < Math.abs(a[1] - y) ? b : a)[4] + 0.02)), 0.014, matte('#e9ebf0', 0.5)))
     figure.add(tube(hem(-1.86, 0.03), 0.045, matte('#eef0f4', 0.7), true, 120))
   }
+  if (person.scarf) addScarf(figure, person.scarf)
   if (own && !person.hijab) addName(figure, person.shirt)
   if (person.necklace) {
     const gold = new THREE.MeshStandardMaterial({ color: person.necklace, roughness: 0.25, metalness: 0.7 })
