@@ -110,7 +110,7 @@ class ScreensTest {
     private var poepen by mutableStateOf(be.industriaapp.data.PoepenGame())
     private val actions = UiActions(
         open = { opened += it }, email = {}, dial = {}, map = {}, share = {}, addToCalendar = {},
-        toggleSaved = { saved += it }, toggleDarkMode = { opened += "dark" }, changeSettings = { settings = it }, savePersonal = { personal += it }, setWiezen = { wiezen = it }, setPoepen = { poepen = it }, setSongs = { songs = it }, deletePersonal = { opened += "delete $it" }, setMember = { opened += "member $it" }, refresh = {}, connect = { _, link -> connected += link }, disconnect = {}, logOut = {}, refreshToledo = {}, logOutToledo = {},
+        toggleSaved = { saved += it }, toggleDarkMode = { opened += "dark" }, changeSettings = { settings = it }, savePersonal = { personal += it }, setWiezen = { wiezen = it }, setPoepen = { poepen = it }, setSongs = { songs = it }, deletePersonal = { opened += "delete $it" }, setMember = { opened += "member $it" }, eraseEverything = { opened += "erase" }, refresh = {}, connect = { _, link -> connected += link }, disconnect = {}, logOut = {}, refreshToledo = {}, logOutToledo = {},
         openLink = { opened += it }, openFile = { _, _, file -> opened += file.name },
     )
 
@@ -374,6 +374,19 @@ class ScreensTest {
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Nederlands"))
         compose.onNodeWithText("Nederlands").performClick()
         assertEquals("nl", settings.language)
+    }
+
+    @Test fun eraseEverything() {
+        show(fresh)
+        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Erase all my data"))
+        shot("settings-data")
+        compose.onNodeWithText("Erase all my data").performClick()
+        compose.onNodeWithText("Cancel").performClick()
+        assertEquals(emptyList<String>(), opened)
+        compose.onNodeWithText("Erase all my data").performClick()
+        compose.onNodeWithText("Erase").performClick()
+        assertEquals(listOf("erase"), opened)
     }
 
     @Test fun agendaSettings() {
