@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.URLUtil
@@ -89,6 +90,7 @@ fun InAppWeb(
     var host by remember { mutableStateOf(Uri.parse(url).host.orEmpty()) }
     var loading by remember { mutableStateOf(true) }
     var webView by remember { mutableStateOf<WebView?>(null) }
+    var exitVideo by remember { mutableStateOf<(() -> Unit)?>(null) }
     var upload by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) {
         upload?.onReceiveValue(it.toTypedArray())
@@ -103,7 +105,7 @@ fun InAppWeb(
             isAppearanceLightNavigationBars = light
         }
     }
-    BackHandler { webView?.takeIf { it.canGoBack() }?.goBack() ?: onClose() }
+    BackHandler { exitVideo?.invoke() ?: webView?.takeIf { it.canGoBack() }?.goBack() ?: onClose() }
 
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.navigationBarsPadding().imePadding()) {
@@ -155,6 +157,23 @@ fun InAppWeb(
                             }
                         }
                         webChromeClient = object : WebChromeClient() {
+                            private var fullScreen: View? = null
+
+                            // The full-screen button of a video.
+                            override fun onShowCustomView(video: View, callback: CustomViewCallback) {
+                                val window = (view.parent as? DialogWindowProvider)?.window ?: return callback.onCustomViewHidden()
+                                video.setBackgroundColor(android.graphics.Color.BLACK)
+                                window.addContentView(video, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                                fullScreen = video
+                                exitVideo = callback::onCustomViewHidden
+                            }
+
+                            override fun onHideCustomView() {
+                                fullScreen?.let { (it.parent as? ViewGroup)?.removeView(it) }
+                                fullScreen = null
+                                exitVideo = null
+                            }
+
                             override fun onShowFileChooser(
                                 view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams,
                             ): Boolean {

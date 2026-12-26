@@ -231,6 +231,14 @@ class ScreensTest {
         )
     }
 
+    @Test fun videosOpenOnTheirPage() {
+        val page = Toledo.pageUrl("_1_1", "_2_1")
+        assertEquals(
+            "<p><a href=\"$page\">Watch the video: Example clip</a></p>".replace("&", "&amp;"),
+            readableHtml("""<p><a href="#" data-bbtype="embedded-app" data-bbfile='{"displayName":"Example clip"}'></a></p>""", page),
+        )
+    }
+
     @Test fun loginPages() {
         assertEquals(true, loginFinished(Toledo.LOGIN, "https://ultra.edu.kuleuven.cloud/ultra/course"))
         assertEquals(false, loginFinished(Toledo.LOGIN, "https://idp.kuleuven.be/idp/profile/SAML2/POST/SSO"))

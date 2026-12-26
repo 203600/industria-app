@@ -72,6 +72,14 @@ class ToledoTest {
         assertEquals(listOf(true, false), courses.map { it.community })
     }
 
+    @Test fun `a page that can't have attachments has none`() = runBlocking {
+        val path = "$api/v1/courses/_1_1/contents/_2_1/attachments"
+        answers[path] = MockResponse().setResponseCode(400)
+        assertEquals(emptyList<Any>(), toledo.attachments("_1_1", "_2_1"))
+        answers[path] = MockResponse().setResponseCode(500)
+        assertEquals(500, (runCatching { toledo.attachments("_1_1", "_2_1") }.exceptionOrNull() as? be.industriaapp.data.ToledoRefused)?.code)
+    }
+
     @Test fun `tells folders, files, links and tasks apart`() = runBlocking {
         fun item(id: Int, handler: String, extra: String = "") =
             """{"id":"_${id}_1","title":"Item $id","contentHandler":{"id":"resource/$handler"$extra},"availability":{"available":"Yes"}}"""

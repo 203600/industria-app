@@ -137,7 +137,7 @@ fun CourseScreen(course: Course, source: CourseSource, actions: UiActions, onBac
         when (tab) {
             0 -> Loaded(course.id, path, load = { source.contents(course.id, path.lastOrNull()?.first()) }) { items ->
                 CourseList(items, t("This folder is empty.", "Deze map is leeg.", "Ce dossier est vide.")) { item ->
-                    ContentCard(course, item, source, actions) { path = path + listOf(listOf(item.id, item.title)) }
+                    ContentCard(course, item, path.lastOrNull()?.first(), source, actions) { path = path + listOf(listOf(item.id, item.title)) }
                 }
             }
             1 -> Loaded(course.id, load = { source.announcements(course) }) { news ->
@@ -165,10 +165,13 @@ private fun <T> CourseList(entries: List<T>, empty: String, row: @Composable (T)
 private const val PAGE_BODY = "ultraDocumentBody"
 
 @Composable
-private fun ContentCard(course: Course, item: ContentItem, source: CourseSource, actions: UiActions, onFolder: () -> Unit) {
+private fun ContentCard(course: Course, item: ContentItem, folder: String?, source: CourseSource, actions: UiActions, onFolder: () -> Unit) {
     val hasBody = item.html.isNotBlank()
+    // The text of an Ultra page is stored inside the page.
+    val isBody = item.title == PAGE_BODY
+    val page = Toledo.pageUrl(course.id, folder?.takeIf { isBody } ?: item.id)
     val expands = item.kind == ContentKind.DOCUMENT || item.kind == ContentKind.FILE
-    var open by rememberSaveable(item.id) { mutableStateOf(item.title == PAGE_BODY) }
+    var open by rememberSaveable(item.id) { mutableStateOf(isBody) }
     val onClick = {
         when (item.kind) {
             ContentKind.FOLDER -> onFolder()
@@ -180,13 +183,13 @@ private fun ContentCard(course: Course, item: ContentItem, source: CourseSource,
     }
     Card(onClick, colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(8.dp)) {
-            if (item.title != PAGE_BODY) {
+            if (!isBody) {
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(item.kind.icon, item.kind.label, tint = MaterialTheme.colorScheme.primary)
                     Text(item.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 }
             }
-            if (hasBody && (open || !expands)) HtmlText(item.html, actions.openLink)
+            if (hasBody && (open || !expands)) HtmlText(item.html, actions.openLink, page = page)
             if (open && expands) {
                 Loaded(item.id, load = { source.attachments(course.id, item.id) }) { files ->
                     Column {
@@ -196,8 +199,8 @@ private fun ContentCard(course: Course, item: ContentItem, source: CourseSource,
                                 Text(file.name)
                             }
                         }
-                        if (files.isEmpty() && !hasBody) {
-                            TextButton({ actions.open(Toledo.courseUrl(course.id)) }) { Text(t("Open this in Toledo", "Open dit in Toledo", "Ouvrir dans Toledo")) }
+                        if (isBody || files.isEmpty() && !hasBody) {
+                            TextButton({ actions.open(page) }) { Text(t("Open this in Toledo", "Open dit in Toledo", "Ouvrir dans Toledo")) }
                         }
                     }
                 }
