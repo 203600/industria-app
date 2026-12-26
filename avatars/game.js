@@ -362,6 +362,9 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
     }
     leg.rotation.x = swing * 0.95; legLeft.rotation.x = -swing * 0.95
     arm.rotation.set(-swing * 0.9, 0, 0); armLeft.rotation.set(swing * 0.9, 0, 0)
+    // The runner of Farmaceutica looks back when you come close.
+    const { head } = one.runner.userData, far = ahead(run, thing) + on
+    if (head) head.rotation.y = Math.sign(thing.lane - run.lane || 1) * 2.25 * smooth(15, 10, far) * smooth(1, 3, far)
     one.place.rotation.set(low * 1.2, Math.PI + low * 0.7, 0)
     one.place.position.y = 3.6 * 0.4 * Math.cos(low * 1.2) + low * 0.36 + hop * 0.95 + Math.abs(swing) * 0.07 * (1 - low)
   }

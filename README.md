@@ -400,3 +400,7 @@ through [Overture Maps](https://overturemaps.org). That data, in `avatars/resort
 [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). Heights, in `avatars/heights.png`: Europe terrain data
 produced using Copernicus data and information funded by the European Union - EU-DEM layers. The game isn't made by the
 ski resort.
+
+The trees along the course of the 24-hour run, in `avatars/trees.js`: from the
+[canopy height map](https://registry.opendata.aws/dataforgood-fb-forests/) of Meta and the World Resources Institute
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).

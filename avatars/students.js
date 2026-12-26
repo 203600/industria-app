@@ -1,4 +1,5 @@
-// Made-up students who stand talking on the spiral, or run along in the 24-hour run. They don't look like anyone in particular.
+// Made-up students who stand talking on the spiral, or run along in the 24-hour run. They don't look like anyone in particular,
+// except the runner of Farmaceutica, who agreed to it.
 import * as THREE from 'three'
 import { TEAMS } from './course.js'
 import { buildFigure } from './figure.js'
@@ -18,6 +19,8 @@ const LOOKS = [
   { top: '#33476b', skin: '#f3c9ab', hair: '#c79a55', brow: '#94703a', eyes: '#6d8558', glasses: { shape: 'square', color: '#23262f', thick: 0.02 }, tshirt: true, style: { ...short, top: 0.27, sides: 0.15, curls: 0.12 } },
 ]
 export const COUNT = LOOKS.length
+/** The runner of Farmaceutica, with paint on her cheeks and a scarf. She looks back at you. */
+const FARMA = { skin: '#f3c9ab', hair: '#3b2a22', brow: '#33241c', brows: 0.036, eyes: '#5a3a22', lashes: true, open: true, lips: '#b8545a', earrings: '#c9ced6', paint: ['#23863c', '#f6f6f2'], scarf: ['#17893a', '#f4f4f0'], looksBack: true, style: { ...long, long: 1.12, part: 0.12, fringe: 0, wavy: 0.03, sides: 0.13 } }
 
 const solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide })
 
@@ -86,9 +89,9 @@ export function student(i) {
   return made
 }
 
-// All the other teams: their number, one of the looks, and what's different when that look comes back.
+// All the other teams: their number, one of the looks or their own, and what's different when that look comes back.
 const RUNNING = [
-  [2, 0], [4, 1], [7, 4], [1, 2], [14, 5], [9, 7], [8, 3], [5, 8], [16, 9], [12, 0, { hair: '#cfa257', brow: '#9a7436', eyes: '#5b87ad' }], [21, 2, { hair: '#5a3a26', brow: '#40291b', eyes: '#6d8558' }],
+  [2, 0], [12, FARMA], [4, 1], [7, 4], [1, 2], [14, 5], [9, 7], [8, 3], [5, 8], [16, 9], [21, 2, { hair: '#5a3a26', brow: '#40291b', eyes: '#6d8558' }],
   [17, 4, { hair: '#4a3222', brow: '#33231a', beard: undefined }], [13, 6], [10, 1, { hair: '#54382a', brow: '#3d291f' }], [18, 5, { hair: '#a9803f', cap: '#1f3f94', skin: '#f3c9ab' }], [3, 7, { hair: '#d0a45c', brow: '#96733c' }],
   [20, 8, { hair: '#a5532c', brow: '#80431f', skin: '#f7d5bf' }], [15, 9, { hair: '#3f2b1f', brow: '#2f2018', glasses: undefined }], [6, 0, { hair: '#2b1d15', beard: 'stubble', skin: '#eab68f' }],
 ]
@@ -96,12 +99,13 @@ export const RACERS = RUNNING.length
 
 /** Runner number `i` of another team: the body and the head, both arms, both legs, and the number on the shirt. */
 export function racer(i) {
-  const [number, like, other] = RUNNING[i], { top, bag, ...look } = LOOKS[like], [color, print] = TEAMS[number], figure = buildFigure({ ...look, ...other, run: { color, print, number } }, { rough: true }), part = (name) => figure.getObjectByName(name)
+  const [number, like, other] = RUNNING[i], { top, bag, looksBack, ...look } = LOOKS[like] ?? like, [color, print] = TEAMS[number], figure = buildFigure({ ...look, ...other, run: { color, print, number } }, { rough: true }), part = (name) => figure.getObjectByName(name)
   for (const name of ['forearm', 'forearmLeft']) part(name).rotation.x = -1.3
   figure.updateMatrixWorld(true)
-  const moving = ['arm', 'armLeft', 'leg', 'legLeft'].map(part), names = figure.children.filter((o) => o.name === 'name')
+  const moving = ['arm', 'armLeft', 'leg', 'legLeft', ...(looksBack ? ['head'] : [])].map(part), names = figure.children.filter((o) => o.name === 'name')
   const made = new THREE.Group()
-  made.add(together(figure.children.filter((o) => !moving.includes(o)), new THREE.Vector3(), 0.11, 0.1), ...moving.map((o) => together([o], o.getWorldPosition(new THREE.Vector3()), 0.09)), names[0])
+  made.add(together(figure.children.filter((o) => !moving.includes(o)), new THREE.Vector3(), 0.11, 0.1), ...moving.map((o) => together([o], o.getWorldPosition(new THREE.Vector3()), o.name === 'head' ? 0.07 : 0.09)), names[0])
+  if (looksBack) made.userData.head = made.children[5]
   return made
 }
 
