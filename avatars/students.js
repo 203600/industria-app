@@ -90,8 +90,8 @@ export function student(i) {
   return made
 }
 
-// Other teams, by their number.
-const RUNNING = [2, 4, 7, 1, 14, 9, 8, 5, 16, 12, 21, 17]
+// All the other teams, by their number.
+const RUNNING = [2, 4, 7, 1, 14, 9, 8, 5, 16, 12, 21, 17, 13, 10, 18, 3, 20, 15, 6]
 export const RACERS = RUNNING.length
 
 /** Runner number `i` of another team: the body and the head, both arms, both legs, and the number on the shirt. */

@@ -116,7 +116,7 @@ class ScreensTest {
     private var poepen by mutableStateOf(be.industriaapp.data.PoepenGame())
     private val actions = UiActions(
         open = { opened += it }, email = {}, dial = {}, map = {}, share = {}, addToCalendar = {},
-        toggleSaved = { saved += it }, toggleDarkMode = { opened += "dark" }, changeSettings = { settings = it }, savePersonal = { personal += it }, setWiezen = { wiezen = it }, setPoepen = { poepen = it }, setRunBest = {}, setSongs = { songs = it }, deletePersonal = { opened += "delete $it" }, setMember = { opened += "member $it" }, eraseEverything = { opened += "erase" }, refresh = {}, connect = { _, link -> connected += link }, disconnect = {}, logOut = {}, refreshToledo = {}, logOutToledo = {},
+        toggleSaved = { saved += it }, toggleDarkMode = { opened += "dark" }, changeSettings = { settings = it }, savePersonal = { personal += it }, setWiezen = { wiezen = it }, setPoepen = { poepen = it }, setRunBest = {}, setRunLaps = {}, setSongs = { songs = it }, deletePersonal = { opened += "delete $it" }, setMember = { opened += "member $it" }, eraseEverything = { opened += "erase" }, refresh = {}, connect = { _, link -> connected += link }, disconnect = {}, logOut = {}, refreshToledo = {}, logOutToledo = {},
         openLink = { opened += it }, openFile = { _, _, file -> opened += file.name },
     )
 
@@ -591,8 +591,8 @@ class ScreensTest {
         compose.onNodeWithText("Finger picker").assertDoesNotExist()
     }
 
-    @Test fun runningGameStartsWithTheFigureAndTheRecord() {
-        assertEquals("play({ look: {\"skin\":\"#fff\"}, \"best\":12,\"lang\":\"en\",\"night\":true})", be.industriaapp.ui.RunGame("{\"skin\":\"#fff\"}", 12, true) {}.start())
+    @Test fun runningGameStartsWithTheFigureAndTheRecords() {
+        assertEquals("play({ look: {\"skin\":\"#fff\"}, \"best\":12,\"bestLaps\":25,\"lang\":\"en\",\"night\":true})", be.industriaapp.ui.RunGame("{\"skin\":\"#fff\"}", 12, 25, true, {}, {}).start())
     }
 
     @Test fun noAdmin() {

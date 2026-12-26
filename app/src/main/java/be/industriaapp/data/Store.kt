@@ -139,6 +139,11 @@ class Store(context: Context) {
         get() = prefs.getInt("runBest", 0)
         set(value) = prefs.edit { putInt("runBest", value) }
 
+    /** The record of the 24-hour run, in tenths of a lap. */
+    var runLaps: Int
+        get() = prefs.getInt("runLaps", 0)
+        set(value) = prefs.edit { putInt("runLaps", value) }
+
     var wiezen: WiezenGame
         get() = WiezenGame.read(prefs.getString("wiezen", null))
         set(value) = prefs.edit { putString("wiezen", value.write()) }

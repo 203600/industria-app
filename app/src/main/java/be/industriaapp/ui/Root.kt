@@ -94,6 +94,7 @@ class UiActions(
     val setWiezen: (WiezenGame) -> Unit,
     val setPoepen: (PoepenGame) -> Unit,
     val setRunBest: (Int) -> Unit,
+    val setRunLaps: (Int) -> Unit,
     val setSongs: (List<Song>) -> Unit,
     val refresh: () -> Unit,
     val connect: (CalendarSource, String) -> Unit,
@@ -160,6 +161,7 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
             setWiezen = model::setWiezen,
             setPoepen = model::setPoepen,
             setRunBest = model::setRunBest,
+            setRunLaps = model::setRunLaps,
             setSongs = model::setSongs,
             refresh = { model.refresh() },
             connect = model::connect,
@@ -373,7 +375,7 @@ fun IndustriaScaffold(
                         else -> ToledoScreen(state, toledo, actions, onCourse = { toledoPage = it }, onAlma = { toledoPage = ALMA }, onLibraries = { toledoPage = LIBRARIES }, onPrint = { toledoPage = PRINT }, onExams = { toledoPage = EXAMS })
                     }
                 }
-                Tab.GAMES -> GamesScreen(state.wiezen, actions.setWiezen, state.poepen, actions.setPoepen, game, games, state.run(actions.setRunBest)) { game = it }
+                Tab.GAMES -> GamesScreen(state.wiezen, actions.setWiezen, state.poepen, actions.setPoepen, game, games, state.run(actions)) { game = it }
                 Tab.INDUSTRIA -> AssociationScreen(
                     state, actions, industriaPages, crew, industriaPath, onEvent = { openEvent = it }, onRun = { game = RUN; tab = Tab.GAMES },
                     onPath = {
@@ -396,7 +398,7 @@ fun IndustriaScaffold(
 }
 
 /** The running game, for praesidium members who are logged in. */
-private fun AppState.run(onBest: (Int) -> Unit) = figure?.takeIf { loggedIn }?.let { RunGame(it, runBest, darkMode, onBest) }
+private fun AppState.run(actions: UiActions) = figure?.takeIf { loggedIn }?.let { RunGame(it, runBest, runLaps, darkMode, actions.setRunBest, actions.setRunLaps) }
 
 /** Everything that the search on Home can find. */
 private fun findables(
