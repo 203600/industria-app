@@ -48,6 +48,8 @@ canvas { position: fixed; inset: 0; touch-action: none }
 #card button { font: inherit; font-weight: 700; font-size: 18px; width: 100%; min-height: 52px; border: 0; border-radius: 26px; background: #d23850; color: #fff }
 [hidden] { display: none !important }`
 
+/** So many others run along in the relay before it's your turn again. */
+const MATES = 8
 const SCALE = 0.43, FAR = 70
 /** Industria's running shirt: grey, darker towards the hem, with number 11 and the logo in white. */
 const KIT = { color: '#646b6f', low: '#26282b', number: '11', logo: true }
@@ -182,8 +184,8 @@ function models(night) {
 
 // ---- The game ----
 
-/** Shows the game. `best` is the record in points so far, and `bestLaps` the one of the 24-hour run in tenths of a lap; the app hears about a new one. False when this phone can't show 3D. */
-window.play = ({ look, best = 0, bestLaps = 0, lang = 'en', night = false }) => {
+/** Shows the game. `team` are the looks of the whole praesidium, for the relay. `best` is the record in points so far, and `bestLaps` the one of the 24-hour run in tenths of a lap; the app hears about a new one. False when this phone can't show 3D. */
+window.play = ({ look, team = [], best = 0, bestLaps = 0, lang = 'en', night = false }) => {
   const words = WORDS[lang] ?? WORDS.en
   let renderer
   try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }) } catch { return false }
@@ -221,8 +223,9 @@ window.play = ({ look, best = 0, bestLaps = 0, lang = 'en', night = false }) => 
     parts = dressed[kit] ??= fitted(kit ? { ...look, run: KIT } : look, { simple: true })
     runner.add(parts.figure)
   }
-  // The others of Industria in the relay. They're made while the start card is open, and wait in front of the stand.
-  const mates = [], join = () => { if (mates.length < TEAM.length) mates.push(fitted({ ...TEAM[mates.length], run: KIT }, { rough: true })) }
+  // The others of Industria in the relay, in another order each time. They're made while the start card is open, and wait in front of the stand.
+  const others = team.filter(({ id }) => id !== look.id).map((one) => [Math.random(), one]).sort(([a], [b]) => a - b).slice(0, MATES).map(([, one]) => one), relayed = others.length ? others : TEAM
+  const mates = [], join = () => { if (mates.length < relayed.length) mates.push(fitted({ ...relayed[mates.length], run: KIT }, { rough: true })) }
   const waiting = new THREE.Group(), leaving = new THREE.Group()
   scene.add(waiting, leaving)
   let turnOf = 0, swapped = -99, beside = 0.8
@@ -236,6 +239,8 @@ window.play = ({ look, best = 0, bestLaps = 0, lang = 'en', night = false }) => 
     parts = next
     turnOf++
     swapped = run.z
+    // The road is free here, so this is a good moment to make the one after that.
+    join()
   }
   const running = (one, swing, reach) => {
     one.leg.rotation.x = swing * 0.95; one.legLeft.rotation.x = -swing * 0.95
@@ -425,7 +430,7 @@ window.play = ({ look, best = 0, bestLaps = 0, lang = 'en', night = false }) => 
   }
   const list = (lines) => { const l = page('ul'); l.append(...lines.map((textContent) => page('li', { textContent }))); return l }
   function go() {
-    if (mode !== 'paused') { run = newRun(Math.random, { pace: route.pace, jetons: !route.kit, relay: route.kit ? { at: route.line, every: route.lap } : null }); turnOf = 0; swapped = -99; seen = ''; jetons.hidden = !!route.kit; who.hidden = !route.kit; if (route.kit && !mates.length) join(); dress(!!route.kit); who.textContent = parts.name; since = 0; route.go(0, 0) }
+    if (mode !== 'paused') { run = newRun(Math.random, { pace: route.pace, jetons: !route.kit, relay: route.kit ? { at: route.line, every: route.lap } : null }); turnOf = 0; swapped = -99; seen = ''; jetons.hidden = !!route.kit; who.hidden = !route.kit; if (route.kit && !mates.length) join(); dress(!!route.kit); mates.sort(() => Math.random() - 0.5); who.textContent = parts.name; since = 0; route.go(0, 0) }
     mode = 'run'
     card.hidden = true
     top.hidden = false
@@ -480,7 +485,7 @@ window.play = ({ look, best = 0, bestLaps = 0, lang = 'en', night = false }) => 
     clock += time
     const crew = route.kit ? racers : students
     // The others are made one by one while a card is open, so the page stays smooth.
-    if (mode !== 'run' && mode !== 'fallen' && clock > 0.6 && clock - latest > 0.4) { latest = clock; if (route.kit && mates.length < Math.min(TEAM.length, racers.length / 2)) join(); else if (route.kit) enter(); else meet() }
+    if (mode !== 'run' && mode !== 'fallen' && clock > 0.6 && clock - latest > 0.4) { latest = clock; if (route.kit && mates.length < Math.min(relayed.length, racers.length / 2)) join(); else if (route.kit) enter(); else meet() }
     route.live?.(clock)
     const lead = relay()
     const { arm, armLeft, forearm, forearmLeft, hand, leg, legLeft, head, eyes } = parts

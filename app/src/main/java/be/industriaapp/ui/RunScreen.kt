@@ -25,7 +25,8 @@ const val RUN_NAME = "Praesidium Run"
 
 /** The running game of a praesidium member, whose own figure looks like [look]. [best] is the record in points so far, and [laps] the one of the 24-hour run in tenths of a lap. */
 class RunGame(private val look: String, private val best: Int, private val laps: Int, private val dark: Boolean, val onBest: (Int) -> Unit, val onLaps: (Int) -> Unit) {
-    fun start() = "play({ look: $look, ${JSONObject(mapOf("best" to best, "bestLaps" to laps, "lang" to Lang.code, "night" to dark)).toString().drop(1)})"
+    /** [figures] is what is in [Figure.FILE], for the others in the relay. */
+    fun start(figures: String) = "play({ look: $look, team: ${Figure.team(look, figures) ?: "[]"}, ${JSONObject(mapOf("best" to best, "bestLaps" to laps, "lang" to Lang.code, "night" to dark)).toString().drop(1)})"
 }
 
 /** The game itself is in avatars/game.js, the same for Android and iPhone. */
@@ -45,7 +46,7 @@ fun RunScreen(game: RunGame, onBack: () -> Unit) {
                     addJavascriptInterface(Record({ points -> post { game.onBest(points) } }, { laps -> post { game.onLaps(laps) } }), "app")
                     webViewClient = object : WebViewClient() {
                         override fun onPageFinished(view: WebView, url: String) {
-                            view.evaluateJavascript(game.start()) { shown -> works = shown == "true" }
+                            view.evaluateJavascript(game.start(view.context.assets.open(Figure.FILE).bufferedReader().use { file -> file.readText() })) { shown -> works = shown == "true" }
                         }
                     }
                     loadUrl(Figure.VIEWER)

@@ -12,8 +12,8 @@ import javax.crypto.spec.SecretKeySpec
 
 /**
  * The 3D cartoon figures of the praesidium. Each one is locked with the name of its owner, so the app only opens
- * the figure of the person who is logged in, and its files hold no readable names. This is no strong protection:
- * whoever knows a name can open that figure. avatars/seal.mjs makes the file; the iPhone app has the same in Figure.swift.
+ * the figure of the person who is logged in, and its files hold no readable names. Each figure also has the key of all
+ * figures together, for the relay in the game. This is no strong protection: whoever knows a name can open them. avatars/seal.mjs makes the file; the iPhone app has the same in Figure.swift.
  */
 object Figure {
     const val FILE = "figures/figures.json"
@@ -33,9 +33,21 @@ object Figure {
         val secret = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
             .generateSecret(PBEKeySpec(key.toCharArray(), "industria-figure".toByteArray(), 100_000, 48 * 8)).encoded
         val id = secret.take(16).joinToString("") { "%02x".format(it) }
-        val look = sealed.optString(id).ifEmpty { return null }.let { Base64.getDecoder().decode(it) }
+        return JSONObject(unlock(sealed.optString(id).ifEmpty { return null }, secret.copyOfRange(16, 48))).toString()
+    }
+
+    /** How everyone in the praesidium looks, as a list for the viewer. Only for a member, whose own [look] has the key. */
+    fun team(look: String, figures: String): String? {
+        val key = JSONObject(look).optString("team").ifEmpty { return null }
+        val all = JSONObject(figures).optString("team").ifEmpty { return null }
+        // After an update of the app, the look can still have the key of the older file.
+        return runCatching { unlock(all, Base64.getDecoder().decode(key)) }.getOrNull()
+    }
+
+    private fun unlock(sealed: String, key: ByteArray): String {
+        val bytes = Base64.getDecoder().decode(sealed)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(secret, 16, 32, "AES"), GCMParameterSpec(128, look, 0, 12))
-        return JSONObject(String(cipher.doFinal(look, 12, look.size - 12))).toString()
+        cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, bytes, 0, 12))
+        return String(cipher.doFinal(bytes, 12, bytes.size - 12))
     }
 }

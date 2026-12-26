@@ -37,7 +37,7 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 - Sing along with the songbook, also without internet. It has Industria's own song, and links to the songs of
   other student associations in Leuven.
 - Find information about course books, study help, the ski trip and more.
-- Are you in the praesidium? Then you see a 3D cartoon of yourself when you're logged in, and you can play Praesidium Run with it: up the spiral of Groep T, or around the course of the 24-hour run, where you hand the baton to the next runner every lap.
+- Are you in the praesidium? Then you see a 3D cartoon of yourself when you're logged in, and you can play Praesidium Run with it: up the spiral of Groep T, or around the course of the 24-hour run, where you hand the baton to someone else of the praesidium every lap.
 - Do you help run Industria's site? Then you also get a page to manage activities, shifts and members.
 
 **Games**
@@ -345,9 +345,10 @@ GitHub account for that.
 - **Recup's shifts:** the app looks for free places in Recup's public list. That list also has names of volunteers. The
   app doesn't show or keep them.
 
-- **Praesidium figures:** the 45 members agreed to a 3D cartoon of themselves. The app only shows members their own. The
-  file with the figures is public and has no readable names, but someone technical who knows a member's name can open that
-  member's figure.
+- **Praesidium figures:** the 45 members agreed to a 3D cartoon of themselves. The app shows members their own. In the 24-hour
+  run of Praesidium Run, logged-in members also see each other's figures and first names. Others don't see any. The file
+  with the figures is public and has no readable names, but someone technical who knows a member's name can open all
+  figures and first names in it.
 
 **What stays on your phone**
 
