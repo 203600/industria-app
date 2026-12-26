@@ -110,7 +110,7 @@ struct ContentList: View {
     var body: some View {
         ScreenBody {
             Loaded { try await model.toledo.contents(course, folder) } content: {
-                CardList(entries: $0, empty: t("This folder is empty.", "Deze map is leeg.", "Ce dossier est vide.")) { ContentCard(course: course, item: $0, page: $page) }
+                CardList(entries: $0, empty: t("This folder is empty.", "Deze map is leeg.", "Ce dossier est vide.")) { ContentCard(course: course, item: $0, folder: folder, page: $page) }
             }
         }
     }
@@ -124,19 +124,24 @@ private struct ContentCard: View {
     @Environment(\.openURL) private var openURL
     let course: Course
     let item: ContentItem
+    let folder: ContentItem?
     @Binding var page: WebPage?
     @State private var open: Bool
     @State private var file: URL?
     @State private var opening: String?
     @State private var problem = false
 
-    init(course: Course, item: ContentItem, page: Binding<WebPage?>) {
+    init(course: Course, item: ContentItem, folder: ContentItem?, page: Binding<WebPage?>) {
         self.course = course
         self.item = item
+        self.folder = folder
         _page = page
         _open = State(initialValue: item.title == Self.pageBody)
     }
 
+    private var isBody: Bool { item.title == Self.pageBody }
+    /// The text of an Ultra page is stored inside the page.
+    private var pageInToledo: String { Toledo.pageURL(course.id, isBody ? folder?.id ?? item.id : item.id) }
     private var expands: Bool { item.kind == .document || item.kind == .file }
 
     var body: some View {
@@ -148,7 +153,7 @@ private struct ContentCard: View {
                     Button(action: tap) { title }.buttonStyle(.plain)
                 }
             }
-            if !item.html.isEmpty && (open || !expands) { Text(teacherText(item.html)) }
+            if !item.html.isEmpty && (open || !expands) { Text(teacherText(item.html, page: pageInToledo)) }
             if open && expands {
                 Loaded { try await model.toledo.attachments(course, item) } content: { files in
                     ForEach(files) { attachment in
@@ -157,8 +162,8 @@ private struct ContentCard: View {
                         }
                         .disabled(opening != nil)
                     }
-                    if files.isEmpty && item.html.isEmpty {
-                        Button(t("Open this in Toledo", "Open dit in Toledo", "Ouvrir dans Toledo")) { page = WebPage(Toledo.courseURL(course.id)) }
+                    if isBody || files.isEmpty && item.html.isEmpty {
+                        Button(t("Open this in Toledo", "Open dit in Toledo", "Ouvrir dans Toledo")) { page = WebPage(pageInToledo) }
                     }
                 }
             }

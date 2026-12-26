@@ -2,9 +2,10 @@ import Foundation
 import SwiftSoup
 
 /// Turns the HTML that a teacher wrote in Toledo, or of a page on industria.be, into text with working links. Pictures and
-/// embedded files become links.
-func teacherText(_ html: String) -> AttributedString {
+/// embedded files become links. `page` is the text's own page in Toledo.
+func teacherText(_ html: String, page: String? = nil) -> AttributedString {
     var writer = TeacherText()
+    writer.page = page.flatMap { URL(string: $0) }
     if let body = try? SwiftSoup.parseBodyFragment(html, Toledo.site + "/").body() {
         writer.add(body, bold: false, italic: false, link: nil)
     }
@@ -13,6 +14,7 @@ func teacherText(_ html: String) -> AttributedString {
 
 private struct TeacherText {
     var text = AttributedString()
+    var page: URL?
     /// Line breaks to write before the next words, so none are left at the start or the end.
     private var breaks = 0
     private var spaced = true
@@ -37,6 +39,14 @@ private struct TeacherText {
                   link ?? (try? element.absUrl("src")).flatMap { URL(string: $0) })
             return
         default: break
+        }
+        // A video such as a knowledge clip only plays on the page itself, because Toledo has to start its player.
+        if let page, (try? element.attr("data-bbtype")) == "embedded-app" {
+            let info = (try? element.attr("data-bbfile")).flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] }
+            let names = ["displayName", "linkName", "title"].compactMap { info?[$0] as? String } + [(try? element.text()) ?? ""]
+            let name = names.first { !$0.isEmpty }
+            write(t("Watch the video", "Video bekijken", "Regarder la vidéo") + (name.map { ": " + $0 } ?? ""), bold, italic, page)
+            return
         }
         var link = link
         if tag == "a", let address = (try? element.absUrl("href")).flatMap({ URL(string: $0) }) {

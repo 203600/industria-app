@@ -41,6 +41,8 @@ struct Grade: Identifiable, Hashable {
 
 struct NotSignedIn: Error {}
 
+struct ToledoRefused: Error { let code: Int? }
+
 /// Reads the student's own Toledo data through Blackboard's documented REST API, with the login
 /// that the student did on KU Leuven's page. The Android app has the same code in Toledo.kt.
 struct Toledo {
@@ -103,8 +105,13 @@ struct Toledo {
     }
 
     func attachments(_ courseId: String, _ contentId: String) async throws -> [Attachment] {
-        try await get("\(api)/v1/courses/\(courseId)/contents/\(contentId)/attachments").results.compactMap { file in
-            file.text("id").map { Attachment(id: $0, name: file.text("fileName") ?? t("File", "Bestand", "Fichier")) }
+        do {
+            return try await get("\(api)/v1/courses/\(courseId)/contents/\(contentId)/attachments").results.compactMap { file in
+                file.text("id").map { Attachment(id: $0, name: file.text("fileName") ?? t("File", "Bestand", "Fichier")) }
+            }
+        } catch let refused as ToledoRefused where [400, 403, 404].contains(refused.code) {
+            // Blackboard refuses this for content that can't have attachments, such as the text of an Ultra page.
+            return []
         }
     }
 
@@ -178,6 +185,11 @@ struct Toledo {
 
     static func courseURL(_ courseId: String) -> String { "\(site)/ultra/courses/\(courseId)/outline" }
 
+    /// A page of a course in Toledo itself, for what the app can't show, such as a video.
+    static func pageURL(_ courseId: String, _ contentId: String) -> String {
+        "\(site)/ultra/courses/\(courseId)/outline/edit/document/\(contentId)?courseId=\(courseId)&view=content"
+    }
+
     /// Files on Toledo need the login, so the app downloads them instead of opening a page.
     static func isFile(_ url: URL) -> Bool {
         url.absoluteString.hasPrefix(site + "/") && (url.path.contains("/bbcswebdav/") || url.path.contains("/attachments/"))
@@ -199,12 +211,13 @@ struct Toledo {
         let session = session
         defer { session.finishTasksAndInvalidate() }
         let (data, response) = try await session.data(for: request(url))
-        switch (response as? HTTPURLResponse)?.statusCode {
+        let code = (response as? HTTPURLResponse)?.statusCode
+        switch code {
         case 200:
             guard let json = try JSONSerialization.jsonObject(with: data) as? JSON else { throw Web.Failure() }
             return json
         case 401: throw NotSignedIn()
-        default: throw Web.Failure()
+        default: throw ToledoRefused(code: code)
         }
     }
 
