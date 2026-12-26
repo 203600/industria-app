@@ -2,10 +2,8 @@ import SwiftUI
 
 enum Game: Hashable { case picker, wiezen, poepen, mexico, bomb, undercover }
 
-/// The games open over the whole screen, because an iPhone's bottom bar has room for only five tabs.
 struct GamesView: View {
-    @Environment(\.dismiss) private var dismiss
-    @State var path: [Game] = []
+    @Binding var path: [Game]
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -45,7 +43,6 @@ struct GamesView: View {
                 case .undercover: UndercoverView()
                 }
             }
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(t("Done", "Klaar", "OK")) { dismiss() } } }
         }
     }
 

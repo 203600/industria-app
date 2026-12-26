@@ -61,7 +61,6 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 
 | | Android | iPhone |
 | --- | --- | --- |
-| Games | a tab at the bottom | a button on Home |
 | Widgets | agenda, Alma, next activity, Recup, libraries, T-magazine and shortcuts | Alma, next activity, Recup and T-magazine |
 | Reminders | update by themselves | open the app at least once a week to keep them up to date |
 | After installing | keeps working | has to be renewed every 7 days |
@@ -268,7 +267,7 @@ To remove it, press and hold the app icon and tap **Remove App**. This also dele
 
 ## Set up the app
 
-On Android, a short tour shows you around the first time. You can skip it.
+A short tour shows you around the first time. You can skip it.
 
 **Log in**
 

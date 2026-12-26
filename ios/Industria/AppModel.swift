@@ -70,6 +70,7 @@ final class AppModel {
             Lang.use(ProcessInfo.processInfo.arguments.contains("-dutch") ? "nl" : "en")
             links = [.timetable: URL(string: "https://example.com/demo.ics")!]
             calendar = [lesson("Example class A", 9, 9, 11), lesson("Example class B", 9, 13, 15), lesson("Example class C", 11, 14, 16)]
+            settings.toured = !ProcessInfo.processInfo.arguments.contains("-tour")
         } else {
             events = store.events ?? snapshotEvents
             eventsUpdated = store.eventsUpdated
@@ -313,7 +314,7 @@ private struct Store {
     }
 
     var settings: Settings {
-        get { defaults.data(forKey: "settings").flatMap { try? JSONDecoder().decode(Settings.self, from: $0) } ?? Settings() }
+        get { defaults.data(forKey: "settings").flatMap { try? JSONDecoder().decode(Settings.self, from: $0) } ?? Settings(toured: false) }
         nonmutating set { defaults.set(try? JSONEncoder().encode(newValue), forKey: "settings") }
     }
 

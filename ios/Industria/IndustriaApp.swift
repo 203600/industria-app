@@ -9,7 +9,61 @@ struct IndustriaApp: App {
     }
 }
 
-enum AppTab: Hashable { case home, toledo, agenda, events, industria }
+enum AppTab: CaseIterable {
+    case home, toledo, agenda, events, games, industria
+
+    var label: String {
+        switch self {
+        case .home: return "Home"
+        case .toledo: return "Toledo"
+        case .agenda: return "Agenda"
+        case .events: return "Events"
+        case .games: return t("Games", "Spelletjes", "Jeux")
+        case .industria: return "Industria"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .home: return "house.fill"
+        case .toledo: return "graduationcap.fill"
+        case .agenda: return "calendar"
+        case .events: return "party.popper.fill"
+        case .games: return "dice.fill"
+        case .industria: return "person.3.fill"
+        }
+    }
+}
+
+/// The buttons at the bottom. Apple's own bar has room for only five tabs on an iPhone.
+private struct BottomBar: View {
+    let selected: AppTab
+    let select: (AppTab) -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(AppTab.allCases, id: \.self) { tab in
+                Button { select(tab) } label: {
+                    VStack(spacing: 3) {
+                        Image(systemName: tab.icon).font(.system(size: 20)).frame(height: 26)
+                        Text(tab.label).font(.caption2.weight(.medium)).lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                    .foregroundStyle(tab == selected ? Color.accentColor : .secondary)
+                    .frame(maxWidth: .infinity).padding(.top, 7).padding(.bottom, 3).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(tab.label)
+                .accessibilityAddTraits(tab == selected ? .isSelected : [])
+                .accessibilityIdentifier("tab \(tab)")
+            }
+        }
+        // Larger text wouldn't fit six buttons next to each other.
+        .dynamicTypeSize(...DynamicTypeSize.large)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
+        .accessibilityElement(children: .contain)
+    }
+}
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
@@ -21,18 +75,33 @@ struct RootView: View {
     /// Home opened the page in the Industria tab, so going back returns there.
     @State private var fromHome = false
     @State private var agendaDay: Date?
+    @State private var gamesPath: [Game] = []
+    @State private var opened: Set<AppTab> = [.home]
+    /// The keyboard takes the place of the bottom bar.
+    @State private var typing = false
 
     var body: some View {
         @Bindable var model = model
-        TabView(selection: $tab) {
-            HomeView(tab: $tab, toledoPath: $toledoPath, industriaPath: $industriaPath, fromHome: $fromHome, agendaDay: $agendaDay).tabItem { Label("Home", systemImage: "house.fill") }.tag(AppTab.home)
-            ToledoView(path: $toledoPath).tabItem { Label("Toledo", systemImage: "graduationcap.fill") }.tag(AppTab.toledo)
-            AgendaView(tab: $tab, show: $agendaDay).tabItem { Label("Agenda", systemImage: "calendar") }.tag(AppTab.agenda)
-            EventsView().tabItem { Label("Events", systemImage: "party.popper.fill") }.tag(AppTab.events)
-            AssociationView(path: $industriaPath).tabItem { Label("Industria", systemImage: "person.3.fill") }.tag(AppTab.industria)
+        VStack(spacing: 0) {
+            ZStack {
+                // The tabs that were opened stay alive behind the current one, so each keeps its place.
+                ForEach(AppTab.allCases.filter { $0 == tab || ($0 != .games && opened.contains($0)) }, id: \.self) { shown in
+                    screen(shown).opacity(shown == tab ? 1 : 0).allowsHitTesting(shown == tab).accessibilityHidden(shown != tab)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if !typing { BottomBar(selected: tab, select: select) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
+        .fullScreenCover(isPresented: Binding(get: { !model.settings.toured }, set: { model.settings.toured = !$0 })) {
+            TourView { model.settings.toured = true }
         }
         .onChange(of: industriaPath) { _, path in if path.isEmpty, fromHome { tab = .home } }
-        .onChange(of: tab) { _, tab in if tab != .industria { fromHome = false } }
+        .onChange(of: tab) { _, tab in
+            opened.insert(tab)
+            if tab != .industria { fromHome = false }
+        }
         .alert(model.message ?? "", isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
             Button("OK", role: .cancel) {}
         }
@@ -55,12 +124,38 @@ struct RootView: View {
         }
         .onChange(of: model.reminders, initial: true) { _, reminders in Plan.schedule(reminders) }
         .onChange(of: model.toledo.userId) { _, id in if id != nil { model.importTimetable(); model.importExams() } }
-        .preferredColorScheme(darkMode || model.blackPage ? .dark : .light)
+        .preferredColorScheme(darkMode || (model.blackPage && tab == .industria) ? .dark : .light)
         .onChange(of: phase, initial: true) { _, phase in
             if phase == .active {
                 Task { await model.refreshIfStale() }
                 Task { await model.toledo.resume() }
             }
         }
+    }
+
+    @ViewBuilder
+    private func screen(_ tab: AppTab) -> some View {
+        switch tab {
+        case .home: HomeView(tab: $tab, toledoPath: $toledoPath, gamesPath: $gamesPath, industriaPath: $industriaPath, fromHome: $fromHome, agendaDay: $agendaDay)
+        case .toledo: ToledoView(path: $toledoPath)
+        case .agenda: AgendaView(tab: $tab, show: $agendaDay)
+        case .events: EventsView()
+        case .games: GamesView(path: $gamesPath)
+        case .industria: AssociationView(path: $industriaPath)
+        }
+    }
+
+    /// Tapping the open tab again returns to its first screen.
+    private func select(_ new: AppTab) {
+        fromHome = false
+        if new == tab {
+            switch new {
+            case .toledo: toledoPath = []
+            case .games: gamesPath = []
+            case .industria: industriaPath = []
+            default: break
+            }
+        }
+        tab = new
     }
 }

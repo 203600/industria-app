@@ -34,6 +34,8 @@ struct Settings: Codable, Equatable {
     var favouriteLibrary: String?
     /// The calendars on the phone that the agenda shows too.
     var phoneCalendars: Set<String> = []
+    /// False until the student has seen or skipped the walkthrough.
+    var toured = true
 
     private static func key(_ dish: Dish) -> String { dish.name.trimmingCharacters(in: .whitespaces).lowercased() }
 
@@ -66,6 +68,7 @@ extension Settings {
         hidden = read(.hidden, [])
         almaRestaurant = read(.almaRestaurant, "groep-t")
         favouriteDishes = read(.favouriteDishes, [])
+        toured = read(.toured, false)
         phoneCalendars = read(.phoneCalendars, [])
         favouriteLibrary = try? saved.decodeIfPresent(String.self, forKey: .favouriteLibrary)
     }
@@ -81,6 +84,7 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var refused = false
+    @State private var touring = false
 
     private func name(_ kind: PlanKind) -> String {
         switch kind {
@@ -114,19 +118,13 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    Picker(t("Language", "Taal", "Langue"), selection: Binding(
-                        get: { model.settings.language ?? "" }, set: { model.settings.language = $0.isEmpty ? nil : $0 })) {
-                        Text(t("Phone", "Telefoon", "Téléphone")).tag("")
-                        Text("English").tag("en")
-                        Text("Nederlands").tag("nl")
-                        Text("Français").tag("fr")
-                    }
-                    .pickerStyle(.segmented)
+                    LanguagePicker()
                 } header: {
                     Text(t("Language", "Taal", "Langue"))
                 } footer: {
                     Text(t("Phone uses your phone's language, or English when the app doesn't have it.", "Telefoon gebruikt de taal van je telefoon, of Engels als de app die niet heeft.", "Téléphone utilise la langue de ton téléphone, ou l'anglais si l'appli ne l'a pas."))
                 }
+                Section { Button(t("Show the walkthrough again", "Rondleiding opnieuw tonen", "Revoir la visite guidée")) { touring = true } }
                 Section {
                     ForEach(reminderChoices, id: \.0) { kind, choices in
                         Toggle(name(kind), isOn: Binding(
@@ -175,6 +173,7 @@ struct SettingsView: View {
                     Text(t("Your Home screen", "Jouw startscherm", "Ton écran d'accueil"))
                 }
             }
+            .fullScreenCover(isPresented: $touring) { TourView { touring = false } }
             .navigationTitle(t("Settings", "Instellingen", "Réglages")).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(t("Done", "Klaar", "OK")) { dismiss() } } }
         }

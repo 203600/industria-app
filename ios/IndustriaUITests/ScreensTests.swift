@@ -25,19 +25,18 @@ final class ScreensTests: XCTestCase {
         shot("home-dark")
         app.buttons["Switch to light mode"].tap()
 
-        app.buttons["Games"].tap()
+        app.buttons["tab games"].tap()
         XCTAssertTrue(app.staticTexts["Finger picker"].waitForExistence(timeout: 5))
         shot("games")
-        app.buttons["Done"].tap()
 
-        app.tabBars.buttons["Toledo"].tap()
+        app.buttons["tab toledo"].tap()
         app.buttons["Print"].tap()
         XCTAssertTrue(app.buttons["Print a document"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["€2.35"].exists)
         shot("print")
         app.navigationBars.buttons.firstMatch.tap()
 
-        app.tabBars.buttons["Events"].tap()
+        app.buttons["tab events"].tap()
         XCTAssertTrue(app.staticTexts["Croque bevraging"].waitForExistence(timeout: 5))
         shot("events")
         let search = app.textFields["Search activities"]
@@ -51,7 +50,7 @@ final class ScreensTests: XCTestCase {
         shot("event")
         app.buttons["Done"].tap()
 
-        app.tabBars.buttons["Agenda"].tap()
+        app.buttons["tab agenda"].tap()
         XCTAssertTrue(app.buttons["Tuesday 9 February, 3 planned"].waitForExistence(timeout: 5))
         shot("agenda")
         app.buttons["Wednesday 10 February, 0 planned"].tap()
@@ -72,7 +71,7 @@ final class ScreensTests: XCTestCase {
         app.buttons["Delete"].tap()
         XCTAssertTrue(app.staticTexts["Nothing planned."].waitForExistence(timeout: 5))
 
-        app.tabBars.buttons["Toledo"].tap()
+        app.buttons["tab toledo"].tap()
         XCTAssertTrue(app.buttons["Log in with KU Leuven"].waitForExistence(timeout: 5))
         shot("toledo-login")
         // KU Leuven's real login page opens inside the app.
@@ -90,7 +89,7 @@ final class ScreensTests: XCTestCase {
             || app.staticTexts["No menu planned yet."].exists)
         shot("alma")
 
-        app.tabBars.buttons["Industria"].tap()
+        app.buttons["tab industria"].tap()
         XCTAssertTrue(app.buttons["Log in"].waitForExistence(timeout: 5))
         shot("industria")
         // Industria's real login page opens inside the app.
@@ -103,7 +102,7 @@ final class ScreensTests: XCTestCase {
     }
 
     func testIndustriaTab() {
-        app.tabBars.buttons["Industria"].tap()
+        app.buttons["tab industria"].tap()
         app.buttons["I'm already a member"].tap()
         XCTAssertTrue(app.staticTexts["You're a member"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Become a member"].exists)
@@ -119,7 +118,7 @@ final class ScreensTests: XCTestCase {
     }
 
     func testRecup() {
-        app.tabBars.buttons["Industria"].tap()
+        app.buttons["tab industria"].tap()
         let recup = app.buttons["Recup, Free shifts, prices and parties"]
         for _ in 0..<4 where !recup.isHittable { app.swipeUp() }
         recup.tap()
@@ -161,7 +160,7 @@ final class ScreensTests: XCTestCase {
     }
 
     func testMagazine() {
-        app.tabBars.buttons["Industria"].tap()
+        app.buttons["tab industria"].tap()
         let tile = app.buttons["T-magazine, Read all the issues"]
         for _ in 0..<6 where !tile.isHittable { app.swipeUp() }
         tile.tap()
@@ -176,9 +175,28 @@ final class ScreensTests: XCTestCase {
         XCTAssertFalse(app.buttons["Try again"].exists)
     }
 
+    func testWalkthrough() {
+        app.terminate()
+        app.launchArguments = ["-demo", "-tour"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Welcome to Industria"].waitForExistence(timeout: 20))
+        shot("tour")
+        app.buttons["Next"].tap()
+        XCTAssertTrue(app.buttons["Log in with KU Leuven"].waitForExistence(timeout: 5))
+        sleep(1) // The page slides in.
+        shot("tour-toledo")
+        for _ in 0..<4 {
+            app.buttons["Next"].tap()
+            sleep(1)
+        }
+        app.buttons["Get started"].tap()
+        XCTAssertTrue(app.buttons["tab home"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Settings"].isHittable)
+    }
+
     func testSettings() {
         app.buttons["Settings"].tap()
-        XCTAssertTrue(app.switches["Activities"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.switches["Classes"].waitForExistence(timeout: 5))
         shot("settings")
         // Below the reminders and calendars.
         let today = app.buttons["Move Today up"]
@@ -191,26 +209,26 @@ final class ScreensTests: XCTestCase {
         app.buttons["Klaar"].tap()
         XCTAssertTrue(app.staticTexts["Dinsdag 9 februari"].waitForExistence(timeout: 5) || app.staticTexts["dinsdag 9 februari"].exists)
         shot("home-dutch")
-        app.tabBars.buttons["Industria"].tap()
+        app.buttons["tab industria"].tap()
         XCTAssertTrue(app.buttons["Inloggen"].waitForExistence(timeout: 5))
-        app.tabBars.buttons["Toledo"].tap()
+        app.buttons["tab toledo"].tap()
         app.buttons["Zoek een lokaal"].tap()
         XCTAssertTrue(app.buttons["Pagina van het gebouw openen"].waitForExistence(timeout: 5))
         shot("room-dutch")
         app.navigationBars.buttons.firstMatch.tap()
-        app.tabBars.buttons["Home"].tap()
+        app.buttons["tab home"].tap()
         app.buttons["Instellingen"].tap()
         app.buttons["Français"].tap()
         XCTAssertTrue(app.navigationBars["Réglages"].waitForExistence(timeout: 5))
         app.buttons["OK"].tap()
         XCTAssertTrue(app.staticTexts["Aujourd'hui"].waitForExistence(timeout: 5))
         shot("home-french")
-        app.tabBars.buttons["Industria"].tap()
+        app.buttons["tab industria"].tap()
         XCTAssertTrue(app.buttons["Se connecter"].waitForExistence(timeout: 5))
     }
 
     func testGames() {
-        app.buttons["Games"].tap()
+        app.buttons["tab games"].tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Finger picker'")).firstMatch.tap()
         let hint = app.staticTexts["Everyone puts one finger here and holds it still"]
         XCTAssertTrue(hint.waitForExistence(timeout: 5))
@@ -244,7 +262,7 @@ final class ScreensTests: XCTestCase {
     }
 
     func testNewGames() {
-        app.buttons["Games"].tap()
+        app.buttons["tab games"].tap()
         openGame("Mexico")
         XCTAssertTrue(app.buttons["Throw"].waitForExistence(timeout: 5))
         app.buttons["Throw"].tap()
@@ -293,7 +311,7 @@ final class ScreensTests: XCTestCase {
 
     func testExamsSearchAndSongs() {
         XCTAssertTrue(app.staticTexts["Tuesday 9 February"].waitForExistence(timeout: 20))
-        app.tabBars.buttons["Toledo"].tap()
+        app.buttons["tab toledo"].tap()
         let exams = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Exams'")).firstMatch
         for _ in 0..<4 where !exams.isHittable { app.swipeUp() }
         exams.tap()
@@ -306,7 +324,7 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Example physics'")).firstMatch.waitForExistence(timeout: 5))
         shot("exams")
 
-        app.tabBars.buttons["Home"].tap()
+        app.buttons["tab home"].tap()
         app.buttons["Search the app"].tap()
         let search = app.textFields["Courses, activities, classes, rooms…"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
@@ -324,7 +342,7 @@ final class ScreensTests: XCTestCase {
         app.terminate()
         app.launchArguments = ["-demo", "-toledo"]
         app.launch()
-        app.tabBars.buttons["Toledo"].tap()
+        app.buttons["tab toledo"].tap()
         XCTAssertTrue(app.staticTexts["Example report"].waitForExistence(timeout: 10))
         shot("toledo")
         app.buttons["Example course A"].firstMatch.tap()
