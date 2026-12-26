@@ -10,7 +10,7 @@ export const JETON = 5
 /** A keg to walk on costs this many jetons. It takes one hit. The points of the jetons stay. */
 export const KEG = 200
 
-/** Sky the dog clears the way for this many seconds, this many metres ahead. */
+/** Skye the dog clears the way for this many seconds, this many metres ahead. */
 export const SKY = 6
 const REACH = 6.5
 /** So many metres before and after the place where the next runner takes over are free. */
@@ -19,7 +19,7 @@ const CLEAR = 16
 const speedAt = (z) => 7.5 + 8.5 * (1 - Math.exp(-z / 650))
 
 /**
- * With `pace`, whoever is in the way runs along, at that part of the speed of the player. Without `jetons` there are none, and so no kegs and no Sky.
+ * With `pace`, whoever is in the way runs along, at that part of the speed of the player. Without `jetons` there are none, and so no kegs and no Skye.
  * With `relay` { at, every } nothing is in the way around those places, where the next runner takes over.
  */
 export function newRun(random = Math.random, { pace = 0, jetons = true, relay = null } = {}) {
@@ -78,7 +78,7 @@ function plan(run, until) {
       }
     }
     if (run.coined && z > run.nextSky) {
-      // Sky waits between two rows, in the lane that was open.
+      // Skye waits between two rows, in the lane that was open.
       run.sky = { lane: open, z: z + gap / 2 }
       run.nextSky = z + 260 + random() * 160
     }
@@ -118,7 +118,7 @@ export function step(run, time) {
       events.push('sky')
     }
     run.help = Math.max(0, run.help - t)
-    // `gone` is how many seconds ago Sky took something away.
+    // `gone` is how many seconds ago Skye took something away.
     // At the end the way is free a bit further, so there's time to look out again.
     const reach = run.help < 0.1 ? Math.max(REACH, speedAt(run.z) * 1.2) : REACH
     for (const thing of run.things) {
