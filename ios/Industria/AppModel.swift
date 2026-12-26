@@ -64,6 +64,7 @@ final class AppModel {
             now = leuvenDate(2027, 2, 9, 8)!
             events = snapshotEvents
             savedIds = []
+            settings.toured = !ProcessInfo.processInfo.arguments.contains("-tour")
             printCredit = PrintCredit(amount: "€2.35", at: leuvenDate(2027, 2, 8, 17, 30)!)
             loketExams = [Exam(title: "Example course B", start: leuvenDate(2027, 2, 21, 9)!, end: leuvenDate(2027, 2, 21, 12), location: "GT 01.02", note: "Written"),
                            Exam(title: "Example course C", start: leuvenDate(2027, 6, 14, 9)!, end: leuvenDate(2027, 6, 14, 12))]
@@ -313,7 +314,7 @@ private struct Store {
     }
 
     var settings: Settings {
-        get { defaults.data(forKey: "settings").flatMap { try? JSONDecoder().decode(Settings.self, from: $0) } ?? Settings() }
+        get { defaults.data(forKey: "settings").flatMap { try? JSONDecoder().decode(Settings.self, from: $0) } ?? Settings(toured: false) }
         nonmutating set { defaults.set(try? JSONEncoder().encode(newValue), forKey: "settings") }
     }
 

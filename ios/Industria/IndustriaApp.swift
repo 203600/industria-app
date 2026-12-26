@@ -31,6 +31,9 @@ struct RootView: View {
             EventsView().tabItem { Label("Events", systemImage: "party.popper.fill") }.tag(AppTab.events)
             AssociationView(path: $industriaPath).tabItem { Label("Industria", systemImage: "person.3.fill") }.tag(AppTab.industria)
         }
+        .fullScreenCover(isPresented: Binding(get: { !model.settings.toured }, set: { model.settings.toured = !$0 })) {
+            TourView { model.settings.toured = true }
+        }
         .onChange(of: industriaPath) { _, path in if path.isEmpty, fromHome { tab = .home } }
         .onChange(of: tab) { _, tab in if tab != .industria { fromHome = false } }
         .alert(model.message ?? "", isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {

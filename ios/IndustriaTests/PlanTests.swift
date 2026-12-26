@@ -79,7 +79,7 @@ final class PlanTests: XCTestCase {
         settings.move(.today, by: -1)
         XCTAssertEqual(settings.home, [.activities, .shortcuts, .today, .exams, .magazine, .recup, .alma, .library, .photos])
         XCTAssertEqual(try JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(settings)), settings)
-        XCTAssertEqual(try JSONDecoder().decode(Settings.self, from: Data("{}".utf8)), Settings())
+        XCTAssertEqual(try JSONDecoder().decode(Settings.self, from: Data("{}".utf8)), Settings(toured: false))
     }
 
     func testReadsLibraries() throws {

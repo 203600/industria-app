@@ -176,6 +176,25 @@ final class ScreensTests: XCTestCase {
         XCTAssertFalse(app.buttons["Try again"].exists)
     }
 
+    func testWalkthrough() {
+        app.terminate()
+        app.launchArguments = ["-demo", "-tour"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Welcome to Industria"].waitForExistence(timeout: 20))
+        shot("tour")
+        app.buttons["Next"].tap()
+        XCTAssertTrue(app.buttons["Log in with KU Leuven"].waitForExistence(timeout: 5))
+        sleep(1) // The page slides in.
+        shot("tour-toledo")
+        for _ in 0..<4 {
+            app.buttons["Next"].tap()
+            sleep(1)
+        }
+        app.buttons["Get started"].tap()
+        XCTAssertTrue(app.tabBars.buttons["Home"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Settings"].isHittable)
+    }
+
     func testSettings() {
         app.buttons["Settings"].tap()
         XCTAssertTrue(app.switches["Activities"].waitForExistence(timeout: 5))
