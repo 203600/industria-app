@@ -7,6 +7,7 @@ a newer version. You can dismiss that.
 
 | Version | Date | What's new | Android | iPhone |
 | --- | --- | --- | --- | --- |
+| 0.42.0 | 26 December 2026 | The ski game starts at the hotel and shows the real ski area: choose where to go and take the lifts. In both games, swipe to choose who you are. | [Download](https://github.com/203600/industria-app/raw/c0eec142e145/downloads/Industria-Android.apk) |  |
 | 0.41.0 | 26 December 2026 | A ski game on the real slopes of Les Sybelles, and Praesidium Run for everyone. In both, you choose someone from the praesidium. | [Download](https://github.com/203600/industria-app/raw/89064b771471/downloads/Industria-Android.apk) |  |
 | 0.40.3 | 26 December 2026 | Praesidium Run: the caps of the other runners are whole again, and the other teams have new runners. | [Download](https://github.com/203600/industria-app/raw/4eb64bf19bcb/downloads/Industria-Android.apk) |  |
 | 0.40.2 | 26 December 2026 | Praesidium Run: only real praesidium members in the relay. | [Download](https://github.com/203600/industria-app/raw/5c2a23fc128f/downloads/Industria-Android.apk) |  |
