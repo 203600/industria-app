@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { buildFigure } from './figure.js'
+import './game.js'
 
 let renderer, scene, camera, figure, turn = 0, speed = 0.35, dragged = false, waved = 0
 
@@ -92,7 +93,7 @@ function draw(now) {
   figure.position.y = Math.sin(now / 700) * 0.02
   figure.getObjectByName('head').rotation.z = Math.sin(now / 1300) * 0.025
   const blink = Math.max(0, 1 - Math.abs((now % 3700) - 110) / 90)
-  figure.traverse((o) => { if (o.name === 'lid') o.rotation.x = o.userData.open + blink * 1.3 })
+  figure.traverse((o) => { if (o.name === 'eye') o.scale.y = 1 - blink * 0.88 })
   // A tap makes the figure wave.
   const t = (now - waved) / 1000, arm = figure.getObjectByName('arm')
   const up = waved && t < 1.9 ? Math.min(1, t * 4, (1.9 - t) * 4) : 0

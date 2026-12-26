@@ -134,6 +134,11 @@ class Store(context: Context) {
         get() = PoepenGame.read(prefs.getString("poepen", null))
         set(value) = prefs.edit { putString("poepen", value.write()) }
 
+    /** The most points in the running game. */
+    var runBest: Int
+        get() = prefs.getInt("runBest", 0)
+        set(value) = prefs.edit { putInt("runBest", value) }
+
     var wiezen: WiezenGame
         get() = WiezenGame.read(prefs.getString("wiezen", null))
         set(value) = prefs.edit { putString("wiezen", value.write()) }

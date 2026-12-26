@@ -116,7 +116,7 @@ class ScreensTest {
     private var poepen by mutableStateOf(be.industriaapp.data.PoepenGame())
     private val actions = UiActions(
         open = { opened += it }, email = {}, dial = {}, map = {}, share = {}, addToCalendar = {},
-        toggleSaved = { saved += it }, toggleDarkMode = { opened += "dark" }, changeSettings = { settings = it }, savePersonal = { personal += it }, setWiezen = { wiezen = it }, setPoepen = { poepen = it }, setSongs = { songs = it }, deletePersonal = { opened += "delete $it" }, setMember = { opened += "member $it" }, eraseEverything = { opened += "erase" }, refresh = {}, connect = { _, link -> connected += link }, disconnect = {}, logOut = {}, refreshToledo = {}, logOutToledo = {},
+        toggleSaved = { saved += it }, toggleDarkMode = { opened += "dark" }, changeSettings = { settings = it }, savePersonal = { personal += it }, setWiezen = { wiezen = it }, setPoepen = { poepen = it }, setRunBest = {}, setSongs = { songs = it }, deletePersonal = { opened += "delete $it" }, setMember = { opened += "member $it" }, eraseEverything = { opened += "erase" }, refresh = {}, connect = { _, link -> connected += link }, disconnect = {}, logOut = {}, refreshToledo = {}, logOutToledo = {},
         openLink = { opened += it }, openFile = { _, _, file -> opened += file.name },
     )
 
@@ -572,6 +572,27 @@ class ScreensTest {
         show(connectedState.copy(signUps = emptySet(), figure = "{}"), Tab.INDUSTRIA)
         compose.onNodeWithText("That's you!").assertIsDisplayed()
         shot("figure")
+        compose.onNodeWithText("Play Praesidium Run").performClick()
+        compose.onNodeWithText("Praesidium Run").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Finger picker").assertIsDisplayed()
+    }
+
+    @Test fun runningGameOnlyForThePraesidium() {
+        show(connectedState.copy(signUps = emptySet()), Tab.GAMES)
+        compose.onNodeWithText("Finger picker").assertIsDisplayed()
+        compose.onNodeWithText("Praesidium Run").assertDoesNotExist()
+    }
+
+    @Test fun runningGame() {
+        show(connectedState.copy(signUps = emptySet(), figure = "{}"), Tab.GAMES)
+        shot("games-run")
+        compose.onNodeWithText("Praesidium Run").performClick()
+        compose.onNodeWithText("Finger picker").assertDoesNotExist()
+    }
+
+    @Test fun runningGameStartsWithTheFigureAndTheRecord() {
+        assertEquals("play({ look: {\"skin\":\"#fff\"}, \"best\":12,\"lang\":\"en\",\"night\":true})", be.industriaapp.ui.RunGame("{\"skin\":\"#fff\"}", 12, true) {}.start())
     }
 
     @Test fun noAdmin() {

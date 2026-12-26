@@ -170,12 +170,13 @@ fun AssociationScreen(
     path: List<String>,
     onPath: (List<String>) -> Unit,
     onEvent: (Int) -> Unit,
+    onRun: () -> Unit,
 ) {
     // Remembered here, so that going back returns to the same place in the list.
     val list = rememberLazyListState()
     val page = path.lastOrNull()
     if (page == null) {
-        Overview(state, actions, list, onPage = { onPath(listOf(it)) }, onEvent)
+        Overview(state, actions, list, onPage = { onPath(listOf(it)) }, onEvent, onRun)
     } else if (page == RECUP) {
         RecupScreen(state, actions, onAbout = { onPath(path + t("recup-en", "recup")) }, onBack = { onPath(path.dropLast(1)) }) { RecupList.load(state.now.minusHours(5).toLocalDate()) }
     } else if (page == SHIFTS) {
@@ -222,11 +223,11 @@ fun AssociationScreen(
 }
 
 @Composable
-private fun Overview(state: AppState, actions: UiActions, list: LazyListState, onPage: (String) -> Unit, onEvent: (Int) -> Unit) {
+private fun Overview(state: AppState, actions: UiActions, list: LazyListState, onPage: (String) -> Unit, onEvent: (Int) -> Unit, onRun: () -> Unit) {
     val signUps = state.upcoming.filter { it.id in state.signUps.orEmpty() }
     LazyColumn(Modifier.fillMaxSize(), list, screenPadding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { ScreenTitle("Industria", t("Student association of Engineering Technology at Campus Groep T", "Studentenvereniging van Industriële Ingenieurswetenschappen op Campus Groep T", "Association étudiante de technologie de l'ingénieur au Campus Groep T"), logo = true) }
-        if (state.loggedIn && state.figure != null) item(key = "figure") { FigureCard(state.figure) }
+        if (state.loggedIn && state.figure != null) item(key = "figure") { FigureCard(state.figure, onRun) }
         state.shifts?.points?.takeIf { state.loggedIn }?.let { item { CrewPoints(it, onPage) } }
         item { AccountCard(state, actions, onPage) }
         if (state.loggedIn && state.admin) item {
