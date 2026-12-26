@@ -72,8 +72,7 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 | --- | --- | --- |
 | Widgets | agenda, Alma, next activity, Recup, libraries, T-magazine and shortcuts | Alma, next activity, Recup and T-magazine |
 | Reminders | update by themselves | open the app at least once a week to keep them up to date |
-| Les Sybelles | yes | in the next version |
-| Praesidium Run | for everyone, up the spiral and the 24-hour run | only for the praesidium, up the spiral and a street. The rest is in the next version |
+| Les Sybelles | start at the hotel, choose your way, take the lifts, brake and speed up | choose a slope on the map and ski down. The rest is in the next version |
 | After installing | keeps working | has to be renewed every 7 days |
 
 # How to install it
