@@ -2,22 +2,25 @@
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { buildFigure } from './figure.js'
-import { JETON, LANE, jump, move, newRun, score, slide, step } from './run.js'
+import { JETON, KEG, LANE, jump, move, newRun, score, slide, step } from './run.js'
 import { Shapes, drawn } from './shapes.js'
 import { Spiral } from './spiral.js'
 
 const WORDS = {
   en: {
     title: 'Praesidium Run', play: 'Play', again: 'Play again', best: 'Best', points: 'points', record: 'New record!', over: 'Ouch!', paused: 'Paused', on: 'Go on', street: 'Street', spiral: 'Spiral', route: 'Route', floor: 'Floor',
-    how: ['Swipe left or right to change lanes', 'Swipe up to jump over the books', 'Swipe down to slide under BLOK', `Each Recup jeton is worth ${JETON} points`],
+    how: ['Swipe left or right to change lanes', 'Swipe up to jump over the books', 'Swipe down to slide under BLOK', `Each Recup jeton is worth ${JETON} points`, `${KEG} jetons give you a keg: an extra life`],
+    keg: 'A keg! You have an extra life', lost: 'Your keg is gone!',
   },
   nl: {
     title: 'Praesidium Run', play: 'Spelen', again: 'Opnieuw', best: 'Record', points: 'punten', record: 'Nieuw record!', over: 'Au!', paused: 'Gepauzeerd', on: 'Verder', street: 'Straat', spiral: 'Spiraal', route: 'Route', floor: 'Verdieping',
-    how: ['Veeg naar links of rechts om opzij te gaan', 'Veeg omhoog om over de boeken te springen', 'Veeg omlaag om onder BLOK door te glijden', `Elke jeton van de Recup is ${JETON} punten waard`],
+    how: ['Veeg naar links of rechts om opzij te gaan', 'Veeg omhoog om over de boeken te springen', 'Veeg omlaag om onder BLOK door te glijden', `Elke jeton van de Recup is ${JETON} punten waard`, `${KEG} jetons geven je een vat: een extra leven`],
+    keg: 'Een vat! Je hebt een extra leven', lost: 'Je vat is weg!',
   },
   fr: {
     title: 'Praesidium Run', play: 'Jouer', again: 'Rejouer', best: 'Record', points: 'points', record: 'Nouveau record !', over: 'Aïe !', paused: 'En pause', on: 'Continuer', street: 'Rue', spiral: 'Spirale', route: 'Parcours', floor: 'Étage',
-    how: ['Glisse à gauche ou à droite pour changer de voie', 'Glisse vers le haut pour sauter par-dessus les livres', 'Glisse vers le bas pour passer sous BLOK', `Chaque jeton du Recup vaut ${JETON} points`],
+    how: ['Glisse à gauche ou à droite pour changer de voie', 'Glisse vers le haut pour sauter par-dessus les livres', 'Glisse vers le bas pour passer sous BLOK', `Chaque jeton du Recup vaut ${JETON} points`, `${KEG} jetons donnent un fût : une vie en plus`],
+    keg: 'Un fût ! Tu as une vie en plus', lost: 'Ton fût est parti !',
   },
 }
 
@@ -28,6 +31,8 @@ canvas { position: fixed; inset: 0; touch-action: none }
 #score { font-size: 38px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums }
 #jetons { display: flex; align-items: center; gap: 6px; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums }
 #jetons::before { content: ''; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle, transparent 0 2.5px, #e3170d 3.5px 7px, #ff6a55 7.5px) }
+#news { position: fixed; top: 76px; left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: 80%; padding: 10px 20px; border-radius: 24px; background: #c62a3f; font-weight: 700; text-align: center; pointer-events: none; opacity: 0; transition: opacity .25s }
+#news.on { opacity: 1 }
 #card { position: fixed; left: 16px; right: 16px; bottom: 16px; max-width: 420px; margin: 0 auto; box-sizing: border-box; padding: 18px 20px 20px; border-radius: 20px; background: #0b1020e6; text-align: center }
 #card h1 { margin: 0 0 6px; font-size: 26px } #card p { margin: 0 0 14px; line-height: 1.5 } #card ul { list-style: none; margin: 0 0 14px; padding: 0; line-height: 1.6; font-size: 15px }
 #card strong { font-size: 44px; line-height: 1.1; display: block; font-variant-numeric: tabular-nums }
@@ -126,6 +131,17 @@ function models(night) {
   sign.position.set(0, 1.53, 0.02)
   gates.add(new THREE.Mesh(gate.geometry(), solid), sign)
 
+  // A steel keg on its side, with the colours of Industria around it. It rolls around x.
+  const steel = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.55 }), keg = new Shapes(), outline = [[0, 0.33], [0.2, 0.33], [0.21, 0.37], [0.255, 0.37], [0.26, 0.31], [0.275, 0.27], [0.275, 0.14], [0.29, 0.12], [0.29, 0.08], [0.275, 0.06]]
+  keg.add(new THREE.LatheGeometry([...outline.map(([r, x]) => new THREE.Vector2(r, -x)), ...outline.map(([r, x]) => new THREE.Vector2(r, x)).reverse()], 32), '#cdd2da', [0, 0, 0], [0, 0, Math.PI / 2])
+  for (const [x, color] of [[-0.2, '#c62a3f'], [0.2, '#2348b5']]) keg.add(new THREE.CylinderGeometry(0.278, 0.278, 0.09, 32, 1, true), color, [x, 0, 0], [0, 0, Math.PI / 2])
+  for (const s of [-1, 1]) {
+    keg.rod(0.05, 0.02, '#5a606c', [s * 0.335, 0, 0], [0, 0, Math.PI / 2], 14)
+    // The holes to hold it, so you can see it roll.
+    for (const a of [0, Math.PI]) keg.box(0.012, 0.045, 0.15, '#2a2e38', [s * 0.333, 0.17 * Math.cos(a), 0.17 * Math.sin(a)], [a, 0, 0])
+  }
+  for (const a of [0, 2.1, 4.2]) keg.box(0.1, 0.012, 0.1, '#f4f5f8', [0, 0.277 * Math.cos(a), 0.277 * Math.sin(a)], [a, 0, 0])
+
   const jeton = new THREE.Group(), R = 0.3, red = { color: '#d10d06', roughness: 0.35, emissive: '#d10d06', emissiveIntensity: 0.12 }
   // A thin disc with a raised edge and a hole, around y, and then upright.
   const side = [[0.18, 0.014], [0.83, 0.014], [0.86, 0.03], [0.97, 0.03], [1, 0.015]], edge = [...side, ...side.map(([r, y]) => [r, -y]).reverse(), side[0]]
@@ -135,7 +151,7 @@ function models(night) {
   const coin = new THREE.Group()
   coin.add(jeton)
   const one = (shapes) => new THREE.Mesh(shapes.geometry(), solid)
-  return { crates: one(crates), books: one(books), bike: one(bike), table: one(table), gate: gates, coin }
+  return { crates: one(crates), books: one(books), bike: one(bike), table: one(table), keg: new THREE.Mesh(keg.geometry(), steel), gate: gates, coin }
 }
 
 // ---- The street ----
@@ -287,10 +303,10 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
   renderer.toneMapping = THREE.NeutralToneMapping
   document.documentElement.lang = lang
   const page = (name, inside = {}) => Object.assign(document.createElement(name), inside)
-  const canvas = renderer.domElement, top = page('div', { id: 'top', hidden: true }), points = page('div', { id: 'score' }), jetons = page('div', { id: 'jetons' }), card = page('div', { id: 'card' })
+  const canvas = renderer.domElement, top = page('div', { id: 'top', hidden: true }), points = page('div', { id: 'score' }), jetons = page('div', { id: 'jetons' }), card = page('div', { id: 'card' }), news = page('div', { id: 'news', role: 'status' })
   top.append(points, jetons)
   document.head.append(page('style', { textContent: STYLE }))
-  document.body.append(canvas, top, card)
+  document.body.append(canvas, top, news, card)
 
   const scene = new THREE.Scene()
   scene.fog = new THREE.Fog('#fff', 28, FAR)
@@ -321,6 +337,10 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
     m.position.y = 0.012
     return m
   }
+  // The keg under the feet. When it's lost, it flies off.
+  const keg = made.keg
+  keg.visible = false
+  scene.add(keg)
   const below = shadow(1.1, 0.9)
   scene.add(below)
 
@@ -342,6 +362,8 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
     return object
   }
 
+  let lift = 0, flying = 0, told = 0
+  const tell = (text) => { news.textContent = text; news.classList.add('on'); told = 2.2 }
   let run = newRun(), mode = 'ready', since = 0, clock = 0, stride = 0, facing = 0, lie = 0, shake = 0, bent = 0, aside = 0, slow = 0, seen = ''
   const show = (title, inside, button) => {
     card.replaceChildren(page('h1', { textContent: title }), ...inside, Object.assign(page('button', { textContent: button }), { onclick: go }))
@@ -432,6 +454,8 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
       const before = run.z, events = step(run, time)
       route.go(run.z - before, run.z)
       stride += (run.z - before) * 1.75
+      if (events.includes('keg')) { tell(words.keg); flying = 0 }
+      if (events.includes('lost')) { tell(words.lost); flying = 0.001; shake = 1 }
       if (events.includes('hit')) { mode = 'fallen'; since = 0; shake = 1 }
       const text = `${score(run)} ${run.jetons}`
       if (text !== seen) { seen = text; points.textContent = score(run); jetons.textContent = run.jetons }
@@ -447,7 +471,7 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
     // Where the figure is seen: in its lane, or before and after the game at its own spot.
     standing = near(standing, still ? 1 : 0, still ? 4 : 9, time)
     const x = run.x + ((route.stand.x ?? run.x) - run.x) * standing
-    runner.position.set(x, run.y + step2 + cheer + Math.sin(Math.min(lie, 1.57)) * 0.36, sliding || mode === 'fallen' ? -0.35 * lie : 0)
+    runner.position.set(x, run.y + lift + step2 + cheer + Math.sin(Math.min(lie, 1.57)) * 0.36, sliding || mode === 'fallen' ? -0.35 * lie : 0)
     // A little sideways while sliding, so that more than the hair shows.
     aside = near(aside, sliding ? 0.75 : 0, 14, time)
     runner.rotation.set(lie, facing + aside, 0)
@@ -469,6 +493,15 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
     const blink = Math.max(0, 1 - Math.abs((clock * 1000 % 3700) - 110) / 90)
     for (const eye of eyes) eye.scale.y = mode === 'fallen' ? 0.12 : 1 - blink * 0.88
     below.position.x = x
+    // Low enough to pass under BLOK.
+    lift = near(lift, run.keg && !still ? (sliding ? 0.3 : 0.55) : 0, 14, time)
+    if (flying) flying += time
+    if (flying > 1.2 || still) flying = 0
+    keg.visible = run.keg && !still || flying > 0
+    if (flying) { const spot = route.at(flying * 9, x + flying * 1.4, 0.28 + flying * 5 - flying * flying * 6); keg.position.copy(spot); keg.rotation.x -= time * 16; keg.rotation.z += time * 5 }
+    else { keg.position.set(x, run.y + 0.28, 0); keg.rotation.set(-stride / 1.75 / 0.28, 0, 0) }
+    runner.visible = !run.safe || mode !== 'run' || Math.sin(clock * 38) > -0.3
+    if (told && (told -= time) <= 0) { told = 0; news.classList.remove('on') }
     below.rotation.x = route.climb
     below.scale.setScalar(1 - Math.min(0.5, run.y * 0.35))
 
@@ -480,7 +513,7 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
     shake = Math.max(0, shake - time * 2.5)
     // Close by to look at the figure, and from behind and above to run. The card covers the lower part of the page.
     const [y, z, ahead] = still ? [route.stand.eye, 4.6, route.stand.look] : [3.05, 5.3, 1.25], quick = still ? 3 : 5
-    eye2.set(near(eye2.x, x * (still ? 1 : route.follow), 9, time), near(eye2.y, y, quick, time), near(eye2.z, z, quick, time))
+    eye2.set(near(eye2.x, x * (still ? 1 : route.follow), 9, time), near(eye2.y, y + lift * 0.5, quick, time), near(eye2.z, z, quick, time))
     look2.y = near(look2.y, ahead, quick, time)
     look2.z = near(look2.z, still ? 0 : -3.2, quick, time)
     // On the spiral the camera follows the bend. Standing still, it looks straight at the figure.
