@@ -155,7 +155,11 @@ final class AppModel {
         now = Date()
         loadPhone()
         await checkForUpdate()
-        if let eventsUpdated, now.timeIntervalSince(eventsUpdated) < 6 * 3600 { return }
+        // A new version of the app can show things that the old one didn't load.
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
+        let newVersion = store.refreshedBy != version
+        store.refreshedBy = version
+        if !newVersion, let eventsUpdated, now.timeIntervalSince(eventsUpdated) < 6 * 3600 { return }
         await refresh(quiet: true)
     }
 
@@ -480,6 +484,12 @@ private struct Store {
     var printCredit: PrintCredit? {
         get { defaults.data(forKey: "printCredit").flatMap { try? JSONDecoder().decode(PrintCredit.self, from: $0) } }
         nonmutating set { defaults.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "printCredit") }
+    }
+
+    /// The version of the app that last loaded everything.
+    var refreshedBy: String? {
+        get { defaults.string(forKey: "refreshedBy") }
+        nonmutating set { defaults.set(newValue, forKey: "refreshedBy") }
     }
 
     var eventsUpdated: Date? {
