@@ -144,7 +144,9 @@ fun InAppWeb(
                             override fun onPageFinished(view: WebView, address: String) {
                                 loading = false
                                 CookieManager.getInstance().flush()
-                                if (loginFinished(url, address)) onClose()
+                                if (loginFinished(url, address)) {
+                                    if (url != Toledo.LOGIN) onClose() else view.evaluateJavascript(Toledo.SIGNED_IN_SCRIPT) { if (it == "200") onClose() }
+                                }
                                 // Not on a bank's page while topping up.
                                 if (url == Links.PRINT && Uri.parse(address).host.orEmpty().endsWith(".kuleuven.be")) {
                                     view.evaluateJavascript(PrintCredit.SCRIPT) { text ->

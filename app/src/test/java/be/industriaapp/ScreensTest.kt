@@ -198,6 +198,14 @@ class ScreensTest {
         override suspend fun grades(courseId: String) = listOf(Grade("1", "Lab report", "14.5 / 20", null), Grade("2", "Exam", null, null))
     }
     private val news = listOf(Announcement("1", "Example course A", "Room change", "<p>We meet in <i>03.14</i>.</p>", Instant.parse("2027-02-08T10:00:00Z")))
+    @Test fun toledoDown() {
+        show(fresh, Tab.TOLEDO, ToledoState(failed = true, down = true))
+        compose.onNodeWithText("Toledo is down right now").assertExists()
+        compose.onNodeWithText("Try again").assertExists()
+        compose.onNodeWithText("Log in with KU Leuven").assertDoesNotExist()
+        shot("toledo-down")
+    }
+
     private val signedIn = ToledoState(
         userId = "_9_1", news = news,
         courses = listOf(Course("_1_1", "Example course A", "A", false, null), Course("_2_1", "Example community", "B", true, null), Course("_3_1", "Example course C", "C", false, null), Course("_4_1", "Example course D", "D", false, null)),

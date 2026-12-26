@@ -29,7 +29,10 @@ data class Grade(val id: String, val title: String, val score: String?, val due:
 
 class NotSignedIn : IOException("Not signed in to Toledo")
 
-class ToledoRefused(val code: Int) : IOException("Toledo answered $code")
+class ToledoRefused(val code: Int) : IOException("Toledo answered $code") {
+    /** The problem is at Toledo itself, such as during maintenance. */
+    val down get() = code >= 500
+}
 
 /**
  * Reads the student's own Toledo data through Blackboard's documented REST API, with the login
@@ -211,6 +214,11 @@ class Toledo(private val cookies: (String) -> String?, private val base: String 
         const val SITE = "https://ultra.edu.kuleuven.cloud"
         /** Sends the student to KU Leuven's login page, and back here afterwards. */
         const val LOGIN = "$SITE/ultra/course"
+        /**
+         * Asks Toledo on its own page whether the student is logged in, and gives 200 if so. The address alone
+         * doesn't tell, because an error page or an ended login can have the same one.
+         */
+        const val SIGNED_IN_SCRIPT = "(function(){try{var r=new XMLHttpRequest();r.open('GET','/learn/api/public/v1/users/me',false);r.send();return r.status}catch(e){return 0}})()"
         private const val MAX_REDIRECTS = 6
         private const val MAX_PAGES = 10
 
