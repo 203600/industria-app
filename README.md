@@ -146,7 +146,7 @@ Done! Next: [set up the app](#set-up-the-app).
 
 ### iPhone with a Linux PC
 
-Sideloadly doesn't work on Linux. **iloader** does the same job there. It's free and
+There is no Sideloadly for Linux. **iloader** does the same job there. It's free and
 [open source](https://github.com/nab138/iloader). We haven't tried these steps ourselves yet. They follow
 iloader's own instructions, so a button may look a little different.
 
