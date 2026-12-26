@@ -22,7 +22,7 @@ data class IndustriaEvent(
     fun occursOn(day: LocalDate) = !start.toLocalDate().isAfter(day) && effectiveEnd > day.atStartOfDay()
 }
 
-enum class CalendarSource { TIMETABLE, TOLEDO }
+enum class CalendarSource { TIMETABLE, TOLEDO, PHONE }
 
 /** One item from a calendar link that the student added. */
 data class CalendarEntry(

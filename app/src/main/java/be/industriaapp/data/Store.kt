@@ -85,6 +85,20 @@ class Store(context: Context) {
             putString("printCreditAt", value?.at?.toString())
         }
 
+    /** From KU Loket. */
+    var exams: List<Exam>
+        get() = Exam.read(prefs.getString("exams", null))
+        set(value) = prefs.edit { putString("exams", Exam.write(value)) }
+
+    var examsChecked: Instant?
+        get() = prefs.getLong("examsChecked", 0).takeIf { it > 0 }?.let(Instant::ofEpochMilli)
+        set(value) = prefs.edit { putLong("examsChecked", value?.toEpochMilli() ?: 0) }
+
+    /** Songs that the student added. */
+    var songs: List<Song>
+        get() = Songs.read(prefs.getString("songs", null))
+        set(value) = prefs.edit { putString("songs", Songs.write(value)) }
+
     var poepen: PoepenGame
         get() = PoepenGame.read(prefs.getString("poepen", null))
         set(value) = prefs.edit { putString("poepen", value.write()) }

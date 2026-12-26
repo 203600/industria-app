@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Mail
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -80,7 +81,7 @@ val screenPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(
-    state: AppState, actions: UiActions, onEvent: (Int) -> Unit, onTab: (Tab) -> Unit, onAlma: () -> Unit, onPersonal: (Long) -> Unit, onSettings: () -> Unit,
+    state: AppState, actions: UiActions, onEvent: (Int) -> Unit, onTab: (Tab) -> Unit, onAlma: () -> Unit, onPersonal: (Long) -> Unit, onSettings: () -> Unit, onSearch: () -> Unit, onExams: () -> Unit,
     list: LazyListState, onIndustria: (String) -> Unit, pages: suspend (String) -> IndustriaPage, recup: suspend (LocalDate) -> Recup,
 ) {
     val upcoming = state.upcoming.take(5)
@@ -119,6 +120,14 @@ fun HomeScreen(
                     }
                 }
             }
+            item {
+                Card(onSearch, Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Text(t("Search the app", "Zoeken in de app", "Chercher dans l'appli"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
             state.settings.home.filter { it !in state.settings.hidden }.forEach { section ->
                 when (section) {
                     HomeSection.ACTIVITIES -> {
@@ -154,6 +163,7 @@ fun HomeScreen(
                         }
                     }
                     }
+                    HomeSection.EXAMS -> if (state.exams.isNotEmpty()) item { NextExam(state, onExams) }
                     HomeSection.TODAY -> {
                     item {
                         Row(verticalAlignment = Alignment.Bottom) {

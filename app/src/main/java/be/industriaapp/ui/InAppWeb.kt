@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
+import be.industriaapp.data.Exam
 import be.industriaapp.data.KuLoket
 import be.industriaapp.data.PrintCredit
 import be.industriaapp.data.Toledo
@@ -81,6 +82,7 @@ fun InAppWeb(
     onDownload: (url: String, name: String) -> Unit,
     onTimetable: (String) -> Unit,
     onPrintCredit: (String) -> Unit,
+    onExams: (List<Exam>) -> Unit,
     onClose: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -149,6 +151,7 @@ fun InAppWeb(
                                     }
                                 }
                                 if (url == KuLoket.FEED) readTimetableLink(view, address, onTimetable)
+                                if (url == KuLoket.EXAMS) readExams(view, address, onExams)
                             }
                         }
                         webChromeClient = object : WebChromeClient() {

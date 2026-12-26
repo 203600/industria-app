@@ -15,7 +15,10 @@ import be.industriaapp.data.PrintCredit
 import be.industriaapp.data.Settings
 import be.industriaapp.data.Store
 import be.industriaapp.data.Web
+import be.industriaapp.data.Exam
+import be.industriaapp.data.PhoneCalendars
 import be.industriaapp.data.PoepenGame
+import be.industriaapp.data.Song
 import be.industriaapp.data.WiezenGame
 import be.industriaapp.data.snapshotEvents
 import kotlinx.coroutines.CancellationException
@@ -60,7 +63,17 @@ data class AppState(
     val printCredit: PrintCredit? = null,
     val wiezen: WiezenGame = WiezenGame(),
     val poepen: PoepenGame = PoepenGame(),
+    /** From KU Loket, also the ones that are over. */
+    val loketExams: List<Exam> = emptyList(),
+    val examImport: Boolean = false,
+    /** From the calendars on the phone that the student chose. */
+    val phone: List<CalendarEntry> = emptyList(),
+    /** Added by the student. */
+    val songs: List<Song> = emptyList(),
 ) {
+    /** The exams to come, soonest first. */
+    val exams get() = (loketExams + personal.filter { it.exam }.map(Exam::of)).filter { it.over > now }.sortedBy { it.start }
+
     val today: LocalDate get() = now.toLocalDate()
     val upcoming get() = events.filter { it.effectiveEnd > now }
     val loggedIn get() = signUps != null
@@ -89,6 +102,8 @@ class AppModel(application: Application) : AndroidViewModel(application) {
             printCredit = store.printCredit,
             wiezen = store.wiezen,
             poepen = store.poepen,
+            loketExams = store.exams,
+            songs = store.songs,
             linked = CalendarSource.entries.filter { store.link(it) != null }.toSet(),
         ),
     )
@@ -104,7 +119,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         PlanSync.scheduleRefresh(application)
         viewModelScope.launch {
             // Everything that the widget and the reminders show.
-            state.map { listOf(it.events, it.calendar, it.shifts, it.personal, it.savedIds, it.signUps, it.settings, it.darkMode) }
+            state.map { listOf(it.events, it.calendar, it.shifts, it.personal, it.savedIds, it.signUps, it.settings, it.darkMode, it.loketExams) }
                 .distinctUntilChanged().collectLatest {
                     delay(500)
                     syncPlan()
@@ -114,6 +129,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
 
     fun refreshIfStale() {
         mutable.update { it.copy(now = LocalDateTime.now()) }
+        loadPhone()
         val updated = store.eventsUpdated
         if (updated == null || Duration.between(updated, Instant.now()) > Duration.ofHours(6)) {
             refresh(quiet = true)
@@ -208,6 +224,38 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         if (!link.isNullOrEmpty()) connect(CalendarSource.TIMETABLE, link)
     }
 
+    /** Looks for the exams in KU Loket, at most twice a day. */
+    fun importExams() {
+        val checked = store.examsChecked
+        if (checked != null && Duration.between(checked, Instant.now()) < Duration.ofHours(12)) return
+        mutable.update { it.copy(examImport = true) }
+    }
+
+    /** [exams] is null when KU Loket could not be read. Then the ones from last time stay. */
+    fun examsFound(exams: List<Exam>?) {
+        if (exams != null) {
+            store.exams = exams
+            store.examsChecked = Instant.now()
+        }
+        mutable.update { it.copy(examImport = false, loketExams = exams ?: it.loketExams) }
+    }
+
+    /** Reads the calendars on the phone again, which other apps can have changed. */
+    private fun loadPhone() {
+        viewModelScope.launch {
+            val today = LocalDate.now()
+            val entries = attempt {
+                withContext(Dispatchers.IO) { PhoneCalendars.events(getApplication(), state.value.settings.phoneCalendars, today.minusDays(14), today.plusMonths(8)) }
+            }.getOrDefault(emptyList())
+            mutable.update { it.copy(phone = entries) }
+        }
+    }
+
+    fun setSongs(songs: List<Song>) {
+        store.songs = songs
+        mutable.update { it.copy(songs = songs) }
+    }
+
     fun setPoepen(game: PoepenGame) {
         store.poepen = game
         mutable.update { it.copy(poepen = game) }
@@ -234,9 +282,11 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun changeSettings(settings: Settings) {
+        val calendars = state.value.settings.phoneCalendars != settings.phoneCalendars
         store.settings = settings
         Lang.use(settings.language)
         mutable.update { it.copy(settings = settings) }
+        if (calendars) loadPhone()
         // The restaurant, the library or the language can be another one.
         WidgetJob.schedule(getApplication(), all = true)
     }
@@ -328,4 +378,5 @@ val CalendarSource.label
     get() = when (this) {
         CalendarSource.TIMETABLE -> t("timetable", "lessenrooster", "horaire")
         CalendarSource.TOLEDO -> t("Toledo calendar", "Toledo-agenda", "agenda Toledo")
+        CalendarSource.PHONE -> t("phone calendar", "telefoonagenda", "agenda du téléphone")
     }

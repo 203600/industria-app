@@ -3,7 +3,7 @@ package be.industriaapp.data
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-enum class PlanKind { CLASS, SHIFT, DEADLINE, ACTIVITY, PERSONAL }
+enum class PlanKind { CLASS, SHIFT, DEADLINE, ACTIVITY, PERSONAL, EXAM }
 
 /** Something that the student has to be at or finish, for the widget and the reminders. */
 data class PlanItem(
@@ -24,7 +24,7 @@ object Plan {
     /** [events] are only the activities that the student saved or signed up for. */
     fun items(
         calendar: List<CalendarEntry>, shifts: List<Shift>, personal: List<PersonalItem>, events: List<IndustriaEvent>,
-        now: LocalDateTime, days: Long = 14,
+        now: LocalDateTime, days: Long = 14, exams: List<Exam> = emptyList(),
     ): List<PlanItem> {
         val until = now.plusDays(days)
         val own = (0..days).flatMap { day -> personal.mapNotNull { it.on(now.toLocalDate().plusDays(day)) } }
@@ -32,7 +32,8 @@ object Plan {
             calendar.map {
                 PlanItem(if (it.source == CalendarSource.TIMETABLE) PlanKind.CLASS else PlanKind.DEADLINE, it.title, it.start, it.end, it.location, it.allDay)
             } + shifts.map { PlanItem(PlanKind.SHIFT, it.title, it.start, it.end, it.location) } +
-                own.map { PlanItem(PlanKind.PERSONAL, it.title, it.start, it.end, it.location, it.allDay) } +
+                exams.map { PlanItem(PlanKind.EXAM, it.title, it.start, it.end, it.location, it.allDay) } +
+                own.map { PlanItem(if (it.exam) PlanKind.EXAM else PlanKind.PERSONAL, it.title, it.start, it.end, it.location, it.allDay) } +
                 events.map { PlanItem(PlanKind.ACTIVITY, it.title, it.start, it.effectiveEnd, it.location) }
             ).filter { it.over > now && it.start < until }.distinct().sortedBy { it.start }
     }

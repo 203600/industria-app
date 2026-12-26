@@ -13,6 +13,8 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -93,10 +95,11 @@ class ScreensTest {
     private val personal = mutableListOf<PersonalItem>()
     private var settings = Settings()
     private var wiezen by mutableStateOf(be.industriaapp.data.WiezenGame())
+    private var songs by mutableStateOf(emptyList<be.industriaapp.data.Song>())
     private var poepen by mutableStateOf(be.industriaapp.data.PoepenGame())
     private val actions = UiActions(
         open = { opened += it }, email = {}, dial = {}, map = {}, share = {}, addToCalendar = {},
-        toggleSaved = { saved += it }, toggleDarkMode = { opened += "dark" }, changeSettings = { settings = it }, savePersonal = { personal += it }, setWiezen = { wiezen = it }, setPoepen = { poepen = it }, deletePersonal = { opened += "delete $it" }, setMember = { opened += "member $it" }, refresh = {}, connect = { _, link -> connected += link }, disconnect = {}, logOut = {}, refreshToledo = {}, logOutToledo = {},
+        toggleSaved = { saved += it }, toggleDarkMode = { opened += "dark" }, changeSettings = { settings = it }, savePersonal = { personal += it }, setWiezen = { wiezen = it }, setPoepen = { poepen = it }, setSongs = { songs = it }, deletePersonal = { opened += "delete $it" }, setMember = { opened += "member $it" }, refresh = {}, connect = { _, link -> connected += link }, disconnect = {}, logOut = {}, refreshToledo = {}, logOutToledo = {},
         openLink = { opened += it }, openFile = { _, _, file -> opened += file.name },
     )
 
@@ -122,7 +125,7 @@ class ScreensTest {
     private fun show(state: AppState, tab: Tab = Tab.HOME, toledo: ToledoState = ToledoState()) =
         compose.setContent { IndustriaTheme(state.darkMode) {
             val colors = CourseColors(toledo.courses.map { it.name }, state.calendar.map { it.title })
-            CompositionLocalProvider(LocalCourseColors provides colors) { IndustriaScaffold(state.copy(poepen = poepen), toledo, source, actions, { if ("magazine" in it) IndustriaPages.parse(MAGAZINE_PAGE)!! else if ("media" in it) IndustriaPages.parse(MEDIA_PAGE)!! else industriaPage }, { recup }, startTab = tab) }
+            CompositionLocalProvider(LocalCourseColors provides colors) { IndustriaScaffold(state.copy(poepen = poepen, songs = songs), toledo, source, actions, { if ("magazine" in it) IndustriaPages.parse(MAGAZINE_PAGE)!! else if ("media" in it) IndustriaPages.parse(MEDIA_PAGE)!! else industriaPage }, { recup }, startTab = tab) }
         } }
 
     private fun shot(name: String) {
@@ -289,7 +292,7 @@ class ScreensTest {
         assertEquals(mapOf(PlanKind.SHIFT to 120), settings.reminders)
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription("Move Today up"))
         compose.onNodeWithContentDescription("Move Today up").performClick()
-        assertEquals(listOf(HomeSection.ACTIVITIES, HomeSection.TODAY, HomeSection.SHORTCUTS, HomeSection.MAGAZINE, HomeSection.RECUP, HomeSection.ALMA, HomeSection.LIBRARY, HomeSection.PHOTOS), settings.home)
+        assertEquals(listOf(HomeSection.ACTIVITIES, HomeSection.SHORTCUTS, HomeSection.TODAY, HomeSection.EXAMS, HomeSection.MAGAZINE, HomeSection.RECUP, HomeSection.ALMA, HomeSection.LIBRARY, HomeSection.PHOTOS), settings.home)
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Nederlands"))
         compose.onNodeWithText("Nederlands").performClick()
         assertEquals("nl", settings.language)
@@ -425,6 +428,58 @@ class ScreensTest {
         compose.onNodeWithText("BOOM!").assertExists()
         shot("bomb-boom")
         compose.mainClock.autoAdvance = true
+    }
+
+    private val examState = fresh.copy(
+        loketExams = listOf(be.industriaapp.data.Exam("Example exam", LocalDateTime.of(2027, 2, 21, 9, 0), LocalDateTime.of(2027, 2, 21, 12, 0), "GT 03.14.01", "Written")),
+        personal = listOf(be.industriaapp.data.PersonalItem(7, "Example oral", LocalDateTime.of(2027, 2, 24, 14, 0), LocalDateTime.of(2027, 2, 24, 15, 0), exam = true)),
+        phone = listOf(CalendarEntry("Dentist", LocalDateTime.of(2027, 2, 9, 17, 0), LocalDateTime.of(2027, 2, 9, 17, 30), null, CalendarSource.PHONE)),
+    )
+
+    @Test fun exams() {
+        show(examState)
+        compose.onAllNodes(hasScrollToNodeAction())[0].performScrollToNode(hasText("In 12 days"))
+        compose.onNodeWithText("And 1 more after that").assertExists()
+        shot("exam-home")
+        compose.onNodeWithText("In 12 days").performClick()
+        compose.onNodeWithText("in 15 days").assertExists()
+        shot("exams")
+        compose.onNodeWithText("Example oral").performClick()
+        compose.onNodeWithText("This is an exam").assertExists()
+    }
+
+    @Test fun phoneCalendarInAgenda() {
+        show(examState, Tab.AGENDA)
+        compose.onNodeWithText("Dentist").assertExists()
+        shot("agenda-phone")
+        compose.onNodeWithText("Personal").performClick()
+        compose.onNodeWithText("Dentist").assertDoesNotExist()
+    }
+
+    @Test fun search() {
+        show(examState)
+        compose.onNodeWithText("Search the app").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("ex")
+        compose.onNodeWithText("Exams").assertExists()
+        shot("search")
+        compose.onNode(hasSetTextAction()).performTextReplacement("gaudeamus")
+        compose.onNodeWithText("Gaudeamus igitur").performClick()
+        compose.onNodeWithText("iuvenes dum sumus", substring = true).assertExists()
+        shot("song")
+    }
+
+    @Test fun songbook() {
+        show(fresh, Tab.INDUSTRIA)
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Songbook"))
+        compose.onNodeWithText("Songbook").performClick()
+        shot("songs")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Add your own song"))
+        compose.onNodeWithText("Add your own song").performClick()
+        compose.onNodeWithText("Title").performTextInput("Example song")
+        compose.onNodeWithText("Text").performTextInput("La la la")
+        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithText("La la la").assertExists()
+        assertEquals(listOf("Example song"), songs.map { it.title })
     }
 
     @Test fun poepen() {

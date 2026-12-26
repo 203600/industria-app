@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.DownhillSkiing
 import androidx.compose.material.icons.rounded.HowToVote
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.LocalBar
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Recycling
@@ -67,7 +68,9 @@ import be.industriaapp.data.Album
 import be.industriaapp.data.Albums
 import be.industriaapp.data.IndustriaPage
 import be.industriaapp.data.IndustriaPages
+import be.industriaapp.data.Findable
 import be.industriaapp.data.Magazine
+import be.industriaapp.data.Songs
 import be.industriaapp.data.RecupList
 import be.industriaapp.t
 
@@ -120,6 +123,7 @@ private val sections get() = listOf(
         Topic("Sport", t("Teams and tournaments", "Ploegen en toernooien", "Équipes et tournois"), Icons.Rounded.SportsSoccer, Green, t("sport-en", "sport")),
         Topic(t("Recreation", "Ontspanning", "Détente"), t("Relaxed activities", "Rustige activiteiten", "Activités tranquilles"), Icons.Rounded.TheaterComedy, Purple, t("ontspanning-en", "ontspanning")),
         Topic(t("Photos", "Foto's", "Photos"), t("Albums and aftermovies", "Albums en aftermovies", "Albums et aftermovies"), Icons.Rounded.PhotoLibrary, Red, t("media-en", "media")),
+        Topic(t("Songbook", "Liederboek", "Chansonnier"), t("Songs for a cantus, also offline", "Liederen voor een cantus, ook zonder internet", "Chansons pour un cantus, même hors ligne"), Icons.Rounded.MusicNote, Navy, SONGS),
         Topic("T-magazine", t("Read all the issues", "Lees alle edities", "Lis tous les numéros"), Icons.AutoMirrored.Rounded.MenuBook, Teal, MAGAZINE),
         Topic(t("First years", "Eerstejaars", "Première année"), t("Getting started at Groep T", "Je start bij Groep T", "Bien débuter à Groep T"), Icons.Rounded.WavingHand, Navy, t("first-year-working", "eerstejaarswerking")),
         Topic(t("International", "Internationaal", "International"), t("For international students", "Voor internationale studenten", "Pour les étudiants internationaux"), Icons.Rounded.Public, Pink, t("international-en", "international")),
@@ -132,9 +136,18 @@ private val sections get() = listOf(
     ),
 )
 
+/** Every tile, for the search. */
+fun associationPages(open: (String) -> Unit, openUrl: (String) -> Unit) = sections.flatMap { it.second }.map { topic ->
+    Findable(topic.title, topic.text) { if (topic.page != null) open(topic.page) else topic.url?.let(openUrl) }
+}
+
 /** Not a page of industria.be but the app's own screen, which links to that page. */
 const val RECUP = "@recup"
 const val MAGAZINE = "@magazine"
+const val SONGS = "@songs"
+
+/** Before the title of a song. */
+const val SONG = "@song "
 
 /** Before the address of a photo album. */
 const val ALBUM = "@album "
@@ -164,6 +177,13 @@ fun AssociationScreen(
         MagazineScreen(
             actions, load = { pages(about) }, onIssue = { onPath(path + "$ISSUE${it.pdf} ${it.title}") },
             onAbout = { onPath(path + about) }, onBack = { onPath(path.dropLast(1)) },
+        )
+    } else if (page == SONGS || page.startsWith(SONG)) {
+        val context = LocalContext.current
+        val back = { onPath(path.dropLast(1)) }
+        SongsScreen(
+            remember { Songs.shipped(context) }, state.songs, page.takeIf { it != SONGS }?.removePrefix(SONG),
+            onOpen = { if (it == null) back() else onPath((if (page == SONGS) path else path.dropLast(1)) + (SONG + it)) }, actions.setSongs, back,
         )
     } else if (page.startsWith(ALBUM)) {
         val url = page.removePrefix(ALBUM)

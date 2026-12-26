@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.HistoryEdu
 import androidx.compose.material.icons.rounded.LocalLibrary
 import androidx.compose.material.icons.rounded.Mail
 import androidx.compose.material.icons.rounded.MeetingRoom
@@ -61,7 +62,7 @@ fun Instant.day(): String = atZone(ZoneId.systemDefault()).toLocalDate().short()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ToledoScreen(state: AppState, toledo: ToledoState, actions: UiActions, onCourse: (String) -> Unit, onAlma: () -> Unit, onLibraries: () -> Unit, onPrint: () -> Unit) {
+fun ToledoScreen(state: AppState, toledo: ToledoState, actions: UiActions, onCourse: (String) -> Unit, onAlma: () -> Unit, onLibraries: () -> Unit, onPrint: () -> Unit, onExams: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var findRoom by rememberSaveable { mutableStateOf(false) }
     if (findRoom) RoomDialog(actions) { findRoom = false }
@@ -84,6 +85,18 @@ fun ToledoScreen(state: AppState, toledo: ToledoState, actions: UiActions, onCou
                     ToledoTile(t("Libraries", "Bibliotheken", "Bibliothèques"), Icons.Rounded.LocalLibrary, Modifier.weight(1f), onLibraries)
                     ToledoTile(t("Print", "Printen", "Imprimer"), Icons.Rounded.Print, Modifier.weight(1f), onPrint)
                     ToledoTile(t("Find a room", "Lokaal zoeken", "Trouver un local"), Icons.Rounded.MeetingRoom, Modifier.weight(1f)) { findRoom = true }
+                }
+            }
+            item {
+                val next = state.exams.firstOrNull()
+                Card(onExams, Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    Row(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.HistoryEdu, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Column {
+                            Text(t("Exams", "Examens", "Examens"), style = MaterialTheme.typography.titleMedium)
+                            Text(next?.let { "${it.title}, ${it.countdown(state.today)}" } ?: t("Your schedule and a countdown", "Je rooster en hoelang je nog hebt", "Ton horaire et un compte à rebours"))
+                        }
+                    }
                 }
             }
             if (toledo.signedIn) {

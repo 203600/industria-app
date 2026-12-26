@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import be.industriaapp.AppState
 import be.industriaapp.R
+import be.industriaapp.data.Exam
 import be.industriaapp.data.CalendarEntry
 import be.industriaapp.data.CalendarSource
 import be.industriaapp.data.IndustriaEvent
@@ -169,6 +170,10 @@ sealed interface DayItem {
         override val start get() = item.start
     }
 
+    data class ExamItem(val exam: Exam) : DayItem {
+        override val start get() = exam.start
+    }
+
     data class Entry(val entry: CalendarEntry) : DayItem {
         override val start get() = entry.start
     }
@@ -177,8 +182,9 @@ sealed interface DayItem {
 fun AppState.dayItems(day: LocalDate): List<DayItem> =
     (events.filter { it.occursOn(day) }.map { DayItem.Activity(it) } +
         shifts?.shifts.orEmpty().filter { it.occursOn(day) }.map { DayItem.OwnShift(it) } +
-        calendar.filter { it.occursOn(day) }.map { DayItem.Entry(it) } +
-        personal.mapNotNull { it.on(day) }.map { DayItem.Personal(it) }).sortedBy { it.start }
+        (calendar + phone).filter { it.occursOn(day) }.map { DayItem.Entry(it) } +
+        (loketExams + personal.filter { it.exam }.map(Exam::of)).filter { it.day == day }.map { DayItem.ExamItem(it) } +
+        personal.filter { !it.exam }.mapNotNull { it.on(day) }.map { DayItem.Personal(it) }).sortedBy { it.start }
 
 val PersonalColor = Color(0xFF9333EA)
 
@@ -208,14 +214,27 @@ fun DayItemRow(item: DayItem, day: LocalDate, onEvent: (Int) -> Unit, onPersonal
             title = own.title; place = own.location; end = own.end.takeIf { it > own.start }
             allDay = own.allDay || own.start.toLocalDate() != day; accent = PersonalColor
         }
+        is DayItem.ExamItem -> {
+            val exam = item.exam
+            kind = listOfNotNull(t("Exam", "Examen", "Examen"), exam.note).joinToString(", ")
+            title = exam.title; place = exam.location; end = exam.end; allDay = exam.allDay; accent = ExamColor
+        }
         is DayItem.Entry -> {
             val entry = item.entry
-            kind = if (entry.source == CalendarSource.TIMETABLE) t("Class", "Les", "Cours") else "Toledo"
+            kind = when (entry.source) {
+                CalendarSource.TIMETABLE -> t("Class", "Les", "Cours")
+                CalendarSource.TOLEDO -> "Toledo"
+                CalendarSource.PHONE -> t("Phone calendar", "Telefoonagenda", "Agenda du téléphone")
+            }
             title = entry.title; place = entry.location; end = entry.end.takeIf { it > entry.start }
             allDay = entry.allDay || entry.start.toLocalDate() != day
             val course = LocalCourseColors.current
             accent = course[entry.title] ?: course[entry.location]
-                ?: if (entry.source == CalendarSource.TIMETABLE) colors.primary else colors.secondary
+                ?: when (entry.source) {
+                    CalendarSource.TIMETABLE -> colors.primary
+                    CalendarSource.TOLEDO -> colors.secondary
+                    CalendarSource.PHONE -> PersonalColor
+                }
         }
     }
     val container = if (item is DayItem.Activity) colors.surfaceContainerLow else tint(accent)
@@ -225,10 +244,15 @@ fun DayItemRow(item: DayItem, day: LocalDate, onEvent: (Int) -> Unit, onPersonal
                 is DayItem.Activity -> onEvent(item.event.id)
                 is DayItem.OwnShift -> onShift()
                 is DayItem.Personal -> onPersonal(item.item.id)
+                is DayItem.ExamItem -> item.exam.personalId?.let(onPersonal)
                 is DayItem.Entry -> room?.let(onRoom)
             }
         },
-        enabled = item !is DayItem.Entry || room != null,
+        enabled = when (item) {
+            is DayItem.Entry -> room != null
+            is DayItem.ExamItem -> item.exam.personalId != null
+            else -> true
+        },
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = container, contentColor = colors.onSurface,
