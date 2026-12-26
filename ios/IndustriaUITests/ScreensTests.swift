@@ -452,10 +452,15 @@ final class ScreensTests: XCTestCase {
     func testSkiing() {
         app.buttons["tab games"].tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Les Sybelles'")).firstMatch.tap()
-        XCTAssertTrue(app.webViews.buttons["Ski"].waitForExistence(timeout: 30))
+        let map = app.webViews.buttons["Ski map"].firstMatch
+        XCTAssertTrue(map.waitForExistence(timeout: 30))
+        shot("ski-hotel")
+        map.tap()
+        let begin = app.webViews.buttons["Start here"]
+        XCTAssertTrue(begin.waitForExistence(timeout: 10))
         shot("ski-map")
-        app.webViews.buttons["Ski"].tap()
-        XCTAssertTrue(app.webViews.buttons["Ski"].waitForNonExistence(timeout: 30))
+        begin.tap()
+        XCTAssertTrue(begin.waitForNonExistence(timeout: 30))
         // Long enough to be on the way.
         _ = app.buttons["Never"].waitForExistence(timeout: 12)
         shot("ski")
