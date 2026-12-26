@@ -6,6 +6,7 @@ import be.industriaapp.data.Course
 import be.industriaapp.data.KuLoket
 import be.industriaapp.data.NotSignedIn
 import be.industriaapp.data.Toledo
+import be.industriaapp.data.ToledoRefused
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
@@ -15,6 +16,7 @@ import org.jsoup.Jsoup
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
@@ -141,7 +143,9 @@ class ToledoTest {
 
     @Test fun `real sites answer as expected`() = runBlocking {
         assumeTrue(System.getenv("LIVE_SITE") == "1")
-        assertThrows(NotSignedIn::class.java) { runBlocking { Toledo({ null }).userId() } }
+        // Toledo is down now and then.
+        val refused = runCatching { Toledo({ null }).userId() }.exceptionOrNull()
+        assertTrue("$refused", refused is NotSignedIn || (refused as? ToledoRefused)?.down == true)
         val (day, menu) = Alma.nextMenu("groep-t", LocalDate.now())!!
         println("ALMA from $day")
         menu.take(6).forEach { println("ALMA $it") }
