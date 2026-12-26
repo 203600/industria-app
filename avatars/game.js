@@ -10,19 +10,19 @@ import { COUNT, PICKER, RACERS, bubbles, characters, firstOf, picker, racer, stu
 
 const WORDS = {
   en: {
-    title: 'Praesidium Run', play: 'Play', again: 'Play again', best: 'Best', points: 'points', record: 'New record!', over: 'Ouch!', paused: 'Paused', on: 'Go on', course: '24-hour run', spiral: 'Spiral', route: 'Route', floor: 'Floor', now: 'Lap', laps: 'laps',
+    title: 'Praesidium Run', play: 'Play', again: 'Play again', best: 'Best', points: 'points', record: 'New record!', over: 'Ouch!', paused: 'Paused', pause: 'Pause', on: 'Go on', stop: 'Stop', done: 'Well run!', course: '24-hour run', spiral: 'Spiral', route: 'Route', floor: 'Floor', now: 'Lap', laps: 'laps',
     side: { spiral: 'Swipe left or right to change lanes', course: 'Swipe left or right to pass the other runners' }, up: { spiral: 'Swipe up to jump over the books', course: 'Swipe up to jump over the barriers' }, down: { spiral: 'Swipe down to slide under the whiteboard', course: 'Swipe down to slide under the banner' },
     how: { spiral: `${KEG} jetons give you a keg: an extra life`, course: 'Every lap, the next runner gets the baton' }, worth: `Each Recup jeton is worth ${JETON} points`,
     lap: (n, who) => `Lap ${n}: ${who} takes over!`, keg: 'A keg! You have an extra life', lost: 'Your keg is gone!',
   },
   nl: {
-    title: 'Praesidium Run', play: 'Spelen', again: 'Opnieuw', best: 'Record', points: 'punten', record: 'Nieuw record!', over: 'Au!', paused: 'Gepauzeerd', on: 'Verder', course: '24 urenloop', spiral: 'Spiraal', route: 'Route', floor: 'Verdieping', now: 'Ronde', laps: 'ronden',
+    title: 'Praesidium Run', play: 'Spelen', again: 'Opnieuw', best: 'Record', points: 'punten', record: 'Nieuw record!', over: 'Au!', paused: 'Gepauzeerd', pause: 'Pauze', on: 'Verder', stop: 'Stoppen', done: 'Goed gelopen!', course: '24 urenloop', spiral: 'Spiraal', route: 'Route', floor: 'Verdieping', now: 'Ronde', laps: 'ronden',
     side: { spiral: 'Veeg opzij om van baan te wisselen', course: 'Veeg opzij om lopers in te halen' }, up: { spiral: 'Veeg omhoog om over boeken te springen', course: 'Veeg omhoog om over hekken te springen' }, down: { spiral: 'Veeg omlaag om onder het bord te glijden', course: 'Veeg omlaag om onder het doek te glijden' },
     how: { spiral: `${KEG} jetons geven je een vat: een extra leven`, course: 'Elke ronde neemt iemand de stok over' }, worth: `Elke jeton van de Recup is ${JETON} punten waard`,
     lap: (n, who) => `Ronde ${n}: ${who} neemt over!`, keg: 'Een vat! Je hebt een extra leven', lost: 'Je vat is weg!',
   },
   fr: {
-    title: 'Praesidium Run', play: 'Jouer', again: 'Rejouer', best: 'Record', points: 'points', record: 'Nouveau record !', over: 'Aïe !', paused: 'En pause', on: 'Continuer', course: '24 heures', spiral: 'Spirale', route: 'Parcours', floor: 'Étage', now: 'Tour', laps: 'tours',
+    title: 'Praesidium Run', play: 'Jouer', again: 'Rejouer', best: 'Record', points: 'points', record: 'Nouveau record !', over: 'Aïe !', paused: 'En pause', pause: 'Pause', on: 'Continuer', stop: 'Arrêter', done: 'Bien couru !', course: '24 heures', spiral: 'Spirale', route: 'Parcours', floor: 'Étage', now: 'Tour', laps: 'tours',
     side: { spiral: 'Glisse de côté pour changer de voie', course: 'Glisse de côté pour dépasser les coureurs' }, up: { spiral: 'Glisse vers le haut pour sauter les livres', course: 'Glisse vers le haut pour les barrières' }, down: { spiral: 'Glisse vers le bas sous le tableau blanc', course: 'Glisse vers le bas sous la bannière' },
     how: { spiral: `${KEG} jetons donnent un fût : une vie en plus`, course: 'À chaque tour, un autre prend le témoin' }, worth: `Chaque jeton du Recup vaut ${JETON} points`,
     lap: (n, who) => `Tour ${n} : relais à ${who} !`, keg: 'Un fût ! Tu as une vie en plus', lost: 'Ton fût est parti !',
@@ -34,7 +34,8 @@ body { background: none; font: 16px system-ui, -apple-system, Roboto, sans-serif
 canvas { position: fixed; inset: 0; touch-action: none }
 #top { position: fixed; top: 14px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: start; pointer-events: none; text-shadow: 0 1px 4px #000a }
 #score { font-size: 38px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums }
-#jetons { display: flex; align-items: center; gap: 6px; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums }
+#pause { position: absolute; top: -4px; right: -4px; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: #0b1020cc; pointer-events: auto } #pause::before { content: ''; display: block; width: 6px; height: 18px; margin: auto; border: solid #fff; border-width: 0 5px }
+#jetons { margin: 5px 58px 0 0; display: flex; align-items: center; gap: 6px; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums }
 #who { margin-top: 8px; padding: 0 16px; border-radius: 22px; background: #0b1020cc; font-size: 26px; font-weight: 700; line-height: 44px; width: fit-content }
 #jetons::before { content: ''; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle, transparent 0 2.5px, #e3170d 3.5px 7px, #ff6a55 7.5px) }
 #news { position: fixed; top: 116px; left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: 80%; padding: 10px 20px; border-radius: 24px; background: #c62a3f; font-weight: 700; text-align: center; pointer-events: none; opacity: 0; transition: opacity .25s }
@@ -46,6 +47,7 @@ canvas { position: fixed; inset: 0; touch-action: none }
 #card #routes button { min-height: 44px; font-size: 16px; border-radius: 22px; background: none }
 #card #routes button[aria-pressed=true] { background: #fff; color: #0b1020 }
 #card button { font: inherit; font-weight: 700; font-size: 18px; width: 100%; min-height: 52px; border: 0; border-radius: 26px; background: #d23850; color: #fff }
+#card .plain { margin-top: 8px; background: #ffffff26 }
 [hidden] { display: none !important }`
 
 /** So many others run along in the relay before it's your turn again. */
@@ -196,8 +198,9 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
   const page = (name, inside = {}) => Object.assign(document.createElement(name), inside)
   const canvas = renderer.domElement, top = page('div', { id: 'top', hidden: true }), points = page('div', { id: 'score' }), jetons = page('div', { id: 'jetons' }), who = page('div', { id: 'who' }), card = page('div', { id: 'card' }), news = page('div', { id: 'news', role: 'status' })
   const left = page('div')
+  const hold = page('button', { id: 'pause', ariaLabel: words.pause, onclick: () => pause() })
   left.append(points, who)
-  top.append(left, jetons)
+  top.append(left, jetons, hold)
   document.head.append(page('style', { textContent: STYLE }))
   document.body.append(canvas, top, news, card)
 
@@ -464,14 +467,17 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
     if (mode !== 'paused') { run = newRun(Math.random, { pace: route.pace, jetons: !route.kit, relay: route.kit ? { at: route.line, every: route.lap } : null }); turnOf = 0; swapped = -99; seen = ''; jetons.hidden = !!route.kit; who.hidden = !route.kit; if (route.kit && !mates.length) join(); dress(!!route.kit); mates.sort(() => Math.random() - 0.5); who.textContent = parts.name; since = 0; route.go(0, 0) }
     mode = 'run'
     card.hidden = true
-    top.hidden = false
+    top.hidden = hold.hidden = false
   }
   function pause() {
     if (mode !== 'run') return
     mode = 'paused'
+    hold.hidden = true
     show(words.paused, [], words.on)
+    card.append(page('button', { className: 'plain', textContent: words.stop, onclick: () => finish(words.done) }))
+    measure()
   }
-  function finish() {
+  function finish(title = words.over) {
     const count = route.kit ? laps(run) : score(run), better = count > record(), event = route.kit ? 'laps' : 'best'
     if (better) {
       if (route.kit) bestLaps = count; else best = count
@@ -482,7 +488,7 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
     run.things = []
     run.coins = []
     top.hidden = true
-    show(better ? words.record : words.over, [page('strong', { textContent: result(count) }), page('p', { textContent: route.kit ? `${words.best}: ${result(bestLaps)}` : `${words.points}, ${words.best.toLowerCase()} ${best}` }), choice()], words.again)
+    show(better ? words.record : title, [page('strong', { textContent: result(count) }), page('p', { textContent: route.kit ? `${words.best}: ${result(bestLaps)}` : `${words.points}, ${words.best.toLowerCase()} ${best}` }), choice()], words.again)
   }
 
   const act = { ArrowLeft: () => move(run, -1), ArrowRight: () => move(run, 1), ArrowUp: () => jump(run), ArrowDown: () => slide(run) }

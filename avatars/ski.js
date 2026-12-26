@@ -15,21 +15,21 @@ const WORDS = {
     hotel: 'Résidence Les Fermes', here: (y) => `Your hotel in Saint-Sorlin-d’Arves, at ${y} m. Where do you go?`, look: 'Ski map', slope: 'Slope', begin: 'Start here', back: 'Go back', home: 'To the hotel', homeward: 'Hotel',
     colors: { green: 'Green slopes', blue: 'Blue slopes', red: 'Red slopes', black: 'Black slopes' }, done: (n, all) => `${n} of ${all} slopes done`,
     skis: 'Skis', board: 'Snowboard', brake: 'Brake', fast: 'Faster', how: 'Hold left or right to turn, and use the buttons to brake or go faster. Where slopes part, tap where you want to go.', in: (m) => `In ${m} m`, end: (name) => `At the end of ${name}`, top: (name) => `At the top of ${name}`, where: (y) => `${y} m high. Where do you go?`, down: 'Slopes', up: 'Lifts', min: 'min', skip: 'Skip', to: 'to', link: 'Connection',
-    paused: 'Paused', go: 'Go on', loading: 'The snow is falling…', nowhere: 'No slope or lift close by. Choose one on the map.',
+    paused: 'Paused', pause: 'Pause', go: 'Go on', loading: 'The snow is falling…', nowhere: 'No slope or lift close by. Choose one on the map.',
     kinds: { park: 'Snowpark with jumps, boxes and rails. How many there are is real, where each one stands is made up.', cross: 'Boardercross with banked turns.', moguls: 'With moguls.' }, short: { park: 'snowpark', cross: 'boardercross', moguls: 'moguls' }, jump: (m) => `Jump of ${m} m!`, game: 'Game', gameText: 'Ski from your hotel and get to know the slopes.', navigator: 'Navigator', navigatorText: 'Find your way to a slope, a lift or a village, also on the mountain.', plan: 'Plan a route', here2: 'Route here', then: 'Then', arrived: (name) => `You’re there: ${name}`, newWay: 'New route', noWay: 'No route from here. Choose your own way.', choose: 'Game or navigator', open: 'The game doesn’t show what’s open or closed. On the mountain, always follow the signs and the resort’s own map.', credit: 'Slopes, lifts and buildings: © OpenStreetMap contributors. Heights: Copernicus EU-DEM.',
   },
   nl: {
     hotel: 'Résidence Les Fermes', here: (y) => `Jullie hotel in Saint-Sorlin-d’Arves, op ${y} m. Waar ga je heen?`, look: 'Pistekaart', slope: 'Piste', begin: 'Begin hier', back: 'Terug', home: 'Naar het hotel', homeward: 'Hotel',
     colors: { green: 'Groene pistes', blue: 'Blauwe pistes', red: 'Rode pistes', black: 'Zwarte pistes' }, done: (n, all) => `${n} van ${all} pistes gedaan`,
     skis: 'Ski’s', board: 'Snowboard', brake: 'Remmen', fast: 'Sneller', how: 'Houd links of rechts vast om te draaien, en rem of versnel met de knoppen. Tik bij een splitsing op waar je heen wilt.', in: (m) => `Over ${m} m`, end: (name) => `Aan het einde van ${name}`, top: (name) => `Boven aan ${name}`, where: (y) => `Op ${y} m. Waar ga je heen?`, down: 'Pistes', up: 'Liften', min: 'min', skip: 'Overslaan', to: 'naar', link: 'Verbinding',
-    paused: 'Gepauzeerd', go: 'Verder', loading: 'De sneeuw valt…', nowhere: 'Geen piste of lift dichtbij. Kies er een op de kaart.',
+    paused: 'Gepauzeerd', pause: 'Pauze', go: 'Verder', loading: 'De sneeuw valt…', nowhere: 'Geen piste of lift dichtbij. Kies er een op de kaart.',
     kinds: { park: 'Snowpark met schansen, boxen en rails. Hoeveel er zijn klopt, waar ze precies staan is verzonnen.', cross: 'Boardercross met kombochten.', moguls: 'Met buckels.' }, short: { park: 'snowpark', cross: 'boardercross', moguls: 'buckels' }, jump: (m) => `Sprong van ${m} m!`, game: 'Spel', gameText: 'Ski vanaf jullie hotel en leer de pistes kennen.', navigator: 'Navigator', navigatorText: 'Vind je weg naar een piste, een lift of een dorp, ook op de berg.', plan: 'Plan een route', here2: 'Route hierheen', then: 'Daarna', arrived: (name) => `Je bent er: ${name}`, newWay: 'Nieuwe route', noWay: 'Geen route vanaf hier. Kies zelf je weg.', choose: 'Spel of navigator', open: 'Het spel toont niet wat open of dicht is. Volg op de berg altijd de borden en de kaart van het skigebied zelf.', credit: 'Pistes, liften en gebouwen: © OpenStreetMap-bijdragers. Hoogtes: Copernicus EU-DEM.',
   },
   fr: {
     hotel: 'Résidence Les Fermes', here: (y) => `Votre hôtel à Saint-Sorlin-d’Arves, à ${y} m. Où vas-tu ?`, look: 'Plan des pistes', slope: 'Piste', begin: 'Commencer ici', back: 'Retour', home: 'À l’hôtel', homeward: 'Hôtel',
     colors: { green: 'Pistes vertes', blue: 'Pistes bleues', red: 'Pistes rouges', black: 'Pistes noires' }, done: (n, all) => `${n} pistes descendues sur ${all}`,
     skis: 'Skis', board: 'Snowboard', brake: 'Freiner', fast: 'Plus vite', how: 'Appuie à gauche ou à droite pour tourner, et freine ou accélère avec les boutons. Aux croisements, touche où tu veux aller.', in: (m) => `Dans ${m} m`, end: (name) => `Au bout de ${name}`, top: (name) => `En haut de ${name}`, where: (y) => `À ${y} m. Où vas-tu ?`, down: 'Pistes', up: 'Remontées', min: 'min', skip: 'Passer', to: 'vers', link: 'Liaison',
-    paused: 'En pause', go: 'Continuer', loading: 'La neige tombe…', nowhere: 'Ni piste ni remontée tout près. Choisis sur le plan.',
+    paused: 'En pause', pause: 'Pause', go: 'Continuer', loading: 'La neige tombe…', nowhere: 'Ni piste ni remontée tout près. Choisis sur le plan.',
     kinds: { park: 'Snowpark avec sauts, box et rails. Leur nombre est réel, leur emplacement exact est inventé.', cross: 'Boardercross avec virages relevés.', moguls: 'Avec des bosses.' }, short: { park: 'snowpark', cross: 'boardercross', moguls: 'bosses' }, jump: (m) => `Saut de ${m} m !`, game: 'Jeu', gameText: 'Skie depuis votre hôtel et découvre les pistes.', navigator: 'Navigateur', navigatorText: 'Trouve ton chemin vers une piste, une remontée ou un village, aussi en montagne.', plan: 'Planifier un itinéraire', here2: 'Itinéraire ici', then: 'Ensuite', arrived: (name) => `Tu y es : ${name}`, newWay: 'Nouvel itinéraire', noWay: 'Pas d’itinéraire d’ici. Choisis ton chemin.', choose: 'Jeu ou navigateur', open: 'Le jeu ne montre pas ce qui est ouvert ou fermé. En montagne, suis toujours les panneaux et le plan de la station.', credit: 'Pistes, remontées et bâtiments : © contributeurs OpenStreetMap. Altitudes : Copernicus EU-DEM.',
   },
 }
@@ -42,7 +42,8 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: non
 #name { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; line-height: 1.25 }
 #top button { flex: none; position: relative; width: 122px; height: 122px; padding: 0; border: 3px solid #fff; border-radius: 22px; overflow: hidden; background: #dfe8f6; pointer-events: auto } #top button canvas { position: absolute }
 .dot { flex: none; width: 13px; height: 13px; border-radius: 50%; border: 2px solid #fff; box-sizing: border-box } .dot.lift { width: 20px; height: 20px; border: 0; background: #fff; color: #23262f; font-size: 14px; font-weight: 800; line-height: 20px; text-align: center }
-#news { position: fixed; top: 150px; left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: 78%; box-sizing: border-box; padding: 10px 20px; border-radius: 22px; background: #c62a3f; font-weight: 700; font-size: 16px; line-height: 1.35; text-align: center; pointer-events: none; opacity: 0; transition: opacity .2s } #news.on { opacity: 1 }
+#news { position: fixed; top: 150px; left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: calc(100% - 156px); box-sizing: border-box; padding: 10px 20px; border-radius: 22px; background: #c62a3f; font-weight: 700; font-size: 16px; line-height: 1.35; text-align: center; pointer-events: none; opacity: 0; transition: opacity .2s } #news.on { opacity: 1 }
+#pause { position: fixed; top: 146px; right: 14px; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; background: #0b1020cc; pointer-events: auto } #pause::before { content: ''; display: block; width: 6px; height: 18px; margin: auto; border: solid #fff; border-width: 0 5px }
 #ways { position: fixed; left: 12px; right: 12px; bottom: 20px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; pointer-events: none }
 .pedal { position: fixed; bottom: 200px; width: 82px; height: 82px; padding: 0; border: 2px solid #ffffffb0; border-radius: 50%; background: #0b1020c4; color: #fff; font: inherit; font-weight: 700; font-size: 14px; line-height: 1.15; touch-action: none } .pedal b { display: block; font-size: 24px; line-height: 1 }
 .pedal[aria-pressed=true] { background: #d23850; border-color: #fff } #brake { left: 14px } #fast { right: 14px }
@@ -121,6 +122,7 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
   const page = (name, inside = {}, ...children) => { const e = Object.assign(document.createElement(name), inside); e.append(...children); return e }
   const canvas = renderer.domElement, chart = page('canvas'), title = page('div', { id: 'name' }), facts = page('div'), then = page('div', { id: 'then', hidden: true }), mini = page('canvas'), news = page('div', { id: 'news', role: 'status' }), ways = page('div', { id: 'ways' }), inside = page('div', { id: 'inside' }, page('p', { textContent: words.loading })), card = page('div', { id: 'card' }, inside)
   const top = page('div', { id: 'top', hidden: true }, page('div', {}, title, facts, then), page('button', { ariaLabel: words.look, onclick: () => openMap() }, mini))
+  const halt = page('button', { id: 'pause', ariaLabel: words.pause, hidden: true, onclick: () => pause() })
   // Hold a button to brake or to go faster. Sliding the same finger sideways also turns.
   const pedals = page('div', { id: 'pedals', hidden: true }), pedal = (id, sign, way) => {
     const one = page('button', { id, className: 'pedal', ariaPressed: 'false' }, page('b', { textContent: sign, ariaHidden: 'true' }), words[id])
@@ -135,7 +137,7 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
   pedal('brake', '▼', -1)
   pedal('fast', '▲', 1)
   document.head.append(page('style', { textContent: STYLE }))
-  document.body.append(canvas, chart, top, pedals, ways, news, card)
+  document.body.append(canvas, chart, top, halt, pedals, ways, news, card)
   const dot = (color) => { const d = page('span', { className: 'dot' }); d.style.background = COLORS[color]; return d }
 
   const scene = new THREE.Scene(), sky = night ? '#3a4a78' : '#cfe0f5', camera = new THREE.PerspectiveCamera(62, 1, 0.4, 14000)
@@ -315,7 +317,7 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
   for (const color of ['green', 'blue', 'red', 'black']) slopes.append(page('optgroup', { label: words.colors[color] }, ...runs.map((run, i) => [run, i]).filter(([run]) => run.name && run.color === color).map(([, i]) => page('option', { textContent: keys[i], value: i }))))
   /** The map with all slopes. You can go back to where you were. */
   function openMap() {
-    if (mode !== 'map') back = { mode, card: mode === 'start' ? start : null }
+    if (mode !== 'map') back = { mode: mode === 'paused' ? was : mode, card: mode === 'start' ? start : null }
     pickSlope(at >= 0 && runs[at].name ? at : runs.findIndex(({ name }) => name === 'Pierre Aiguë'), false)
     map.focus(spot.x, spot.z, 0.09)
   }
@@ -341,9 +343,10 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
     map.chosen = -1
     map.focus(spot.x, spot.z, 0.16)
   }
+  let was = 'ski'
   function pause() {
     if (mode !== 'ski' && mode !== 'lift') return
-    const was = mode
+    was = mode
     mode = 'paused'
     show(page('h1', { textContent: words.paused }), page('div', { className: 'row' }, button(words.go, () => { mode = was; card.hidden = true; steer = wanted = 0 }), button(words.home, start, 'big plain')))
   }
@@ -540,6 +543,7 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
   }
 
   function draw(time) {
+    halt.hidden = mode !== 'ski' && mode !== 'lift'
     if (pedals.hidden === (mode === 'ski')) { pedals.hidden = mode !== 'ski'; push = 0 }
     if (mode === 'loading' || mode === 'map') return
     clocks += time
