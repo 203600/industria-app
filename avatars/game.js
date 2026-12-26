@@ -6,7 +6,7 @@ import { Course, barrier } from './course.js'
 import { JETON, KEG, LANE, ahead, jump, laps, move, newRun, score, slide, step } from './run.js'
 import { Shapes, drawn } from './shapes.js'
 import { Spiral } from './spiral.js'
-import { COUNT, RACERS, TEAM, bubbles, racer, student } from './students.js'
+import { COUNT, RACERS, bubbles, racer, student } from './students.js'
 
 const WORDS = {
   en: {
@@ -226,8 +226,8 @@ window.play = ({ look, team = [], best = 0, bestLaps = 0, lang = 'en', night = f
     runner.add(parts.figure)
   }
   // The others of Industria in the relay, in another order each time. They're made while the start card is open, and wait in front of the stand.
-  const others = team.filter(({ id }) => id !== look.id).map((one) => [Math.random(), one]).sort(([a], [b]) => a - b).slice(0, MATES).map(([, one]) => one), relayed = others.length ? others : TEAM
-  const mates = [], join = () => { if (mates.length < relayed.length) mates.push(fitted({ ...relayed[mates.length], run: KIT }, { rough: true })) }
+  const others = team.filter(({ id }) => id !== look.id).map((one) => [Math.random(), one]).sort(([a], [b]) => a - b).slice(0, MATES).map(([, one]) => one)
+  const mates = [], join = () => { if (mates.length < others.length) mates.push(fitted({ ...others[mates.length], run: KIT }, { rough: true })) }
   const waiting = new THREE.Group(), leaving = new THREE.Group()
   scene.add(waiting, leaving)
   let turnOf = 0, swapped = -99, beside = 0.8
@@ -254,7 +254,7 @@ window.play = ({ look, team = [], best = 0, bestLaps = 0, lang = 'en', night = f
   /** The one who waits starts to run and holds a hand out, and the one who's done slows down at the side. Gives how much of the way to its place the new runner still has to go. */
   const relay = () => {
     const live = mode === 'run' || mode === 'paused' || mode === 'fallen', laps = Math.max(1, Math.ceil((run.z - route.line) / route.lap)), left = route.line + laps * route.lap - run.z, next = following()
-    waiting.visible = !!route.kit && live && left < 75
+    waiting.visible = !!route.kit && !!mates.length && live && left < 75
     if (waiting.visible) {
       // Next to the lane of the other, where the baton can be seen.
       if (left > 9) beside = run.lane > 0 ? -0.8 : 0.8
@@ -487,7 +487,7 @@ window.play = ({ look, team = [], best = 0, bestLaps = 0, lang = 'en', night = f
     clock += time
     const crew = route.kit ? racers : students
     // The others are made one by one while a card is open, so the page stays smooth.
-    if (mode !== 'run' && mode !== 'fallen' && clock > 0.6 && clock - latest > 0.4) { latest = clock; if (route.kit && mates.length < Math.min(relayed.length, racers.length / 2)) join(); else if (route.kit) enter(); else meet() }
+    if (mode !== 'run' && mode !== 'fallen' && clock > 0.6 && clock - latest > 0.4) { latest = clock; if (route.kit && mates.length < Math.min(others.length, racers.length / 2)) join(); else if (route.kit) enter(); else meet() }
     route.live?.(clock)
     const lead = relay()
     const { arm, armLeft, forearm, forearmLeft, hand, leg, legLeft, head, eyes } = parts
@@ -496,7 +496,12 @@ window.play = ({ look, team = [], best = 0, bestLaps = 0, lang = 'en', night = f
       route.go(run.z - before, run.z)
       stride += (run.z - before) * 1.75
       const lap = (z) => Math.floor((z - route.line) / route.lap) + 1
-      if (route.kit && lap(run.z) > lap(before) && lap(before) > 0) { handOver(); who.textContent = parts.name; tell(words.lap(lap(run.z), parts.name)) }
+      if (route.kit && lap(run.z) > lap(before) && lap(before) > 0) {
+        // Without the others you run on yourself.
+        if (mates.length) handOver()
+        who.textContent = parts.name
+        tell(mates.length ? words.lap(lap(run.z), parts.name) : `${words.now} ${lap(run.z)}`)
+      }
       if (events.includes('keg')) { tell(words.keg); flying = 0 }
       if (events.includes('lost')) { tell(words.lost); flying = 0.001; shake = 1 }
       if (events.includes('hit')) { mode = 'fallen'; since = 0; shake = 1 }
@@ -538,7 +543,7 @@ window.play = ({ look, team = [], best = 0, bestLaps = 0, lang = 'en', night = f
     for (const eye of eyes) eye.scale.y = mode === 'fallen' ? 0.12 : 1 - blink * 0.88
     below.position.set(x, below.position.y, -lead)
     // Holds the baton out to the next runner.
-    const reach = route.kit && mode === 'run' ? smooth(5, 1.5, (route.line - run.z) % route.lap + (run.z > route.line ? route.lap : 1e3)) : 0
+    const reach = route.kit && mates.length && mode === 'run' ? smooth(5, 1.5, (route.line - run.z) % route.lap + (run.z > route.line ? route.lap : 1e3)) : 0
     if (reach && !sliding) { arm.rotation.x += (-1.5 - arm.rotation.x) * reach; forearm.rotation.x *= 1 - reach }
     // To pass under the whiteboard, the figure slides down behind the keg and pushes it along with its feet. Then it hops back on.
     lift = near(lift, run.keg && !still && !sliding ? 0.55 : 0, sliding ? 16 : 18, time)

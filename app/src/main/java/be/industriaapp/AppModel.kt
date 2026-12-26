@@ -163,7 +163,9 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         // A new version of the app can show things that the old one didn't load.
         val newVersion = store.refreshedBy != version
         store.refreshedBy = version
-        if (newVersion || updated == null || Duration.between(updated, Instant.now()) > Duration.ofHours(6)) {
+        // The praesidium runs along in the game, but an older figure can't open the others.
+        val alone = state.value.figure?.let { Figure.team(it, figures()) == null } == true
+        if (newVersion || alone || updated == null || Duration.between(updated, Instant.now()) > Duration.ofHours(6)) {
             refresh(quiet = true)
         }
         checkForUpdate()
