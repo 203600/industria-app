@@ -12,6 +12,26 @@ const long = ({ line }) => { let sum = 0; for (let k = 2; k < line.length; k += 
 test('a steeper slope is faster', () => assert.ok(ski(ride({ slope: () => 0.45 })) < ski(ride({ slope: () => 0.1 })) * 0.75))
 test('you always get there, also where it is flat or goes up a little', () => { for (const slope of [0, -0.05, -0.2]) assert.ok(ski(ride({ slope: () => slope })) < 400) })
 test('turning is slower than going straight', () => assert.ok(ski(ride(), (time) => Math.sin(time * 1.5)) > ski(ride()) * 1.03))
+test('speeds are like in real life', () => {
+  const top = (slope, push) => { const one = ride({ long: 1e6, slope: () => slope }); for (let i = 0; i < 60 * 60; i++) step(one, 1 / 60, 0, push); return one.v * 3.6 }
+  const [green, blue, red, black] = [0.12, 0.2, 0.33, 0.5].map((slope) => top(slope, 0))
+  assert.ok(green > 25 && green < 50 && blue > green && blue < 70 && red > blue && red < 90 && black > red && black < 110, `${[green, blue, red, black]}`)
+  assert.ok(top(0.2, 1) > blue * 1.25, `${top(0.2, 1)}`)
+})
+test('braking stops you, also on the steepest slope, and you can go on', () => {
+  for (const slope of [0, 0.2, 0.6]) {
+    const one = ride({ long: 1e6, slope: () => slope, v: 20 })
+    let time = 0
+    for (; time < 30 && one.v; time += 1 / 60) step(one, 1 / 60, 0, -1)
+    assert.ok(time < 16, `${slope} ${time}`)
+    for (let i = 0; i < 120; i++) step(one, 1 / 60, 0)
+    assert.ok(one.v > 1.5, `${one.v}`)
+  }
+})
+test('at speed you turn less sharply', () => {
+  const after = (v) => { const one = { ...ride(), v }; for (let i = 0; i < 20; i++) step(one, 1 / 60, 1); return one.turn }
+  assert.ok(after(6) > after(25) * 1.3)
+})
 test('the deep snow is slow and has an end', () => { const one = ride(); assert.ok(ski(one, () => 0.6) > 90 && one.x < 19.5, `${one.x}`) })
 test('every way to go exists and still has something to ski', () => {
   for (const run of runs) {

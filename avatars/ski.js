@@ -13,21 +13,21 @@ const WORDS = {
   en: {
     hotel: 'Résidence Les Fermes', here: (y) => `Your hotel in Saint-Sorlin-d’Arves, at ${y} m. Where do you go?`, look: 'Ski map', slope: 'Slope', begin: 'Start here', back: 'Go back', home: 'To the hotel', homeward: 'Hotel',
     colors: { green: 'Green slopes', blue: 'Blue slopes', red: 'Red slopes', black: 'Black slopes' }, done: (n, all) => `${n} of ${all} slopes skied`,
-    how: 'Hold left or right to turn. Where slopes part, tap where you want to go.', in: (m) => `In ${m} m`, end: (name) => `At the end of ${name}`, top: (name) => `At the top of ${name}`, where: (y) => `${y} m high. Where do you go?`, down: 'Ski', up: 'Lifts', min: 'min', skip: 'Skip', to: 'to', link: 'Connection',
+    brake: 'Brake', fast: 'Faster', how: 'Hold left or right to turn, and use the buttons to brake or go faster. Where slopes part, tap where you want to go.', in: (m) => `In ${m} m`, end: (name) => `At the end of ${name}`, top: (name) => `At the top of ${name}`, where: (y) => `${y} m high. Where do you go?`, down: 'Ski', up: 'Lifts', min: 'min', skip: 'Skip', to: 'to', link: 'Connection',
     paused: 'Paused', go: 'Go on', loading: 'The snow is falling…', high: 'm high', nowhere: 'No slope or lift close by. Choose one on the map.',
     open: 'The game doesn’t show what’s open or closed. On the mountain, always follow the signs and the resort’s own map.', credit: 'Slopes, lifts and buildings: © OpenStreetMap contributors. Heights: Copernicus EU-DEM.',
   },
   nl: {
     hotel: 'Résidence Les Fermes', here: (y) => `Jullie hotel in Saint-Sorlin-d’Arves, op ${y} m. Waar ga je heen?`, look: 'Pistekaart', slope: 'Piste', begin: 'Begin hier', back: 'Terug', home: 'Naar het hotel', homeward: 'Hotel',
     colors: { green: 'Groene pistes', blue: 'Blauwe pistes', red: 'Rode pistes', black: 'Zwarte pistes' }, done: (n, all) => `${n} van ${all} pistes geskied`,
-    how: 'Houd links of rechts vast om te draaien. Tik bij een splitsing op waar je heen wilt.', in: (m) => `Over ${m} m`, end: (name) => `Aan het einde van ${name}`, top: (name) => `Boven aan ${name}`, where: (y) => `Op ${y} m. Waar ga je heen?`, down: 'Skiën', up: 'Liften', min: 'min', skip: 'Overslaan', to: 'naar', link: 'Verbinding',
+    brake: 'Remmen', fast: 'Sneller', how: 'Houd links of rechts vast om te draaien, en rem of versnel met de knoppen. Tik bij een splitsing op waar je heen wilt.', in: (m) => `Over ${m} m`, end: (name) => `Aan het einde van ${name}`, top: (name) => `Boven aan ${name}`, where: (y) => `Op ${y} m. Waar ga je heen?`, down: 'Skiën', up: 'Liften', min: 'min', skip: 'Overslaan', to: 'naar', link: 'Verbinding',
     paused: 'Gepauzeerd', go: 'Verder', loading: 'De sneeuw valt…', high: 'm hoog', nowhere: 'Geen piste of lift dichtbij. Kies er een op de kaart.',
     open: 'Het spel toont niet wat open of dicht is. Volg op de berg altijd de borden en de kaart van het skigebied zelf.', credit: 'Pistes, liften en gebouwen: © OpenStreetMap-bijdragers. Hoogtes: Copernicus EU-DEM.',
   },
   fr: {
     hotel: 'Résidence Les Fermes', here: (y) => `Votre hôtel à Saint-Sorlin-d’Arves, à ${y} m. Où vas-tu ?`, look: 'Plan des pistes', slope: 'Piste', begin: 'Commencer ici', back: 'Retour', home: 'À l’hôtel', homeward: 'Hôtel',
     colors: { green: 'Pistes vertes', blue: 'Pistes bleues', red: 'Pistes rouges', black: 'Pistes noires' }, done: (n, all) => `${n} pistes skiées sur ${all}`,
-    how: 'Appuie à gauche ou à droite pour tourner. Aux croisements, touche où tu veux aller.', in: (m) => `Dans ${m} m`, end: (name) => `Au bout de ${name}`, top: (name) => `En haut de ${name}`, where: (y) => `À ${y} m. Où vas-tu ?`, down: 'Skier', up: 'Remontées', min: 'min', skip: 'Passer', to: 'vers', link: 'Liaison',
+    brake: 'Freiner', fast: 'Plus vite', how: 'Appuie à gauche ou à droite pour tourner, et freine ou accélère avec les boutons. Aux croisements, touche où tu veux aller.', in: (m) => `Dans ${m} m`, end: (name) => `Au bout de ${name}`, top: (name) => `En haut de ${name}`, where: (y) => `À ${y} m. Où vas-tu ?`, down: 'Skier', up: 'Remontées', min: 'min', skip: 'Passer', to: 'vers', link: 'Liaison',
     paused: 'En pause', go: 'Continuer', loading: 'La neige tombe…', high: 'm d’altitude', nowhere: 'Ni piste ni remontée tout près. Choisis sur le plan.',
     open: 'Le jeu ne montre pas ce qui est ouvert ou fermé. En montagne, suis toujours les panneaux et le plan de la station.', credit: 'Pistes, remontées et bâtiments : © contributeurs OpenStreetMap. Altitudes : Copernicus EU-DEM.',
   },
@@ -43,6 +43,8 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: non
 .dot { flex: none; width: 13px; height: 13px; border-radius: 50%; border: 2px solid #fff; box-sizing: border-box } .dot.lift { width: 20px; height: 20px; border: 0; background: #fff; color: #23262f; font-size: 14px; font-weight: 800; line-height: 20px; text-align: center }
 #news { position: fixed; top: 150px; left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: 78%; box-sizing: border-box; padding: 10px 20px; border-radius: 22px; background: #c62a3f; font-weight: 700; font-size: 16px; line-height: 1.35; text-align: center; pointer-events: none; opacity: 0; transition: opacity .2s } #news.on { opacity: 1 }
 #ways { position: fixed; left: 12px; right: 12px; bottom: 20px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; pointer-events: none }
+.pedal { position: fixed; bottom: 200px; width: 82px; height: 82px; padding: 0; border: 2px solid #ffffffb0; border-radius: 50%; background: #0b1020c4; color: #fff; font: inherit; font-weight: 700; font-size: 14px; line-height: 1.15; touch-action: none } .pedal b { display: block; font-size: 24px; line-height: 1 }
+.pedal[aria-pressed=true] { background: #d23850; border-color: #fff } #brake { left: 14px } #fast { right: 14px }
 #ways small { flex-basis: 100%; text-align: center; font-size: 15px; font-weight: 700; text-shadow: 0 1px 5px #0b1020 }
 .chip { font: inherit; font-weight: 700; font-size: 16px; min-height: 48px; display: flex; align-items: center; gap: 8px; padding: 4px 16px; border: 0; border-radius: 24px; background: #ffffff26; color: #fff; text-align: left } .chip small { font-size: 13px; font-weight: 500; color: #d5dbea }
 #ways .chip { background: #0b1020d9; pointer-events: auto } #ways .chip[aria-pressed=true] { background: #fff; color: #14161d; } #ways .chip[aria-pressed=true] .dot { border-color: #0003 }
@@ -65,13 +67,10 @@ const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 const seen = {}, keys = runs.map(({ name }) => { seen[name] = (seen[name] ?? 0) + 1; return seen[name] > 1 ? `${name} ${seen[name]}` : name }), named = new Set(runs.map(({ name }) => name).filter(Boolean)).size
 const rideOn = (way, start) => newRide({ long: way.long, half: way.half, slope: (s) => way.slope(s), bend: (s) => way.bend(s) }, start)
 
-/** Skis, in the size of the figure. */
-function skis(color) {
-  const one = new Shapes()
-  for (const side of [-1, 1]) {
-    const x = side * 0.3
-    one.box(0.25, 0.05, 3.3, color, [x, -3.57, 0.25]).box(0.25, 0.05, 0.5, color, [x, -3.48, 2.12], [-0.42, 0, 0]).box(0.06, 0.055, 2.6, '#f4f5f8', [x, -3.565, 0.25]).box(0.27, 0.12, 0.75, '#23262f', [x, -3.52, 0.1])
-  }
+/** One ski, in the size of the figure. */
+function skis(color, side) {
+  const one = new Shapes(), x = side * 0.3
+  one.box(0.25, 0.05, 3.3, color, [x, -3.57, 0.25]).box(0.25, 0.05, 0.5, color, [x, -3.48, 2.12], [-0.42, 0, 0]).box(0.06, 0.055, 2.6, '#f4f5f8', [x, -3.565, 0.25]).box(0.27, 0.12, 0.75, '#23262f', [x, -3.52, 0.1])
   return one.geometry()
 }
 
@@ -105,8 +104,21 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
   const page = (name, inside = {}, ...children) => { const e = Object.assign(document.createElement(name), inside); e.append(...children); return e }
   const canvas = renderer.domElement, chart = page('canvas'), title = page('div', { id: 'name' }), facts = page('div'), mini = page('canvas'), news = page('div', { id: 'news', role: 'status' }), ways = page('div', { id: 'ways' }), inside = page('div', { id: 'inside' }, page('p', { textContent: words.loading })), card = page('div', { id: 'card' }, inside)
   const top = page('div', { id: 'top', hidden: true }, page('div', {}, title, facts), page('button', { ariaLabel: words.look, onclick: () => openMap() }, mini))
+  // Hold a button to brake or to go faster. Sliding the same finger sideways also turns.
+  const pedals = page('div', { id: 'pedals', hidden: true }), pedal = (id, sign, way) => {
+    const one = page('button', { id, className: 'pedal', ariaPressed: 'false' }, page('b', { textContent: sign, ariaHidden: 'true' }), words[id])
+    let start = null
+    one.onpointerdown = (e) => { start = e.clientX; push = way; one.ariaPressed = 'true'; one.setPointerCapture(e.pointerId) }
+    one.onpointermove = (e) => { const far = e.clientX - (start ?? e.clientX); if (start !== null && finger === null) wanted = Math.abs(far) < 14 ? 0 : Math.max(-1, Math.min(1, far / 80)) }
+    one.onpointerup = one.onpointercancel = one.onlostpointercapture = () => { if (start === null) return; start = null; one.ariaPressed = 'false'; if (push === way) push = 0; if (finger === null) wanted = 0 }
+    one.oncontextmenu = (e) => e.preventDefault()
+    pedals.append(one)
+  }
+  let push = 0, finger = null, wanted = 0, lens = 62, wide = 0
+  pedal('brake', '▼', -1)
+  pedal('fast', '▲', 1)
   document.head.append(page('style', { textContent: STYLE }))
-  document.body.append(canvas, chart, top, ways, news, card)
+  document.body.append(canvas, chart, top, pedals, ways, news, card)
   const dot = (color) => { const d = page('span', { className: 'dot' }); d.style.background = COLORS[color]; return d }
 
   const scene = new THREE.Scene(), sky = night ? '#3a4a78' : '#cfe0f5', camera = new THREE.PerspectiveCamera(62, 1, 0.4, 14000)
@@ -140,7 +152,7 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
     figure.scale.setScalar(SCALE)
     parts = { figure, eyes, ...Object.fromEntries(['arm', 'armLeft', 'forearm', 'forearmLeft', 'hand', 'handLeft', 'leg', 'legLeft', 'head'].map((name) => [name, figure.getObjectByName(name)])) }
     // Skis on the feet, and poles in the hands.
-    const on = new THREE.Mesh(skis(chosen.look.ski.jacket), solid)
+    const on = new THREE.Group().add(...[-1, 1].map((at) => new THREE.Mesh(skis(chosen.look.ski.jacket, at), solid)))
     on.scale.setScalar(SCALE)
     parts.skis = on
     for (const hand of [parts.hand, parts.handLeft]) hand.add(new THREE.Mesh(new Shapes().rod(0.03, 2.5, '#c9ced8', [0, -0.15, -1], [Math.PI / 2, 0, 0], 6).rod(0.05, 0.3, '#1c1f27', [0, -0.15, 0.2], [Math.PI / 2, 0, 0], 8).rod(0.13, 0.03, '#1c1f27', [0, -0.15, -2.1], [Math.PI / 2, 0, 0], 12).geometry(), solid))
@@ -176,7 +188,8 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
   }
 
   // `spot` is where the figure is: its place, the direction it looks in, and how fast it goes.
-  let mountain, map, net, way, ride, rope, along = 0, mode = 'loading', at = -1, skied = 0, target = null, offered = '', clocks = 0, since = 0, steer = 0, wanted = 0, slow = 0, told = 0, lean = 0, drag = 0, swiping, free = 300, up2 = 0, text = '', back = null, drawnAt = 0
+  let mountain, map, net, way, ride, rope, along = 0, mode = 'loading', at = -1, skied = 0, target = null, offered = '', clocks = 0, since = 0, steer = 0, slow = 0, told = 0, lean = 0, drag = 0, swiping, free = 300, up2 = 0, text = '', back = null, drawnAt = 0
+  let side = 1, stopping = 0, plough = 0, tuck = 0
   const spot = { x: hotel[0], z: hotel[1], turn: 0, v: 0 }, from = new THREE.Vector3(0, 1e9, 0), to = new THREE.Vector3(), plates = new Map()
   let door = null
 
@@ -383,18 +396,18 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
 
   // Hold a finger left or right. The further from the middle, the sharper the turn.
   const hold = (e) => { const x = (e.clientX - innerWidth / 2) / Math.min(170, innerWidth * 0.36); wanted = Math.max(-1, Math.min(1, Math.sign(x) * Math.max(0.35, Math.abs(x)))) }
-  let finger = null, first = 0
+  let first = 0
   canvas.addEventListener('pointerdown', (e) => { finger = e.pointerId; first = e.clientX; canvas.setPointerCapture(e.pointerId); if (mode === 'ski') hold(e) })
   canvas.addEventListener('pointermove', (e) => { if (e.pointerId !== finger) return; if (mode === 'ski') hold(e); else if (mode === 'start') drag = (e.clientX - first) / 80 })
   for (const name of ['pointerup', 'pointercancel']) canvas.addEventListener(name, (e) => { if (e.pointerId !== finger) return; if (mode === 'start' && Math.abs(e.clientX - first) > 40) swiping.turn(e.clientX < first ? 1 : -1); finger = null; wanted = 0 })
-  const keysDown = { ArrowLeft: -1, ArrowRight: 1 }
-  addEventListener('keydown', (e) => { if (keysDown[e.key] && mode === 'ski') { wanted = keysDown[e.key]; e.preventDefault() } })
-  addEventListener('keyup', (e) => { if (keysDown[e.key] === wanted) wanted = 0 })
+  const keysDown = { ArrowLeft: -1, ArrowRight: 1 }, pedalKeys = { ArrowDown: -1, ArrowUp: 1 }
+  addEventListener('keydown', (e) => { if (keysDown[e.key] && mode === 'ski') { wanted = keysDown[e.key]; e.preventDefault() } if (pedalKeys[e.key] && mode === 'ski') { push = pedalKeys[e.key]; e.preventDefault() } })
+  addEventListener('keyup', (e) => { if (keysDown[e.key] === wanted) wanted = 0; if (pedalKeys[e.key] === push) push = 0 })
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause() })
   function fit() {
     renderer.setSize(innerWidth || 300, innerHeight || 300, false)
     camera.aspect = (innerWidth || 300) / (innerHeight || 300)
-    camera.fov = Math.max(55, Math.min(78, 2 * Math.atan(0.36 / camera.aspect) * 180 / Math.PI))
+    lens = Math.max(55, Math.min(78, 2 * Math.atan(0.36 / camera.aspect) * 180 / Math.PI))
     camera.updateProjectionMatrix()
     measure()
     if (map && !chart.hidden) map.draw()
@@ -418,6 +431,7 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
   }
 
   function draw(time) {
+    if (pedals.hidden === (mode === 'ski')) { pedals.hidden = mode !== 'ski'; push = 0 }
     if (mode === 'loading' || mode === 'map') return
     clocks += time
     since += time
@@ -425,7 +439,7 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
     if (mode === 'ski' && time && since > 0.7) {
       steer = near(steer, wanted, 9, time)
       const before = ride.s
-      step(ride, time, steer)
+      step(ride, time, steer, push)
       skied += Math.max(0, ride.s - before)
       if (skied > way.long * 0.5) mark()
       if (target && ride.s >= target.s) {
@@ -466,25 +480,32 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
     const e = 0.9, fx = Math.sin(go), fz = Math.cos(go), front = mountain.ground(x + fx * e, z + fz * e), behind = mountain.ground(x - fx * e, z - fz * e), right = mountain.ground(x - fz * e, z + fx * e), left = mountain.ground(x + fz * e, z - fx * e)
     const pitch = Math.atan2(behind - front, 2 * e), carving = mode === 'ski'
     roll = Math.atan2(left - right, 2 * e)
-    lean = near(lean, carving ? ride.turn : 0, 8, time)
+    lean = near(lean, carving ? ride.lean : 0, 8, time)
+    // Braking: fast with the skis across, slowly with the tips together. Going faster: crouched.
+    if (lean) side = Math.sign(lean)
+    stopping = near(stopping, carving && push < 0 && ride.v > 6 ? 1 : 0, 9, time)
+    plough = near(plough, carving && push < 0 && ride.v <= 6 ? 1 : 0, 9, time)
+    tuck = near(tuck, carving && push > 0 && ride.v > 7 ? 1 : 0, 7, time)
     if (finger === null || mode !== 'start') drag = near(drag, 0, 9, time)
     const carve = Math.abs(lean), still = mode === 'start', { figure, arm, armLeft, forearm, forearmLeft, leg, legLeft, head, eyes, skis: on } = parts
     // At the hotel you see the figure from the front, with the hotel behind it.
     const aside = still ? drag : 0
     player.position.set(x - Math.cos(go) * aside, hanging ? seat.y - 2.55 - FEET - leg.position.y * SCALE : still ? ground : Math.max(ground, (front + behind) / 2) + (riding && rope.kind === 'carpet' ? 0.25 : 0), z + Math.sin(go) * aside)
     player.rotation.set(hanging || still ? 0 : pitch, go, hanging || still ? 0 : roll * 0.7)
-    body.rotation.z = lean * 0.42
-    const crouch = still || riding ? 0.05 : Math.min(0.5, 0.18 + ride.v * 0.011), sit = hanging ? 0.95 : 0, foot = (FEET + leg.position.y * SCALE)
+    body.rotation.set(0, -side * stopping * 1.15, lean * 0.42 + side * stopping * 0.16)
+    const crouch = still || riding ? 0.05 : Math.min(0.5, 0.18 + ride.v * 0.011) + tuck * 0.8 + stopping * 0.1, sit = hanging ? 0.95 : 0, foot = (FEET + leg.position.y * SCALE)
     // The body leans to the front over the feet, which stay flat on the skis.
     figure.rotation.x = crouch * 0.75
     figure.position.set(0, FEET * Math.cos(crouch * 0.75), -FEET * Math.sin(crouch * 0.75) * 0.55)
     leg.rotation.x = legLeft.rotation.x = -crouch * 0.75 - sit
+    for (const [one, at] of [[on.children[0], -1], [on.children[1], 1]]) { one.rotation.y = -at * plough * 0.3; one.position.x = at * plough * 0.42 * SCALE }
+    for (const one of [leg, legLeft]) one.rotation.z = Math.sign(one.position.x) * plough * 0.17
     on.rotation.x = -sit * 0.35
     on.position.set(0, sit ? foot * (1 - Math.cos(sit)) + FEET * Math.cos(sit * 0.35) : FEET, sit ? foot * Math.sin(sit) - FEET * Math.sin(sit * 0.35) : 0)
     head.rotation.set(-crouch * 0.55, lean * -0.3, 0)
-    const push = carving && ride.v < 7 ? Math.sin(clocks * 7) * 0.5 : 0, wave = still ? smooth(0.4, 0.8, clocks % 5) * smooth(2.4, 2, clocks % 5) : 0
-    arm.rotation.set(-0.5 - crouch * 0.6 + push - wave * 1.6, 0, -0.5 - carve * 0.3 - wave * 0.5); armLeft.rotation.set(-0.5 - crouch * 0.6 + push, 0, 0.5 + carve * 0.3)
-    forearm.rotation.x = -0.85 - push * 0.5 + wave * (0.5 + 0.3 * Math.sin(clocks * 11)); forearmLeft.rotation.x = -0.85 - push * 0.5
+    const poling = carving && push >= 0 && ride.v < (push ? 8 : 4.6) ? Math.sin(clocks * 7) * 0.5 : 0, wave = still ? smooth(0.4, 0.8, clocks % 5) * smooth(2.4, 2, clocks % 5) : 0
+    arm.rotation.set(-0.5 - crouch * 0.6 + poling - tuck * 0.5 - wave * 1.6, 0, -0.5 - carve * 0.3 - wave * 0.5); armLeft.rotation.set(-0.5 - crouch * 0.6 + poling - tuck * 0.5, 0, 0.5 + carve * 0.3)
+    forearm.rotation.x = -0.85 - poling * 0.5 + wave * (0.5 + 0.3 * Math.sin(clocks * 11)); forearmLeft.rotation.x = -0.85 - poling * 0.5
     const blink = Math.max(0, 1 - Math.abs((clocks * 1000 % 3700) - 110) / 90)
     for (const eye of eyes) eye.scale.y = 1 - blink * 0.88
     player.visible = !(riding && rope.kind === 'cabin')
@@ -493,7 +514,7 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
     below.rotation.set(still ? 0 : pitch, go, 0)
     if (carving && time) {
       const deep = Math.abs(ride.x) > ride.half
-      if (ride.v > 5) spray(Math.random() < (deep ? 1 : carve * 1.8) ? (deep ? 4 : 2) : 0, x - fx * 0.5, ground, z - fz * 0.5, fx * ride.v * 0.45 + fz * lean * 5, fz * ride.v * 0.45 - fx * lean * 5, 2.2)
+      if (ride.v > 5) spray(Math.random() < (deep || stopping > 0.4 ? 1 : carve * 1.8) ? (deep || stopping > 0.4 ? 4 : 2) : 0, x - fx * 0.5, ground, z - fz * 0.5, fx * ride.v * 0.45 + fz * lean * 5, fz * ride.v * 0.45 - fx * lean * 5, 2.2)
       const last = prints[0]
       if (!last || Math.hypot(last[0] - x, last[2] - z) > 0.55) print(x, ground, z, go, false)
     }
@@ -518,6 +539,9 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
     from.set(near(from.x, cx, quick, time), near(from.y, cy, quick, time), near(from.z, cz, quick, time))
     camera.position.copy(from)
     camera.lookAt(to)
+    // The faster, the wider you look.
+    wide = near(wide, carving ? smooth(9, 27, ride.v) * 13 : 0, 2, time)
+    camera.fov = lens + wide
     up2 = still ? (innerHeight - free) / 2 : near(up2, 0, 5, time)
     if (Math.abs(up2) > 0.5) camera.setViewOffset(innerWidth, innerHeight, 0, up2, innerWidth, innerHeight); else camera.clearViewOffset()
     if (told && (told -= time) <= 0) { told = 0; news.classList.remove('on') }
@@ -537,7 +561,7 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
     map = new SkiMap(chart, { onPick: pickSlope, done, bottom: () => card.offsetHeight + 12 })
     start()
     if (!window.still) renderer.setAnimationLoop(frame)
-    else window.game = { draw, begin, board, start, openMap, pickSlope, stop, pause, map, runs, lifts, keys, steer: (v) => { wanted = v }, take: (id) => { [...ways.querySelectorAll('.chip')].find((one) => one.textContent.includes(id))?.click() }, get ride() { return ride }, get mode() { return mode }, get at() { return at }, get spot() { return spot }, get mountain() { return mountain }, renderer }
+    else window.game = { draw, begin, board, start, openMap, pickSlope, stop, pause, map, runs, lifts, keys, steer: (v) => { wanted = v }, push: (v) => { push = v }, take: (id) => { [...ways.querySelectorAll('.chip')].find((one) => one.textContent.includes(id))?.click() }, get ride() { return ride }, get mode() { return mode }, get at() { return at }, get spot() { return spot }, get mountain() { return mountain }, renderer }
   })
   return true
 }

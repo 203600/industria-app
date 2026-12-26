@@ -71,7 +71,7 @@ to check that there's always a way through.
 
 The second page is the ski game: `slope.js` has the rules, `ski.js` draws it, `resort.js` makes the mountains and `skimap.js` the
 map. `resort.py` makes `resort.json` and `heights.png` from open data, see the credits in the README. `node --test
-slope.test.mjs` skis down every slope, and checks which slopes and lifts you can reach from the hotel. The game only shows what's
+slope.test.mjs` checks the speeds, the braking, and which slopes and lifts you can reach from the hotel. The game only shows what's
 really there: how the buildings look and the snow are made up, but not where they are.
 
 ## Logo
