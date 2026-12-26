@@ -19,6 +19,7 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 **Your studies**
 
 - Open your Toledo courses, files, announcements, deadlines and grades.
+- See what's new in all your courses in one list, and get a notification when something is added.
 - See your classes, deadlines, exams, shifts and activities in one agenda, and add your own plans.
 - Count down to your next exam. The app gets your exams from KU Loket, or you add them yourself.
 - Show appointments from your phone's own calendar, such as Google Calendar, between your classes.
@@ -30,11 +31,13 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 
 - See the activities and sign up for them.
 - See your shifts, your crew points and whether you're a member.
+- Find shifts that still need people, and see which rewards you can get for your crew points.
 - Look up Recup's parties and prices, and ask for a free shift.
 - Read the T-magazine and look through the photos of activities.
 - Sing along with the songbook, also without internet. It has Industria's own song, and links to the songs of
   other student associations in Leuven.
 - Find information about course books, study help, the ski trip and more.
+- Do you help run Industria's site? Then you also get a page to manage activities, shifts and members.
 
 **Games**
 
@@ -65,6 +68,7 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 | Widgets | agenda, Alma, next activity, Recup, libraries, T-magazine and shortcuts | Alma, next activity, Recup and T-magazine |
 | Reminders | update by themselves | open the app at least once a week to keep them up to date |
 | Four in a row, chess, the gear icon in Agenda, and seeing your membership | yes | in the next version |
+| What's new on Toledo with notifications, unread mail, free shifts, rewards and the admin page | yes | in a later version |
 | After installing | keeps working | has to be renewed every 7 days |
 
 # How to install it
@@ -288,6 +292,7 @@ A short tour shows you around the first time. You can skip it.
   KU Leuven has published your exam schedule.
 - **Language, reminders, your phone's calendars and the Home screen:** tap the gear icon at the top of **Home**.
   You also find the reminders and calendars under the gear icon in **Agenda**.
+- **Notifications about Toledo:** tap the gear icon at the top of **Home** and turn on **Notifications for new updates**.
 - **Light or dark:** tap the moon or sun next to the gear icon.
 - **Print credit:** on KU Leuven's Wi-Fi, open **Toledo > Print**, tap **Print a document** and log in. The app
   remembers your credit from then on.
@@ -305,8 +310,8 @@ A short tour shows you around the first time. You can skip it.
 **Do I have to be a member of Industria?** No. Toledo, the agenda, Alma and the games work without an Industria account.
 
 **My courses can't be reached.** Sometimes the part of Toledo with the courses is down, while its start page still works.
-On Android, tap **Show my courses and updates** in the **Toledo** tab and log in. You then see the names of your courses
-and what's new. Opening a course or file works again when Toledo is back.
+On Android, you then still see the names of your courses and what's new. If not, tap **Show my courses and updates** in
+the **Toledo** tab and log in. Opening a course or file works again when Toledo is back.
 
 **My courses or timetable are gone.** KU Leuven logs you out after a while. Log in again in the **Toledo** tab.
 
@@ -330,9 +335,9 @@ GitHub account for that.
 
 - **Passwords:** you type them on the pages of KU Leuven and Industria. The app doesn't read or save them.
 - **Toledo and KU Loket:** once you're logged in, the app reads your courses, files, announcements, updates, deadlines,
-  grades, timetable and exams, to show them to you.
+  grades, timetable and exams, to show them to you. It also reads how many unread emails you have, but not the emails.
 - **Your Industria account:** the app reads your sign-ups, shifts, crew points and account page. From the account page, it
-  only keeps the year of your membership. The iPhone app doesn't read the account page yet.
+  only keeps the year of your membership and whether you may open the site's admin pages. The iPhone app doesn't read the account page yet.
 - **Your phone's calendar:** the app only reads the calendars that you choose, and doesn't send them anywhere.
 - **Recup's shifts:** the app looks for free places in Recup's public list. That list also has names of volunteers. The
   app doesn't show or keep them.
@@ -341,6 +346,8 @@ GitHub account for that.
 
 - The app keeps your logins, timetable, exams, deadlines, sign-ups, shifts, membership, print credit, own agenda items,
   songs, game scores and settings on your phone. It doesn't keep your grades.
+- For notifications about Toledo, the app keeps the numbers of the updates you already had, not their text. If you turn
+  these notifications on, the app also checks Toledo about once an hour while it's closed.
 - There is no server behind the app, and there are no ads or trackers. The makers don't receive any of this.
 - **On Android**, none of it is in your phone's backup.
 - **On iPhone**, your exams, deadlines, shifts, sign-ups, membership year, print credit, songs, game scores and settings
