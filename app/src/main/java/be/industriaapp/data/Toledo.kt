@@ -29,6 +29,8 @@ data class Grade(val id: String, val title: String, val score: String?, val due:
 
 class NotSignedIn : IOException("Not signed in to Toledo")
 
+class ToledoRefused(val code: Int) : IOException("Toledo answered $code")
+
 /**
  * Reads the student's own Toledo data through Blackboard's documented REST API, with the login
  * that the student did on KU Leuven's page. [cookies] gives the login cookies for an address.
@@ -87,10 +89,14 @@ class Toledo(private val cookies: (String) -> String?, private val base: String 
         else -> ContentKind.OTHER
     }
 
-    suspend fun attachments(courseId: String, contentId: String): List<Attachment> =
+    suspend fun attachments(courseId: String, contentId: String): List<Attachment> = try {
         get("$api/v1/courses/$courseId/contents/$contentId/attachments").results().map {
             Attachment(it.getString("id"), it.text("fileName") ?: "File", it.text("mimeType"))
         }
+    } catch (e: ToledoRefused) {
+        // Blackboard refuses this for content that can't have attachments, such as the text of an Ultra page.
+        if (e.code in setOf(400, 403, 404)) emptyList() else throw e
+    }
 
     fun attachmentUrl(courseId: String, contentId: String, attachmentId: String) =
         "$api/v1/courses/$courseId/contents/$contentId/attachments/$attachmentId/download"
@@ -187,7 +193,7 @@ class Toledo(private val cookies: (String) -> String?, private val base: String 
             when (val code = connection.responseCode) {
                 200 -> JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
                 401 -> throw NotSignedIn()
-                else -> throw IOException("Toledo answered $code")
+                else -> throw ToledoRefused(code)
             }
         } finally {
             connection.disconnect()
@@ -211,6 +217,9 @@ class Toledo(private val cookies: (String) -> String?, private val base: String 
         fun safeName(name: String) = name.replace(Regex("""[\\/:*?"<>|\p{Cntrl}]"""), "_").takeLast(120).ifBlank { "file" }
 
         fun courseUrl(courseId: String) = "$SITE/ultra/courses/${URLEncoder.encode(courseId, "UTF-8")}/outline"
+
+        /** A page of a course in Toledo itself, for what the app can't show, such as a video. */
+        fun pageUrl(courseId: String, contentId: String) = "$SITE/ultra/courses/$courseId/outline/edit/document/$contentId?courseId=$courseId&view=content"
 
         private fun Double.short() = if (this % 1.0 == 0.0) toLong().toString() else "%.1f".format(java.util.Locale.ROOT, this)
 

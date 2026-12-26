@@ -15,14 +15,15 @@ import be.industriaapp.data.Toledo
 import be.industriaapp.t
 import org.json.JSONObject
 import org.jsoup.Jsoup
+import org.jsoup.nodes.Element
 
-/** Text that a teacher wrote in Toledo. Pictures and embedded files become links. */
+/** Text that a teacher wrote in Toledo. Pictures and embedded files become links. [page] is its own page in Toledo. */
 @Composable
-fun HtmlText(html: String, onLink: (String) -> Unit, modifier: Modifier = Modifier) {
+fun HtmlText(html: String, onLink: (String) -> Unit, modifier: Modifier = Modifier, page: String? = null) {
     val color = MaterialTheme.colorScheme.primary
-    val text = remember(html, color) {
+    val text = remember(html, color, page) {
         AnnotatedString.fromHtml(
-            readableHtml(html),
+            readableHtml(html, page),
             TextLinkStyles(SpanStyle(color = color, textDecoration = TextDecoration.Underline)),
             { link -> (link as? LinkAnnotation.Url)?.let { onLink(it.url) } },
         )
@@ -30,9 +31,16 @@ fun HtmlText(html: String, onLink: (String) -> Unit, modifier: Modifier = Modifi
     Text(text, modifier)
 }
 
-fun readableHtml(html: String): String {
+fun readableHtml(html: String, page: String? = null): String {
     val body = Jsoup.parseBodyFragment(html, Toledo.SITE + "/").body()
     body.select("script, style").remove()
+    // A video such as a knowledge clip only plays on the page itself, because Toledo has to start its player.
+    if (page != null) for (video in body.select("[data-bbtype=embedded-app]")) {
+        val info = runCatching { JSONObject(video.attr("data-bbfile")) }.getOrNull()
+        val name = listOf("displayName", "linkName", "title").firstNotNullOfOrNull { info?.optString(it)?.ifBlank { null } } ?: video.text().ifBlank { null }
+        val label = t("Watch the video", "Video bekijken", "Regarder la vidéo") + name?.let { ": $it" }.orEmpty()
+        video.replaceWith(Element("a").attr("href", page).text(label))
+    }
     for (link in body.select("a[href]")) {
         link.attr("href", link.absUrl("href"))
         if (link.text().isBlank() && link.selectFirst("img") == null) {
