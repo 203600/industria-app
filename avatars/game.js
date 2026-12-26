@@ -26,7 +26,7 @@ canvas { position: fixed; inset: 0; touch-action: none }
 #top { position: fixed; top: 14px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: start; pointer-events: none; text-shadow: 0 1px 4px #000a }
 #score { font-size: 38px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums }
 #jetons { display: flex; align-items: center; gap: 6px; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums }
-#jetons::before { content: ''; width: 20px; height: 20px; border-radius: 50%; background: #e0de4c; border: 3px solid #171717; box-shadow: 0 0 0 1.5px #e0de4c; box-sizing: border-box }
+#jetons::before { content: ''; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle, transparent 0 2.5px, #e3170d 3.5px 7px, #ff6a55 7.5px) }
 #card { position: fixed; left: 16px; right: 16px; bottom: 16px; max-width: 420px; margin: 0 auto; box-sizing: border-box; padding: 18px 20px 20px; border-radius: 20px; background: #0b1020e6; text-align: center }
 #card h1 { margin: 0 0 6px; font-size: 26px } #card p { margin: 0 0 14px; line-height: 1.5 } #card ul { list-style: none; margin: 0 0 14px; padding: 0; line-height: 1.6; font-size: 15px }
 #card strong { font-size: 44px; line-height: 1.1; display: block; font-variant-numeric: tabular-nums }
@@ -76,6 +76,37 @@ function drawn(width, height, draw) {
   return map
 }
 
+/** The face of a real Recup jeton: their logo twice, the lower one upside down. */
+function jetonFace(pen, w) {
+  pen.fillStyle = '#d10d06'
+  pen.fillRect(0, 0, w, w)
+  pen.strokeStyle = pen.fillStyle = '#ffc9b8'
+  pen.lineCap = pen.lineJoin = 'round'
+  pen.lineWidth = 11
+  // The logo is traced from a photo, from the middle of the hole. The jeton there is 746 wide inside its edge.
+  pen.scale(w / 746, w / 746)
+  for (const turn of [0, Math.PI]) {
+    pen.save()
+    pen.translate(373, 373)
+    pen.rotate(turn - 0.04)
+    const line = (...points) => { pen.beginPath(); points.forEach(([x, y]) => pen.lineTo(x, y)); pen.stroke() }
+    // The two bars and the big R.
+    line([-158, -290], [-160, -132])
+    line([-158, -262], [-186, -262], [-188, -152], [-160, -152])
+    pen.beginPath(); pen.moveTo(-132, -288); pen.bezierCurveTo(-52, -298, -40, -196, -134, -196); pen.lineTo(-32, -134); pen.stroke()
+    line([-62, -262], [222, -262], [222, -152], [-56, -152])
+    pen.font = '700 92px system-ui, sans-serif'
+    pen.textAlign = 'center'
+    pen.textBaseline = 'middle'
+    pen.fillText('e', -18, -212)
+    pen.fillText('c', 42, -212)
+    pen.fillText('P', 176, -205, 52)
+    // Their A stands on its head.
+    pen.save(); pen.translate(108, -208); pen.rotate(Math.PI); pen.fillText('A', 0, 4, 62); pen.restore()
+    pen.restore()
+  }
+}
+
 function models(night) {
   const solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 })
   const crates = new Shapes()
@@ -120,14 +151,12 @@ function models(night) {
   sign.position.set(0, 1.53, 0.02)
   gates.add(new THREE.Mesh(gate.geometry(), solid), sign)
 
-  const face = drawn(256, 256, (pen) => {
-    pen.fillStyle = '#e0de4c'; pen.fillRect(0, 0, 256, 256)
-    pen.lineWidth = 14; pen.strokeStyle = '#171717'; pen.beginPath(); pen.arc(128, 128, 104, 0, 7); pen.stroke()
-    pen.fillStyle = '#171717'; pen.font = '900 60px system-ui, sans-serif'; pen.textAlign = 'center'; pen.textBaseline = 'middle'; pen.fillText('RECUP', 128, 132, 178)
-  })
-  const flat = new THREE.MeshStandardMaterial({ map: face, roughness: 0.35, emissive: '#e0de4c', emissiveMap: face, emissiveIntensity: 0.35 })
-  const jeton = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.06, 32).rotateY(-Math.PI / 2), [new THREE.MeshStandardMaterial({ color: '#b9b72f', roughness: 0.4 }), flat, flat])
-  jeton.rotation.x = Math.PI / 2
+  const jeton = new THREE.Group(), R = 0.3, red = { color: '#d10d06', roughness: 0.35, emissive: '#d10d06', emissiveIntensity: 0.12 }
+  // A thin disc with a raised edge and a hole, around y, and then upright.
+  const side = [[0.18, 0.014], [0.83, 0.014], [0.86, 0.03], [0.97, 0.03], [1, 0.015]], edge = [...side, ...side.map(([r, y]) => [r, -y]).reverse(), side[0]]
+  jeton.add(new THREE.Mesh(new THREE.LatheGeometry(edge.map(([r, y]) => new THREE.Vector2(r * R, -y)), 40).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ ...red, side: THREE.DoubleSide })))
+  const face = drawn(512, 512, jetonFace), print = new THREE.MeshStandardMaterial({ map: face, roughness: 0.35, emissive: '#ffffff', emissiveMap: face, emissiveIntensity: 0.12 })
+  for (const turn of [0, Math.PI]) jeton.add(new THREE.Mesh(new THREE.RingGeometry(R * 0.18, R * 0.84, 40).translate(0, 0, 0.0155).rotateY(turn), print))
   const coin = new THREE.Group()
   coin.add(jeton)
   const one = (shapes) => new THREE.Mesh(shapes.geometry(), solid)
@@ -362,7 +391,7 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
 
   const act = { ArrowLeft: () => move(run, -1), ArrowRight: () => move(run, 1), ArrowUp: () => jump(run), ArrowDown: () => slide(run) }
   addEventListener('keydown', (e) => { if (mode === 'run' && act[e.key]) { act[e.key](); e.preventDefault() } })
-  // A swipe counts as soon as it's clear where it goes, and one finger can make more than one.
+  // A swipe counts as soon as it's clear where it goes, and only once until the finger is lifted.
   let from = null
   canvas.addEventListener('pointerdown', (e) => { from = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId) })
   canvas.addEventListener('pointermove', (e) => {
@@ -370,7 +399,7 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
     const x = e.clientX - from[0], y = e.clientY - from[1]
     if (Math.max(Math.abs(x), Math.abs(y)) < 26) return
     act[Math.abs(x) > Math.abs(y) ? (x < 0 ? 'ArrowLeft' : 'ArrowRight') : y < 0 ? 'ArrowUp' : 'ArrowDown']()
-    from = [e.clientX, e.clientY]
+    from = null
   })
   for (const name of ['pointerup', 'pointercancel']) canvas.addEventListener(name, () => { from = null })
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause() })
