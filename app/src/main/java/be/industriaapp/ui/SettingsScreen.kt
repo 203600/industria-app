@@ -53,6 +53,7 @@ import be.industriaapp.MagazineWidget
 import be.industriaapp.PlanWidget
 import be.industriaapp.RecupWidget
 import be.industriaapp.ShortcutsWidget
+import be.industriaapp.data.AppUpdate
 import be.industriaapp.data.HomeSection
 import be.industriaapp.data.PhoneCalendar
 import be.industriaapp.data.PhoneCalendars
@@ -217,6 +218,13 @@ fun SettingsScreen(state: AppState, actions: UiActions, onBack: () -> Unit) {
                         }
                     }
                 }
+            }
+        }
+        item {
+            val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName
+            Text(t("You have version $version.", "Je hebt versie $version.", "Tu as la version $version."), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            state.update?.let { update ->
+                OutlinedButton({ actions.openLink(AppUpdate.DOWNLOAD) }) { Text(t("Download version ${update.version}", "Versie ${update.version} downloaden", "Télécharger la version ${update.version}")) }
             }
         }
     }

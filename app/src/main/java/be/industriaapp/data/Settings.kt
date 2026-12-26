@@ -22,6 +22,8 @@ data class Settings(
     val phoneCalendars: Set<Long> = emptySet(),
     /** False until the student has seen or skipped the walkthrough. */
     val toured: Boolean = true,
+    /** The build of the last update that the student didn't want to hear about any more. */
+    val skippedUpdate: Int = 0,
 ) {
     fun isFavourite(dish: Dish) = key(dish) in favouriteDishes
 
@@ -41,6 +43,7 @@ data class Settings(
         .put("home", JSONArray(home.map { it.name })).put("hidden", JSONArray(hidden.map { it.name }))
         .putOpt("favouriteLibrary", favouriteLibrary)
         .put("toured", toured)
+        .put("skippedUpdate", skippedUpdate)
         .put("phoneCalendars", JSONArray(phoneCalendars))
         .put("almaRestaurant", almaRestaurant).put("favouriteDishes", JSONArray(favouriteDishes))
         .toString()
@@ -65,6 +68,7 @@ data class Settings(
                 favouriteLibrary = o.optString("favouriteLibrary").ifEmpty { null },
                 phoneCalendars = o.optJSONArray("phoneCalendars")?.let { a -> List(a.length()) { a.getLong(it) } }.orEmpty().toSet(),
                 toured = o.optBoolean("toured"),
+                skippedUpdate = o.optInt("skippedUpdate"),
             )
         }.getOrDefault(Settings(toured = false))
     }

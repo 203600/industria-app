@@ -214,6 +214,8 @@ class Toledo(private val cookies: (String) -> String?, private val base: String 
         const val SITE = "https://ultra.edu.kuleuven.cloud"
         /** Sends the student to KU Leuven's login page, and back here afterwards. */
         const val LOGIN = "$SITE/ultra/course"
+        /** KU Leuven's own start page for Toledo. It runs apart from [SITE], so it can work while that is down. */
+        const val PORTAL = "https://toledo.kuleuven.be"
         /**
          * Asks Toledo on its own page whether the student is logged in, and gives 200 if so. The address alone
          * doesn't tell, because an error page or an ended login can have the same one.

@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -60,6 +61,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import be.industriaapp.data.AppUpdate
 import be.industriaapp.AppState
 import be.industriaapp.data.Albums
 import be.industriaapp.data.Alma
@@ -127,6 +129,9 @@ fun HomeScreen(
                         Text(t("Search the app", "Zoeken in de app", "Chercher dans l'appli"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
+            }
+            state.update?.takeIf { it.build > state.settings.skippedUpdate }?.let { update ->
+                item { UpdateCard(update, { actions.openLink(AppUpdate.DOWNLOAD) }) { actions.changeSettings(state.settings.copy(skippedUpdate = update.build)) } }
             }
             state.settings.home.filter { it !in state.settings.hidden }.forEach { section ->
                 when (section) {
@@ -346,4 +351,25 @@ private fun FavouriteLibrary(id: String, state: AppState, actions: UiActions) {
         }
     }
     library?.let { LibraryCard(it, state.now, actions) }
+}
+
+@Composable
+private fun UpdateCard(update: AppUpdate, onDownload: () -> Unit, onSkip: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Card(colors = CardDefaults.cardColors(colors.primaryContainer, colors.onPrimaryContainer)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(8.dp)) {
+            Text(t("Version ${update.version} is out", "Versie ${update.version} is er", "La version ${update.version} est là"), style = MaterialTheme.typography.titleMedium)
+            Text(
+                t(
+                    "Download it and open the file to install it over this one. You keep everything in the app. This version keeps working too.",
+                    "Download ze en open het bestand om ze over deze te installeren. Je houdt alles in de app. Deze versie blijft ook werken.",
+                    "Télécharge-la et ouvre le fichier pour l'installer par-dessus. Tu gardes tout dans l'appli. Cette version continue aussi de fonctionner.",
+                ),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onDownload) { Text(t("Download", "Downloaden", "Télécharger")) }
+                TextButton(onSkip) { Text(t("Not now", "Niet nu", "Pas maintenant")) }
+            }
+        }
+    }
 }
