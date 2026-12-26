@@ -29,7 +29,7 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 **Industria**
 
 - See the activities and sign up for them.
-- See your shifts and crew points.
+- See your shifts, your crew points and whether you're a member.
 - Look up Recup's parties and prices, and ask for a free shift.
 - Read the T-magazine and look through the photos of activities.
 - Sing along with the songbook, also without internet. It has Industria's own song, and links to the songs of
@@ -42,6 +42,7 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 - **Mexico:** shake your phone to throw the dice.
 - **Undercover:** find out who got a different word.
 - **Ticking bomb:** name something and pass the phone on before it explodes.
+- **Four in a row and chess:** play against a friend on the same phone, or against the phone itself.
 - **Score counters** for kleurenwiezen, plain wiezen and Oh Hell (boerenbridge).
 
 | Games | Mexico | Exams | Recup |
@@ -63,6 +64,7 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 | --- | --- | --- |
 | Widgets | agenda, Alma, next activity, Recup, libraries, T-magazine and shortcuts | Alma, next activity, Recup and T-magazine |
 | Reminders | update by themselves | open the app at least once a week to keep them up to date |
+| Four in a row, chess, the gear icon in Agenda, and seeing your membership | yes | in the next version |
 | After installing | keeps working | has to be renewed every 7 days |
 
 # How to install it
@@ -277,13 +279,15 @@ A short tour shows you around the first time. You can skip it.
 2. **Your timetable.** It loads by itself after you log in to Toledo. If it isn't in your agenda after a minute,
    scroll down in the **Toledo** tab and tap **Load my timetable**.
 3. **Industria.** Open the **Industria** tab and tap **Log in**. You can then sign up for activities and see your
-   shifts and crew points. If you're a member, tap **I'm already a member**.
+   shifts and crew points. If you're a member, the app sees that in your
+   account. If it doesn't, tap **I'm already a member**.
 
 **Only if you want to**
 
 - **Exams:** open **Exams** in the **Toledo** tab and tap **Get them from KU Loket**. They appear there once
   KU Leuven has published your exam schedule.
 - **Language, reminders, your phone's calendars and the Home screen:** tap the gear icon at the top of **Home**.
+  You also find the reminders and calendars under the gear icon in **Agenda**.
 - **Light or dark:** tap the moon or sun next to the gear icon.
 - **Print credit:** on KU Leuven's Wi-Fi, open **Toledo > Print**, tap **Print a document** and log in. The app
   remembers your credit from then on.
@@ -324,6 +328,8 @@ GitHub account for that.
 - **Passwords:** you type them on the pages of KU Leuven and Industria. The app doesn't read or save them.
 - **Your data:** there is no server behind the app, so your timetable, grades and agenda items aren't sent to its
   makers. They stay on your phone, and removing the app deletes them.
+- **Your Industria account:** the app reads your sign-ups, shifts, crew points and membership from it. From the page
+  with your name and student number, it only keeps the year of your membership.
 - **Your phone's calendar:** the app only reads the calendars that you choose, and doesn't send them anywhere.
 - **Updates:** the app asks GitHub, where this page is, for the newest version number. It doesn't send anything about you.
 - **Downloads:** only install the app from this page.
