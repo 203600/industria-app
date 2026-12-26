@@ -15,12 +15,12 @@ const LOOKS = [
 ]
 export const COUNT = LOOKS.length
 
-/** The next runners of Industria in the relay. Made up as well. */
+/** The next runners of Industria in the relay. Made up as well, and their names aren't those of anyone in the praesidium. */
 export const TEAM = [
-  { skin: '#f3c9ab', hair: '#d9b36a', brow: '#a5803f', lashes: true, open: true, style: { ...long, long: 1.3 } },
-  { skin: '#6f4630', hair: '#17130f', smile: 0.9, beard: 'stubble', style: { ...short, top: 0.12, sides: 0.05 } },
-  { skin: '#dba47a', hair: '#2a1c14', lashes: true, smile: 0.8, glasses: { shape: 'round', color: '#23262f', thick: 0.02 }, style: { ...long, long: 1, fringe: 0.25 } },
-  { skin: '#f7d5bf', hair: '#b5532a', brow: '#8a4526', open: true, style: { ...short, top: 0.28, sides: 0.16, curls: 0.1 } },
+  { name: 'Noor', skin: '#f3c9ab', hair: '#d9b36a', brow: '#a5803f', lashes: true, open: true, style: { ...long, long: 1.3 } },
+  { name: 'Amadou', skin: '#6f4630', hair: '#17130f', smile: 0.9, beard: 'stubble', style: { ...short, top: 0.12, sides: 0.05 } },
+  { name: 'Yasmin', skin: '#dba47a', hair: '#2a1c14', lashes: true, smile: 0.8, glasses: { shape: 'round', color: '#23262f', thick: 0.02 }, style: { ...long, long: 1, fringe: 0.25 } },
+  { name: 'Jef', skin: '#f7d5bf', hair: '#b5532a', brow: '#8a4526', open: true, style: { ...short, top: 0.28, sides: 0.16, curls: 0.1 } },
 ]
 
 const solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide })

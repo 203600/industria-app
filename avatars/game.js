@@ -13,19 +13,19 @@ const WORDS = {
     title: 'Praesidium Run', play: 'Play', again: 'Play again', best: 'Best', points: 'points', record: 'New record!', over: 'Ouch!', paused: 'Paused', on: 'Go on', course: '24-hour run', spiral: 'Spiral', route: 'Route', floor: 'Floor', now: 'Lap', laps: 'laps',
     side: { spiral: 'Swipe left or right to change lanes', course: 'Swipe left or right to pass the other runners' }, up: { spiral: 'Swipe up to jump over the books', course: 'Swipe up to jump over the barriers' }, down: { spiral: 'Swipe down to slide under the whiteboard', course: 'Swipe down to slide under the banner' },
     how: { spiral: `${KEG} jetons give you a keg: an extra life`, course: 'Every lap, the next runner gets the baton' }, worth: `Each Recup jeton is worth ${JETON} points`,
-    lap: (n) => `Lap ${n}: the next runner!`, keg: 'A keg! You have an extra life', lost: 'Your keg is gone!',
+    lap: (n, who) => `Lap ${n}: ${who} takes over!`, keg: 'A keg! You have an extra life', lost: 'Your keg is gone!',
   },
   nl: {
     title: 'Praesidium Run', play: 'Spelen', again: 'Opnieuw', best: 'Record', points: 'punten', record: 'Nieuw record!', over: 'Au!', paused: 'Gepauzeerd', on: 'Verder', course: '24 urenloop', spiral: 'Spiraal', route: 'Route', floor: 'Verdieping', now: 'Ronde', laps: 'ronden',
     side: { spiral: 'Veeg opzij om van baan te wisselen', course: 'Veeg opzij om lopers in te halen' }, up: { spiral: 'Veeg omhoog om over boeken te springen', course: 'Veeg omhoog om over hekken te springen' }, down: { spiral: 'Veeg omlaag om onder het bord te glijden', course: 'Veeg omlaag om onder het doek te glijden' },
     how: { spiral: `${KEG} jetons geven je een vat: een extra leven`, course: 'Elke ronde neemt iemand de stok over' }, worth: `Elke jeton van de Recup is ${JETON} punten waard`,
-    lap: (n) => `Ronde ${n}: de volgende loper!`, keg: 'Een vat! Je hebt een extra leven', lost: 'Je vat is weg!',
+    lap: (n, who) => `Ronde ${n}: ${who} neemt over!`, keg: 'Een vat! Je hebt een extra leven', lost: 'Je vat is weg!',
   },
   fr: {
     title: 'Praesidium Run', play: 'Jouer', again: 'Rejouer', best: 'Record', points: 'points', record: 'Nouveau record !', over: 'Aïe !', paused: 'En pause', on: 'Continuer', course: '24 heures', spiral: 'Spirale', route: 'Parcours', floor: 'Étage', now: 'Tour', laps: 'tours',
     side: { spiral: 'Glisse de côté pour changer de voie', course: 'Glisse de côté pour dépasser les coureurs' }, up: { spiral: 'Glisse vers le haut pour sauter les livres', course: 'Glisse vers le haut pour les barrières' }, down: { spiral: 'Glisse vers le bas sous le tableau blanc', course: 'Glisse vers le bas sous la bannière' },
     how: { spiral: `${KEG} jetons donnent un fût : une vie en plus`, course: 'À chaque tour, un autre prend le témoin' }, worth: `Chaque jeton du Recup vaut ${JETON} points`,
-    lap: (n) => `Tour ${n} : au coureur suivant !`, keg: 'Un fût ! Tu as une vie en plus', lost: 'Ton fût est parti !',
+    lap: (n, who) => `Tour ${n} : relais à ${who} !`, keg: 'Un fût ! Tu as une vie en plus', lost: 'Ton fût est parti !',
   },
 }
 
@@ -35,6 +35,7 @@ canvas { position: fixed; inset: 0; touch-action: none }
 #top { position: fixed; top: 14px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: start; pointer-events: none; text-shadow: 0 1px 4px #000a }
 #score { font-size: 38px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums }
 #jetons { display: flex; align-items: center; gap: 6px; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums }
+#who { padding: 0 14px; border-radius: 19px; background: #0b1020b3; font-size: 20px; font-weight: 700; line-height: 38px }
 #jetons::before { content: ''; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle, transparent 0 2.5px, #e3170d 3.5px 7px, #ff6a55 7.5px) }
 #news { position: fixed; top: 76px; left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: 80%; padding: 10px 20px; border-radius: 24px; background: #c62a3f; font-weight: 700; text-align: center; pointer-events: none; opacity: 0; transition: opacity .25s }
 #news.on { opacity: 1 }
@@ -191,8 +192,8 @@ window.play = ({ look, best = 0, bestLaps = 0, lang = 'en', night = false }) => 
   renderer.toneMapping = THREE.NeutralToneMapping
   document.documentElement.lang = lang
   const page = (name, inside = {}) => Object.assign(document.createElement(name), inside)
-  const canvas = renderer.domElement, top = page('div', { id: 'top', hidden: true }), points = page('div', { id: 'score' }), jetons = page('div', { id: 'jetons' }), card = page('div', { id: 'card' }), news = page('div', { id: 'news', role: 'status' })
-  top.append(points, jetons)
+  const canvas = renderer.domElement, top = page('div', { id: 'top', hidden: true }), points = page('div', { id: 'score' }), jetons = page('div', { id: 'jetons' }), who = page('div', { id: 'who' }), card = page('div', { id: 'card' }), news = page('div', { id: 'news', role: 'status' })
+  top.append(points, jetons, who)
   document.head.append(page('style', { textContent: STYLE }))
   document.body.append(canvas, top, news, card)
 
@@ -276,7 +277,9 @@ window.play = ({ look, best = 0, bestLaps = 0, lang = 'en', night = false }) => 
     figure.traverse((o) => { o.castShadow = o.receiveShadow = false; if (o.name === 'eye') eyes.push(o) })
     figure.scale.setScalar(SCALE)
     figure.position.y = 3.6 * SCALE
-    return { figure, eyes, ...Object.fromEntries(['arm', 'armLeft', 'forearm', 'forearmLeft', 'hand', 'leg', 'legLeft', 'head', 'baton'].map((name) => [name, figure.getObjectByName(name)])) }
+    // The first line on the shirt of the praesidium is their first name.
+    const name = look.name ?? (look.shirt ?? '').split('\n')[0].toLowerCase().replace(/^./, (letter) => letter.toUpperCase())
+    return { name, figure, eyes, ...Object.fromEntries(['arm', 'armLeft', 'forearm', 'forearmLeft', 'hand', 'leg', 'legLeft', 'head', 'baton'].map((name) => [name, figure.getObjectByName(name)])) }
   }
   const dot = drawn(64, 64, (pen) => { const f = pen.createRadialGradient(32, 32, 4, 32, 32, 32); f.addColorStop(0, 'rgba(10,12,25,.6)'); f.addColorStop(1, 'rgba(10,12,25,0)'); pen.fillStyle = f; pen.fillRect(0, 0, 64, 64) })
   const shade = new THREE.MeshBasicMaterial({ map: dot, transparent: true, depthWrite: false }), shadow = (w, d) => {
@@ -422,7 +425,7 @@ window.play = ({ look, best = 0, bestLaps = 0, lang = 'en', night = false }) => 
   }
   const list = (lines) => { const l = page('ul'); l.append(...lines.map((textContent) => page('li', { textContent }))); return l }
   function go() {
-    if (mode !== 'paused') { run = newRun(Math.random, { pace: route.pace, jetons: !route.kit, relay: route.kit ? { at: route.line, every: route.lap } : null }); turnOf = 0; swapped = -99; seen = ''; jetons.hidden = !!route.kit; if (route.kit && !mates.length) join(); dress(!!route.kit); since = 0; route.go(0, 0) }
+    if (mode !== 'paused') { run = newRun(Math.random, { pace: route.pace, jetons: !route.kit, relay: route.kit ? { at: route.line, every: route.lap } : null }); turnOf = 0; swapped = -99; seen = ''; jetons.hidden = !!route.kit; who.hidden = !route.kit; if (route.kit && !mates.length) join(); dress(!!route.kit); who.textContent = parts.name; since = 0; route.go(0, 0) }
     mode = 'run'
     card.hidden = true
     top.hidden = false
@@ -486,7 +489,7 @@ window.play = ({ look, best = 0, bestLaps = 0, lang = 'en', night = false }) => 
       route.go(run.z - before, run.z)
       stride += (run.z - before) * 1.75
       const lap = (z) => Math.floor((z - route.line) / route.lap) + 1
-      if (route.kit && lap(run.z) > lap(before) && lap(before) > 0) { handOver(); tell(words.lap(lap(run.z))) }
+      if (route.kit && lap(run.z) > lap(before) && lap(before) > 0) { handOver(); who.textContent = parts.name; tell(words.lap(lap(run.z), parts.name)) }
       if (events.includes('keg')) { tell(words.keg); flying = 0 }
       if (events.includes('lost')) { tell(words.lost); flying = 0.001; shake = 1 }
       if (events.includes('hit')) { mode = 'fallen'; since = 0; shake = 1 }
