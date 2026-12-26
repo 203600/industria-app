@@ -7,6 +7,7 @@ a newer version. You can dismiss that.
 
 | Version | Date | What's new | Android | iPhone |
 | --- | --- | --- | --- | --- |
+| 0.40.3 | 26 December 2026 | Praesidium Run: the caps of the other runners are whole again, and the other teams have new runners. | [Download](https://github.com/203600/industria-app/raw/4eb64bf19bcb/downloads/Industria-Android.apk) |  |
 | 0.40.2 | 26 December 2026 | Praesidium Run: only real praesidium members in the relay. | [Download](https://github.com/203600/industria-app/raw/5c2a23fc128f/downloads/Industria-Android.apk) |  |
 | 0.40.1 | 26 December 2026 | Praesidium Run: the name of the runner is bigger. | [Download](https://github.com/203600/industria-app/raw/ef4a3f2c9fbc/downloads/Industria-Android.apk) |  |
 | 0.40.0 | 26 December 2026 | Praesidium Run: the praesidium runs along in the 24-hour run. | [Download](https://github.com/203600/industria-app/raw/2f7d142712e1/downloads/Industria-Android.apk) |  |
