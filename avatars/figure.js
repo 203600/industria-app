@@ -497,16 +497,18 @@ function addHijab(group, color) {
 function addCap(group, color) {
   const material = cloth(color), white = new THREE.Color('#fff'), seam = cloth(tint(color, '#ffffff', 0.16))
   // Worn backwards, so the opening is in front and the peak at the back.
-  group.add(shell((az, el) => {
+  const cap = shell((az, el) => {
     const on = smooth(0, 0.05, el - mix(0.5, 0.18, smooth(0.5, 2.2, Math.abs(az)))) * (1 - smooth(1, 0.9, Math.hypot(az / 0.42, (el - 0.5) / 0.3)))
     return onHead(az, el, mix(-0.1, 0.13, on))
-  }, () => white, material, 240))
+  }, () => white, material, 240)
   // The seams between the six parts.
   for (const az of [0.52, 1.57, 2.62, -0.52, -1.57, -2.62]) group.add(tube([0.62, 0.85, 1.1, 1.35, 1.55].map((el) => onHead(az, el, 0.132)), 0.009, seam))
   const peak = mesh(ball, material, vec(0, 0.1, -1.18), [0.62, 0.06, 0.5])
   peak.rotation.x = -0.3
-  group.add(peak, mesh(ball, material, vec(0, 1.16, 0), [0.07, 0.04, 0.07]))
-  group.add(tube([-0.42, -0.2, 0, 0.2, 0.42].map((az) => onHead(az, 0.5, 0.13)), 0.045, material))
+  const band = tube([-0.42, -0.2, 0, 0.2, 0.42].map((az) => onHead(az, 0.5, 0.13)), 0.045, material)
+  // Thin parts, which stay finer in the light meshes of students.js.
+  cap.name = peak.name = band.name = 'thin'
+  group.add(cap, peak, band, mesh(ball, material, vec(0, 1.16, 0), [0.07, 0.04, 0.07]))
 }
 
 /** The name on the shirt, with smaller lines under it, such as a function. */
