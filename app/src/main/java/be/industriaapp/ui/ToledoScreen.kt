@@ -100,7 +100,7 @@ fun ToledoScreen(state: AppState, toledo: ToledoState, actions: UiActions, onCou
                 }
             }
             if (toledo.signedIn) {
-                if (toledo.failed) item { EmptyNote(t("Couldn't refresh Toledo. Pull down to try again.", "Kon Toledo niet vernieuwen. Trek omlaag om opnieuw te proberen.", "Impossible d'actualiser Toledo. Tire vers le bas pour réessayer.")) }
+                if (toledo.failed) item { EmptyNote(if (toledo.down) t("Toledo is down right now", "Toledo ligt even plat", "Toledo est en panne pour le moment") + ". " + t("The problem is at KU Leuven, not with your phone or your login. Try again later.", "Het probleem ligt bij KU Leuven, niet bij je telefoon of je login. Probeer het later opnieuw.", "Le problème vient de la KU Leuven, pas de ton téléphone ni de ta connexion. Réessaie plus tard.") else t("Couldn't refresh Toledo. Pull down to try again.", "Kon Toledo niet vernieuwen. Trek omlaag om opnieuw te proberen.", "Impossible d'actualiser Toledo. Tire vers le bas pour réessayer.")) }
                 item { SectionTitle("Deadlines") }
                 if (deadlines.isEmpty()) item { EmptyNote(t("Nothing due in the coming weeks.", "De komende weken hoef je niets in te dienen.", "Rien à remettre dans les prochaines semaines.")) }
                 deadlines.groupBy { it.start.toLocalDate() }.forEach { (day, entries) ->
@@ -133,13 +133,16 @@ private fun LoginCard(toledo: ToledoState, actions: UiActions) {
     val colors = MaterialTheme.colorScheme
     Card(colors = CardDefaults.cardColors(colors.primaryContainer, colors.onPrimaryContainer)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(8.dp)) {
-            Text(if (toledo.expired) t("Log in to Toledo again", "Log opnieuw in bij Toledo", "Reconnecte-toi à Toledo") else t("Log in to Toledo", "Log in bij Toledo", "Connecte-toi à Toledo"), style = MaterialTheme.typography.titleMedium)
+            Text(if (toledo.down) t("Toledo is down right now", "Toledo ligt even plat", "Toledo est en panne pour le moment") else if (toledo.expired) t("Log in to Toledo again", "Log opnieuw in bij Toledo", "Reconnecte-toi à Toledo") else t("Log in to Toledo", "Log in bij Toledo", "Connecte-toi à Toledo"), style = MaterialTheme.typography.titleMedium)
             Text(
-                if (toledo.failed) t("Couldn't reach Toledo. Check your connection and try again.", "Kon Toledo niet bereiken. Controleer je verbinding en probeer opnieuw.", "Impossible de joindre Toledo. Vérifie ta connexion et réessaie.")
+                if (toledo.down) t("The problem is at KU Leuven, not with your phone or your login. Try again later.", "Het probleem ligt bij KU Leuven, niet bij je telefoon of je login. Probeer het later opnieuw.", "Le problème vient de la KU Leuven, pas de ton téléphone ni de ta connexion. Réessaie plus tard.")
+                else if (toledo.failed) t("Couldn't reach Toledo. Check your connection and try again.", "Kon Toledo niet bereiken. Controleer je verbinding en probeer opnieuw.", "Impossible de joindre Toledo. Vérifie ta connexion et réessaie.")
                 else t("See your courses, files, announcements, grades and deadlines here. You log in on KU Leuven's own page.", "Zie hier je vakken, bestanden, aankondigingen, punten en deadlines. Je logt in op de pagina van KU Leuven zelf.", "Vois ici tes cours, fichiers, annonces, notes et échéances. Tu te connectes sur la page de KU Leuven même."),
             )
-            Button({ actions.open(Toledo.LOGIN) }, Modifier.fillMaxWidth(), enabled = !toledo.loading) {
-                if (toledo.loading) CircularProgressIndicator(Modifier.padding(4.dp)) else Text(t("Log in with KU Leuven", "Inloggen met KU Leuven", "Se connecter avec KU Leuven"))
+            // The login on this phone may still be fine when only the connection failed.
+            Button({ if (toledo.failed) actions.refreshToledo() else actions.open(Toledo.LOGIN) }, Modifier.fillMaxWidth(), enabled = !toledo.loading) {
+                if (toledo.loading) CircularProgressIndicator(Modifier.padding(4.dp))
+                else Text(if (toledo.failed) t("Try again", "Opnieuw proberen", "Réessayer") else t("Log in with KU Leuven", "Inloggen met KU Leuven", "Se connecter avec KU Leuven"))
             }
         }
     }

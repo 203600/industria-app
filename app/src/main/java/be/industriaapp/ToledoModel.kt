@@ -10,6 +10,7 @@ import be.industriaapp.data.Course
 import be.industriaapp.data.NotSignedIn
 import be.industriaapp.data.Store
 import be.industriaapp.data.Toledo
+import be.industriaapp.data.ToledoRefused
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -32,6 +33,8 @@ data class ToledoState(
     /** The student was logged in before, but Toledo ended the session. */
     val expired: Boolean = false,
     val failed: Boolean = false,
+    /** It failed because Toledo itself has a problem. */
+    val down: Boolean = false,
 ) {
     val signedIn get() = userId != null
 }
@@ -54,7 +57,7 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
 
     fun refresh() {
         if (state.value.loading) return
-        mutable.update { it.copy(loading = true, failed = false) }
+        mutable.update { it.copy(loading = true, failed = false, down = false) }
         viewModelScope.launch {
             try {
                 val userId = api.userId()
@@ -72,8 +75,8 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
                 throw e
             } catch (_: NotSignedIn) {
                 mutable.value = ToledoState(expired = prefs.getBoolean("used", false))
-            } catch (_: Exception) {
-                mutable.update { it.copy(failed = true) }
+            } catch (e: Exception) {
+                mutable.update { it.copy(failed = true, down = (e as? ToledoRefused)?.down == true) }
             }
             mutable.update { it.copy(loading = false) }
         }
