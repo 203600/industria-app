@@ -338,9 +338,13 @@ private fun MembershipCard(state: AppState, actions: UiActions) {
                     Button({ actions.open(Links.BOOKS) }, colors = ButtonDefaults.buttonColors(LogoRed, Color.White)) {
                         Text(t("Order course books", "Cursussen bestellen", "Commander des syllabus"))
                     }
-                    TextButton({ actions.setMember(false) }) { Text(t("I'm not a member", "Ik ben geen lid", "Je ne suis pas membre"), color = Color.White) }
+                    if (!state.memberConfirmed) TextButton({ actions.setMember(false) }) { Text(t("I'm not a member", "Ik ben geen lid", "Je ne suis pas membre"), color = Color.White) }
                 }
-                Text(t("You set this yourself, so it isn't proof of membership.", "Je hebt dit zelf ingesteld, dus het is geen bewijs van lidmaatschap.", "Tu l'as indiqué toi-même, ce n'est donc pas une preuve d'affiliation."), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    if (state.memberConfirmed) t("According to your Industria account.", "Volgens je Industria-account.", "Selon ton compte Industria.")
+                    else t("You set this yourself, so it isn't proof of membership.", "Je hebt dit zelf ingesteld, dus het is geen bewijs van lidmaatschap.", "Tu l'as indiqué toi-même, ce n'est donc pas une preuve d'affiliation."),
+                    style = MaterialTheme.typography.bodySmall,
+                )
             } else {
                 Text(t("€13.33 for the whole academic year. You get 10% off at the Kursusdienst and a discount on activities.", "€13,33 voor het hele academiejaar. Je krijgt 10% korting bij de Kursusdienst en korting op activiteiten.", "13,33 € pour toute l'année académique. Tu as 10 % de réduction au Kursusdienst et une réduction sur les activités."))
                 Buttons {

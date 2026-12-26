@@ -65,6 +65,11 @@ class Store(context: Context) {
         get() = prefs.getStringSet("signUps", null)?.mapNotNull { it.toIntOrNull() }?.toSet()
         set(value) = prefs.edit { putStringSet("signUps", value?.map { it.toString() }?.toSet()) }
 
+    /** The academic year of the membership on the student's Industria account, or 0. */
+    var accountYear: Int
+        get() = prefs.getInt("accountYear", 0)
+        set(value) = prefs.edit { putInt("accountYear", value) }
+
     /** Null when not logged in to Industria, or when the shifts were never read. */
     var shifts: MyShifts?
         get() = prefs.getString("shifts", null)?.let(MyShifts::read)

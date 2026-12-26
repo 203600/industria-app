@@ -891,6 +891,14 @@ class ScreensTest {
         compose.onNodeWithText("Save on books").assertDoesNotExist()
     }
 
+    @Test fun membershipFromAccount() {
+        show(fresh.copy(signUps = setOf(76), accountYear = 2026), Tab.INDUSTRIA)
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("According to your Industria account."))
+        compose.onNodeWithText("You're a member").assertExists()
+        compose.onNodeWithText("I'm not a member").assertDoesNotExist()
+        shot("industria-member3")
+    }
+
     @Config(qualifiers = "w360dp-h740dp")
     @Test fun narrowPhone() {
         show(connectedState)

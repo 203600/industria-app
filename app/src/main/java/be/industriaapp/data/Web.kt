@@ -46,6 +46,14 @@ class Web {
         MyShifts(first.points, (first.shifts + more.flatMap { ShiftParser.parse(it).shifts }).distinct().sortedBy { it.start })
     }
 
+    /** The academic year of the student's membership, or null when their account page doesn't clearly show one. */
+    suspend fun membership(cookie: String, current: Int): Int? = withContext(Dispatchers.IO) {
+        val response = Jsoup.connect(ACCOUNT).header("Cookie", cookie).timeout(15_000).execute()
+        // Visitors without a login end up on the welcome page.
+        if (response.url().path.trimEnd('/').isEmpty() || "login" in response.url().path) null
+        else MembershipParser.year(response.parse(), current)
+    }
+
     private fun page(url: String): Document = Jsoup.connect(url).timeout(15_000).get()
 
     suspend fun calendar(link: String): String = withContext(Dispatchers.IO) {
@@ -78,6 +86,7 @@ class Web {
         const val ACCOUNT_SITE = "https://app.industria.be"
         const val SIGN_UPS = "$ACCOUNT_SITE/activities/me/"
         const val SHIFTS = "$ACCOUNT_SITE/shifts/me/"
+        const val ACCOUNT = "$ACCOUNT_SITE/user/"
         private const val MAX_SHIFT_PAGES = 10
         private const val MAX_FEED_BYTES = 8 * 1024 * 1024
 
