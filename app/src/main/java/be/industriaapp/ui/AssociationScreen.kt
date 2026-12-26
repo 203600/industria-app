@@ -77,6 +77,7 @@ import be.industriaapp.t
 object Links {
     const val KU_LOKET = "https://www.kuleuven.be/kuloket"
     const val AUTHENTICATOR = "https://play.google.com/store/apps/details?id=be.kuleuven.icts.authenticator"
+    const val RONDGEZANG = "https://codex.rondgezang.be"
     const val MAIL = "https://outlook.office.com/mail/"
     const val PRINT = "https://print.kuleuven.be"
     const val PRINT_HELP = "https://www.kuleuven.be/print"
@@ -183,7 +184,7 @@ fun AssociationScreen(
         val back = { onPath(path.dropLast(1)) }
         SongsScreen(
             remember { Songs.shipped(context) }, state.songs, page.takeIf { it != SONGS }?.removePrefix(SONG),
-            onOpen = { if (it == null) back() else onPath((if (page == SONGS) path else path.dropLast(1)) + (SONG + it)) }, actions.setSongs, back,
+            onOpen = { if (it == null) back() else onPath((if (page == SONGS) path else path.dropLast(1)) + (SONG + it)) }, actions.setSongs, { actions.open(Links.RONDGEZANG) }, back,
         )
     } else if (page.startsWith(ALBUM)) {
         val url = page.removePrefix(ALBUM)
