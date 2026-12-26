@@ -153,13 +153,11 @@ private struct ContentCard: View {
                     Button(action: tap) { title }.buttonStyle(.plain)
                 }
             }
-            if !item.html.isEmpty && (open || !expands) { Text(teacherText(item.html, page: pageInToledo)) }
+            if !item.html.isEmpty && (open || !expands) { TeacherContent(html: item.html, page: pageInToledo) }
             if open && expands {
                 Loaded { try await model.toledo.attachments(course, item) } content: { files in
                     ForEach(files) { attachment in
-                        Button { download(attachment) } label: {
-                            Label(opening == attachment.id ? t("Opening…", "Openen…", "Ouverture…") : attachment.name, systemImage: "paperclip")
-                        }
+                        FileRow(name: opening == attachment.id ? t("Opening…", "Openen…", "Ouverture…") : attachment.name) { download(attachment) }
                         .disabled(opening != nil)
                     }
                     if isBody || files.isEmpty && item.html.isEmpty {

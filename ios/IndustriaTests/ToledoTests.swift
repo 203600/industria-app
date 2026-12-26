@@ -109,11 +109,27 @@ final class ToledoTests: XCTestCase {
         for song in KringSong.all { XCTAssertTrue(InAppWeb.handles(URL(string: song.url)!), song.kring) }
     }
 
-    func testVideosOpenOnTheirPage() {
+    func testCutsTeachersTextIntoBlocks() {
         let page = Toledo.pageURL("_1_1", "_2_1")
-        let text = teacherText(#"<p><a href="#" data-bbtype="embedded-app" data-bbfile='{"displayName":"Example clip"}'></a></p>"#, page: page)
-        XCTAssertEqual(String(text.characters), "Watch the video: Example clip")
-        XCTAssertEqual(text.runs.compactMap(\.link), [URL(string: page)])
+        let html = #"""
+            <h4>Week 1</h4><div><p><em>This material is for personal use only.</em></p></div><p> </p>
+            <div><a href="/bbcswebdav/a" data-bbfile='{"linkName":"slides.pdf"}'></a><br><a href="#" data-bbfile='{"resourceUrl":"/bbcswebdav/b"}'>notes.zip</a></div>
+            <p>Read <a href="https://example.org/">this</a> first.</p>
+            <p><a href="#" data-bbtype="embedded-app" data-bbfile='{"displayName":"Example clip"}'></a></p>
+            """#
+        let blocks = teacherBlocks(html, page: page).map { block in
+            switch block {
+            case .text(let text): return "text " + String(text.characters)
+            case .heading(let text): return "heading " + String(text.characters)
+            case .notice(let text): return "notice " + String(text.characters)
+            case .file(let name, let url, let video): return "\(video ? "video" : "file") \(name) \(url.absoluteString)"
+            }
+        }
+        XCTAssertEqual(blocks, [
+            "heading Week 1", "notice This material is for personal use only.",
+            "file slides.pdf \(Toledo.site)/bbcswebdav/a", "file notes.zip \(Toledo.site)/bbcswebdav/b",
+            "text Read this first.", "video Watch the video: Example clip \(page)",
+        ])
     }
 
     @MainActor func testKnowsLoginPages() {

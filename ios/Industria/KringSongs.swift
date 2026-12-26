@@ -1,13 +1,11 @@
-/// The songs of the student associations in Leuven. Their writers still hold the rights, so the app
+/// The songs of the other student associations in Leuven. Their writers still hold the rights, so the app
 /// opens the page with the text instead of shipping it.
 struct KringSong {
     let kring: String
     let url: String
     var title: String { t("Song of \(kring)", "Kringlied \(kring)", "Chanson de \(kring)") }
 
-    /// Industria first, then by name.
     static let all = [
-        KringSong(kring: "Industria", url: "https://www.academia-studentica.eu/wiki/nl/index.php/Industria#Lied"),
         KringSong(kring: "Alfa", url: "https://www.academia-studentica.eu/wiki/nl/index.php/Alfa#Lied"),
         KringSong(kring: "Apolloon", url: "https://www.academia-studentica.eu/wiki/nl/index.php/Apolloon#Lied"),
         KringSong(kring: "Atlas", url: "https://www.atlasleuven.be/kringlied/"),

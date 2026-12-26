@@ -158,7 +158,7 @@ struct AnnouncementCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            if open { Text(teacherText(announcement.html)).padding(.top, 8) }
+            if open { TeacherContent(html: announcement.html).padding(.top, 8) }
         }
         .cardStyle()
         .overlay(alignment: .leading) {

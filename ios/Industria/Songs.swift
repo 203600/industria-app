@@ -8,7 +8,8 @@ struct Song: Codable, Equatable, Hashable {
 }
 
 /// The songs that come with the app, in songs.json, which the Android app uses too. Only add songs there
-/// that are no longer under copyright: the writer died more than 70 years ago or nobody knows who it was.
+/// that are no longer under copyright (the writer died more than 70 years ago or nobody knows who it was)
+/// or whose owner gave permission, such as Industria for its own songs.
 enum Songs {
     static let shipped: [Song] = Bundle.main.url(forResource: "songs", withExtension: "json")
         .flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode([Song].self, from: $0) } ?? []
@@ -25,11 +26,16 @@ struct SongsView: View {
     var body: some View {
         let words = Search.plain(query)
         let songs = model.allSongs.filter { words.isEmpty || Search.plain($0.title).contains(words) || Search.plain($0.text).contains(words) }
-        // Only Industria's own song until someone asks for more.
-        let kringen = words.isEmpty ? Array(KringSong.all.prefix(allKringen ? KringSong.all.count : 1)) : KringSong.all.filter { Search.plain($0.title).contains(words) }
+        let kringen = words.isEmpty ? (allKringen ? KringSong.all : []) : KringSong.all.filter { Search.plain($0.title).contains(words) }
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 TextField(t("Search a title or a line", "Zoek een titel of een regel", "Cherche un titre ou une ligne"), text: $query).textFieldStyle(.roundedBorder).autocorrectionDisabled()
+                if words.isEmpty {
+                    Button { allKringen.toggle() } label: {
+                        Text(allKringen ? t("Show fewer", "Minder tonen", "Afficher moins") : t("Songs of other student associations", "Liederen van andere Leuvense kringen", "Chansons des autres cercles de Louvain")).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered).controlSize(.large)
+                }
                 ForEach(kringen, id: \.kring) { song in
                     Button { openURL(URL(string: song.url)!) } label: {
                         VStack(alignment: .leading, spacing: 2) {
@@ -39,12 +45,6 @@ struct SongsView: View {
                         .multilineTextAlignment(.leading).cardStyle()
                     }
                     .buttonStyle(.plain)
-                }
-                if words.isEmpty {
-                    Button { allKringen.toggle() } label: {
-                        Text(allKringen ? t("Show fewer", "Minder tonen", "Afficher moins") : t("Songs of all student associations", "Liederen van alle Leuvense kringen", "Chansons de tous les cercles de Louvain")).frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered).controlSize(.large)
                 }
                 // Newer songs are still under copyright, so those stay on Rondgezang's own site.
                 Button { openURL(URL(string: Links.rondgezang)!) } label: { Text(t("More songs on Rondgezang", "Meer liederen op Rondgezang", "Plus de chansons sur Rondgezang")).frame(maxWidth: .infinity) }.buttonStyle(.bordered).controlSize(.large)
@@ -60,7 +60,7 @@ struct SongsView: View {
                 }
                 if songs.isEmpty && kringen.isEmpty { Text(t("No song found.", "Geen lied gevonden.", "Aucune chanson trouvée.")).foregroundStyle(.secondary) }
                 Button { adding = true } label: { Text(t("Add your own song", "Eigen lied toevoegen", "Ajouter ta chanson")).frame(maxWidth: .infinity) }.buttonStyle(.bordered).controlSize(.large)
-                Text(t("Most of these texts come from Rondgezang. They are no longer under copyright. Songs that you add stay on this phone.", "De meeste teksten komen van Rondgezang. Er rust geen auteursrecht meer op. Liederen die je toevoegt, blijven op deze telefoon.", "La plupart des textes viennent de Rondgezang. Ils ne sont plus protégés par le droit d'auteur. Les chansons que tu ajoutes restent sur ce téléphone."))
+                Text(t("Most of these texts come from Rondgezang. They are no longer under copyright, and Industria gave permission for its own songs. Songs that you add stay on this phone.", "De meeste teksten komen van Rondgezang. Er rust geen auteursrecht meer op, en Industria gaf toestemming voor de eigen liederen. Liederen die je toevoegt, blijven op deze telefoon.", "La plupart des textes viennent de Rondgezang. Ils ne sont plus protégés par le droit d'auteur, et Industria a donné son accord pour ses propres chansons. Les chansons que tu ajoutes restent sur ce téléphone."))
                     .font(.footnote).foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding(20)
