@@ -196,7 +196,7 @@ final class ScreensTests: XCTestCase {
 
     func testSettings() {
         app.buttons["Settings"].tap()
-        XCTAssertTrue(app.switches["Activities"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.switches["Classes"].waitForExistence(timeout: 5))
         shot("settings")
         // Below the reminders and calendars.
         let today = app.buttons["Move Today up"]
