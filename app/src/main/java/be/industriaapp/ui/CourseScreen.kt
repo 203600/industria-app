@@ -189,15 +189,12 @@ private fun ContentCard(course: Course, item: ContentItem, folder: String?, sour
                     Text(item.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 }
             }
-            if (hasBody && (open || !expands)) HtmlText(item.html, actions.openLink, page = page)
+            if (hasBody && (open || !expands)) TeacherContent(item.html, actions.openLink, page)
             if (open && expands) {
                 Loaded(item.id, load = { source.attachments(course.id, item.id) }) { files ->
-                    Column {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         files.forEach { file ->
-                            TextButton({ actions.openFile(course.id, item.id, file) }) {
-                                Icon(Icons.Rounded.AttachFile, contentDescription = null)
-                                Text(file.name)
-                            }
+                            FileRow(file.name) { actions.openFile(course.id, item.id, file) }
                         }
                         if (isBody || files.isEmpty() && !hasBody) {
                             TextButton({ actions.open(page) }) { Text(t("Open this in Toledo", "Open dit in Toledo", "Ouvrir dans Toledo")) }
