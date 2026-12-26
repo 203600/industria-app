@@ -461,8 +461,9 @@ final class ScreensTests: XCTestCase {
         shot("ski-map")
         begin.tap()
         XCTAssertTrue(begin.waitForNonExistence(timeout: 30))
+        XCTAssertTrue(app.webViews.buttons["Brake"].waitForExistence(timeout: 10))
         // Long enough to be on the way.
-        _ = app.buttons["Never"].waitForExistence(timeout: 12)
+        app.webViews.buttons["Faster"].press(forDuration: 8)
         shot("ski")
     }
 
