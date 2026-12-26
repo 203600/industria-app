@@ -28,12 +28,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import be.industriaapp.data.Search
 import be.industriaapp.data.Song
+import be.industriaapp.data.kringSongs
 import be.industriaapp.t
 
 /** [open] is the title of the song on screen. An empty title is a new one. */
 @Composable
-fun SongsScreen(shipped: List<Song>, own: List<Song>, open: String?, onOpen: (String?) -> Unit, onOwn: (List<Song>) -> Unit, onMore: () -> Unit, onBack: () -> Unit) {
+fun SongsScreen(shipped: List<Song>, own: List<Song>, open: String?, onOpen: (String?) -> Unit, onOwn: (List<Song>) -> Unit, onWeb: (String) -> Unit, onBack: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
+    var allKringen by rememberSaveable { mutableStateOf(false) }
     val songs = (shipped + own).sortedBy { Search.plain(it.title) }
     val song = songs.find { it.title == open }
     BackHandler { if (open == null) onBack() else onOpen(null) }
@@ -51,6 +53,8 @@ fun SongsScreen(shipped: List<Song>, own: List<Song>, open: String?, onOpen: (St
             else -> {
                 ReaderBar(t("Songbook", "Liederboek", "Chansonnier"), null, onBack)
                 val found = songs.filter { s -> Search.plain(query).let { it in Search.plain(s.title) || it in Search.plain(s.text) } }
+                // Only Industria's own song until someone asks for more.
+                val kringen = if (query.isBlank()) kringSongs.take(if (allKringen) kringSongs.size else 1) else kringSongs.filter { Search.plain(query) in Search.plain(kringTitle(it.kring)) }
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = screenPadding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     item {
                         OutlinedTextField(
@@ -58,8 +62,21 @@ fun SongsScreen(shipped: List<Song>, own: List<Song>, open: String?, onOpen: (St
                             placeholder = { Text(t("Search a title or a line", "Zoek een titel of een regel", "Cherche un titre ou une ligne")) },
                         )
                     }
+                    items(kringen) {
+                        Card({ onWeb(it.url) }, Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(MaterialTheme.colorScheme.primaryContainer)) {
+                            Column(Modifier.padding(16.dp)) {
+                                Text(kringTitle(it.kring), style = MaterialTheme.typography.titleMedium)
+                                Text(t("Opens the page with the text", "Opent de pagina met de tekst", "Ouvre la page avec le texte"))
+                            }
+                        }
+                    }
+                    if (query.isBlank()) item {
+                        OutlinedButton({ allKringen = !allKringen }, Modifier.fillMaxWidth()) {
+                            Text(if (allKringen) t("Show fewer", "Minder tonen", "Afficher moins") else t("Songs of all student associations", "Liederen van alle Leuvense kringen", "Chansons de tous les cercles de Louvain"))
+                        }
+                    }
                     // Newer songs are still under copyright, so those stay on Rondgezang's own site.
-                    item { OutlinedButton(onMore, Modifier.fillMaxWidth()) { Text(t("More songs on Rondgezang", "Meer liederen op Rondgezang", "Plus de chansons sur Rondgezang")) } }
+                    item { OutlinedButton({ onWeb(Links.RONDGEZANG) }, Modifier.fillMaxWidth()) { Text(t("More songs on Rondgezang", "Meer liederen op Rondgezang", "Plus de chansons sur Rondgezang")) } }
                     items(found) {
                         Card({ onOpen(it.title) }, Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
                             Column(Modifier.padding(16.dp)) {
@@ -68,7 +85,7 @@ fun SongsScreen(shipped: List<Song>, own: List<Song>, open: String?, onOpen: (St
                             }
                         }
                     }
-                    if (found.isEmpty()) item { EmptyNote(t("No song found.", "Geen lied gevonden.", "Aucune chanson trouvée.")) }
+                    if (found.isEmpty() && kringen.isEmpty()) item { EmptyNote(t("No song found.", "Geen lied gevonden.", "Aucune chanson trouvée.")) }
                     item { OutlinedButton({ onOpen("") }, Modifier.fillMaxWidth()) { Text(t("Add your own song", "Eigen lied toevoegen", "Ajouter ta chanson")) } }
                     item {
                         Text(
@@ -81,6 +98,8 @@ fun SongsScreen(shipped: List<Song>, own: List<Song>, open: String?, onOpen: (St
         }
     }
 }
+
+private fun kringTitle(kring: String) = t("Song of $kring", "Kringlied $kring", "Chanson de $kring")
 
 @Composable
 private fun NewSong(songs: List<Song>, onSave: (Song) -> Unit, onBack: () -> Unit) {

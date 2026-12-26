@@ -57,7 +57,7 @@ import org.json.JSONTokener
 fun opensInApp(url: String): Boolean {
     val uri = Uri.parse(url)
     val host = uri.host ?: return false
-    return uri.scheme == "https" && listOf("industria.be", "kuleuven.be", "kuleuven.cloud", "alma.be", "outlook.office.com", "rondgezang.be")
+    return uri.scheme == "https" && listOf("industria.be", "kuleuven.be", "kuleuven.cloud", "alma.be", "outlook.office.com", "rondgezang.be", "academia-studentica.eu", "atlasleuven.be", "klaleuven.be")
         .any { host == it || host.endsWith(".$it") }
 }
 
