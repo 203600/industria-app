@@ -1,21 +1,22 @@
-// The running game with someone's own figure, on a street in Leuven. The rules are in run.js.
+// The running game with someone's own figure, on a street in Leuven or up the spiral of Campus Groep T. The rules are in run.js.
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { buildFigure } from './figure.js'
 import { JETON, LANE, jump, move, newRun, score, slide, step } from './run.js'
+import { Shapes, drawn } from './shapes.js'
+import { Spiral } from './spiral.js'
 
 const WORDS = {
   en: {
-    title: 'Praesidium Run', play: 'Play', again: 'Play again', best: 'Best', points: 'points', record: 'New record!', over: 'Ouch!', paused: 'Paused', on: 'Go on',
+    title: 'Praesidium Run', play: 'Play', again: 'Play again', best: 'Best', points: 'points', record: 'New record!', over: 'Ouch!', paused: 'Paused', on: 'Go on', street: 'Street', spiral: 'Spiral', route: 'Route', floor: 'Floor',
     how: ['Swipe left or right to change lanes', 'Swipe up to jump over the books', 'Swipe down to slide under BLOK', `Each Recup jeton is worth ${JETON} points`],
   },
   nl: {
-    title: 'Praesidium Run', play: 'Spelen', again: 'Opnieuw', best: 'Record', points: 'punten', record: 'Nieuw record!', over: 'Au!', paused: 'Gepauzeerd', on: 'Verder',
+    title: 'Praesidium Run', play: 'Spelen', again: 'Opnieuw', best: 'Record', points: 'punten', record: 'Nieuw record!', over: 'Au!', paused: 'Gepauzeerd', on: 'Verder', street: 'Straat', spiral: 'Spiraal', route: 'Route', floor: 'Verdieping',
     how: ['Veeg naar links of rechts om opzij te gaan', 'Veeg omhoog om over de boeken te springen', 'Veeg omlaag om onder BLOK door te glijden', `Elke jeton van de Recup is ${JETON} punten waard`],
   },
   fr: {
-    title: 'Praesidium Run', play: 'Jouer', again: 'Rejouer', best: 'Record', points: 'points', record: 'Nouveau record !', over: 'Aïe !', paused: 'En pause', on: 'Continuer',
+    title: 'Praesidium Run', play: 'Jouer', again: 'Rejouer', best: 'Record', points: 'points', record: 'Nouveau record !', over: 'Aïe !', paused: 'En pause', on: 'Continuer', street: 'Rue', spiral: 'Spirale', route: 'Parcours', floor: 'Étage',
     how: ['Glisse à gauche ou à droite pour changer de voie', 'Glisse vers le haut pour sauter par-dessus les livres', 'Glisse vers le bas pour passer sous BLOK', `Chaque jeton du Recup vaut ${JETON} points`],
   },
 }
@@ -30,51 +31,16 @@ canvas { position: fixed; inset: 0; touch-action: none }
 #card { position: fixed; left: 16px; right: 16px; bottom: 16px; max-width: 420px; margin: 0 auto; box-sizing: border-box; padding: 18px 20px 20px; border-radius: 20px; background: #0b1020e6; text-align: center }
 #card h1 { margin: 0 0 6px; font-size: 26px } #card p { margin: 0 0 14px; line-height: 1.5 } #card ul { list-style: none; margin: 0 0 14px; padding: 0; line-height: 1.6; font-size: 15px }
 #card strong { font-size: 44px; line-height: 1.1; display: block; font-variant-numeric: tabular-nums }
+#routes { display: flex; gap: 6px; margin: 0 0 12px; padding: 4px; border-radius: 26px; background: #ffffff1f }
+#card #routes button { min-height: 44px; font-size: 16px; border-radius: 22px; background: none }
+#card #routes button[aria-pressed=true] { background: #fff; color: #0b1020 }
 #card button { font: inherit; font-weight: 700; font-size: 18px; width: 100%; min-height: 52px; border: 0; border-radius: 26px; background: #d23850; color: #fff }
 [hidden] { display: none !important }`
 
 const SCALE = 0.43, FAR = 70
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 
-// ---- Things made of simple shapes, each one mesh ----
-
-/** Collects shapes with a colour, and makes one mesh of them. */
-class Shapes {
-  constructor() { this.parts = [] }
-
-  add(geometry, color, [x = 0, y = 0, z = 0] = [], [rx = 0, ry = 0, rz = 0] = []) {
-    const part = geometry.index ? geometry.toNonIndexed() : geometry
-    part.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z))
-    const c = new THREE.Color(color), n = part.attributes.position.count, colors = new Float32Array(n * 3)
-    for (let i = 0; i < n; i++) c.toArray(colors, i * 3)
-    part.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-    part.deleteAttribute('uv')
-    this.parts.push(part)
-    return this
-  }
-
-  box(w, h, d, color, at, turn) { return this.add(new THREE.BoxGeometry(w, h, d), color, at, turn) }
-  rod(r, long, color, at, turn, sides = 10) { return this.add(new THREE.CylinderGeometry(r, r, long, sides), color, at, turn) }
-
-  /** A rod from one point to another. */
-  link(a, b, r, color) {
-    const from = new THREE.Vector3(...a), to = new THREE.Vector3(...b), long = from.distanceTo(to)
-    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize()), e = new THREE.Euler().setFromQuaternion(q)
-    return this.add(new THREE.CylinderGeometry(r, r, long, 8), color, from.lerp(to, 0.5).toArray(), [e.x, e.y, e.z])
-  }
-
-  geometry() { return mergeGeometries(this.parts) }
-}
-
-function drawn(width, height, draw) {
-  const canvas = document.createElement('canvas')
-  canvas.width = width; canvas.height = height
-  draw(canvas.getContext('2d'), width, height)
-  const map = new THREE.CanvasTexture(canvas)
-  map.colorSpace = THREE.SRGBColorSpace
-  map.anisotropy = 8
-  return map
-}
+// ---- Things in the way, and the jeton ----
 
 /** The face of a real Recup jeton: their logo twice, the lower one upside down. */
 function jetonFace(pen, w) {
@@ -138,6 +104,15 @@ function models(night) {
     .box(0.34, 0.22, 0.26, '#8a6a45', [0.48, 0.92, 0]).box(0.3, 0.02, 0.22, '#5c452b', [0.48, 1.035, 0]).rod(0.09, 0.03, '#c9ccd3', [-0.06, 0.32, 0.03], [Math.PI / 2, 0, 0], 16)
     .box(0.13, 0.03, 0.08, dark, [-0.06, 0.18, 0.1]).add(new THREE.SphereGeometry(0.045, 10, 8), '#fff6c9', [0.36, 0.76, 0])
 
+  // A folded ping-pong table on wheels, like the ones inside Groep T.
+  const table = new Shapes()
+  for (const s of [-1, 1]) {
+    table.box(1.14, 1.2, 0.05, '#2f7a58', [0, 0.86, s * 0.13], [s * -0.07, 0, 0]).box(1.18, 0.05, 0.07, '#f3f5f4', [0, 1.46, s * 0.09]).box(1.18, 0.05, 0.07, '#f3f5f4', [0, 0.26, s * 0.17]).box(0.03, 1.2, 0.056, '#f3f5f4', [0, 0.86, s * 0.132], [s * -0.07, 0, 0])
+    for (const x of [-0.575, 0.575]) table.box(0.04, 1.2, 0.07, '#f3f5f4', [x, 0.86, s * 0.13], [s * -0.07, 0, 0])
+    for (const x of [-0.42, 0.42]) table.rod(0.07, 0.05, '#1b1d24', [x, 0.07, s * 0.28], [0, 0, Math.PI / 2], 14).link([x, 0.09, s * 0.28], [x, 0.34, 0], 0.02, '#3a3f4d')
+  }
+  table.rod(0.09, 0.02, '#c62a3f', [0.2, 0.95, 0.19], [Math.PI / 2 - 0.07, 0, 0], 20).box(0.03, 0.13, 0.02, '#8a6a45', [0.2, 0.83, 0.2])
+
   const gate = new Shapes()
   for (const x of [-0.6, 0.6]) gate.rod(0.045, 1.95, '#e9ebf0', [x, 0.97, 0]).box(0.24, 0.06, 0.5, '#3a3f4d', [x, 0.03, 0])
   gate.box(1.24, 0.06, 0.1, '#b3202f', [0, 1.93, 0]).box(1.24, 0.06, 0.1, '#b3202f', [0, 1.13, 0])
@@ -160,7 +135,7 @@ function models(night) {
   const coin = new THREE.Group()
   coin.add(jeton)
   const one = (shapes) => new THREE.Mesh(shapes.geometry(), solid)
-  return { crates: one(crates), books: one(books), bike: one(bike), gate: gates, coin }
+  return { crates: one(crates), books: one(books), bike: one(bike), table: one(table), gate: gates, coin }
 }
 
 // ---- The street ----
@@ -196,9 +171,19 @@ function house(i, random, material, glass) {
   return { group, wide }
 }
 
+/** The street. Like the spiral, it says where something on the way is, and moves along with the runner. */
 class Street {
-  constructor(scene, night) {
-    this.scene = scene
+  constructor(night) {
+    const scene = this.root = new THREE.Group()
+    this.sky = night ? '#141a33' : '#bcd3f2'
+    this.above = night ? '#070a18' : '#5b93e0'
+    this.fog = [28, FAR]
+    this.climb = 0
+    this.bounce = night ? '#2b2f45' : '#b8a99a'
+    this.turnIn = 1
+    this.follow = 0.62
+    this.stand = { x: null, side: 0, eye: 1.5, look: 0.25 }
+    this.looks = {}
     this.parts = []
     let seed = 11
     const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
@@ -279,6 +264,8 @@ class Street {
     scene.add(far)
   }
 
+  at(ahead, across, up) { return { x: across, y: up, z: -ahead, turn: 0 } }
+
   go(metres) {
     this.stones.offset.y += metres / 2
     for (const { things, long } of this.parts) for (const thing of things) {
@@ -305,13 +292,8 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
   document.head.append(page('style', { textContent: STYLE }))
   document.body.append(canvas, top, card)
 
-  const scene = new THREE.Scene(), sky = night ? '#141a33' : '#bcd3f2'
-  scene.background = drawn(4, 256, (pen, w, h) => {
-    const fade = pen.createLinearGradient(0, 0, 0, h)
-    for (const [at, color] of night ? [[0, '#070a18'], [0.6, sky], [1, sky]] : [[0, '#5b93e0'], [0.58, sky], [1, sky]]) fade.addColorStop(at, color)
-    pen.fillStyle = fade; pen.fillRect(0, 0, w, h)
-  })
-  scene.fog = new THREE.Fog(sky, 28, FAR)
+  const scene = new THREE.Scene()
+  scene.fog = new THREE.Fog('#fff', 28, FAR)
   const room = new THREE.PMREMGenerator(renderer)
   scene.environment = room.fromScene(new RoomEnvironment(), 0.04).texture
   scene.environmentIntensity = night ? 0.3 : 0.5
@@ -319,8 +301,10 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
   const sun = new THREE.DirectionalLight(night ? '#aebcf5' : '#fff1dc', night ? 1.3 : 2.3), front = new THREE.DirectionalLight('#ffffff', night ? 0.9 : 0.7)
   sun.position.set(5, 9, 6)
   front.position.set(-3, 3, 8)
-  scene.add(sun, front, new THREE.HemisphereLight(night ? '#7f8cc8' : '#e6f0ff', night ? '#2b2f45' : '#b8a99a', night ? 0.9 : 1.1))
-  const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 160), street = new Street(scene, night), made = models(night)
+  const around = new THREE.HemisphereLight(night ? '#7f8cc8' : '#e6f0ff', '#fff', night ? 0.9 : 1.1)
+  scene.add(sun, front, around)
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 160), made = models(night), routes = {}
+  let route, name
 
   // The feet of the figure are on the ground of `runner`.
   const runner = new THREE.Group(), figure = buildFigure(look, { simple: true }), part = (name) => figure.getObjectByName(name)
@@ -346,13 +330,15 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
     let object = shown.get(thing)
     if (!object) {
       object = spare[kind]?.pop()
-      if (!object) { object = new THREE.Group(); object.add(made[kind].clone()); if (kind !== 'coin') object.add(shadow(1.5, kind === 'gate' ? 0.6 : 1.3)); scene.add(object) }
+      if (!object) { object = new THREE.Group(); object.add(made[kind].clone()); if (kind !== 'coin') object.add(shadow(1.5, kind === 'gate' ? 0.6 : 1.3)); object.rotation.order = 'YXZ'; scene.add(object) }
       object.userData.kind = kind
       shown.set(thing, object)
     }
-    object.position.set(thing.lane * LANE, kind === 'coin' ? thing.y : 0, run.z - thing.z)
+    const ahead = thing.z - run.z, spot = route.at(ahead, thing.lane * LANE, kind === 'coin' ? thing.y : 0)
+    object.position.copy(spot)
+    object.rotation.set(route.climb, spot.turn + (kind === 'coin' ? clock * 3 + thing.z * 0.4 : 0), 0)
     // Out of the way of the camera.
-    object.visible = object.position.z < 1.6
+    object.visible = ahead > -1.6
     return object
   }
 
@@ -361,10 +347,35 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
     card.replaceChildren(page('h1', { textContent: title }), ...inside, Object.assign(page('button', { textContent: button }), { onclick: go }))
     card.hidden = false
   }
-  const ready = () => show(words.title, [list(words.how), ...(best ? [page('p', { textContent: `${words.best}: ${best}` })] : [])], words.play)
+  const ready = () => show(words.title, [list(words.how), ...(best ? [page('p', { textContent: `${words.best}: ${best}` })] : []), choice()], words.play)
+  /** The two buttons to choose where to run. */
+  const choice = () => {
+    const row = page('div', { id: 'routes', role: 'group', ariaLabel: words.route }), buttons = ['spiral', 'street'].map((to) => page('button', { textContent: words[to], ariaPressed: String(to === name), onclick: () => {
+      take(to)
+      for (const b of buttons) b.ariaPressed = String(b.textContent === words[to])
+    } }))
+    row.append(...buttons)
+    return row
+  }
+  /** Goes to a route. Each one is made the first time it's needed. */
+  function take(to) {
+    if (route) scene.remove(route.root)
+    name = to
+    route = routes[to] ??= to === 'street' ? new Street(night) : new Spiral(night, words.floor)
+    scene.add(route.root)
+    scene.background?.dispose()
+    scene.background = drawn(4, 256, (pen, w, h) => {
+      const fade = pen.createLinearGradient(0, 0, 0, h)
+      for (const [at, color] of [[0, route.above], [0.58, route.sky], [1, route.sky]]) fade.addColorStop(at, color)
+      pen.fillStyle = fade; pen.fillRect(0, 0, w, h)
+    })
+    around.groundColor.set(route.bounce)
+    scene.fog.color.set(route.sky);
+    [scene.fog.near, scene.fog.far] = route.fog
+  }
   const list = (lines) => { const l = page('ul'); l.append(...lines.map((textContent) => page('li', { textContent }))); return l }
   function go() {
-    if (mode !== 'paused') { run = newRun(); since = 0 }
+    if (mode !== 'paused') { run = newRun(); since = 0; route.go(0, 0) }
     mode = 'run'
     card.hidden = true
     top.hidden = false
@@ -386,7 +397,7 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
     run.things = []
     run.coins = []
     top.hidden = true
-    show(record ? words.record : words.over, [page('strong', { textContent: result }), page('p', { textContent: `${words.points}, ${words.best.toLowerCase()} ${best}` })], words.again)
+    show(record ? words.record : words.over, [page('strong', { textContent: result }), page('p', { textContent: `${words.points}, ${words.best.toLowerCase()} ${best}` }), choice()], words.again)
   }
 
   const act = { ArrowLeft: () => move(run, -1), ArrowRight: () => move(run, 1), ArrowUp: () => jump(run), ArrowDown: () => slide(run) }
@@ -419,7 +430,7 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
     clock += time
     if (mode === 'run') {
       const before = run.z, events = step(run, time)
-      street.go(run.z - before)
+      route.go(run.z - before, run.z)
       stride += (run.z - before) * 1.75
       if (events.includes('hit')) { mode = 'fallen'; since = 0; shake = 1 }
       const text = `${score(run)} ${run.jetons}`
@@ -429,11 +440,14 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
 
     const running = mode === 'run' || mode === 'paused', still = mode === 'ready' || mode === 'over' || mode === 'record'
     // Turns to the player before and after the game.
-    facing = near(facing, still ? 0.25 * Math.sin(clock * 0.6) : Math.PI, 9, time)
+    facing = near(facing, still ? route.stand.side * 0.9 + 0.25 * Math.sin(clock * 0.6) : Math.PI, 9, time)
     const sliding = running && run.slide > 0 && run.y < 0.3
     lie = near(lie, mode === 'fallen' ? 1.35 : sliding ? 1.2 : 0, sliding ? 22 : 12, time)
     const cheer = mode === 'record' ? Math.abs(Math.sin(since * 5)) * 0.35 : 0, step2 = running && run.y === 0 && !sliding ? Math.abs(Math.sin(stride)) * 0.07 : 0
-    runner.position.set(run.x, run.y + step2 + cheer + Math.sin(Math.min(lie, 1.57)) * 0.36, sliding || mode === 'fallen' ? -0.35 * lie : 0)
+    // Where the figure is seen: in its lane, or before and after the game at its own spot.
+    standing = near(standing, still ? 1 : 0, still ? 4 : 9, time)
+    const x = run.x + ((route.stand.x ?? run.x) - run.x) * standing
+    runner.position.set(x, run.y + step2 + cheer + Math.sin(Math.min(lie, 1.57)) * 0.36, sliding || mode === 'fallen' ? -0.35 * lie : 0)
     // A little sideways while sliding, so that more than the hair shows.
     aside = near(aside, sliding ? 0.75 : 0, 14, time)
     runner.rotation.set(lie, facing + aside, 0)
@@ -454,27 +468,33 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
     head.rotation.y = mode === 'over' ? Math.sin(since * 7) * 0.3 * Math.max(0, 1 - since / 1.6) : 0
     const blink = Math.max(0, 1 - Math.abs((clock * 1000 % 3700) - 110) / 90)
     for (const eye of eyes) eye.scale.y = mode === 'fallen' ? 0.12 : 1 - blink * 0.88
-    below.position.x = run.x
+    below.position.x = x
+    below.rotation.x = route.climb
     below.scale.setScalar(1 - Math.min(0.5, run.y * 0.35))
 
     const used = new Set()
-    for (const thing of run.things) used.add(place(thing, thing.kind))
-    for (const coin of run.coins) if (!coin.taken) { const c = place(coin, 'coin'); c.rotation.y = clock * 3 + coin.z * 0.4; used.add(c) }
+    for (const thing of run.things) used.add(place(thing, route.looks[thing.kind] ?? thing.kind))
+    for (const coin of run.coins) if (!coin.taken) used.add(place(coin, 'coin'))
     for (const [thing, object] of shown) if (!used.has(object)) { object.visible = false; (spare[object.userData.kind] ??= []).push(object); shown.delete(thing) }
 
     shake = Math.max(0, shake - time * 2.5)
     // Close by to look at the figure, and from behind and above to run. The card covers the lower part of the page.
-    const [y, z, ahead] = still ? [1.5, 4.6, 0.25] : [3.05, 5.3, 1.25], quick = still ? 3 : 5
-    camera.position.x = near(camera.position.x, run.x * (still ? 1 : 0.62), 9, time) + (Math.random() - 0.5) * shake * 0.12
-    camera.position.y = near(camera.position.y, y, quick, time) + (Math.random() - 0.5) * shake * 0.12
-    camera.position.z = near(camera.position.z, z, quick, time)
+    const [y, z, ahead] = still ? [route.stand.eye, 4.6, route.stand.look] : [3.05, 5.3, 1.25], quick = still ? 3 : 5
+    eye2.set(near(eye2.x, x * (still ? 1 : route.follow), 9, time), near(eye2.y, y, quick, time), near(eye2.z, z, quick, time))
     look2.y = near(look2.y, ahead, quick, time)
     look2.z = near(look2.z, still ? 0 : -3.2, quick, time)
-    camera.lookAt(camera.position.x, look2.y, look2.z)
+    // On the spiral the camera follows the bend. Standing still, it looks straight at the figure.
+    turned = near(turned, still ? 0 : 1, quick, time)
+    const on = (ahead, along, up) => {
+      const spot = route.at(ahead, along, up), side = route.stand.side
+      return new THREE.Vector3(along - ahead * Math.sin(side), up, -ahead * Math.cos(side)).lerp(new THREE.Vector3(spot.x, spot.y, spot.z), turned)
+    }
+    camera.position.copy(on(-eye2.z, eye2.x, eye2.y)).add(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, 0).multiplyScalar(shake * 0.12))
+    camera.lookAt(on(-look2.z * route.turnIn, eye2.x, look2.y - (route.turnIn - 1) * turned * 0.75))
     renderer.render(scene, camera)
   }
-  const look2 = new THREE.Vector3(0, 0.25, 0)
-  camera.position.set(0, 1.5, 4.6)
+  const eye2 = new THREE.Vector3(0, 1.5, 4.6), look2 = new THREE.Vector3(0, 0.25, 0)
+  let turned = 0, standing = 1
 
   let before = performance.now()
   if (!window.still) renderer.setAnimationLoop((now) => {
@@ -485,7 +505,8 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
     if (slow > 0.026 && sharp > 1) { sharp = Math.max(1, sharp * 0.75); slow = 0.016; renderer.setPixelRatio(sharp) }
     draw(Math.min(0.05, time))
   })
-  if (window.still) window.game = { draw, go, act, pause, get run() { return run }, get mode() { return mode }, renderer }
+  if (window.still) window.game = { draw, go, act, pause, take, get run() { return run }, get mode() { return mode }, renderer }
+  take('spiral')
   ready()
   return true
 }
