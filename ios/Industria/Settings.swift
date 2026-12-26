@@ -84,6 +84,8 @@ private let reminderChoices: [(PlanKind, [Int])] = [
 ]
 
 struct SettingsView: View {
+    /// Just the settings that the agenda uses.
+    var agendaOnly = false
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var refused = false
@@ -120,14 +122,16 @@ struct SettingsView: View {
         @Bindable var model = model
         NavigationStack {
             Form {
-                Section {
-                    LanguagePicker()
-                } header: {
-                    Text(t("Language", "Taal", "Langue"))
-                } footer: {
-                    Text(t("Phone uses your phone's language, or English when the app doesn't have it.", "Telefoon gebruikt de taal van je telefoon, of Engels als de app die niet heeft.", "Téléphone utilise la langue de ton téléphone, ou l'anglais si l'appli ne l'a pas."))
+                if !agendaOnly {
+                    Section {
+                        LanguagePicker()
+                    } header: {
+                        Text(t("Language", "Taal", "Langue"))
+                    } footer: {
+                        Text(t("Phone uses your phone's language, or English when the app doesn't have it.", "Telefoon gebruikt de taal van je telefoon, of Engels als de app die niet heeft.", "Téléphone utilise la langue de ton téléphone, ou l'anglais si l'appli ne l'a pas."))
+                    }
+                    Section { Button(t("Show the walkthrough again", "Rondleiding opnieuw tonen", "Revoir la visite guidée")) { touring = true } }
                 }
-                Section { Button(t("Show the walkthrough again", "Rondleiding opnieuw tonen", "Revoir la visite guidée")) { touring = true } }
                 Section {
                     ForEach(reminderChoices, id: \.0) { kind, choices in
                         Toggle(name(kind), isOn: Binding(
@@ -152,39 +156,41 @@ struct SettingsView: View {
                            "Une notification avant que quelque chose commence. Ouvre l'appli au moins une fois par semaine, pour qu'elle connaisse les changements."))
                 }
                 PhoneCalendarSection()
-                Section {
-                    ForEach(Array(model.settings.home.enumerated()), id: \.element) { index, section in
-                        HStack {
-                            Text(section.label)
-                            Spacer()
-                            Button(t("Move \(section.label) up", "\(section.label) omhoog", "Monter \(section.label)"), systemImage: "chevron.up") {
-                                model.settings.move(section, by: -1)
+                if !agendaOnly {
+                    Section {
+                        ForEach(Array(model.settings.home.enumerated()), id: \.element) { index, section in
+                            HStack {
+                                Text(section.label)
+                                Spacer()
+                                Button(t("Move \(section.label) up", "\(section.label) omhoog", "Monter \(section.label)"), systemImage: "chevron.up") {
+                                    model.settings.move(section, by: -1)
+                                }
+                                .disabled(index == 0)
+                                Button(t("Move \(section.label) down", "\(section.label) omlaag", "Descendre \(section.label)"), systemImage: "chevron.down") {
+                                    model.settings.move(section, by: 1)
+                                }
+                                .disabled(index == model.settings.home.count - 1).padding(.horizontal, 8)
+                                Toggle(section.label, isOn: Binding(
+                                    get: { !model.settings.hidden.contains(section) },
+                                    set: { if $0 { model.settings.hidden.remove(section) } else { model.settings.hidden.insert(section) } }))
+                                    .labelsHidden()
                             }
-                            .disabled(index == 0)
-                            Button(t("Move \(section.label) down", "\(section.label) omlaag", "Descendre \(section.label)"), systemImage: "chevron.down") {
-                                model.settings.move(section, by: 1)
-                            }
-                            .disabled(index == model.settings.home.count - 1).padding(.horizontal, 8)
-                            Toggle(section.label, isOn: Binding(
-                                get: { !model.settings.hidden.contains(section) },
-                                set: { if $0 { model.settings.hidden.remove(section) } else { model.settings.hidden.insert(section) } }))
-                                .labelsHidden()
+                            .labelStyle(.iconOnly).buttonStyle(.borderless)
                         }
-                        .labelStyle(.iconOnly).buttonStyle(.borderless)
+                    } header: {
+                        Text(t("Your Home screen", "Jouw startscherm", "Ton écran d'accueil"))
                     }
-                } header: {
-                    Text(t("Your Home screen", "Jouw startscherm", "Ton écran d'accueil"))
-                }
-                Section {
-                    if let update = model.update {
-                        Link(t("Update to version \(update.version)", "Updaten naar versie \(update.version)", "Passer à la version \(update.version)"), destination: URL(string: AppUpdate.help)!)
+                    Section {
+                        if let update = model.update {
+                            Link(t("Update to version \(update.version)", "Updaten naar versie \(update.version)", "Passer à la version \(update.version)"), destination: URL(string: AppUpdate.help)!)
+                        }
+                    } footer: {
+                        Text(t("You have version \(AppUpdate.installedVersion).", "Je hebt versie \(AppUpdate.installedVersion).", "Tu as la version \(AppUpdate.installedVersion)."))
                     }
-                } footer: {
-                    Text(t("You have version \(AppUpdate.installedVersion).", "Je hebt versie \(AppUpdate.installedVersion).", "Tu as la version \(AppUpdate.installedVersion)."))
                 }
             }
             .fullScreenCover(isPresented: $touring) { TourView { touring = false } }
-            .navigationTitle(t("Settings", "Instellingen", "Réglages")).navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(agendaOnly ? t("Agenda settings", "Instellingen agenda", "Réglages de l'agenda") : t("Settings", "Instellingen", "Réglages")).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(t("Done", "Klaar", "OK")) { dismiss() } } }
         }
     }

@@ -323,6 +323,17 @@ final class ScreensTests: XCTestCase {
         shot("bomb-boom")
     }
 
+    func testAgendaSettings() {
+        app.buttons["tab agenda"].tap()
+        app.buttons["Agenda settings"].tap()
+        XCTAssertTrue(app.navigationBars["Agenda settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.switches["Classes"].exists)
+        XCTAssertFalse(app.staticTexts["Language"].exists)
+        shot("agenda-settings")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["Agenda settings"].waitForExistence(timeout: 5))
+    }
+
     func testBoardGames() {
         func square(_ name: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch }
         app.buttons["tab games"].tap()
