@@ -20,6 +20,11 @@ export const TEAMS = {
   1: ['#10127e', '#f5d92e'], 2: ['#2f43f0', '#ffffff'], 3: ['#4a4a4a', '#ee7a22'], 4: ['#dcf50a', '#14161d'], 5: ['#a5e4f7', '#e8c81e'], 6: ['#1b1c21', '#ffffff'], 7: ['#e5161d', '#ffffff'], 8: ['#0fb0a6', '#14161d'], 9: ['#8f13c6', '#f5e02e'], 10: ['#f5770f', '#14161d'], 11: ['#646b6f', '#ffffff'],
   12: ['#f7f7f5', '#1f8a2c'], 13: ['#cf1016', '#14161d'], 14: ['#0d7d1c', '#ffffff'], 15: ['#850d12', '#ffffff'], 16: ['#12c51d', '#ffffff'], 17: ['#c0ac9a', '#1f3f94'], 18: ['#f7e414', '#ee5a22'], 20: ['#cdeec0', '#1f3f94'], 21: ['#0b3320', '#ecf02e'],
 }
+/** The stripes on the cheeks of the runners, in the colours of the ribbon of their kring. A team without a ribbon has the colours of its shirt. */
+export const RIBBONS = {
+  1: ['#2348b5', '#c9ced6'], 2: ['#2f5fd0', '#f6f6f2'], 3: ['#23863c', '#f5d13a'], 4: ['#2348b5', '#f6f6f2'], 5: ['#2348b5', '#f5d13a'], 7: ['#f6f6f2', '#d8222f'], 11: ['#2348b5', '#d8222f'], 12: ['#23863c', '#f6f6f2'], 13: ['#d8222f', '#f6f6f2'],
+  14: ['#23863c', '#f6f6f2'], 16: ['#2348b5', '#23863c'],
+}
 // How wide and deep the stand of a team is, and how high in front and at the back. Teams without one have a party tent.
 const SIZES = {
   1: [5.2, 5.2, 5.8, 5.2],  2: [6.2, 5.2, 6.1, 5.4], 3: [5.2, 5.2, 6.3, 5.2], 4: [5.2, 8.3, 6.6, 5.6], 5: [6.2, 4.1, 5.8, 4.9], 7: [5.2, 5.2, 5.8, 5.4], 11: [5.2, 7.25, 6.05, 5.3], 12: [5.2, 5.2, 5.75, 5.2], 13: [5.2, 5.2, 6.3, 5.2], 14: [5.2, 5.2, 5.2, 4.7], 16: [6.2, 4.1, 5.8, 4.9],

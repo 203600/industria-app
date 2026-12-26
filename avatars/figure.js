@@ -368,7 +368,7 @@ function addFace(group, person) {
       c.lerp(stubble, 0.6 * Math.max(lip, jaw) * dots)
     }
     // Two stripes of paint on each cheek, for the supporters.
-    person.paint?.forEach((color, i) => {
+    person.run?.paint?.forEach((color, i) => {
       const along = a - 0.68, across = el + 0.17 + i * 0.135 - along * 0.28
       c.lerp(new THREE.Color(color), 0.92 * smooth(0.21, 0.17, Math.abs(along)) * smooth(0.055, 0.035, Math.abs(across)))
     })
@@ -454,7 +454,8 @@ function addMouth(group, person) {
   const middle = (u) => -0.475 + (u * u - 0.35) * (person.open ? 0.075 : 0.145 * smile)
   const line = (at, thick) => {
     const points = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].map((u) => onFace(u * wide, at(u), 0.006)), material = matte(color, 0.55)
-    group.add(tube(points, thick, material, false, 40), ...[points[0], points.at(-1)].map((p) => mesh(ball, material, p, [thick, thick, thick])))
+    // 'fine' keeps the lips whole on the runners of the other teams.
+    group.add(Object.assign(tube(points, thick, material, false, 40), { name: 'fine' }), ...[points[0], points.at(-1)].map((p) => mesh(ball, material, p, [thick, thick, thick])))
   }
   if (person.open) {
     // A wide laugh, with teeth and a tongue.

@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { buildFigure } from './figure.js'
-import { Course, barrier } from './course.js'
+import { Course, RIBBONS, barrier } from './course.js'
 import { JETON, KEG, LANE, SKY, ahead, jump, laps, move, newRun, score, slide, step } from './run.js'
 import { Shapes, drawn, forget, joined } from './shapes.js'
 import { Skye } from './skye.js'
@@ -56,7 +56,7 @@ canvas { position: fixed; inset: 0; touch-action: none }
 const MATES = 8
 const SCALE = 0.43, FAR = 70
 /** Industria's running shirt: grey, darker towards the hem, with number 11 and the logo in white. */
-const KIT = { color: '#646b6f', low: '#26282b', number: '11', logo: true }
+const KIT = { color: '#646b6f', low: '#26282b', number: '11', logo: true, paint: RIBBONS[11] }
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 
 // ---- Things in the way, and the jeton ----
@@ -345,8 +345,8 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
   const start = (one) => {
     const busy = new Set([...shown.values()].map((other) => other.runner)), free = () => racers.filter((other) => !busy.has(other))
     while (!free().length && racers.length < RACERS) enter()
-    // One of those who weren't seen for the longest time.
-    one.runner = pick(free().sort((a, b) => (a.seen ?? 0) - (b.seen ?? 0)).slice(0, 3))
+    // Someone who has a reason to look around, or one of those who weren't seen for the longest time.
+    one.runner = free().find(({ userData, seen = -99 }) => userData.likes === parts.name && clock - seen > 20) ?? pick(free().sort((a, b) => (a.seen ?? 0) - (b.seen ?? 0)).slice(0, 3))
     one.runner.seen = clock
     one.place.clear()
     one.place.add(one.runner)
@@ -362,9 +362,12 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
     }
     leg.rotation.x = swing * 0.95; legLeft.rotation.x = -swing * 0.95
     arm.rotation.set(-swing * 0.9, 0, 0); armLeft.rotation.set(swing * 0.9, 0, 0)
-    // The runner of Farmaceutica looks back when you come close.
-    const { head } = one.runner.userData, far = ahead(run, thing) + on
-    if (head) head.rotation.y = Math.sign(thing.lane - run.lane || 1) * 2.25 * smooth(15, 10, far) * smooth(1, 3, far)
+    // An easter egg: some runners watch one member of the praesidium go by.
+    const { head, likes } = one.runner.userData, far = ahead(run, thing) + on, beside = (thing.lane - run.lane) * LANE
+    if (head) {
+      const look = parts.name === likes ? Math.sign(beside || 1) * Math.min(2.4, Math.PI - Math.atan2(Math.abs(beside), far)) * smooth(16, 12, far) : 0
+      head.rotation.y += (look - head.rotation.y) * 0.16
+    }
     one.place.rotation.set(low * 1.2, Math.PI + low * 0.7, 0)
     one.place.position.y = 3.6 * 0.4 * Math.cos(low * 1.2) + low * 0.36 + hop * 0.95 + Math.abs(swing) * 0.07 * (1 - low)
   }
