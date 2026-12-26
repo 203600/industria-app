@@ -65,7 +65,7 @@ app can't be updated on phones that already have it.
 `npm run build` there to make the page that the app shows. `seal.mjs` locks each figure with the name of its owner. The
 list with names and looks isn't in this repository.
 
-The same page has Praesidium Run: `run.js` has the rules, `game.js` draws it `spiral.js` makes the spiral of Groep T and `students.js` the made-up students on it. `node --test run.test.mjs` plays 60 streets
+The same page has Praesidium Run: `run.js` has the rules, `game.js` draws it, `spiral.js` makes the spiral of Groep T, `course.js` the course of the 24-hour run and `students.js` the made-up students and runners. `node --test run.test.mjs` plays 60 runs on each route
 to check that there's always a way through.
 
 ## Logo

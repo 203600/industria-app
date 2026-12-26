@@ -1,8 +1,9 @@
 import SwiftUI
 
-enum Game: Hashable { case picker, wiezen, poepen, mexico, bomb, undercover, four, chess }
+enum Game: Hashable { case picker, wiezen, poepen, mexico, bomb, undercover, four, chess, run }
 
 struct GamesView: View {
+    @Environment(AppModel.self) private var model
     @Binding var path: [Game]
 
     var body: some View {
@@ -10,6 +11,11 @@ struct GamesView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(t("For Recup, your kot or a break between classes", "Voor in Recup, op kot of tussen de lessen", "Pour Recup, le kot ou entre deux cours")).foregroundStyle(.secondary)
+                    if model.ownFigure != nil {
+                        NavigationLink(value: Game.run) {
+                            card(runName, t("Run through Leuven with your own figure, dodge everything and collect Recup jetons. Only for the praesidium.", "Ren door Leuven met je eigen figuur, ontwijk alles en verzamel jetons van de Recup. Alleen voor het praesidium.", "Cours dans Louvain avec ta propre figurine, évite tout et ramasse des jetons du Recup. Réservé au praesidium."), "figure.run", .navy)
+                        }
+                    }
                     NavigationLink(value: Game.picker) {
                         card(t("Finger picker", "Vingerkiezer", "Doigt au hasard"), t("Everyone puts a finger on the screen, and the app picks someone, makes teams or decides the order.", "Iedereen legt een vinger op het scherm en de app kiest iemand, maakt teams of bepaalt de volgorde.", "Chacun pose un doigt sur l'écran, et l'appli choisit quelqu'un, forme des équipes ou décide de l'ordre."), "hand.point.up.left.fill", .logoRed)
                     }
@@ -49,6 +55,7 @@ struct GamesView: View {
                 case .undercover: UndercoverView()
                 case .four: FourView()
                 case .chess: ChessView()
+                case .run: if let look = model.ownFigure { RunView(look: look) }
                 }
             }
         }

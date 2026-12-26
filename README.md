@@ -37,7 +37,7 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 - Sing along with the songbook, also without internet. It has Industria's own song, and links to the songs of
   other student associations in Leuven.
 - Find information about course books, study help, the ski trip and more.
-- Are you in the praesidium? Then you see a 3D cartoon of yourself when you're logged in, and you can play Praesidium Run with it: up the spiral of Groep T, or through a street in Leuven.
+- Are you in the praesidium? Then you see a 3D cartoon of yourself when you're logged in, and you can play Praesidium Run with it: up the spiral of Groep T, or around the course of the 24-hour run, where you hand the baton to the next runner every lap.
 - Do you help run Industria's site? Then you also get a page to manage activities, shifts and members.
 
 **Games**
@@ -68,7 +68,7 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 | --- | --- | --- |
 | Widgets | agenda, Alma, next activity, Recup, libraries, T-magazine and shortcuts | Alma, next activity, Recup and T-magazine |
 | Reminders | update by themselves | open the app at least once a week to keep them up to date |
-| Praesidium Run | yes | in the next version |
+| Praesidium Run | up the spiral and the 24-hour run | up the spiral and a street, the 24-hour run is in the next version |
 | After installing | keeps working | has to be renewed every 7 days |
 
 # How to install it
