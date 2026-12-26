@@ -1,5 +1,27 @@
 import SwiftUI
 
+/// One of KU Leuven's three exam periods: January, June, or August and September. An exam outside them,
+/// such as a partial exam in November, belongs to the next period. Exams.kt has the same periods.
+struct ExamPeriod: Hashable {
+    enum Part { case winter, summer, resit }
+    let part: Part
+    let year: Int
+
+    init(_ day: Date) {
+        let date = leuvenCalendar.dateComponents([.year, .month], from: day), month = date.month!
+        part = month >= 10 || month <= 2 ? .winter : month <= 7 ? .summer : .resit
+        year = month >= 10 ? date.year! + 1 : date.year!
+    }
+
+    var label: String {
+        switch part {
+        case .winter: return t("Exam period of January \(year)", "Examenperiode januari \(year)", "Session de janvier \(year)")
+        case .summer: return t("Exam period of June \(year)", "Examenperiode juni \(year)", "Session de juin \(year)")
+        case .resit: return t("Exam period of August and September \(year)", "Examenperiode augustus en september \(year)", "Session d'août et septembre \(year)")
+        }
+    }
+}
+
 /// An exam from KU Loket, or one that the student added. Exam.kt reads the same.
 struct Exam: Codable, Equatable, Identifiable {
     var title: String
@@ -92,11 +114,14 @@ struct ExamsView: View {
                            "Nog geen examens. KU Loket geeft ze pas door als je examenrooster gepubliceerd is. Tot dan kun je ze zelf toevoegen.",
                            "Pas encore d'examens. KU Loket ne les donne qu'une fois ton horaire publié. D'ici là, tu peux les ajouter toi-même.")).foregroundStyle(.secondary)
                 }
-                ForEach(model.exams) { exam in
-                    if let own = model.personal.first(where: { $0.id == exam.personalId }) {
-                        Button { editing = own } label: { row(exam) }.buttonStyle(.plain)
-                    } else {
-                        row(exam)
+                ForEach(periods, id: \.self) { period in
+                    SectionTitle(period.label)
+                    ForEach(model.exams.filter { ExamPeriod($0.day) == period }) { exam in
+                        if let own = model.personal.first(where: { $0.id == exam.personalId }) {
+                            Button { editing = own } label: { row(exam) }.buttonStyle(.plain)
+                        } else {
+                            row(exam)
+                        }
                     }
                 }
                 Button { page = WebPage(KuLoket.exams) } label: {
@@ -114,6 +139,12 @@ struct ExamsView: View {
         .background(Color.page)
         .navigationTitle(t("Exams", "Examens", "Examens")).navigationBarTitleDisplayMode(.inline)
         .sheet(item: $editing) { PersonalItemEditor(item: $0) }
+    }
+
+    /// The periods that have exams, soonest first.
+    private var periods: [ExamPeriod] {
+        var seen = Set<ExamPeriod>()
+        return model.exams.map { ExamPeriod($0.day) }.filter { seen.insert($0).inserted }
     }
 
     private func row(_ exam: Exam) -> some View {
@@ -140,14 +171,16 @@ struct NextExam: View {
 
     var body: some View {
         if let next = model.exams.first {
-            let more = model.exams.count - 1, countdown = next.countdown(model.today)
+            // Only this exam period, because the next one is months away.
+            let period = ExamPeriod(next.day), more = model.exams.filter { ExamPeriod($0.day) == period }.count - 1
+            let countdown = next.countdown(model.today)
             Button(action: open) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(t("Next exam", "Volgend examen", "Prochain examen"))
                     Text(countdown.prefix(1).uppercased() + countdown.dropFirst()).font(.title.bold())
                     Text(next.title).font(.headline)
                     Text(next.whenText)
-                    if more > 0 { Text(more == 1 ? t("And 1 more after that", "En daarna nog 1", "Et encore 1 après") : t("And \(more) more after that", "En daarna nog \(more)", "Et encore \(more) après")) }
+                    if more > 0 { Text(more == 1 ? t("And 1 more in this exam period", "Daarna nog 1 in deze examenperiode", "Et encore 1 dans cette session") : t("And \(more) more in this exam period", "Daarna nog \(more) in deze examenperiode", "Et encore \(more) dans cette session")) }
                 }
                 .multilineTextAlignment(.leading).foregroundStyle(.white).padding(16).frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.exam, in: RoundedRectangle(cornerRadius: 18))

@@ -21,6 +21,13 @@ final class ExamsTests: XCTestCase {
         XCTAssertNil(Exam.parse(#"{"error":{"code":"x"}}"#))
     }
 
+    func testExamsBelongToAPeriod() {
+        func label(_ month: Int, _ day: Int, year: Int = 2027) -> String { ExamPeriod(leuvenDate(year, month, day)!).label }
+        XCTAssertEqual(Set([label(11, 9, year: 2026), label(1, 11), label(2, 5)]), ["Exam period of January 2027"])
+        XCTAssertEqual(Set([label(6, 1), label(7, 2)]), ["Exam period of June 2027"])
+        XCTAssertEqual(Set([label(8, 16), label(9, 4)]), ["Exam period of August and September 2027"])
+    }
+
     func testExamsJoinThePlan() throws {
         let now = leuvenDate(2027, 1, 10, 8)!, day = 24 * 3600.0
         let own = PersonalItem(title: "Oral", start: now.addingTimeInterval(day), end: now.addingTimeInterval(day + 3600), exam: true)
