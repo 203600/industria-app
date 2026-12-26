@@ -7,6 +7,7 @@ a newer version. You can dismiss that.
 
 | Version | Date | What's new | Android | iPhone |
 | --- | --- | --- | --- | --- |
+| 0.34.1 | 26 December 2026 | Praesidium Run: one swipe moves one lane, and the jetons look like the real ones. | [Download](https://github.com/203600/industria-app/raw/ef9e42c8b08d/downloads/Industria-Android.apk) |  |
 | 0.34.0 | 26 December 2026 | Friendlier 3D figures, and Praesidium Run: a running game for the praesidium. | [Download](https://github.com/203600/industria-app/raw/1bd4b4e535d9/downloads/Industria-Android.apk) |  |
 | 0.33.0 | 26 December 2026 | More detailed 3D figures, with the shield on the back. | [Download](https://github.com/203600/industria-app/raw/f206f309b0f0/downloads/Industria-Android.apk) |  |
 | 0.32.1 | 26 December 2026 | 3D figures for the praesidium. After an update, the app loads everything again. | [Download](https://github.com/203600/industria-app/raw/5c7c2e59f226/downloads/Industria-Android.apk) | [Download](https://github.com/203600/industria-app/raw/f206f309b0f0/downloads/Industria-iPhone.ipa) |
