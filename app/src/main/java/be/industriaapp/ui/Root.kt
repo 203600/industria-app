@@ -193,7 +193,7 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
         state.copy(calendar = (state.calendar.filter { it.source != CalendarSource.TOLEDO } + toledoState.calendar).sortedBy { it.start })
     }
     val colors = remember(toledoState.courses, state.calendar) {
-        CourseColors(toledoState.courses.sortedBy { it.id }.map { it.name }, state.calendar.filter { !it.allDay }.map { it.title })
+        CourseColors(toledoState.courses.ifEmpty { toledoState.portal?.courses.orEmpty() }.sortedBy { it.id }.map { it.name }, state.calendar.filter { !it.allDay }.map { it.title })
     }
     CompositionLocalProvider(LocalCourseColors provides colors) {
         IndustriaScaffold(combined, toledoState, source, actions, model.pages::page, RecupList::recent, model::messageShown, start = start, onStarted = { model.start.value = null })

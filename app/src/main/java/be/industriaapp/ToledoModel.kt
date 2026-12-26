@@ -8,6 +8,7 @@ import be.industriaapp.data.Announcement
 import be.industriaapp.data.CalendarEntry
 import be.industriaapp.data.Course
 import be.industriaapp.data.NotSignedIn
+import be.industriaapp.data.Portal
 import be.industriaapp.data.Store
 import be.industriaapp.data.Toledo
 import be.industriaapp.data.ToledoRefused
@@ -35,6 +36,8 @@ data class ToledoState(
     val failed: Boolean = false,
     /** It failed because Toledo itself has a problem. */
     val down: Boolean = false,
+    /** From Toledo's start page, only while [down]. */
+    val portal: Portal? = null,
 ) {
     val signedIn get() = userId != null
 }
@@ -63,7 +66,7 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
                 val userId = api.userId()
                 prefs.edit().putBoolean("used", true).apply()
                 val courses = api.courses(userId)
-                mutable.update { it.copy(userId = userId, courses = courses, expired = false) }
+                mutable.update { it.copy(userId = userId, courses = courses, expired = false, portal = null) }
                 coroutineScope {
                     val calendar = async { quietly { api.calendar(Instant.now().minus(1, ChronoUnit.DAYS)) } }
                     val news = courses.take(NEWS_COURSES).map { async { quietly { api.announcements(it, 5) } } }
@@ -76,7 +79,10 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
             } catch (_: NotSignedIn) {
                 mutable.value = ToledoState(expired = prefs.getBoolean("used", false))
             } catch (e: Exception) {
-                mutable.update { it.copy(failed = true, down = (e as? ToledoRefused)?.down == true) }
+                val down = (e as? ToledoRefused)?.down == true
+                val portal = if (down) quietly { api.portal() } else null
+                if (portal != null) prefs.edit().putBoolean("used", true).apply()
+                mutable.update { it.copy(failed = true, down = down, portal = portal) }
             }
             mutable.update { it.copy(loading = false) }
         }
@@ -85,7 +91,7 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
     suspend fun download(url: String, name: String?): File = api.download(url, folder, name)
 
     fun logOut() {
-        clearCookies(Toledo.SITE, "https://toledo.kuleuven.be", "https://www.kuleuven.be", "https://idp.kuleuven.be/idp/")
+        clearCookies(Toledo.SITE, Toledo.PORTAL, Toledo.PORTAL_LOGIN, "https://www.kuleuven.be", "https://idp.kuleuven.be/idp/")
         prefs.edit().clear().apply()
         folder.deleteRecursively()
         store.deadlines = emptyList()
@@ -113,7 +119,7 @@ fun clearCookies(vararg sites: String) {
         val host = android.net.Uri.parse(site).host ?: continue
         val levels = generateSequence(host) { it.substringAfter('.', "") }.takeWhile { '.' in it }.toList()
         for (name in manager.getCookie(site).orEmpty().split(';').map { it.substringBefore('=').trim() }.filter { it.isNotEmpty() }) {
-            for (path in listOf("/", "/idp")) {
+            for (path in listOf("/", "/idp", "/portal")) {
                 manager.setCookie(site, "$name=; Max-Age=0; Path=$path; Secure")
                 levels.forEach { manager.setCookie(site, "$name=; Max-Age=0; Path=$path; Domain=$it; Secure") }
             }

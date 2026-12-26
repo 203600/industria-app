@@ -46,13 +46,38 @@ class ToledoTest {
                 else answers[request.path!!.substringBefore("&since")] ?: MockResponse().setResponseCode(404)
         }
         server.start()
-        toledo = Toledo({ "session=1" }, server.url("").toString().trimEnd('/'))
+        server.url("").toString().trimEnd('/').let { toledo = Toledo({ "session=1" }, it, it) }
     }
 
     @After fun stop() = server.shutdown()
 
     private fun answer(path: String, json: String) {
         answers[path] = MockResponse().setBody(json)
+    }
+
+    @Test fun `reads this year's courses and the updates from the start page`() = runBlocking {
+        answer(
+            "/portal/api/enrollments",
+            """[{"title":"Dynamics","learningUnitId":"U1","academicYear":2627,"available":true,"favorite":false,"type":"bcourse"},
+              {"title":"Students","learningUnitId":"U2","academicYear":0,"available":true,"favorite":true,"type":"community"},
+              {"title":"Statics","learningUnitId":"U3","academicYear":2526,"available":true,"type":"bcourse"},
+              {"title":"Closed","learningUnitId":"U4","academicYear":2627,"available":false,"type":"bcourse"}]""",
+        )
+        answer(
+            "/portal/api/events",
+            """[{"id":1,"title":"Old","source":"Dynamics","date":1700000000000,"dismissed":false},
+              {"id":2,"title":"New slides","source":"Dynamics","date":1800000000000,"dismissed":false},
+              {"id":3,"title":"Gone","source":"Dynamics","date":1800000000001,"dismissed":true}]""",
+        )
+        val portal = toledo.portal()
+        assertEquals(listOf("Students" to true, "Dynamics" to false), portal.courses.map { it.name to it.community })
+        assertEquals(listOf("New slides", "Old"), portal.updates.map { it.title })
+        assertEquals(Instant.ofEpochMilli(1800000000000), portal.updates[0].posted)
+    }
+
+    @Test fun `a login page instead of the start page's data means not logged in`() {
+        answer("/portal/api/enrollments", "<!DOCTYPE html><html></html>")
+        assertThrows(NotSignedIn::class.java) { runBlocking { toledo.portal() } }
     }
 
     @Test fun `lists open courses from every page, last opened first`() = runBlocking {

@@ -64,6 +64,7 @@ fun opensInApp(url: String): Boolean {
 /** True when [address] is the page that a login started with [loginUrl] ends on. */
 fun loginFinished(loginUrl: String, address: String) = when (loginUrl) {
     Toledo.LOGIN -> address.startsWith("${Toledo.SITE}/ultra")
+    Toledo.PORTAL_LOGIN -> address.startsWith("${Toledo.PORTAL}/portal")
     Links.ACCOUNT_LOGIN -> address.startsWith(Links.MY_SIGN_UPS)
     else -> false
 }
@@ -145,7 +146,12 @@ fun InAppWeb(
                                 loading = false
                                 CookieManager.getInstance().flush()
                                 if (loginFinished(url, address)) {
-                                    if (url != Toledo.LOGIN) onClose() else view.evaluateJavascript(Toledo.SIGNED_IN_SCRIPT) { if (it == "200") onClose() }
+                                    val check = when (url) {
+                                        Toledo.LOGIN -> Toledo.SIGNED_IN_SCRIPT
+                                        Toledo.PORTAL_LOGIN -> Toledo.PORTAL_SIGNED_IN_SCRIPT
+                                        else -> null
+                                    }
+                                    if (check == null) onClose() else view.evaluateJavascript(check) { if (it == "200") onClose() }
                                 }
                                 // Not on a bank's page while topping up.
                                 if (url == Links.PRINT && Uri.parse(address).host.orEmpty().endsWith(".kuleuven.be")) {
