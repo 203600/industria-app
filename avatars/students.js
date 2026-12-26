@@ -11,7 +11,7 @@ const LOOKS = [
   { top: '#3f7d6b', skin: '#dba47a', hair: '#17130f', hijab: '#7f97b8', lashes: true, smile: 0.8, bag: '#a14d5c', style: long },
   { top: '#7a5aa6', skin: '#f7d5bf', hair: '#3f6fb0', brow: '#3a2a20', lashes: true, glasses: { shape: 'round', color: '#c9a23a', thick: 0.016 }, tshirt: true, style: { ...long, long: 0.9, fringe: 0.3 } },
   { top: '#5d86b8', skin: '#5b3a28', hair: '#17130f', open: true, beard: 'stubble', tshirt: true, bag: '#38404d', style: { ...short, top: 0.07, sides: 0.04 } },
-  { top: '#d9d5cb', skin: '#eab68f', hair: '#1a1512', smile: 0.7, cap: '#a62b38', tshirt: true, style: { ...short, sides: 0.08 } },
+  { top: '#d9d5cb', skin: '#eab68f', hair: '#1a1512', smile: 0.7, cap: '#a62b38', tshirt: true, style: { ...short, top: 0.07, sides: 0.07 } },
 ]
 export const COUNT = LOOKS.length
 
@@ -93,10 +93,12 @@ export function student(i) {
 // All the other teams, by their number.
 const RUNNING = [2, 4, 7, 1, 14, 9, 8, 5, 16, 12, 21, 17, 13, 10, 18, 3, 20, 15, 6]
 export const RACERS = RUNNING.length
+// Each made-up look comes back for a few teams, with another colour of hijab or cap, or of hair for those who don't have black hair.
+const OTHER = [{}, { hair: '#5a3620', brow: '#40271a', hijab: '#8d3f52', cap: '#1f3f94' }, { hair: '#1f1713', brow: '#1f1713', hijab: '#e4ddd0', cap: '#23262f' }, { hair: '#d0a45c', brow: '#96733c' }]
 
 /** Runner number `i` of another team: the body and the head, both arms, both legs, and the number on the shirt. */
 export function racer(i) {
-  const { top, bag, ...look } = LOOKS[(i * 5 + 1) % COUNT], number = RUNNING[i], [color, print] = TEAMS[number], figure = buildFigure({ ...look, run: { color, print, number } }, { rough: true }), part = (name) => figure.getObjectByName(name)
+  const { top, bag, ...look } = LOOKS[(i * 5 + 1) % COUNT], other = Object.entries(OTHER[Math.floor(i / COUNT)]).filter(([name]) => look[name === 'hair' ? 'brow' : name]), number = RUNNING[i], [color, print] = TEAMS[number], figure = buildFigure({ ...look, ...Object.fromEntries(other), run: { color, print, number } }, { rough: true }), part = (name) => figure.getObjectByName(name)
   for (const name of ['forearm', 'forearmLeft']) part(name).rotation.x = -1.3
   figure.updateMatrixWorld(true)
   const moving = ['arm', 'armLeft', 'leg', 'legLeft'].map(part), names = figure.children.filter((o) => o.name === 'name')
