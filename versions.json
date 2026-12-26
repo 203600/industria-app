@@ -1,4 +1,4 @@
 {
-  "android": {"build": 60, "version": "0.42.0"},
+  "android": {"build": 61, "version": "0.43.0"},
   "iphone": {"build": 42, "version": "0.36.0"}
 }
