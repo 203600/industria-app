@@ -7,6 +7,7 @@ a newer version. You can dismiss that.
 
 | Version | Date | What's new | Android | iPhone |
 | --- | --- | --- | --- | --- |
+| 0.43.1 | 26 December 2026 | The ski game: smooth sharp turns, more speed while carving, a stronger Faster button and a better crouch. | [Download](https://github.com/203600/industria-app/raw/bf1ec67009d8/downloads/Industria-Android.apk) |  |
 | 0.43.0 | 26 December 2026 | The ski game has buttons to brake and go faster, and speed and turning are like in real life. | [Download](https://github.com/203600/industria-app/raw/8b040973787c/downloads/Industria-Android.apk) |  |
 | 0.42.0 | 26 December 2026 | The ski game starts at the hotel and shows the real ski area: choose where to go and take the lifts. In both games, swipe to choose who you are. | [Download](https://github.com/203600/industria-app/raw/c0eec142e145/downloads/Industria-Android.apk) |  |
 | 0.41.0 | 26 December 2026 | A ski game on the real slopes of Les Sybelles, and Praesidium Run for everyone. In both, you choose someone from the praesidium. | [Download](https://github.com/203600/industria-app/raw/89064b771471/downloads/Industria-Android.apk) | [Download](https://github.com/203600/industria-app/raw/3966ba79ffdc/downloads/Industria-iPhone.ipa) |
