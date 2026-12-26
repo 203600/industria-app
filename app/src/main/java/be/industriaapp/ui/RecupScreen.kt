@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -60,6 +61,8 @@ import be.industriaapp.data.Recup
 import be.industriaapp.data.RecupContact
 import be.industriaapp.data.RecupDay
 import be.industriaapp.data.RecupList
+import be.industriaapp.data.RecupPriceGroup
+import be.industriaapp.data.RecupPrices
 import be.industriaapp.data.RecupRole
 import be.industriaapp.data.RecupShift
 import be.industriaapp.t
@@ -74,22 +77,28 @@ private val recupColors = darkColorScheme(
     onSurfaceVariant = Color(0xFFB5B5B5), surfaceContainerLow = Color(0xFF171717), outline = Color(0xFF6E6E6E),
 )
 private const val PHOTOS = "https://fakbarrecup.be/images/2022/07/15"
-private val card = RoundedCornerShape(6.dp)
+internal val recupCard = RoundedCornerShape(6.dp)
 
 @Composable
-fun RecupScreen(state: AppState, actions: UiActions, onAbout: () -> Unit, onBack: () -> Unit, load: suspend () -> Recup) {
+fun RecupScreen(
+    state: AppState, actions: UiActions, onAbout: () -> Unit, onBack: () -> Unit,
+    prices: suspend () -> List<RecupPriceGroup> = RecupPrices::load, load: suspend () -> Recup,
+) {
     BackHandler(onBack = onBack)
     // A night at the bar runs until 5 in the morning.
     val tonight = state.now.minusHours(5).toLocalDate()
     var role by rememberSaveable { mutableStateOf<RecupRole?>(null) }
     var loaded by remember(tonight) { mutableStateOf<Recup?>(null) }
+    var showPrices by rememberSaveable { mutableStateOf(false) }
+    val list = rememberLazyListState()
     MaterialTheme(recupColors, MaterialTheme.shapes, MaterialTheme.typography) {
         Surface(Modifier.fillMaxSize(), color = Color.Black) {
-            LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (showPrices) RecupPricesScreen(actions, { showPrices = false }, prices) else LazyColumn(
+                state = list, contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item { Header(onBack) }
                 item {
                     Row(Modifier.padding(horizontal = 20.dp).height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
-                        PhotoTile("drank-2.jpg", t("Price list", "Prijslijst", "Liste des prix"), t("Our prices", "Onze prijzen", "Nos prix"), Modifier.weight(1f)) { actions.open(RecupList.PRICES) }
+                        PhotoTile("drank-2.jpg", t("Price list", "Prijslijst", "Liste des prix"), t("Our prices", "Onze prijzen", "Nos prix"), Modifier.weight(1f)) { showPrices = true }
                         PhotoTile("rood-2.jpg", t("The bar", "De fakbar", "Le bar"), t("About Recup", "Over Recup", "À propos de Recup"), Modifier.weight(1f), onAbout)
                     }
                 }
@@ -117,7 +126,7 @@ private fun LazyListScope.shifts(
     recup.days.find { it.date == tonight }?.party?.let { item { Column(side) { TonightCard(it) } } }
     if (parties.isNotEmpty()) item {
         Column(side) {
-            Heading(t("Coming up", "Binnenkort", "Bientôt"))
+            RecupHeading(t("Coming up", "Binnenkort", "Bientôt"))
             parties.forEach { day ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(14.dp)) {
                     Text(day.date.short(), Modifier.widthIn(min = 92.dp), color = RecupYellow)
@@ -128,7 +137,7 @@ private fun LazyListScope.shifts(
     }
     item {
         Column(side, Arrangement.spacedBy(8.dp)) {
-            Heading(t("Free shifts", "Vrije shiften", "Shifts libres"))
+            RecupHeading(t("Free shifts", "Vrije shiften", "Shifts libres"))
             Text(
                 t(
                     "Tap a shift to ask ${recup.contact.name} for it. The app copies a message, which you paste in Messenger.",
@@ -141,8 +150,8 @@ private fun LazyListScope.shifts(
     }
     item {
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), Arrangement.spacedBy(8.dp)) {
-            FilterChip(role == null, { onRole(null) }, { Text(t("All", "Alles", "Tout")) }, shape = card)
-            roles.forEach { FilterChip(role == it, { onRole(it) }, { Text(it.label) }, shape = card) }
+            FilterChip(role == null, { onRole(null) }, { Text(t("All", "Alles", "Tout")) }, shape = recupCard)
+            roles.forEach { FilterChip(role == it, { onRole(it) }, { Text(it.label) }, shape = recupCard) }
         }
     }
     if (days.isEmpty()) item { EmptyNote(t("No free shifts in the list right now.", "Er staan nu geen vrije shiften in de lijst.", "Aucun shift libre dans la liste pour le moment."), side) }
@@ -181,14 +190,14 @@ private fun Header(onBack: () -> Unit) {
 }
 
 @Composable
-private fun Heading(text: String) = Text(
-    text, Modifier.padding(top = 14.dp).semantics { heading() }, fontFamily = FontFamily.Serif, style = MaterialTheme.typography.headlineMedium,
+internal fun RecupHeading(text: String, modifier: Modifier = Modifier.padding(top = 14.dp)) = Text(
+    text, modifier.semantics { heading() }, fontFamily = FontFamily.Serif, style = MaterialTheme.typography.headlineMedium,
 )
 
 /** A darkened photo with a yellow button that has the double edge of Recup's site. */
 @Composable
 private fun PhotoTile(photo: String, title: String, button: String, modifier: Modifier, onClick: () -> Unit) {
-    Box(modifier.heightIn(min = 170.dp).clip(card).background(Color(0xFF171717)).clickable(onClick = onClick), Alignment.BottomCenter) {
+    Box(modifier.heightIn(min = 170.dp).clip(recupCard).background(Color(0xFF171717)).clickable(onClick = onClick), Alignment.BottomCenter) {
         AsyncImage("$PHOTOS/$photo", contentDescription = null, Modifier.matchParentSize(), alpha = 0.6f, contentScale = ContentScale.Crop)
         Column(Modifier.padding(horizontal = 8.dp, vertical = 16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
             Text(title.uppercase(), style = MaterialTheme.typography.titleMedium)
@@ -210,7 +219,7 @@ private fun TonightCard(party: String) {
 @Composable
 private fun DayCard(day: RecupDay, contact: RecupContact, state: AppState, actions: UiActions) {
     val clipboard = LocalClipboardManager.current
-    Column(Modifier.fillMaxWidth().clip(card).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(vertical = 12.dp)) {
+    Column(Modifier.fillMaxWidth().clip(recupCard).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(vertical = 12.dp)) {
         Text(day.date.relative(state.today), Modifier.padding(horizontal = 16.dp), fontFamily = FontFamily.Serif, style = MaterialTheme.typography.titleLarge)
         day.party?.let { Text(it, Modifier.padding(horizontal = 16.dp), color = RecupYellow, style = MaterialTheme.typography.labelLarge) }
         day.free.forEach { shift ->
