@@ -4,6 +4,7 @@ import android.webkit.URLUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
@@ -17,6 +18,9 @@ import java.time.temporal.ChronoUnit
 data class Course(val id: String, val name: String, val code: String, val community: Boolean, val lastOpened: Instant?)
 
 data class Announcement(val id: String, val course: String, val title: String, val html: String, val posted: Instant?)
+
+/** What KU Leuven's own start page for Toledo knows: the names of the courses, and what is new in them. */
+data class Portal(val courses: List<Course>, val updates: List<Announcement>)
 
 enum class ContentKind { FOLDER, DOCUMENT, FILE, LINK, TASK, OTHER }
 
@@ -38,7 +42,7 @@ class ToledoRefused(val code: Int) : IOException("Toledo answered $code") {
  * Reads the student's own Toledo data through Blackboard's documented REST API, with the login
  * that the student did on KU Leuven's page. [cookies] gives the login cookies for an address.
  */
-class Toledo(private val cookies: (String) -> String?, private val base: String = SITE) {
+class Toledo(private val cookies: (String) -> String?, private val base: String = SITE, private val portalBase: String = PORTAL) {
     private val api = "$base/learn/api/public"
 
     suspend fun userId(): String = get("$api/v1/users/me").getString("id")
@@ -179,6 +183,32 @@ class Toledo(private val cookies: (String) -> String?, private val base: String 
         throw IOException("Too many redirects")
     }
 
+    /** The start page has no texts of updates, only their titles. Its course numbers differ from Blackboard's. */
+    suspend fun portal(): Portal {
+        val enrolled = portalList("enrollments").filter { it.optBoolean("available", true) }
+        // Courses of earlier years stay in the list. Year 0 is for what isn't tied to a year.
+        val year = enrolled.maxOfOrNull { it.optInt("academicYear") } ?: 0
+        val courses = enrolled.filter { it.optInt("academicYear") in setOf(0, year) }.sortedByDescending { it.optBoolean("favorite") }.mapNotNull {
+            val name = it.text("title") ?: return@mapNotNull null
+            Course(it.text("learningUnitId") ?: name, name, "", community = it.text("type") == "community", lastOpened = null)
+        }.distinctBy { it.id }
+        val updates = portalList("events").filter { !it.optBoolean("dismissed") }.mapNotNull {
+            val title = it.text("title") ?: return@mapNotNull null
+            Announcement(it.text("id") ?: title, it.text("source").orEmpty(), title, "", it.optLong("date").takeIf { ms -> ms > 0 }?.let(Instant::ofEpochMilli))
+        }.distinctBy { it.id }.sortedByDescending { it.posted ?: Instant.EPOCH }.take(20)
+        return Portal(courses, updates)
+    }
+
+    private suspend fun portalList(name: String): List<JSONObject> {
+        val list = try {
+            JSONArray(getText("$portalBase/portal/api/$name"))
+        } catch (_: JSONException) {
+            // The login page instead of the data.
+            throw NotSignedIn()
+        }
+        return List(list.length()) { list.getJSONObject(it) }
+    }
+
     private suspend fun pages(first: String): List<JSONObject> {
         val all = mutableListOf<JSONObject>()
         var next: String? = first
@@ -190,11 +220,13 @@ class Toledo(private val cookies: (String) -> String?, private val base: String 
         return all
     }
 
-    private suspend fun get(url: String): JSONObject = withContext(Dispatchers.IO) {
+    private suspend fun get(url: String) = JSONObject(getText(url))
+
+    private suspend fun getText(url: String): String = withContext(Dispatchers.IO) {
         val connection = connect(URL(url))
         try {
             when (val code = connection.responseCode) {
-                200 -> JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                200 -> connection.inputStream.bufferedReader().use { it.readText() }
                 401 -> throw NotSignedIn()
                 else -> throw ToledoRefused(code)
             }
@@ -216,11 +248,14 @@ class Toledo(private val cookies: (String) -> String?, private val base: String 
         const val LOGIN = "$SITE/ultra/course"
         /** KU Leuven's own start page for Toledo. It runs apart from [SITE], so it can work while that is down. */
         const val PORTAL = "https://toledo.kuleuven.be"
+        /** The same start page, opened to log in to it. The app closes it when that is done. */
+        const val PORTAL_LOGIN = "$PORTAL/portal/#/home"
         /**
          * Asks Toledo on its own page whether the student is logged in, and gives 200 if so. The address alone
          * doesn't tell, because an error page or an ended login can have the same one.
          */
         const val SIGNED_IN_SCRIPT = "(function(){try{var r=new XMLHttpRequest();r.open('GET','/learn/api/public/v1/users/me',false);r.send();return r.status}catch(e){return 0}})()"
+        const val PORTAL_SIGNED_IN_SCRIPT = "(function(){try{var r=new XMLHttpRequest();r.open('GET','/portal/api/enrollments',false);r.send();return r.status==200&&r.responseText.trim().charAt(0)=='['?200:0}catch(e){return 0}})()"
         private const val MAX_REDIRECTS = 6
         private const val MAX_PAGES = 10
 

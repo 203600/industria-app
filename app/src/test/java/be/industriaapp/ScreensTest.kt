@@ -221,9 +221,21 @@ class ScreensTest {
         compose.onNodeWithText("Your courses can't be reached right now").assertExists()
         compose.onNodeWithText("Try again").assertExists()
         shot("toledo-down")
+        compose.onNodeWithText("Show my courses and updates").performClick()
         compose.onNodeWithText("Open Toledo's start page").performClick()
         compose.onNodeWithText("Log in with KU Leuven").performClick()
-        assertEquals(listOf(Toledo.PORTAL, Toledo.LOGIN), opened)
+        assertEquals(listOf(Toledo.PORTAL_LOGIN, Toledo.PORTAL, Toledo.LOGIN), opened)
+    }
+
+    @Test fun toledoPortal() {
+        val courses = listOf(Course("A", "Example course A", "", false, null), Course("B", "Example community", "", true, null))
+        val updates = listOf(Announcement("1", "Example course A", "New slides", "", java.time.Instant.parse("2027-02-08T10:00:00Z")))
+        show(fresh, Tab.TOLEDO, ToledoState(failed = true, down = true, portal = be.industriaapp.data.Portal(courses, updates)))
+        compose.onNodeWithText("Show my courses and updates").assertDoesNotExist()
+        shot("toledo-portal")
+        compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(hasText("New slides"))
+        compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(hasText("Example community"))
+        shot("toledo-portal-courses")
     }
 
     private val signedIn = ToledoState(
@@ -312,6 +324,9 @@ class ScreensTest {
     @Test fun loginPages() {
         assertEquals(true, loginFinished(Toledo.LOGIN, "https://ultra.edu.kuleuven.cloud/ultra/course"))
         assertEquals(false, loginFinished(Toledo.LOGIN, "https://idp.kuleuven.be/idp/profile/SAML2/POST/SSO"))
+        assertEquals(true, loginFinished(Toledo.PORTAL_LOGIN, "https://toledo.kuleuven.be/portal/#/home"))
+        assertEquals(false, loginFinished(Toledo.PORTAL_LOGIN, "https://idp.kuleuven.be/idp/profile/SAML2/POST/SSO"))
+        assertEquals(false, loginFinished(Toledo.PORTAL, "https://toledo.kuleuven.be/portal/#/home"))
         assertEquals(false, loginFinished(Toledo.LOGIN, "https://ultra.edu.kuleuven.cloud/auth-saml/saml/login"))
         assertEquals(true, opensInApp("https://kd.industria.be/modules/"))
         assertEquals(false, opensInApp("https://notindustria.be/"))
