@@ -23,6 +23,8 @@ final class AppModel {
     private var accountYear = 0
     /// Their Industria account may open the site's administration.
     private(set) var admin = false
+    /// How their 3D figure looks, for praesidium members who are logged in.
+    private(set) var figure: String?
     /// What the student put in the agenda.
     private(set) var personal: [PersonalItem] = []
     private(set) var timetableImport = TimetableImportState.idle
@@ -88,6 +90,7 @@ final class AppModel {
                 signUps = []
                 shifts = MyShifts(points: 11, shifts: [])
                 admin = true
+                figure = "{ skin: '#f3c9ab', hair: '#4e3323', shirt: 'TEST', style: { front: 0.6, side: 0, top: 0.17, sides: 0.05 } }"
             }
             calendar = [lesson("Example class A", 9, 9, 11), lesson("Example class B", 9, 13, 15), lesson("Example class C", 11, 14, 16)]
             settings.toured = !ProcessInfo.processInfo.arguments.contains("-tour")
@@ -102,6 +105,7 @@ final class AppModel {
             memberYear = store.memberYear
             accountYear = store.accountYear
             admin = store.admin
+            figure = store.figure
             personal = store.personal
             settings = store.settings
             loketExams = store.exams
@@ -210,11 +214,13 @@ final class AppModel {
         setAccount(nil, admin: false)
     }
 
-    private func setAccount(_ year: Int?, admin: Bool) {
+    private func setAccount(_ year: Int?, admin: Bool, figure: String? = nil) {
         accountYear = year ?? 0
         store.accountYear = accountYear
         self.admin = admin
         store.admin = admin
+        self.figure = figure
+        store.figure = figure
     }
 
     /// All shifts of Industria's activities, also the full ones.
@@ -266,7 +272,8 @@ final class AppModel {
         }
         do {
             let account = try await Web.account(cookie: cookie, current: academicYear(today))
-            setAccount(account.year, admin: account.admin)
+            let figure = try await Task.detached { try Figure.of(account.page, figures: Figure.shipped) }.value
+            setAccount(account.year, admin: account.admin, figure: figure)
         } catch {}
     }
 
@@ -417,6 +424,11 @@ private struct Store {
     var accountYear: Int {
         get { defaults.integer(forKey: "accountYear") }
         nonmutating set { defaults.set(newValue, forKey: "accountYear") }
+    }
+
+    var figure: String? {
+        get { defaults.string(forKey: "figure") }
+        nonmutating set { defaults.set(newValue, forKey: "figure") }
     }
 
     var admin: Bool {

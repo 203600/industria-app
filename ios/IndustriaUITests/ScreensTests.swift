@@ -452,7 +452,13 @@ final class ScreensTests: XCTestCase {
         app.launchArguments = ["-demo", "-crew"]
         app.launch()
         app.buttons["tab industria"].tap()
-        XCTAssertTrue(app.buttons["Rewards"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["That's you!"].waitForExistence(timeout: 20))
+        // The simulator needs a moment to draw the figure.
+        _ = app.buttons["Never"].waitForExistence(timeout: 6)
+        shot("figure")
+        // Starts on the figure, which has to leave scrolling to the page.
+        app.swipeUp()
+        XCTAssertTrue(app.buttons["Rewards"].waitForExistence(timeout: 5))
         shot("crew")
         app.buttons["Rewards"].tap()
         XCTAssertTrue(app.staticTexts["9 points to go"].waitForExistence(timeout: 5))

@@ -133,6 +133,7 @@ struct AssociationView: View {
 
     private var overview: some View {
         Page(title: "Industria", subtitle: t("Student association of Engineering Technology at Campus Groep T", "Studentenvereniging van Industriële Ingenieurswetenschappen op Campus Groep T", "Association étudiante de technologie de l'ingénieur au Campus Groep T"), logo: true) {
+            if model.signUps != nil, let figure = model.figure { FigureCard(look: figure).id(figure) }
             if model.signUps != nil, let points = model.shifts?.points { crewPoints(points) }
             if model.signUps != nil && model.admin { adminCard }
             account

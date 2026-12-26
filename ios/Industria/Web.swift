@@ -53,9 +53,10 @@ enum Web {
 
     /// The academic year of the student's membership, or nil when their account page doesn't clearly show one,
     /// and whether they may open the site's administration.
-    static func account(cookie: String, current: Int) async throws -> (year: Int?, admin: Bool) {
-        guard let page = try await accountPage(Links.account, cookie: cookie) else { return (nil, false) }
-        return (try MembershipParser.year(page, current: current), try MembershipParser.isAdmin(page))
+    /// The page itself is for `Figure`; the app doesn't keep it.
+    static func account(cookie: String, current: Int) async throws -> (year: Int?, admin: Bool, page: String) {
+        guard let page = try await accountPage(Links.account, cookie: cookie) else { return (nil, false, "") }
+        return (try MembershipParser.year(page, current: current), try MembershipParser.isAdmin(page), page)
     }
 
     /// All shifts of Industria's activities, also the full ones.

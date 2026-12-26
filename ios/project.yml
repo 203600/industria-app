@@ -11,8 +11,8 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.31.0"
-    CURRENT_PROJECT_VERSION: "35"
+    MARKETING_VERSION: "0.32.0"
+    CURRENT_PROJECT_VERSION: "36"
 targets:
   Industria:
     type: application
@@ -22,6 +22,10 @@ targets:
       - Widgets/WidgetInfo.swift
       # The Android app has the same songbook.
       - path: ../app/src/main/assets/songs.json
+        buildPhase: resources
+      # The 3D figures and the page that shows them, also the same.
+      - path: ../app/src/main/assets/figures
+        type: folder
         buildPhase: resources
     dependencies:
       - package: SwiftSoup
