@@ -34,7 +34,7 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 You don't need any experience. Pick your phone:
 
 - **[I have an Android phone](#android)** (Samsung, Google Pixel, Xiaomi, OnePlus and others). Takes a few minutes, and you only need your phone.
-- **[I have an iPhone](#iphone)**. Takes longer, and you also need a computer and a cable.
+- **[I have an iPhone](#iphone)**. Takes longer, and you also need a computer (Windows, Mac or Linux) and a cable.
 
 You don't need a GitHub account if this page opens for you without logging in.
 
@@ -89,7 +89,7 @@ called **Sideloadly** you can still install it.
 You need:
 
 - an iPhone with iOS 17 or newer (look in **Settings > General > About**)
-- a Windows PC or a Mac
+- a Windows PC or a Mac. Only have Linux? Follow [these steps](#iphone-with-a-linux-pc) instead.
 - the cable of your iPhone
 - an Apple Account (Apple ID). The free one you already use is enough.
 
@@ -144,12 +144,68 @@ Look for **Industria** on your Home Screen.
 
 Done! Next: [set up the app](#set-up-the-app).
 
+### iPhone with a Linux PC
+
+Sideloadly doesn't work on Linux. **iloader** does the same job there. It's free and
+[open source](https://github.com/nab138/iloader). We haven't tried these steps ourselves yet. They follow
+iloader's own instructions, so a button may look a little different.
+
+**Step 1. Install iloader.**
+Go to [iloader.app](https://iloader.app) and download the version for your Linux. Only use that site or
+[its GitHub page](https://github.com/nab138/iloader/releases), because other sites offer copies.
+
+- **Ubuntu, Linux Mint or Debian:** download the **.deb** file. Then open the Terminal and type:
+
+  ```
+  sudo apt install usbmuxd ~/Downloads/iloader-linux-amd64.deb
+  ```
+
+- **Fedora:** download the **.rpm** file and open it to install it. Then type `sudo dnf install usbmuxd` in the
+  Terminal.
+- **Another Linux:** download the **AppImage** file. Right-click it, open **Properties** and allow it to run as a
+  program. Also install **usbmuxd** with your package manager.
+
+usbmuxd lets Linux talk to an iPhone over the cable. Many computers already have it. If your Downloads folder or
+the file has another name, change that part of the command.
+
+**Step 2. Download the app.**
+On the computer, click **[Download Industria for iPhone](downloads/Industria-iPhone.ipa?raw=true)**. You don't need to
+open the file.
+
+**Step 3. Connect your iPhone.**
+Plug it in with the cable and unlock it. If it asks **Trust This Computer?**, tap **Trust** and enter its code.
+
+**Step 4. Sign in.**
+Open iloader. Under **Apple ID**, type the email address and password of your Apple Account and click **Login**.
+Then type the code that Apple sends you.
+
+**Step 5. Install the app.**
+Choose your iPhone under **iDevice**. Click **Import IPA**, choose **Industria-iPhone.ipa** and wait until it says
+that the operation is completed.
+
+**Step 6. Allow the app on your iPhone.**
+Do steps 7, 8 and 9 of [Part 3](#part-3-allow-the-app-on-your-iphone). They are the same.
+
+**Every week:** the app stops opening after 7 days, and iloader doesn't renew it by itself. Do steps 3 to 5 again
+with the same Apple Account. You keep your settings, as long as you don't delete the app. Updating works the
+same way, after you download the newer file.
+
+**Your Apple password:** iloader says that it signs you in with Apple directly. It isn't made by Apple or by us. If you'd
+rather not type your own password there, make a separate free Apple Account for this. Leave **Save
+Credentials** off on a shared computer.
+
+| What you see on Linux | What to do |
+| --- | --- |
+| "No devices found" | Unlock the iPhone, tap **Trust** and try another cable. Check that usbmuxd is installed, restart the computer, and click **Refresh Devices**. |
+| "Login failed" | Check your password and install the newest iloader. Then open **Settings** in iloader, choose **Reset Anisette State** and try again. |
+| "Maximum certificates reached" | Click **Continue**. iloader then replaces the old certificate, so other apps you installed this way may have to be installed again. |
+
 ### Keep it working on iPhone
 
 Apple lets a free account install an app like this for 7 days. After that it won't open until it's renewed.
 You keep your settings and agenda items, as long as you don't delete the app.
 
-- **Automatic:** with automatic refresh on, Sideloadly renews the app in time. The computer has to be on, with
+- **Automatic (Windows and Mac):** with automatic refresh on, Sideloadly renews the app in time. The computer has to be on, with
   the iPhone connected by cable, or on the same Wi-Fi with Wi-Fi sync set up.
 - **By hand:** do steps 4 to 6 again every week, with the same Apple Account.
 
@@ -192,5 +248,6 @@ To remove it, press and hold the app icon and tap **Remove App**. This also dele
 ---
 
 Sources for the iPhone steps: [Sideloadly](https://sideloadly.io/), [Sideloadly FAQ](https://sideloadly.io/faq),
+[iloader](https://github.com/nab138/iloader),
 [Apple on free accounts](https://developer.apple.com/help/account/basics/about-your-developer-account/). Checked on
-25 December 2026. The Industria logo belongs to Industria vzw.
+26 December 2026. The Industria logo belongs to Industria vzw.
