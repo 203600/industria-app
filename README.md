@@ -305,7 +305,8 @@ A short tour shows you around the first time. You can skip it.
 **Do I have to be a member of Industria?** No. Toledo, the agenda, Alma and the games work without an Industria account.
 
 **My courses can't be reached.** Sometimes the part of Toledo with the courses is down, while its start page still works.
-Tap **Try again** later, or open the start page from the app.
+On Android, tap **Show my courses and updates** in the **Toledo** tab and log in. You then see the names of your courses
+and what's new. Opening a course or file works again when Toledo is back.
 
 **My courses or timetable are gone.** KU Leuven logs you out after a while. Log in again in the **Toledo** tab.
 
@@ -328,8 +329,8 @@ GitHub account for that.
 **What the app can see**
 
 - **Passwords:** you type them on the pages of KU Leuven and Industria. The app doesn't read or save them.
-- **Toledo and KU Loket:** once you're logged in, the app reads your courses, files, announcements, deadlines, grades,
-  timetable and exams, to show them to you.
+- **Toledo and KU Loket:** once you're logged in, the app reads your courses, files, announcements, updates, deadlines,
+  grades, timetable and exams, to show them to you.
 - **Your Industria account:** the app reads your sign-ups, shifts, crew points and account page. From the account page, it
   only keeps the year of your membership. The iPhone app doesn't read the account page yet.
 - **Your phone's calendar:** the app only reads the calendars that you choose, and doesn't send them anywhere.
