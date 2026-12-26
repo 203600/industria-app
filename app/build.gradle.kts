@@ -13,8 +13,8 @@ android {
         applicationId = "be.industriaapp"
         minSdk = 26
         targetSdk = 36
-        versionCode = 43
-        versionName = "0.32.0"
+        versionCode = 44
+        versionName = "0.32.1"
     }
 
     signingConfigs {

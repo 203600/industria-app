@@ -154,7 +154,11 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         mutable.update { it.copy(now = LocalDateTime.now()) }
         loadPhone()
         val updated = store.eventsUpdated
-        if (updated == null || Duration.between(updated, Instant.now()) > Duration.ofHours(6)) {
+        val version = getApplication<Application>().run { packageManager.getPackageInfo(packageName, 0).longVersionCode }
+        // A new version of the app can show things that the old one didn't load.
+        val newVersion = store.refreshedBy != version
+        store.refreshedBy = version
+        if (newVersion || updated == null || Duration.between(updated, Instant.now()) > Duration.ofHours(6)) {
             refresh(quiet = true)
         }
         checkForUpdate()

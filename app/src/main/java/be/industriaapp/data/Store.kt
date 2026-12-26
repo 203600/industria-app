@@ -138,6 +138,11 @@ class Store(context: Context) {
         get() = WiezenGame.read(prefs.getString("wiezen", null))
         set(value) = prefs.edit { putString("wiezen", value.write()) }
 
+    /** The version of the app that last loaded everything. */
+    var refreshedBy: Long
+        get() = prefs.getLong("refreshedBy", 0)
+        set(value) = prefs.edit { putLong("refreshedBy", value) }
+
     var eventsUpdated: Instant?
         get() = prefs.getLong("eventsUpdated", 0).takeIf { it > 0 }?.let(Instant::ofEpochMilli)
         set(value) = prefs.edit { putLong("eventsUpdated", value?.toEpochMilli() ?: 0) }
