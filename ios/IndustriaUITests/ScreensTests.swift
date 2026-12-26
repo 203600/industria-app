@@ -329,6 +329,8 @@ final class ScreensTests: XCTestCase {
         for _ in 0..<8 where !(erase.exists && erase.isHittable) { app.swipeUp() }
         shot("erase")
         erase.tap()
+        // A tap while the page still scrolls only stops the scrolling.
+        if !app.alerts.buttons["Cancel"].waitForExistence(timeout: 5) { erase.tap() }
         XCTAssertTrue(app.alerts.buttons["Cancel"].waitForExistence(timeout: 5))
         app.alerts.buttons["Cancel"].tap()
         erase.tap()
