@@ -21,10 +21,10 @@ export class Shapes {
   rod(r, long, color, at, turn, sides = 10) { return this.add(new THREE.CylinderGeometry(r, r, long, sides), color, at, turn) }
 
   /** A rod from one point to another. */
-  link(a, b, r, color) {
+  link(a, b, r, color, sides = 8) {
     const from = new THREE.Vector3(...a), to = new THREE.Vector3(...b), long = from.distanceTo(to)
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize()), e = new THREE.Euler().setFromQuaternion(q)
-    return this.add(new THREE.CylinderGeometry(r, r, long, 8), color, from.lerp(to, 0.5).toArray(), [e.x, e.y, e.z])
+    return this.add(new THREE.CylinderGeometry(r, r, long, sides, 1, sides < 6), color, from.lerp(to, 0.5).toArray(), [e.x, e.y, e.z])
   }
 
   geometry() { return mergeGeometries(this.parts) }

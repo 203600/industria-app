@@ -1,14 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { KEG, LANE, NEEDS, jump, move, newRun, score, slide, step } from './run.js'
+import { KEG, LANE, NEEDS, ahead, jump, move, newRun, score, slide, step } from './run.js'
 
 function seeded(seed) {
   return () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
 }
 
 /** Someone who sees the next row and needs `late` seconds to react. */
-function play(seed, metres, late) {
-  const run = newRun(seeded(seed))
+function play(seed, metres, late, pace) {
+  const run = newRun(seeded(seed), { pace, relay: pace ? { at: 40, every: 528 } : null })
   let since = 0, row = null
   while (!run.over && run.z < metres) {
     const ahead = run.things.filter((thing) => thing.z > run.z - 0.6)
@@ -32,6 +32,26 @@ test('there is always a way through', () => {
   for (let seed = 1; seed <= 60; seed++) assert.equal(play(seed, 4000, 0.3).over, false, `street ${seed}`)
 })
 
+test('there is always a way past the other runners', () => {
+  for (let seed = 1; seed <= 60; seed++) assert.equal(play(seed, 4000, 0.3, 0.45).over, false, `course ${seed}`)
+})
+
+test('other runners go on, and are met where they were planned', () => {
+  const run = Object.assign(newRun(seeded(1), { pace: 0.5 }), { planned: 1e9, things: [{ lane: 0, kind: 'other', z: 20, pace: 0.5 }] })
+  assert.equal(ahead(run, run.things[0]), 10)
+  while (!run.over) step(run, 1 / 60)
+  assert.ok(run.z > 19 && run.z < 20)
+})
+
+test('the road is free where the next runner takes over, and there are no kegs in a relay', () => {
+  const run = newRun(seeded(5), { pace: 0.45, kegs: false, relay: { at: 40, every: 528 } }), rows = new Set()
+  run.jetons = KEG
+  run.coins.push({ lane: 0, z: 2, y: 0.75 })
+  for (; run.z < 3000; run.over = false) { step(run, 1 / 60); for (const thing of run.things) rows.add(thing.z) }
+  for (const z of rows) if (z > 300) assert.ok(Math.abs((z - 40 + 264) % 528 - 264) >= 16, `${z}`)
+  assert.ok(rows.size > 100 && !run.keg && run.jetons > KEG)
+})
+
 test('standing still ends the game', () => {
   const run = newRun(seeded(3))
   for (let i = 0; i < 6000 && !run.over; i++) step(run, 1 / 60)
@@ -41,13 +61,13 @@ test('standing still ends the game', () => {
   assert.equal(score(run), before)
 })
 
-test('books need a jump, a gate needs a slide, crates need another lane', () => {
+test('something low needs a jump, something high a slide, and the rest another lane', () => {
   const meet = (kind, act) => {
     const run = Object.assign(newRun(seeded(1)), { planned: 1e9, things: [{ lane: 0, kind, z: 3 }] })
     for (let i = 0; i < 60; i++) { if (i === 6) act?.(run); step(run, 1 / 60) }
     return !run.over
   }
-  assert.deepEqual(['books', 'gate', 'crates', 'bike'].map((kind) => [undefined, jump, slide, (run) => move(run, 1)].map((act) => meet(kind, act))), [
+  assert.deepEqual(['low', 'high', 'block', 'other'].map((kind) => [undefined, jump, slide, (run) => move(run, 1)].map((act) => meet(kind, act))), [
     [false, true, false, true], [false, false, true, true], [false, false, false, true], [false, false, false, true],
   ])
 })
@@ -63,9 +83,11 @@ test('jetons count, and the lanes end at the sides', () => {
 
 test('a keg comes with enough jetons and takes one hit', () => {
   const coins = Array.from({ length: 3 }, (_, i) => ({ lane: 0, z: 2 + i, y: 0.75 }))
-  const run = Object.assign(newRun(seeded(1)), { planned: 1e9, jetons: KEG - 2, coins, things: [{ lane: 0, kind: 'crates', z: 9 }, { lane: 0, kind: 'crates', z: 40 }] })
+  const run = Object.assign(newRun(seeded(1)), { planned: 1e9, jetons: KEG - 2, found: KEG - 2, coins, things: [{ lane: 0, kind: 'block', z: 9 }, { lane: 0, kind: 'block', z: 40 }] })
   const seen = []
   for (let i = 0; i < 600 && !run.over; i++) seen.push(...step(run, 1 / 60).filter((event) => event !== 'jeton'))
   assert.deepEqual(seen, ['keg', 'lost', 'hit'])
-  assert.equal(run.jetons, KEG + 1)
+  // The keg is paid with the jetons, but their points stay.
+  assert.equal(run.jetons, 1)
+  assert.equal(score(run), Math.floor(run.z) + (KEG + 1) * 5)
 })

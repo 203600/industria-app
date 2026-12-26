@@ -88,8 +88,8 @@ export class Spiral {
     this.follow = 0.8
     // Before the start the figure stands at the rail, with the hall and the dome behind it.
     this.stand = { x: 1.45, side: -1.02, eye: 1.05, look: 0.72 }
-    // Nobody parks a bike in here, but people do stand around talking.
-    this.looks = { bike: 'talk' }
+    // What's in the way here.
+    this.looks = { block: 'plant', other: 'talk', low: 'books', high: 'whiteboard' }
     const white = '#f1f0ec', solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), lit = new THREE.MeshBasicMaterial({ vertexColors: true })
     const glass = night ? lit : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, metalness: 0.2 })
 
