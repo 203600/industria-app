@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import picture from './heights.png'
 import data from './resort.json'
+import { Bumps, WIDE } from './park.js'
 import { EDGE, GAP, HALF, Way, dice } from './slope.js'
 import { Shapes, drawn } from './shapes.js'
 
@@ -41,13 +42,24 @@ const forest = (x, z) => woods[Math.round(spot(z, high)) * wide + Math.round(spo
 /** All the ways together. */
 class Net {
   constructor() {
-    this.ways = runs.map((run) => new Way(pairs(run.line), HALF[run.color], height))
+    this.ways = runs.map((run) => new Way(pairs(run.line), WIDE[run.kind] ?? HALF[run.color], height))
+    // The snowpark, the boardercross and the moguls have their own shapes in the snow.
+    this.bumps = new Map(runs.flatMap(({ kind }, i) => kind ? [[i, new Bumps(this.ways[i], kind)]] : []))
     this.cells = new Map()
     this.ways.forEach((way, w) => way.x.forEach((x, i) => { const key = Math.floor(x / 64) * 4096 + Math.floor(way.z[i] / 64); this.cells.has(key) ? this.cells.get(key).push([w, i]) : this.cells.set(key, [[w, i]]) }))
   }
 
   /** What's close to the square of 64 metres at i, j. */
   around(i, j) { const all = []; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) all.push(...this.cells.get((i + a) * 4096 + j + b) ?? []); return all }
+
+  /** How much higher the snow is on a jump or a bump. `near` only has the ways with those. */
+  bump(x, z, near) {
+    let least = 1e9, on = null, at = 0
+    for (const [w, i] of near) { const way = this.ways[w], d = (x - way.x[i]) ** 2 + (z - way.z[i]) ** 2; if (d < least) { least = d; on = w; at = i } }
+    if (least > 900) return 0
+    const way = this.ways[on], s = Math.sin(way.turn[at]), c = Math.cos(way.turn[at]), dx = x - way.x[at], dz = z - way.z[at]
+    return this.bumps.get(on).high(at * GAP + dx * s + dz * c, dz * s - dx * c)
+  }
 
   /** The height of the snow, on which way it is, how far from the middle of it, and how many metres inside its edge. */
   snow(x, z, near) {
@@ -68,7 +80,8 @@ class Net {
 
 /** Metres between two chairs. */
 export const GAPS = { chair: 24, drag: 16, cabin: 60 }
-const TILE = 64, CELLS = 16, SIZE = TILE / CELLS, N = CELLS + 1, FAR = 4
+// Where there are jumps and bumps, every cell of the snow is divided into FINE by FINE smaller ones.
+const TILE = 64, CELLS = 16, SIZE = TILE / CELLS, N = CELLS + 1, FAR = 4, FINE = 5, SEEN = 2.4
 
 /** Snow with small shadows, so you can see how fast you go. */
 const powder = () => {
@@ -262,6 +275,7 @@ export class Mountain {
     this.scene.remove(tile.mesh)
     tile.mesh.geometry.dispose()
     tile.trees?.dispose()
+    tile.toys?.geometry.dispose()
     tile.poles?.dispose()
   }
 
@@ -277,17 +291,47 @@ export class Mountain {
         if (a && b && a <= N && b <= N) { const k = (b - 1) * N + a - 1; lane[k * 2] = snow.side; lane[k * 2 + 1] = Math.max(-40, snow.inside) }
       }
       this.tiles.set(key, tile = { i, j, y, lane, W })
+      const rough = near.filter(([w, k]) => { const way = this.net.ways[w], far = 34; return this.net.bumps.has(w) && way.x[k] > i * TILE - far && way.x[k] < (i + 1) * TILE + far && way.z[k] > j * TILE - far && way.z[k] < (j + 1) * TILE + far })
+      if (rough.length) this.finer(tile, rough)
     }
     return tile
+  }
+
+  /** A finer square with the jumps and bumps. Under them the snow is the same as in the other squares, so the edges fit. */
+  finer(tile, near) {
+    const { i, j, y, lane, W } = tile, n = CELLS * FINE + 1, step = SIZE / FINE, w = n + 2, extra = new Float32Array(w * w), at = new Float32Array(n * n * 3), normal = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2), lanes = new Float32Array(n * n * 2)
+    for (let b = 0; b < w; b++) for (let a = 0; a < w; a++) extra[b * w + a] = this.net.bump(i * TILE + (a - 1) * step, j * TILE + (b - 1) * step, near)
+    for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
+      const k = b * n + a, o = (b + 1) * w + a + 1, u = Math.min(CELLS - 1, Math.floor(a / FINE)), v = Math.min(CELLS - 1, Math.floor(b / FINE)), s = a / FINE - u, t = b / FINE - v
+      // The slope of the snow, from the corners of the coarse square, and that of the bumps on top.
+      const lean = (d) => { const at = (p, q) => { const c = (v + q + 1) * W + u + p + 1; return (y[c + d] - y[c - d]) / (2 * SIZE) }; return (at(0, 0) * (1 - s) + at(1, 0) * s) * (1 - t) + (at(0, 1) * (1 - s) + at(1, 1) * s) * t }
+      // White on white is hard to see, so the light on the bumps is stronger than in real life.
+      const nx = -lean(1) - SEEN * (extra[o + 1] - extra[o - 1]) / (2 * step), nz = -lean(W) - SEEN * (extra[o + w] - extra[o - w]) / (2 * step), long = Math.hypot(nx, 1, nz)
+      at.set([a * step, this.flat(tile, a * step, b * step) + extra[o], b * step], k * 3)
+      normal.set([nx / long, 1 / long, nz / long], k * 3)
+      uv.set([a * step / SIZE / 4, b * step / SIZE / 4], k * 2)
+      for (const c of [0, 1]) { const get = (p, q) => lane[((v + q) * N + u + p) * 2 + c]; lanes[k * 2 + c] = (get(0, 0) * (1 - s) + get(1, 0) * s) * (1 - t) + (get(0, 1) * (1 - s) + get(1, 1) * s) * t }
+      // No tracks of the snow groomer on moguls.
+      if (extra[o] > 0.02 && this.net.bumps.get(near[0][0]).kind === 'moguls') lanes[k * 2 + 1] = Math.min(-0.6, lanes[k * 2 + 1])
+    }
+    tile.fine = { n, step, w, extra, lists: [['position', at, 3], ['normal', normal, 3], ['uv', uv, 2], ['lane', lanes, 2]] }
+  }
+
+  /** The height in a square without the jumps, `x` and `z` metres from its corner. */
+  flat({ y, W }, x, z) {
+    const u = x / SIZE, v = z / SIZE, a = Math.min(CELLS - 1, Math.floor(u)), b = Math.min(CELLS - 1, Math.floor(v)), s = u - a, t = v - b, k = (b + 1) * W + a + 1
+    const [p, q, r, o] = [y[k], y[k + 1], y[k + W], y[k + W + 1]]
+    return s + t < 1 ? p + (q - p) * s + (r - p) * t : o + (r - o) * (1 - s) + (q - o) * (1 - t)
   }
 
   /** The height of the snow as it's drawn, so that nothing sinks into it. */
   ground(x, z, once = false) {
     const i = Math.floor(x / TILE), j = Math.floor(z / TILE)
     if (once && !this.tiles.has(i * 4096 + j)) return this.net.snow(x, z, this.net.around(i, j)).y
-    const { y, W } = this.tile(i, j), u = (x - i * TILE) / SIZE, v = (z - j * TILE) / SIZE, a = Math.min(CELLS - 1, Math.floor(u)), b = Math.min(CELLS - 1, Math.floor(v)), s = u - a, t = v - b, k = (b + 1) * W + a + 1
-    const [p, q, r, o] = [y[k], y[k + 1], y[k + W], y[k + W + 1]]
-    return s + t < 1 ? p + (q - p) * s + (r - p) * t : o + (r - o) * (1 - s) + (q - o) * (1 - t)
+    const tile = this.tile(i, j), y = this.flat(tile, x - i * TILE, z - j * TILE)
+    if (!tile.fine) return y
+    const { step, n, w, extra } = tile.fine, u = (x - i * TILE) / step, v = (z - j * TILE) / step, a = Math.min(n - 2, Math.floor(u)), b = Math.min(n - 2, Math.floor(v)), s = u - a, t = v - b, k = (b + 1) * w + a + 1
+    return y + (extra[k] * (1 - s) + extra[k + 1] * s) * (1 - t) + (extra[k + w] * (1 - s) + extra[k + w + 1] * s) * t
   }
 
   build(tile) {
@@ -299,8 +343,12 @@ export class Mountain {
       uv.set([a / 4, b / 4], k * 2)
       if (a < CELLS && b < CELLS) index.push(k, k + N, k + 1, k + 1, k + N, k + N + 1)
     }
-    const shape = new THREE.BufferGeometry()
-    for (const [name, list, n] of [['position', at, 3], ['normal', normal, 3], ['uv', uv, 2], ['lane', lane, 2]]) shape.setAttribute(name, new THREE.BufferAttribute(list, n))
+    const shape = new THREE.BufferGeometry(), { fine } = tile
+    if (fine) {
+      index.length = 0
+      for (let b = 0; b < fine.n - 1; b++) for (let a = 0; a < fine.n - 1; a++) { const k = b * fine.n + a; index.push(k, k + fine.n, k + 1, k + 1, k + fine.n, k + fine.n + 1) }
+    }
+    for (const [name, list, n] of fine?.lists ?? [['position', at, 3], ['normal', normal, 3], ['uv', uv, 2], ['lane', lane, 2]]) shape.setAttribute(name, new THREE.BufferAttribute(list, n))
     shape.setIndex(index)
     tile.mesh = new THREE.Mesh(shape, this.snowy)
     tile.mesh.position.set(i * TILE, 0, j * TILE)
@@ -317,6 +365,7 @@ export class Mountain {
       found.forEach(([x, h, z, size, turn], k) => tile.trees.setMatrixAt(k, m.compose(new THREE.Vector3(x, h - 0.2, z), q.setFromAxisAngle(up, turn), new THREE.Vector3(size, size * 1.15, size))))
       tile.mesh.add(tile.trees)
     }
+    this.toys(tile)
     // Poles in the colour of the slope along both sides. The ones on the right have an orange top.
     const near = this.net.around(i, j), posts = []
     for (const [w, k] of near) {
@@ -340,12 +389,36 @@ export class Mountain {
     this.scene.add(tile.mesh)
   }
 
+  /** The boxes and rails in this square, and the colour of the line on the edge of each jump. */
+  toys(tile) {
+    const { i, j } = tile, all = new Shapes(), here = (way, one, s) => { const { x, z, turn } = way.at(s, one.side); return Math.floor(x / TILE) === i && Math.floor(z / TILE) === j ? { x, z, turn } : null }
+    let some = false
+    const put = (way, one, s, size, color, up) => {
+      const at = here(way, one, s)
+      if (!at) return
+      const dx = Math.sin(at.turn), dz = Math.cos(at.turn), l = size[2] / 2, [front, behind] = [1, -1].map((e) => this.ground(at.x + dx * l * e, at.z + dz * l * e, true))
+      some = true
+      all.box(...size, color, [at.x - i * TILE, (front + behind) / 2 + up, at.z - j * TILE], [Math.atan2(behind - front, size[2]), at.turn, 0, 'YXZ'])
+    }
+    for (const [w, { jumps, boxes }] of this.net.bumps) {
+      const way = this.net.ways[w]
+      if (Math.hypot(way.x[0] - i * TILE, way.z[0] - j * TILE) > way.long + 200) continue
+      for (const one of jumps) put(way, one, one.s - 0.45, [one.half * 2 - 0.6, 0.05, 0.3], one.color, 0.03)
+      for (const one of boxes) {
+        const mid = one.s + one.long / 2
+        put(way, one, mid, [one.half * 2, one.half < 0.4 ? 0.12 : 0.3, one.long], one.color, one.high - (one.half < 0.4 ? 0.06 : 0.15))
+        if (one.half < 0.4) for (const e of [-0.35, 0.35]) put(way, one, mid + one.long * e, [0.1, one.high, 0.1], '#8d95a3', one.high / 2 - 0.05)
+      }
+    }
+    if (some) { tile.toys = new THREE.Mesh(all.geometry(), this.solid); tile.mesh.add(tile.toys) }
+  }
+
   /** Makes the snow around a place. Mostly one square at a time, so the game stays smooth. */
   follow(x, z, all = false) {
     const ci = Math.floor(x / TILE), cj = Math.floor(z / TILE), todo = []
     for (let i = ci - FAR; i <= ci + FAR; i++) for (let j = cj - FAR; j <= cj + FAR; j++) { const tile = this.tiles.get(i * 4096 + j); if (!tile?.mesh) todo.push([Math.max(Math.abs(i - ci), Math.abs(j - cj)), i, j]) }
     todo.sort((a, b) => a[0] - b[0])
-    for (const [, i, j] of all ? todo : todo.slice(0, 2)) this.build(this.tile(i, j))
+    for (const [, i, j] of all ? todo : todo.slice(0, 2)) { const tile = this.tile(i, j); this.build(tile); if (tile.fine && !all) break }
     for (const [key, { i, j }] of this.tiles) if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) > FAR + 1) this.drop(key)
     // The far mountain starts where the last full ring of squares ends.
     const ring = (todo.length > 2 && !all ? todo[2][0] : FAR + 1) - 1

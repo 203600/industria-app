@@ -48,7 +48,8 @@ export class Routes {
    */
   find(from, goal, { hardest = 'black', closed = new Set() } = {}) {
     const top = LEVELS.indexOf(hardest)
-    const mayRun = (i) => !closed.has(`run ${i}`) && LEVELS.indexOf(this.runs[i].color) <= top, mayLift = (i) => !closed.has(`lift ${i}`)
+    // Nobody has to go through a snowpark or a boardercross to get somewhere.
+    const mayRun = (i) => (i === goal.run || !this.runs[i].kind?.match(/park|cross/)) && !closed.has(`run ${i}`) && LEVELS.indexOf(this.runs[i].color) <= top, mayLift = (i) => !closed.has(`lift ${i}`)
     const near = goal.near ?? 60
     // Where the place is along each slope.
     const beside = goal.run === undefined ? this.ways.map((way) => { const p = way.project(goal.x, goal.z); return p.far <= near ? p : null }) : []

@@ -69,10 +69,10 @@ own. The list with full names isn't in this repository.
 The first page also has Praesidium Run: `run.js` has the rules, `game.js` draws it, `spiral.js` makes the spiral of Groep T, `course.js` the course of the 24-hour run and `students.js` the made-up students and runners. `node --test run.test.mjs` plays 60 runs on each route
 to check that there's always a way through.
 
-The second page is the ski game: `slope.js` has the rules, `ski.js` draws it, `resort.js` makes the mountains and `skimap.js` the
+The second page is the ski game: `slope.js` has the rules, `ski.js` draws it, `resort.js` makes the mountains, `park.js` the snowpark, boardercross and moguls, `route.js` and `planner.js` the navigator, and `skimap.js` the
 map. `resort.py` makes `resort.json` and `heights.png` from open data, see the credits in the README. `node --test
 slope.test.mjs` checks the speeds, the braking, and which slopes and lifts you can reach from the hotel. The game only shows what's
-really there: how the buildings look and the snow are made up, but not where they are.
+really there. Made up are how the buildings and the snow look, and where exactly each jump in the snowpark stands.
 
 ## Logo
 
