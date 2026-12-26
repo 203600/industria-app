@@ -62,12 +62,12 @@ class Web {
         return response.parse()
     }
 
-    /** What the student's account page says. Null when [cookie] is not logged in. */
-    suspend fun account(cookie: String, current: Int): Account? = withContext(Dispatchers.IO) {
+    /** What the student's account page says. Null when [cookie] is not logged in. [figures] reads [Figure.FILE]. */
+    suspend fun account(cookie: String, current: Int, figures: () -> String): Account? = withContext(Dispatchers.IO) {
         val response = Jsoup.connect(ACCOUNT).header("Cookie", cookie).timeout(15_000).execute()
         // Visitors without a login end up on the welcome page.
         if (response.url().path.trimEnd('/').isEmpty() || "login" in response.url().path) null
-        else response.parse().let { Account(MembershipParser.year(it, current), MembershipParser.isAdmin(it)) }
+        else response.parse().let { Account(MembershipParser.year(it, current), MembershipParser.isAdmin(it), Figure.of(it, figures())) }
     }
 
     private fun page(url: String): Document = Jsoup.connect(url).timeout(15_000).get()

@@ -226,6 +226,7 @@ private fun Overview(state: AppState, actions: UiActions, list: LazyListState, o
     val signUps = state.upcoming.filter { it.id in state.signUps.orEmpty() }
     LazyColumn(Modifier.fillMaxSize(), list, screenPadding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { ScreenTitle("Industria", t("Student association of Engineering Technology at Campus Groep T", "Studentenvereniging van Industriële Ingenieurswetenschappen op Campus Groep T", "Association étudiante de technologie de l'ingénieur au Campus Groep T"), logo = true) }
+        if (state.loggedIn && state.figure != null) item(key = "figure") { FigureCard(state.figure) }
         state.shifts?.points?.takeIf { state.loggedIn }?.let { item { CrewPoints(it, onPage) } }
         item { AccountCard(state, actions, onPage) }
         if (state.loggedIn && state.admin) item {

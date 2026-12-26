@@ -91,6 +91,11 @@ class Store(context: Context) {
         get() = prefs.getBoolean("admin", false)
         set(value) = prefs.edit { putBoolean("admin", value) }
 
+    /** How the praesidium member's 3D figure looks, see Figure. Null without one. */
+    var figure: String?
+        get() = prefs.getString("figure", null)
+        set(value) = prefs.edit { putString("figure", value) }
+
     /** Null when not logged in to Industria, or when the shifts were never read. */
     var shifts: MyShifts?
         get() = prefs.getString("shifts", null)?.let(MyShifts::read)

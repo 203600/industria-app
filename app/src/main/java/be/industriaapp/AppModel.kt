@@ -11,6 +11,7 @@ import be.industriaapp.data.Account
 import be.industriaapp.data.CalendarEntry
 import be.industriaapp.data.CalendarParser
 import be.industriaapp.data.CalendarSource
+import be.industriaapp.data.Figure
 import be.industriaapp.data.IndustriaEvent
 import be.industriaapp.data.IndustriaPages
 import be.industriaapp.data.MyShifts
@@ -60,6 +61,8 @@ data class AppState(
     val accountYear: Int = 0,
     /** The student may open the administration of Industria's site. */
     val admin: Boolean = false,
+    /** How their 3D figure looks, for praesidium members who are logged in. */
+    val figure: String? = null,
     val calendar: List<CalendarEntry> = emptyList(),
     val personal: List<PersonalItem> = emptyList(),
     val linked: Set<CalendarSource> = emptySet(),
@@ -112,6 +115,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
             memberYear = store.memberYear,
             accountYear = store.accountYear,
             admin = store.admin,
+            figure = store.figure,
             personal = store.personal,
             darkMode = store.darkMode,
             settings = store.settings,
@@ -249,13 +253,16 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         val cookie = CookieManager.getInstance().getCookie(Web.ACCOUNT_SITE)
         setShifts(if (cookie.isNullOrEmpty()) null else web.shifts(cookie))
         // Not worth a warning: without this, students can still say it themselves.
-        attempt { setAccount(if (cookie.isNullOrEmpty()) null else web.account(cookie, academicYear(LocalDate.now()))) }
+        attempt { setAccount(if (cookie.isNullOrEmpty()) null else web.account(cookie, academicYear(LocalDate.now()), ::figures)) }
     }
+
+    private fun figures() = getApplication<Application>().assets.open(Figure.FILE).bufferedReader().use { it.readText() }
 
     private fun setAccount(account: Account?) {
         store.accountYear = account?.year ?: 0
         store.admin = account?.admin == true
-        mutable.update { it.copy(accountYear = store.accountYear, admin = store.admin) }
+        store.figure = account?.figure
+        mutable.update { it.copy(accountYear = store.accountYear, admin = store.admin, figure = store.figure) }
     }
 
     private fun setShifts(shifts: MyShifts?) {
