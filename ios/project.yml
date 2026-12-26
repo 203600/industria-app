@@ -61,6 +61,7 @@ targets:
       - Industria/Issues.swift
       - Industria/Lang.swift
       - Industria/Links.swift
+      - Industria/Membership.swift
       - Industria/Models.swift
       - Industria/Recup.swift
       - Industria/Shifts.swift
