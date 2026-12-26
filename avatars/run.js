@@ -16,14 +16,17 @@ const CLEAR = 16
 const speedAt = (z) => 7.5 + 8.5 * (1 - Math.exp(-z / 650))
 
 /**
- * With `pace`, whoever is in the way runs along, at that part of the speed of the player. `kegs` says if jetons give kegs.
+ * With `pace`, whoever is in the way runs along, at that part of the speed of the player. Without `jetons` there are none, and so no kegs.
  * With `relay` { at, every } nothing is in the way around those places, where the next runner takes over.
  */
-export function newRun(random = Math.random, { pace = 0, kegs = true, relay = null } = {}) {
-  return { random, pace, kegs, relay, z: 0, lane: 0, x: 0, y: 0, fall: 0, slide: 0, jetons: 0, found: 0, keg: false, safe: 0, over: false, things: [], coins: [], planned: 16, open: 0 }
+export function newRun(random = Math.random, { pace = 0, jetons = true, relay = null } = {}) {
+  return { random, pace, coined: jetons, relay, z: 0, lane: 0, x: 0, y: 0, fall: 0, slide: 0, jetons: 0, found: 0, keg: false, safe: 0, over: false, things: [], coins: [], planned: 16, open: 0 }
 }
 
 export const score = (run) => Math.floor(run.z) + run.found * JETON
+
+/** The laps of a relay so far, in tenths. They count from where the next runner takes over. */
+export const laps = (run) => Math.max(0, Math.floor((run.z - run.relay.at) / run.relay.every * 10))
 
 /** How far away something is. Someone who runs along is closer than where the player will meet them. */
 export const ahead = (run, thing) => (thing.z - run.z) * (1 - (thing.pace ?? 0))
@@ -62,7 +65,7 @@ function plan(run, until) {
     if (way) row.push({ lane: open, kind: way })
     for (const thing of row) run.things.push({ ...thing, z, pace: NEEDS[thing.kind] === 'dodge' ? run.pace : 0 })
     const gap = speedAt(z) * (1.5 - 0.45 * hard)
-    if (random() < 0.75) {
+    if (run.coined && random() < 0.75) {
       // Jetons lead to the open lane, and over the books.
       const apart = 1.25, first = z - 2 * apart
       for (let i = 0; i < 5; i++) {
@@ -99,7 +102,7 @@ export function step(run, time) {
       run.jetons++
       run.found++
       events.push('jeton')
-      if (run.kegs && run.jetons >= KEG && !run.keg) { run.jetons -= KEG; run.keg = true; events.push('keg') }
+      if (run.jetons >= KEG && !run.keg) { run.jetons -= KEG; run.keg = true; events.push('keg') }
     }
     run.safe = Math.max(0, run.safe - t)
     for (const thing of run.things) {

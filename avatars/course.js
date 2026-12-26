@@ -18,10 +18,10 @@ export const TEAMS = {
   1: ['#10127e', '#f5d92e'], 2: ['#2f43f0', '#ffffff'], 3: ['#4a4a4a', '#ee7a22'], 4: ['#dcf50a', '#14161d'], 5: ['#a5e4f7', '#e8c81e'], 6: ['#1b1c21', '#ffffff'], 7: ['#e5161d', '#ffffff'], 8: ['#0fb0a6', '#14161d'], 9: ['#8f13c6', '#f5e02e'], 10: ['#f5770f', '#14161d'], 11: ['#646b6f', '#ffffff'],
   12: ['#f7f7f5', '#1f8a2c'], 13: ['#cf1016', '#14161d'], 14: ['#0d7d1c', '#ffffff'], 15: ['#850d12', '#ffffff'], 16: ['#12c51d', '#ffffff'], 17: ['#c0ac9a', '#1f3f94'], 18: ['#f7e414', '#ee5a22'], 20: ['#cdeec0', '#1f3f94'], 21: ['#0b3320', '#ecf02e'],
 }
-// How wide and deep the stand of a team is, and how high in front and at the back.
+// How wide and deep the stand of a team is, and how high in front and at the back. Teams without one have a party tent.
 const SIZES = {
-  2: [6.2, 5.2, 6.1, 5.4], 3: [5.2, 5.2, 6.3, 5.2], 4: [5.2, 8.3, 6.6, 5.6], 5: [6.2, 4.1, 5.8, 4.9], 7: [5.2, 5.2, 5.8, 5.4], 11: [5.2, 7.25, 6.05, 5.3], 12: [5.2, 5.2, 5.75, 5.2], 13: [5.2, 5.2, 6.3, 5.2], 14: [5.2, 5.2, 5.2, 4.7], 16: [6.2, 4.1, 5.8, 4.9],
-}, USUAL = [5.2, 5.2, 5.8, 5.2]
+  1: [5.2, 5.2, 5.8, 5.2],  2: [6.2, 5.2, 6.1, 5.4], 3: [5.2, 5.2, 6.3, 5.2], 4: [5.2, 8.3, 6.6, 5.6], 5: [6.2, 4.1, 5.8, 4.9], 7: [5.2, 5.2, 5.8, 5.4], 11: [5.2, 7.25, 6.05, 5.3], 12: [5.2, 5.2, 5.75, 5.2], 13: [5.2, 5.2, 6.3, 5.2], 14: [5.2, 5.2, 5.2, 4.7], 16: [6.2, 4.1, 5.8, 4.9],
+}, TENT = [5, 3.6, 2.35, 3.7]
 // What's on the outside, in the order of the ground plan. On the inside are the athletics track, and a long tribune across from Industria.
 const OUTSIDE = [5, 13, 14, 8, 12, 17, 'park', 11, 2, 4, 'park', 1, 9, 6, 'wood', 'park', 'wood', 'park', 3, 10, 7, 18, 16, 21, 'park', 'wood', 15, 'park', 'wood', 'park', 'wood', 'park', 'wood', 'park', 'wood', 'park', 20, 'park', 'wood', 'park', 'wood', 'park', 'wood', 'park']
 const INSIDE = OUTSIDE.map((_, i) => i >= 7 && i <= 9 ? 'tribune' : 'track')
@@ -146,11 +146,11 @@ export class Course {
     const greens = ['#4f6b35', '#b8862f', '#3f5f34', '#a5682c', '#6d7a35']
     const kinds = { park: this.park(random, solid, greens), wood: this.park(random, solid, greens, true), track: this.track(random, solid), tribune: this.tribune(random, solid, glow, [ours, ours]) }
     for (const [s, row] of [[-1, INSIDE], [1, OUTSIDE]]) row.forEach((what, i) => {
-      const team = TEAMS[what], piece = new THREE.Group()
-      piece.add(...(team ? this.booth(random, solid, glow, SIZES[what] ?? USUAL, team, what === 11 ? [name, ours] : [cloth(board(i % 2 ? 'HUP HUP HUP!' : 'GO GO GO!', ...team))]) : kinds[what].map((mesh) => mesh.clone())))
+      const team = TEAMS[what], size = SIZES[what], piece = new THREE.Group(), cheer = () => cloth(board(i % 2 ? 'HUP HUP HUP!' : 'GO GO GO!', ...team))
+      piece.add(...(!team ? kinds[what].map((mesh) => mesh.clone()) : size ? this.booth(random, solid, glow, size, team, what === 11 ? [name, ours] : [cheer()]) : this.tent(random, solid, glow, team, cheer())))
       if (team) {
         // The number of the team in its colours, on the roof.
-        const [wide, , high] = SIZES[what] ?? USUAL, sign = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.1), cloth(drawn(192, 140, (pen, w, h) => {
+        const [wide, , high] = size ?? [TENT[0], 0, TENT[2] + 0.75], sign = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.1), cloth(drawn(192, 140, (pen, w, h) => {
           pen.fillStyle = team[0]; pen.fillRect(0, 0, w, h)
           pen.fillStyle = team[1]; pen.font = 'bold 118px Arial, sans-serif'; pen.textAlign = 'center'; pen.textBaseline = 'middle'; pen.fillText(what, w / 2, h / 2 + 6)
         })))
@@ -227,14 +227,7 @@ export class Course {
     frame.box(Math.hypot(deep, front - back) + 0.5, 0.05, wide + 0.3, '#c3c9d1', [-deep / 2 + 0.15, (front + back) / 2 + 0.08, 0], [0, 0, slope]).box(0.04, back - 0.4, wide, '#20242e', [-deep - 0.05, back / 2 + 0.1, 0])
     for (const z of [-wide / 3, wide / 3]) { frame.rod(0.12, 0.28, '#1b1f2a', [0.1, front - 0.25, z], [0, 0, 0.7], 10); lights.rod(0.095, 0.02, '#ffffff', [0.195, front - 0.36, z], [0, 0, 0.7], 10) }
     for (const s of [-1, 1]) for (let k = 0; k < 3; k++) frame.add(new THREE.SphereGeometry(0.17, 10, 8), k % 2 ? team[0] : k ? RED : '#2f62d0', [0.14, 3.95 + (k % 2) * 0.27, s * wide * 0.46 + (k - 1) * 0.24])
-    // The barriers next to it, with the next runners and their friends, and a hedge.
-    const open = (PIECE - wide) / 2
-    for (const s of [-1, 1]) {
-      const z = s * (wide / 2 + open / 2)
-      barrier(frame, open - 0.15, 0, z)
-      for (let i = 0; i < 3; i++) { supporter(crowds[i % 2], random, [-0.45 - random() * 0.5, 0, z + (i - 1) * 0.9 + random() * 0.3], true, team); frame.add(new THREE.IcosahedronGeometry(0.62, 1), i % 2 ? '#3d5c2f' : '#476a35', [-2, 0.35, z + (i - 1)]) }
-      tree(frame, [-6.5 - random() * 2.5, 0, z], 1.2 + random() * 0.4, ['#4f6b35', '#b8862f', '#6d7a35'][Math.floor(random() * 3)])
-    }
+    this.beside(random, frame, crowds, wide, team)
     const meshes = [new THREE.Mesh(frame.geometry(), solid), new THREE.Mesh(lights.geometry(), glow)]
     for (const [i, map] of banners.entries()) {
       const cloth = new THREE.Mesh(new THREE.PlaneGeometry(wide - 0.3, 0.85).rotateY(Math.PI / 2), map)
@@ -242,6 +235,51 @@ export class Course {
       meshes.push(cloth)
     }
     return [...meshes, ...this.crowd(crowds, solid)]
+  }
+
+  /** A party tent: a white roof with a point, an edge in the colours of the team, a table, and supporters behind a barrier. */
+  tent(random, solid, glow, team, banner) {
+    const frame = new Shapes(), lights = new Shapes(), crowds = [new Shapes(), new Shapes()], [wide, deep, edge, top] = TENT, white = '#eef0f3', back = -deep - 0.5, middle = (back - 0.5) / 2
+    for (const s of [-1, 1]) for (const x of [-0.5, back]) frame.rod(0.04, edge, '#c3c8d0', [x, edge / 2, s * wide / 2], [0, 0, 0], 6)
+    // Four flat sides that go up to the point, and a little flag on it.
+    const roof = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1, true).rotateY(Math.PI / 4).toNonIndexed()
+    roof.scale(deep + 0.3, top - edge, wide + 0.3).computeVertexNormals()
+    frame.add(roof, white, [middle, (top + edge) / 2, 0])
+    frame.rod(0.02, 0.7, '#c3c8d0', [middle, top + 0.3, 0], [0, 0, 0], 5).box(0.02, 0.26, 0.42, team[0], [middle, top + 0.5, 0.22])
+    // Cloth at the back and the sides.
+    frame.box(0.03, edge - 0.1, wide, '#dfe3e9', [back, edge / 2, 0])
+    for (const s of [-1, 1]) frame.box(deep * 0.6, edge - 0.1, 0.03, '#dfe3e9', [back + deep * 0.3, edge / 2, s * wide / 2])
+    // The round flaps along the edge.
+    const flaps = (count, size, place, turn) => { for (let i = 0; i < count; i++) {
+      const color = i % 2 ? white : team[0], [x, z] = place((i + 0.5) / count - 0.5)
+      frame.box(size, 0.2, 0.03, color, [x, edge - 0.08, z], [0, turn, 0]).add(new THREE.CylinderGeometry(size / 2, size / 2, 0.03, 12).rotateX(Math.PI / 2), color, [x, edge - 0.18, z], [0, turn, 0])
+    } }
+    flaps(11, (wide + 0.3) / 11, (part) => [-0.35, part * (wide + 0.3)], Math.PI / 2)
+    for (const s of [-1, 1]) flaps(8, (deep + 0.3) / 8, (part) => [middle + part * (deep + 0.3), s * (wide / 2 + 0.15)], 0)
+    for (let i = 0; i < 9; i++) lights.add(new THREE.SphereGeometry(0.05, 8, 6), '#ffffff', [-0.45, edge - 0.32 - Math.abs(Math.sin(i / 8 * Math.PI * 2)) * 0.14, (i / 8 - 0.5) * (wide - 0.4)])
+    // A table with bottles of water and bananas for the runners.
+    frame.box(0.7, 0.05, 2.2, '#b98a5e', [-2.3, 0.78, 0.9])
+    for (const z of [0, 1.8]) frame.box(0.6, 0.76, 0.05, '#8b919c', [-2.3, 0.38, z])
+    for (let i = 0; i < 6; i++) frame.rod(0.045, 0.24, '#9fd0ee', [-2.2 + (i % 2) * 0.15, 0.92, 0.1 + i * 0.16], [0, 0, 0], 8)
+    for (let i = 0; i < 4; i++) frame.box(0.07, 0.05, 0.24, '#f2cf3a', [-2.35 + i * 0.08, 0.83, 1.5], [0, 0.4, 0])
+    barrier(frame, 2.4, 0, -1.25)
+    barrier(frame, 2.4, 0, 1.25)
+    for (let i = 0; i < 12; i++) supporter(crowds[i % 2], random, [i < 7 ? -0.42 - random() * 0.3 : -1.25 - random() * 0.4, 0, i < 7 ? (i - 3) * 0.72 : (i - 9) * 0.95 + random() * 0.2], true, team)
+    this.beside(random, frame, crowds, wide, team)
+    banner = new THREE.Mesh(new THREE.PlaneGeometry(wide - 0.6, 0.72).rotateY(Math.PI / 2), banner)
+    banner.position.set(0.07, 0.64, 0)
+    return [new THREE.Mesh(frame.geometry(), solid), new THREE.Mesh(lights.geometry(), glow), banner, ...this.crowd(crowds, solid)]
+  }
+
+  /** The barriers next to a stand, with the next runners and their friends, and a hedge. */
+  beside(random, frame, crowds, wide, team) {
+    const open = (PIECE - wide) / 2
+    for (const s of [-1, 1]) {
+      const z = s * (wide / 2 + open / 2)
+      barrier(frame, open - 0.15, 0, z)
+      for (let i = 0; i < 3; i++) { supporter(crowds[i % 2], random, [-0.45 - random() * 0.5, 0, z + (i - 1) * 0.9 + random() * 0.3], true, team); frame.add(new THREE.IcosahedronGeometry(0.62, 1), i % 2 ? '#3d5c2f' : '#476a35', [-2, 0.35, z + (i - 1)]) }
+      tree(frame, [-6.5 - random() * 2.5, 0, z], 1.2 + random() * 0.4, ['#4f6b35', '#b8862f', '#6d7a35'][Math.floor(random() * 3)])
+    }
   }
 
   /** A part of the long tribune: three steps full of supporters, with more of them on the ground, and banners at the rail. */

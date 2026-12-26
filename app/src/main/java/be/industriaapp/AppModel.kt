@@ -75,6 +75,8 @@ data class AppState(
     val printCredit: PrintCredit? = null,
     val wiezen: WiezenGame = WiezenGame(),
     val runBest: Int = 0,
+    /** The record of the 24-hour run, in tenths of a lap. */
+    val runLaps: Int = 0,
     val poepen: PoepenGame = PoepenGame(),
     /** From KU Loket, also the ones that are over. */
     val loketExams: List<Exam> = emptyList(),
@@ -123,6 +125,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
             printCredit = store.printCredit,
             wiezen = store.wiezen,
             runBest = store.runBest,
+            runLaps = store.runLaps,
             poepen = store.poepen,
             loketExams = store.exams,
             songs = store.songs,
@@ -338,6 +341,11 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     fun setRunBest(points: Int) {
         store.runBest = points
         mutable.update { it.copy(runBest = points) }
+    }
+
+    fun setRunLaps(laps: Int) {
+        store.runLaps = laps
+        mutable.update { it.copy(runLaps = laps) }
     }
 
     fun setWiezen(game: WiezenGame) {

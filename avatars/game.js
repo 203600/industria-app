@@ -3,26 +3,26 @@ import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { buildFigure } from './figure.js'
 import { Course, barrier } from './course.js'
-import { JETON, KEG, LANE, ahead, jump, move, newRun, score, slide, step } from './run.js'
+import { JETON, KEG, LANE, ahead, jump, laps, move, newRun, score, slide, step } from './run.js'
 import { Shapes, drawn } from './shapes.js'
 import { Spiral } from './spiral.js'
 import { COUNT, RACERS, TEAM, bubbles, racer, student } from './students.js'
 
 const WORDS = {
   en: {
-    title: 'Praesidium Run', play: 'Play', again: 'Play again', best: 'Best', points: 'points', record: 'New record!', over: 'Ouch!', paused: 'Paused', on: 'Go on', course: '24-hour run', spiral: 'Spiral', route: 'Route', floor: 'Floor',
+    title: 'Praesidium Run', play: 'Play', again: 'Play again', best: 'Best', points: 'points', record: 'New record!', over: 'Ouch!', paused: 'Paused', on: 'Go on', course: '24-hour run', spiral: 'Spiral', route: 'Route', floor: 'Floor', now: 'Lap', laps: 'laps',
     side: { spiral: 'Swipe left or right to change lanes', course: 'Swipe left or right to pass the other runners' }, up: { spiral: 'Swipe up to jump over the books', course: 'Swipe up to jump over the barriers' }, down: { spiral: 'Swipe down to slide under the whiteboard', course: 'Swipe down to slide under the banner' },
     how: { spiral: `${KEG} jetons give you a keg: an extra life`, course: 'Every lap, the next runner gets the baton' }, worth: `Each Recup jeton is worth ${JETON} points`,
     lap: (n) => `Lap ${n}: the next runner!`, keg: 'A keg! You have an extra life', lost: 'Your keg is gone!',
   },
   nl: {
-    title: 'Praesidium Run', play: 'Spelen', again: 'Opnieuw', best: 'Record', points: 'punten', record: 'Nieuw record!', over: 'Au!', paused: 'Gepauzeerd', on: 'Verder', course: '24 urenloop', spiral: 'Spiraal', route: 'Route', floor: 'Verdieping',
+    title: 'Praesidium Run', play: 'Spelen', again: 'Opnieuw', best: 'Record', points: 'punten', record: 'Nieuw record!', over: 'Au!', paused: 'Gepauzeerd', on: 'Verder', course: '24 urenloop', spiral: 'Spiraal', route: 'Route', floor: 'Verdieping', now: 'Ronde', laps: 'ronden',
     side: { spiral: 'Veeg opzij om van baan te wisselen', course: 'Veeg opzij om lopers in te halen' }, up: { spiral: 'Veeg omhoog om over boeken te springen', course: 'Veeg omhoog om over hekken te springen' }, down: { spiral: 'Veeg omlaag om onder het bord te glijden', course: 'Veeg omlaag om onder het doek te glijden' },
     how: { spiral: `${KEG} jetons geven je een vat: een extra leven`, course: 'Elke ronde neemt iemand de stok over' }, worth: `Elke jeton van de Recup is ${JETON} punten waard`,
     lap: (n) => `Ronde ${n}: de volgende loper!`, keg: 'Een vat! Je hebt een extra leven', lost: 'Je vat is weg!',
   },
   fr: {
-    title: 'Praesidium Run', play: 'Jouer', again: 'Rejouer', best: 'Record', points: 'points', record: 'Nouveau record !', over: 'Aïe !', paused: 'En pause', on: 'Continuer', course: '24 heures', spiral: 'Spirale', route: 'Parcours', floor: 'Étage',
+    title: 'Praesidium Run', play: 'Jouer', again: 'Rejouer', best: 'Record', points: 'points', record: 'Nouveau record !', over: 'Aïe !', paused: 'En pause', on: 'Continuer', course: '24 heures', spiral: 'Spirale', route: 'Parcours', floor: 'Étage', now: 'Tour', laps: 'tours',
     side: { spiral: 'Glisse de côté pour changer de voie', course: 'Glisse de côté pour dépasser les coureurs' }, up: { spiral: 'Glisse vers le haut pour sauter les livres', course: 'Glisse vers le haut pour les barrières' }, down: { spiral: 'Glisse vers le bas sous le tableau blanc', course: 'Glisse vers le bas sous la bannière' },
     how: { spiral: `${KEG} jetons donnent un fût : une vie en plus`, course: 'À chaque tour, un autre prend le témoin' }, worth: `Chaque jeton du Recup vaut ${JETON} points`,
     lap: (n) => `Tour ${n} : au coureur suivant !`, keg: 'Un fût ! Tu as une vie en plus', lost: 'Ton fût est parti !',
@@ -181,8 +181,8 @@ function models(night) {
 
 // ---- The game ----
 
-/** Shows the game. `best` is the record so far; the app hears about a new one. False when this phone can't show 3D. */
-window.play = ({ look, best = 0, lang = 'en', night = false }) => {
+/** Shows the game. `best` is the record in points so far, and `bestLaps` the one of the 24-hour run in tenths of a lap; the app hears about a new one. False when this phone can't show 3D. */
+window.play = ({ look, best = 0, bestLaps = 0, lang = 'en', night = false }) => {
   const words = WORDS[lang] ?? WORDS.en
   let renderer
   try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }) } catch { return false }
@@ -291,7 +291,7 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
   const below = shadow(1.1, 0.9)
   scene.add(below)
 
-  // The other runners in the 24-hour run, someone else each time.
+  // The other runners in the 24-hour run. Each team has only one on the course.
   const racers = [], enter = () => { if (racers.length < RACERS) racers.push(racer(racers.length)) }
   const race = () => {
     const one = new THREE.Group(), place = one.place = new THREE.Group()
@@ -300,14 +300,18 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
     return one
   }
   const start = (one) => {
-    while (racers.length < 3) enter()
+    const busy = new Set([...shown.values()].map((other) => other.runner)), free = () => racers.filter((other) => !busy.has(other))
+    while (!free().length && racers.length < RACERS) enter()
+    // One of those who weren't seen for the longest time.
+    one.runner = pick(free().sort((a, b) => (a.seen ?? 0) - (b.seen ?? 0)).slice(0, 3))
+    one.runner.seen = clock
     one.place.clear()
-    one.place.add(...pick(racers).children.map((mesh) => mesh.clone()))
+    one.place.add(one.runner)
     one.start = Math.random() * 6
   }
   /** Runs along, jumps over a barrier and slides under the banner. After a fall the others run on. */
   const jog = (one, thing, on) => {
-    const [, arm, armLeft, leg, legLeft] = one.place.children, t = (run.z * run.pace + on) * 1.9 + one.start, swing = Math.sin(t)
+    const [, arm, armLeft, leg, legLeft] = one.runner.children, t = (run.z * run.pace + on) * 1.9 + one.start, swing = Math.sin(t)
     let hop = 0, low = 0
     for (const other of run.things) if (!other.pace && other.lane === thing.lane) {
       const near = Math.max(0, 1 - ((ahead(run, other) - ahead(run, thing) - on) / 1.7) ** 2)
@@ -377,21 +381,24 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
     return object
   }
 
-  let lift = 0, flying = 0, told = 0
+  let lift = 0, rolled = 0, flying = 0, told = 0
   const tell = (text) => { news.textContent = text; news.classList.add('on'); told = 2.2 }
-  let run = newRun(), mode = 'ready', since = 0, clock = 0, stride = 0, facing = 0, lie = 0, shake = 0, bent = 0, aside = 0, slow = 0, seen = ''
+  let run = newRun(), mode = 'ready', since = 0, clock = 0, stride = 0, facing = 0, lie = 0, shake = 0, bent = 0, aside = 0, slow = 0, latest = 0, seen = ''
   const show = (title, inside, button) => {
     card.replaceChildren(page('h1', { textContent: title }), ...inside, Object.assign(page('button', { textContent: button }), { onclick: go }))
     card.hidden = false
   }
-  const ready = () => show(words.title, [list(how()), ...(best ? [page('p', { textContent: `${words.best}: ${best}` })] : []), choice()], words.play)
-  const how = () => [words.side[name], words.up[name], words.down[name], words.worth, words.how[name]]
+  const ready = () => show(words.title, [list(how()), ...(record() ? [page('p', { textContent: `${words.best}: ${result(record())}` })] : []), choice()], words.play)
+  const how = () => [words.side[name], words.up[name], words.down[name], ...(route.kit ? [] : [words.worth]), words.how[name]]
+  /** The record of this route. The 24-hour run counts laps, in tenths. */
+  const record = () => route.kit ? bestLaps : best
+  const result = (count) => route.kit ? `${(count / 10).toLocaleString(lang, { minimumFractionDigits: 1 })} ${words.laps}` : `${count}`
   /** The two buttons to choose where to run. */
   const choice = () => {
     const row = page('div', { id: 'routes', role: 'group', ariaLabel: words.route }), buttons = ['spiral', 'course'].map((to) => page('button', { textContent: words[to], ariaPressed: String(to === name), onclick: () => {
       take(to)
-      card.querySelector('ul')?.replaceWith(list(how()))
-      for (const b of buttons) b.ariaPressed = String(b.textContent === words[to])
+      if (mode === 'ready') ready()
+      else for (const b of buttons) b.ariaPressed = String(b.textContent === words[to])
     } }))
     row.append(...buttons)
     return row
@@ -415,7 +422,7 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
   }
   const list = (lines) => { const l = page('ul'); l.append(...lines.map((textContent) => page('li', { textContent }))); return l }
   function go() {
-    if (mode !== 'paused') { run = newRun(Math.random, { pace: route.pace, kegs: !route.kit, relay: route.kit ? { at: route.line, every: route.lap } : null }); turnOf = 0; swapped = -99; if (route.kit && !mates.length) join(); dress(!!route.kit); since = 0; route.go(0, 0) }
+    if (mode !== 'paused') { run = newRun(Math.random, { pace: route.pace, jetons: !route.kit, relay: route.kit ? { at: route.line, every: route.lap } : null }); turnOf = 0; swapped = -99; seen = ''; jetons.hidden = !!route.kit; if (route.kit && !mates.length) join(); dress(!!route.kit); since = 0; route.go(0, 0) }
     mode = 'run'
     card.hidden = true
     top.hidden = false
@@ -426,18 +433,18 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
     show(words.paused, [], words.on)
   }
   function finish() {
-    const result = score(run), record = result > best
-    if (record) {
-      best = result
-      if (window.app) window.app.best(best)
-      else window.webkit?.messageHandlers?.best?.postMessage(best)
+    const count = route.kit ? laps(run) : score(run), better = count > record(), event = route.kit ? 'laps' : 'best'
+    if (better) {
+      if (route.kit) bestLaps = count; else best = count
+      if (window.app) window.app[event](count)
+      else window.webkit?.messageHandlers?.[event]?.postMessage(count)
     }
-    mode = record ? 'record' : 'over'
+    mode = better ? 'record' : 'over'
     // Room to stand up again.
     run.things = []
     run.coins = []
     top.hidden = true
-    show(record ? words.record : words.over, [page('strong', { textContent: result }), page('p', { textContent: `${words.points}, ${words.best.toLowerCase()} ${best}` }), choice()], words.again)
+    show(better ? words.record : words.over, [page('strong', { textContent: result(count) }), page('p', { textContent: route.kit ? `${words.best}: ${result(bestLaps)}` : `${words.points}, ${words.best.toLowerCase()} ${best}` }), choice()], words.again)
   }
 
   const act = { ArrowLeft: () => move(run, -1), ArrowRight: () => move(run, 1), ArrowUp: () => jump(run), ArrowDown: () => slide(run) }
@@ -469,7 +476,8 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
   function draw(time) {
     clock += time
     const crew = route.kit ? racers : students
-    if (mode === 'ready' && clock > 0.6 + (crew.length + mates.length) * 0.5) { if (route.kit && mates.length < racers.length / 2) join(); else if (route.kit) enter(); else meet() }
+    // The others are made one by one while a card is open, so the page stays smooth.
+    if (mode !== 'run' && mode !== 'fallen' && clock > 0.6 && clock - latest > 0.4) { latest = clock; if (route.kit && mates.length < Math.min(TEAM.length, racers.length / 2)) join(); else if (route.kit) enter(); else meet() }
     route.live?.(clock)
     const lead = relay()
     const { arm, armLeft, forearm, forearmLeft, hand, leg, legLeft, head, eyes } = parts
@@ -477,13 +485,13 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
       const before = run.z, events = step(run, time)
       route.go(run.z - before, run.z)
       stride += (run.z - before) * 1.75
-      const laps = (z) => Math.floor((z - route.line) / route.lap) + 1
-      if (route.kit && laps(run.z) > laps(before) && laps(before) > 0) { handOver(); tell(words.lap(laps(run.z))) }
+      const lap = (z) => Math.floor((z - route.line) / route.lap) + 1
+      if (route.kit && lap(run.z) > lap(before) && lap(before) > 0) { handOver(); tell(words.lap(lap(run.z))) }
       if (events.includes('keg')) { tell(words.keg); flying = 0 }
       if (events.includes('lost')) { tell(words.lost); flying = 0.001; shake = 1 }
       if (events.includes('hit')) { mode = 'fallen'; since = 0; shake = 1 }
-      const text = `${score(run)} ${run.jetons}`
-      if (text !== seen) { seen = text; points.textContent = score(run); jetons.textContent = run.jetons }
+      const text = route.kit ? `${words.now} ${Math.max(1, lap(run.z))}` : `${score(run)} ${run.jetons}`
+      if (text !== seen) { seen = text; points.textContent = route.kit ? text : score(run); jetons.textContent = run.jetons }
     } else since += time
     if (mode === 'fallen' && since > 0.9) finish()
 
@@ -491,12 +499,12 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
     // Turns to the player before and after the game.
     facing = near(facing, still ? route.stand.side * 0.9 + 0.25 * Math.sin(clock * 0.6) : Math.PI, 9, time)
     const sliding = running && run.slide > 0 && run.y < 0.3
-    lie = near(lie, mode === 'fallen' ? 1.35 : sliding ? 1.2 : 0, sliding ? 22 : 12, time)
+    lie = near(lie, mode === 'fallen' ? 1.35 : sliding ? 1.5 : 0, sliding ? 22 : 12, time)
     const cheer = mode === 'record' ? Math.abs(Math.sin(since * 5)) * 0.35 : 0, step2 = running && run.y === 0 && !sliding ? Math.abs(Math.sin(stride)) * 0.07 : 0
     // Where the figure is seen: in its lane, or before and after the game at its own spot.
     standing = near(standing, still ? 1 : 0, still ? 4 : 9, time)
     const x = run.x + ((route.stand.x ?? run.x) - run.x) * standing + lead * beside
-    runner.position.set(x, run.y + lift + step2 + cheer + Math.sin(Math.min(lie, 1.57)) * 0.36, (sliding || mode === 'fallen' ? -0.35 * lie : 0) - lead)
+    runner.position.set(x, run.y + lift + step2 + cheer + Math.sin(Math.min(lie, 1.57)) * 0.42, (sliding || mode === 'fallen' ? -0.35 * lie : 0) - lead)
     parts.figure.position.y = 3.6 * SCALE
     // A little sideways while sliding, so that more than the hair shows.
     aside = near(aside, sliding ? 0.75 : 0, 14, time)
@@ -522,13 +530,14 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
     // Holds the baton out to the next runner.
     const reach = route.kit && mode === 'run' ? smooth(5, 1.5, (route.line - run.z) % route.lap + (run.z > route.line ? route.lap : 1e3)) : 0
     if (reach && !sliding) { arm.rotation.x += (-1.5 - arm.rotation.x) * reach; forearm.rotation.x *= 1 - reach }
-    // Low enough to pass under the whiteboard.
-    lift = near(lift, run.keg && !still ? (sliding ? 0.3 : 0.55) : 0, 14, time)
+    // To pass under the whiteboard, the figure slides down behind the keg and pushes it along with its feet. Then it hops back on.
+    lift = near(lift, run.keg && !still && !sliding ? 0.55 : 0, sliding ? 16 : 18, time)
+    rolled = near(rolled, run.keg && sliding ? 0.95 : 0, sliding ? 20 : 8, time)
     if (flying) flying += time
     if (flying > 1.2 || still) flying = 0
     keg.visible = run.keg && !still || flying > 0
     if (flying) { const spot = route.at(flying * 9, x + flying * 1.4, 0.28 + flying * 5 - flying * flying * 6); keg.position.copy(spot); keg.rotation.x -= time * 16; keg.rotation.z += time * 5 }
-    else { keg.position.set(x, run.y + 0.28, 0); keg.rotation.set(-stride / 1.75 / 0.28, 0, 0) }
+    else { keg.position.set(x, (sliding ? 0 : run.y) + 0.28, -rolled); keg.rotation.set(-(stride / 1.75 + rolled) / 0.28, 0, 0) }
     runner.visible = !run.safe || mode !== 'run' || Math.sin(clock * 38) > -0.3
     if (told && (told -= time) <= 0) { told = 0; news.classList.remove('on') }
     below.rotation.x = route.climb

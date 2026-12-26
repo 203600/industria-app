@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { KEG, LANE, NEEDS, ahead, jump, move, newRun, score, slide, step } from './run.js'
+import { KEG, LANE, NEEDS, ahead, jump, laps, move, newRun, score, slide, step } from './run.js'
 
 function seeded(seed) {
   return () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
@@ -43,13 +43,16 @@ test('other runners go on, and are met where they were planned', () => {
   assert.ok(run.z > 19 && run.z < 20)
 })
 
-test('the road is free where the next runner takes over, and there are no kegs in a relay', () => {
-  const run = newRun(seeded(5), { pace: 0.45, kegs: false, relay: { at: 40, every: 528 } }), rows = new Set()
-  run.jetons = KEG
-  run.coins.push({ lane: 0, z: 2, y: 0.75 })
-  for (; run.z < 3000; run.over = false) { step(run, 1 / 60); for (const thing of run.things) rows.add(thing.z) }
+test('the road is free where the next runner takes over, and there are no jetons in a relay', () => {
+  const run = newRun(seeded(5), { pace: 0.45, jetons: false, relay: { at: 40, every: 528 } }), rows = new Set()
+  for (; run.z < 3000; run.over = false) { step(run, 1 / 60); for (const thing of run.things) rows.add(thing.z); assert.equal(run.coins.length, 0) }
   for (const z of rows) if (z > 300) assert.ok(Math.abs((z - 40 + 264) % 528 - 264) >= 16, `${z}`)
-  assert.ok(rows.size > 100 && !run.keg && run.jetons > KEG)
+  assert.ok(rows.size > 100)
+})
+
+test('laps count from where the next runner takes over', () => {
+  const run = newRun(seeded(1), { relay: { at: 40, every: 500 } })
+  assert.deepEqual([0, 39, 41, 91, 539, 541, 1291].map((z) => laps(Object.assign(run, { z }))), [0, 0, 0, 1, 9, 10, 25])
 })
 
 test('standing still ends the game', () => {
