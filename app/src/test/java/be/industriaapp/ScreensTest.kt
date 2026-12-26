@@ -376,6 +376,18 @@ class ScreensTest {
         assertEquals("nl", settings.language)
     }
 
+    @Test fun agendaSettings() {
+        show(fresh.copy(settings = Settings(reminders = mapOf(PlanKind.SHIFT to 60))), Tab.AGENDA)
+        compose.onNodeWithContentDescription("Agenda settings").performClick()
+        shot("agenda-settings")
+        compose.onNodeWithText("2 h").performClick()
+        assertEquals(mapOf(PlanKind.SHIFT to 120), settings.reminders)
+        compose.onNodeWithText("Language").assertDoesNotExist()
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Choose calendars"))
+        compose.onNodeWithContentDescription("Back").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Agenda settings").assertExists()
+    }
+
     @Test fun dutch() {
         Lang.use("nl")
         show(connectedState.copy(signUps = setOf(76), shifts = be.industriaapp.data.MyShifts(11, emptyList())))

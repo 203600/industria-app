@@ -105,8 +105,9 @@ private fun before(minutes: Int) = when {
 /** The languages to choose from, by code. Null follows the phone. */
 fun languages() = listOf(null to t("Phone", "Telefoon", "Téléphone"), "en" to "English", "nl" to "Nederlands", "fr" to "Français")
 
+/** With [agendaOnly], just the settings that the agenda uses. */
 @Composable
-fun SettingsScreen(state: AppState, actions: UiActions, onBack: () -> Unit) {
+fun SettingsScreen(state: AppState, actions: UiActions, agendaOnly: Boolean = false, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val settings = state.settings
     val context = LocalContext.current
@@ -116,19 +117,21 @@ fun SettingsScreen(state: AppState, actions: UiActions, onBack: () -> Unit) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Back", "Terug", "Retour")) }
-                ScreenTitle(t("Settings", "Instellingen", "Réglages"))
+                ScreenTitle(if (agendaOnly) t("Agenda settings", "Instellingen agenda", "Réglages de l'agenda") else t("Settings", "Instellingen", "Réglages"))
             }
         }
-        item { SectionTitle(t("Language", "Taal", "Langue")) }
-        item {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                languages().forEach { (code, name) ->
-                    FilterChip(settings.language == code, { actions.changeSettings(settings.copy(language = code)) }, { Text(name) })
+        if (!agendaOnly) {
+            item { SectionTitle(t("Language", "Taal", "Langue")) }
+            item {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    languages().forEach { (code, name) ->
+                        FilterChip(settings.language == code, { actions.changeSettings(settings.copy(language = code)) }, { Text(name) })
+                    }
                 }
             }
+            item { Text(t("Phone uses your phone's language, or English when the app doesn't have it.", "Telefoon gebruikt de taal van je telefoon, of Engels als de app die niet heeft.", "Téléphone utilise la langue de ton téléphone, ou l'anglais si l'appli ne l'a pas.")) }
+            item { OutlinedButton({ actions.changeSettings(settings.copy(toured = false)) }) { Text(t("Show the walkthrough again", "Rondleiding opnieuw tonen", "Revoir la visite guidée")) } }
         }
-        item { Text(t("Phone uses your phone's language, or English when the app doesn't have it.", "Telefoon gebruikt de taal van je telefoon, of Engels als de app die niet heeft.", "Téléphone utilise la langue de ton téléphone, ou l'anglais si l'appli ne l'a pas.")) }
-        item { OutlinedButton({ actions.changeSettings(settings.copy(toured = false)) }) { Text(t("Show the walkthrough again", "Rondleiding opnieuw tonen", "Revoir la visite guidée")) } }
         item { SectionTitle(t("Reminders", "Herinneringen", "Rappels")) }
         item { Text(t("A notification before something starts.", "Een melding voor iets begint.", "Une notification avant que quelque chose commence.")) }
         if (refused) item {
@@ -172,6 +175,7 @@ fun SettingsScreen(state: AppState, actions: UiActions, onBack: () -> Unit) {
         }
         item { SectionTitle(t("Your phone's calendar", "Je telefoonagenda", "L'agenda de ton téléphone")) }
         item { PhoneCalendarCard(settings, actions) }
+        if (agendaOnly) return@LazyColumn
         item { SectionTitle(t("Your Home screen", "Jouw startscherm", "Ton écran d'accueil")) }
         item {
             SettingsCard {
