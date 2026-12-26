@@ -203,8 +203,9 @@ struct AssociationView: View {
             if model.member {
                 Text(t("Academic year \(String(year))-\(String(year + 1))\n10% off at the Kursusdienst and a discount on activities.", "Academiejaar \(String(year))-\(String(year + 1))\n10% korting bij de Kursusdienst en korting op activiteiten.", "Année académique \(String(year))-\(String(year + 1))\n10 % de réduction au Kursusdienst et une réduction sur les activités."))
                 Button(t("Order course books", "Cursussen bestellen", "Commander des syllabus")) { open(Links.books) }.buttonStyle(.borderedProminent).tint(.logoRed)
-                Button(t("I'm not a member", "Ik ben geen lid", "Je ne suis pas membre")) { model.setMember(false) }
-                Text(t("You set this yourself, so it isn't proof of membership.", "Je hebt dit zelf ingesteld, dus het is geen bewijs van lidmaatschap.", "Tu l'as indiqué toi-même, ce n'est donc pas une preuve d'affiliation.")).font(.footnote)
+                if !model.memberConfirmed { Button(t("I'm not a member", "Ik ben geen lid", "Je ne suis pas membre")) { model.setMember(false) } }
+                Text(model.memberConfirmed ? t("According to your Industria account.", "Volgens je Industria-account.", "Selon ton compte Industria.")
+                    : t("You set this yourself, so it isn't proof of membership.", "Je hebt dit zelf ingesteld, dus het is geen bewijs van lidmaatschap.", "Tu l'as indiqué toi-même, ce n'est donc pas une preuve d'affiliation.")).font(.footnote)
             } else {
                 Text(t("€13.33 for the whole academic year. You get 10% off at the Kursusdienst and a discount on activities.", "€13,33 voor het hele academiejaar. Je krijgt 10% korting bij de Kursusdienst en korting op activiteiten.", "13,33 € pour toute l'année académique. Tu as 10 % de réduction au Kursusdienst et une réduction sur les activités."))
                 Button { model.setMember(true) } label: { Text(t("I'm already a member", "Ik ben al lid", "Je suis déjà membre")).foregroundStyle(Color(.systemBackground)) }

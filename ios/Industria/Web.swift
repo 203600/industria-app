@@ -51,6 +51,12 @@ enum Web {
         return result
     }
 
+    /// The academic year of the student's membership, or nil when their account page doesn't clearly show one.
+    static func membership(cookie: String, current: Int) async throws -> Int? {
+        guard let page = try await accountPage(Links.account, cookie: cookie) else { return nil }
+        return try MembershipParser.year(page, current: current)
+    }
+
     private static func accountPage(_ link: String, cookie: String) async throws -> String? {
         let url = URL(string: link)!
         var request = URLRequest(url: url)

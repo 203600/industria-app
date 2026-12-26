@@ -18,6 +18,8 @@ final class AppModel {
     private(set) var shifts: MyShifts?
     /// The academic year in which the student said to be a member. A membership lasts one year.
     private var memberYear = 0
+    /// The academic year of the membership on their Industria account, or 0 when unknown.
+    private var accountYear = 0
     /// What the student put in the agenda.
     private(set) var personal: [PersonalItem] = []
     private(set) var timetableImport = TimetableImportState.idle
@@ -88,6 +90,7 @@ final class AppModel {
             signUps = store.signUps
             shifts = store.shifts
             memberYear = store.memberYear
+            accountYear = store.accountYear
             personal = store.personal
             settings = store.settings
             loketExams = store.exams
@@ -107,7 +110,9 @@ final class AppModel {
     /// The exams to come, soonest first.
     var exams: [Exam] { (loketExams + personal.filter(\.isExam).map(\.asExam)).filter { $0.over > now }.sorted { $0.start < $1.start } }
     var allSongs: [Song] { (Songs.shipped + songs).sorted { Search.plain($0.title) < Search.plain($1.title) } }
-    var member: Bool { memberYear == academicYear(today) }
+    var member: Bool { memberYear == academicYear(today) || memberConfirmed }
+    /// Their Industria account says so.
+    var memberConfirmed: Bool { signUps != nil && accountYear == academicYear(today) }
     var courseColors: CourseColors {
         CourseColors(courses: toledo.courses.sorted { $0.id < $1.id }.map(\.name), classes: calendar.filter { !$0.allDay }.map(\.title))
     }
@@ -201,6 +206,16 @@ final class AppModel {
     private func loadShifts() async throws {
         if let cookie = await InAppWeb.cookieHeader(for: URL(string: Links.myShifts)!) { shifts = try await Web.shifts(cookie: cookie) } else { shifts = nil }
         store.shifts = shifts
+        // Not worth a warning: without this, students can still say it themselves.
+        guard let cookie = await InAppWeb.cookieHeader(for: URL(string: Links.account)!) else {
+            accountYear = 0
+            store.accountYear = 0
+            return
+        }
+        do {
+            accountYear = try await Web.membership(cookie: cookie, current: academicYear(today)) ?? 0
+            store.accountYear = accountYear
+        } catch {}
     }
 
     func setMember(_ member: Bool) {
@@ -334,6 +349,11 @@ private struct Store {
     var settings: Settings {
         get { defaults.data(forKey: "settings").flatMap { try? JSONDecoder().decode(Settings.self, from: $0) } ?? Settings(toured: false) }
         nonmutating set { defaults.set(try? JSONEncoder().encode(newValue), forKey: "settings") }
+    }
+
+    var accountYear: Int {
+        get { defaults.integer(forKey: "accountYear") }
+        nonmutating set { defaults.set(newValue, forKey: "accountYear") }
     }
 
     var memberYear: Int {
