@@ -262,6 +262,25 @@ class ScreensTest {
         shot("teacher")
     }
 
+    @Test fun walkthrough() {
+        settings = Settings(toured = false)
+        show(fresh.copy(settings = settings))
+        compose.onNodeWithText("Welcome to Industria").assertIsDisplayed()
+        shot("tour")
+        compose.onNodeWithText("Next").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Log in with KU Leuven").performClick()
+        assertEquals(listOf(Toledo.LOGIN), opened)
+        shot("tour-toledo")
+        repeat(4) {
+            compose.onNodeWithText("Next").performClick()
+            compose.waitForIdle()
+        }
+        shot("tour-last")
+        compose.onNodeWithText("Get started").performClick()
+        assertEquals(true, settings.toured)
+    }
+
     @Test fun loginPages() {
         assertEquals(true, loginFinished(Toledo.LOGIN, "https://ultra.edu.kuleuven.cloud/ultra/course"))
         assertEquals(false, loginFinished(Toledo.LOGIN, "https://idp.kuleuven.be/idp/profile/SAML2/POST/SSO"))

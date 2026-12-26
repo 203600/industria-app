@@ -20,6 +20,8 @@ data class Settings(
     val favouriteLibrary: String? = null,
     /** The calendars on the phone that the agenda shows too. */
     val phoneCalendars: Set<Long> = emptySet(),
+    /** False until the student has seen or skipped the walkthrough. */
+    val toured: Boolean = true,
 ) {
     fun isFavourite(dish: Dish) = key(dish) in favouriteDishes
 
@@ -38,6 +40,7 @@ data class Settings(
         .put("reminders", JSONObject(reminders.mapKeys { it.key.name }))
         .put("home", JSONArray(home.map { it.name })).put("hidden", JSONArray(hidden.map { it.name }))
         .putOpt("favouriteLibrary", favouriteLibrary)
+        .put("toured", toured)
         .put("phoneCalendars", JSONArray(phoneCalendars))
         .put("almaRestaurant", almaRestaurant).put("favouriteDishes", JSONArray(favouriteDishes))
         .toString()
@@ -61,7 +64,8 @@ data class Settings(
                 almaRestaurant = o.getString("almaRestaurant"), favouriteDishes = list("favouriteDishes").toSet(),
                 favouriteLibrary = o.optString("favouriteLibrary").ifEmpty { null },
                 phoneCalendars = o.optJSONArray("phoneCalendars")?.let { a -> List(a.length()) { a.getLong(it) } }.orEmpty().toSet(),
+                toured = o.optBoolean("toured"),
             )
-        }.getOrDefault(Settings())
+        }.getOrDefault(Settings(toured = false))
     }
 }
