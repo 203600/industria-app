@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { LANE, NEEDS, jump, move, newRun, score, slide, step } from './run.js'
+import { KEG, LANE, NEEDS, jump, move, newRun, score, slide, step } from './run.js'
 
 function seeded(seed) {
   return () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
@@ -59,4 +59,13 @@ test('jetons count, and the lanes end at the sides', () => {
   assert.equal(run.x, LANE)
   assert.equal(run.jetons, 1)
   assert.equal(score(run), Math.floor(run.z) + 5)
+})
+
+test('a keg comes with enough jetons and takes one hit', () => {
+  const coins = Array.from({ length: 3 }, (_, i) => ({ lane: 0, z: 2 + i, y: 0.75 }))
+  const run = Object.assign(newRun(seeded(1)), { planned: 1e9, jetons: KEG - 2, coins, things: [{ lane: 0, kind: 'crates', z: 9 }, { lane: 0, kind: 'crates', z: 40 }] })
+  const seen = []
+  for (let i = 0; i < 600 && !run.over; i++) seen.push(...step(run, 1 / 60).filter((event) => event !== 'jeton'))
+  assert.deepEqual(seen, ['keg', 'lost', 'hit'])
+  assert.equal(run.jetons, KEG + 1)
 })

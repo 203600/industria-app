@@ -7,11 +7,13 @@ const DEEP = { crates: 0.42, bike: 0.3, books: 0.4, gate: 0.12 }
 const JUMP = 7, GRAVITY = 21, SLIDE = 0.75
 /** Points for one jeton. A metre is one point. */
 export const JETON = 5
+/** This many jetons in one run give a keg to walk on. It takes one hit. */
+export const KEG = 200
 
 const speedAt = (z) => 7.5 + 8.5 * (1 - Math.exp(-z / 650))
 
 export function newRun(random = Math.random) {
-  return { random, z: 0, lane: 0, x: 0, y: 0, fall: 0, slide: 0, jetons: 0, over: false, things: [], coins: [], planned: 16, open: 0 }
+  return { random, z: 0, lane: 0, x: 0, y: 0, fall: 0, slide: 0, jetons: 0, keg: false, safe: 0, over: false, things: [], coins: [], planned: 16, open: 0 }
 }
 
 export const score = (run) => Math.floor(run.z) + run.jetons * JETON
@@ -60,7 +62,7 @@ function plan(run, until) {
   }
 }
 
-/** Moves everything on by `time` seconds. Gives what happened: 'jeton', 'hit' or 'land'. */
+/** Moves everything on by `time` seconds. Gives what happened: 'jeton', 'keg', 'lost' (the keg), 'hit' or 'land'. */
 export function step(run, time) {
   if (run.over) return []
   const events = []
@@ -82,11 +84,21 @@ export function step(run, time) {
       coin.taken = true
       run.jetons++
       events.push('jeton')
+      if (run.jetons % KEG === 0 && !run.keg) { run.keg = true; events.push('keg') }
     }
+    run.safe = Math.max(0, run.safe - t)
     for (const thing of run.things) {
+      if (run.safe) break
       if (Math.abs(thing.z - run.z) > DEEP[thing.kind] || Math.abs(thing.lane * LANE - run.x) > 0.72) continue
       const need = NEEDS[thing.kind]
       if (need === 'jump' ? run.y > 0.4 : need === 'slide' && run.slide > 0 && run.y < 0.2) continue
+      if (run.keg) {
+        // Time to get out of the way.
+        run.keg = false
+        run.safe = 1.6
+        events.push('lost')
+        break
+      }
       run.over = true
       run.hit = thing
       events.push('hit')
