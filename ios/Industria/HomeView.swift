@@ -6,22 +6,36 @@ struct HomeView: View {
     @Binding var toledoPath: [ToledoRoute]
     @Binding var industriaPath: [String]
     @Binding var fromHome: Bool
+    @Binding var agendaDay: Date?
     @AppStorage("darkMode") private var darkMode = false
     @Environment(\.openURL) private var openURL
     @State private var page: WebPage?
     @State private var selected: IndustriaEvent?
     @State private var gamesOpen = false
+    /// The game that the search found, or nil for the menu.
+    @State private var game: Game?
+    @State private var editing: PersonalItem?
+    @State private var searching = false
+    @State private var found: Findable?
     @State private var settingsOpen = false
 
     var body: some View {
         Page(title: "Industria", subtitle: model.today.long, logo: true, corner: AnyView(buttons)) {
+            Button { searching = true } label: {
+                Label(t("Search the app", "Zoeken in de app", "Chercher dans l'appli"), systemImage: "magnifyingglass").foregroundStyle(.secondary)
+                    .padding(.horizontal, 16).padding(.vertical, 12).frame(maxWidth: .infinity, alignment: .leading).background(Color.card, in: RoundedRectangle(cornerRadius: 14))
+            }
+            .buttonStyle(.plain)
             ForEach(model.settings.home.filter { !model.settings.hidden.contains($0) }, id: \.self) { part($0) }
         }
         .refreshable { await model.refresh() }
         .opens($page)
         .sheet(isPresented: $settingsOpen) { SettingsView() }
         // Not a sheet, because fingers on the picker would pull that down.
-        .fullScreenCover(isPresented: $gamesOpen) { GamesView() }
+        .fullScreenCover(isPresented: $gamesOpen) { GamesView(path: game.map { [$0] } ?? []) }
+        // The result opens once the search is gone, because only one sheet fits on the screen.
+        .sheet(isPresented: $searching, onDismiss: { found?.open(); found = nil }) { SearchView(all: findables) { found = $0 } }
+        .sheet(item: $editing) { PersonalItemEditor(item: $0) }
         .sheet(item: $selected) { EventDetail(event: $0) }
     }
 
@@ -37,9 +51,66 @@ struct HomeView: View {
             .labelStyle(.iconOnly).font(.title3).padding(12).background(Color.card, in: Circle())
     }
 
-    private func openAlma() {
-        toledoPath = [.alma]
+    private func openAlma() { openToledo(.alma) }
+
+    private func openToledo(_ screen: ToledoRoute) {
+        toledoPath = [screen]
         tab = .toledo
+    }
+
+    private func open(_ game: Game?) {
+        self.game = game
+        gamesOpen = true
+    }
+
+    private func openDay(_ day: Date) {
+        agendaDay = day
+        tab = .agenda
+    }
+
+    /// Everything that the search can find.
+    private var findables: [Findable] {
+        let toledo = model.toledo
+        var all = [
+            Findable(title: t("Alma menu", "Alma-menu", "Menu Alma"), detail: "Toledo", words: "eten lunch restaurant food manger", open: openAlma),
+            Findable(title: t("Libraries", "Bibliotheken", "Bibliothèques"), detail: "Toledo", words: "bib agora library kurt plaats seat place studeren study") { openToledo(.libraries) },
+            Findable(title: t("Print", "Printen", "Imprimer"), detail: "Toledo", words: "printer afdrukken kopie copy scan") { openToledo(.printing) },
+            Findable(title: t("Find a room", "Zoek een lokaal", "Trouver un local"), detail: "Toledo", words: "campus map kaart plan") { openToledo(.room) },
+            Findable(title: t("Exams", "Examens", "Examens"), detail: "Toledo", words: "ku loket") { openToledo(.exams) },
+            Findable(title: "Agenda", detail: t("Classes, activities and your own items", "Lessen, activiteiten en je eigen items", "Cours, activités et tes éléments"), words: "lessenrooster timetable horaire kalender calendar") { tab = .agenda },
+            Findable(title: "Events", detail: "Industria", words: "activiteiten activités activities") { tab = .events },
+            Findable(title: t("Settings", "Instellingen", "Réglages"), detail: t("Language, reminders and Home", "Taal, herinneringen en startscherm", "Langue, rappels et accueil"), words: "melding notification google") { settingsOpen = true },
+            Findable(title: "Mail", detail: "KU Leuven", words: "outlook e-mail") { openMail($page) },
+            Findable(title: "KU Loket", detail: "KU Leuven") { page = WebPage(Links.kuLoket) },
+        ]
+        let games: [(Game, String)] = [
+            (.picker, t("Finger picker", "Vingerkiezer", "Doigt au hasard")), (.wiezen, "Wiezen"), (.poepen, t("Oh Hell", "Boerenbridge", "L'ascenseur")), (.mexico, "Mexico"),
+            (.bomb, t("Ticking bomb", "Tikkende bom", "Bombe à retardement")), (.undercover, "Undercover"),
+        ]
+        all += games.map { game, name in Findable(title: name, detail: t("Games", "Spelletjes", "Jeux"), words: "spelletjes games jeux dobbelstenen kaarten" + (game == .poepen ? " poepen" : "")) { open(game) } }
+        all += model.exams.map { exam in Findable(title: exam.title, detail: t("Exam", "Examen", "Examen") + ", " + exam.day.relative(to: model.today), words: exam.location ?? "") { openDay(exam.day) } }
+        all += toledo.courses.map { course in Findable(title: course.name, detail: "Toledo", words: course.code) { openToledo(.course(course)) } }
+        all += model.upcoming.map { event in
+            Findable(title: event.title, detail: [event.dateText, event.location].compactMap { $0 }.joined(separator: ", "), words: "Industria " + event.details) { selected = event }
+        }
+        all += (model.shifts?.shifts ?? []).filter { $0.start > model.now }.map { shift in
+            Findable(title: shift.title, detail: t("Your shift", "Jouw shift", "Ton shift") + ", " + shift.start.relative(to: model.today)) { openDay(shift.start) }
+        }
+        // Every class once, on its next day.
+        var seen = Set<String>()
+        for entry in (model.calendar + model.phone).filter({ $0.end > model.now }).sorted(by: { $0.start < $1.start }) where seen.insert("\(entry.source) \(entry.title)").inserted {
+            all.append(Findable(title: entry.title, detail: [entry.start.relative(to: model.today), entry.location].compactMap { $0 }.joined(separator: ", ")) { openDay(entry.start) })
+        }
+        all += model.personal.filter { !$0.isExam }.map { item in Findable(title: item.title, detail: t("Personal", "Persoonlijk", "Personnel"), words: item.location ?? "") { editing = item } }
+        all += associationPages(open: openIndustria) { page = WebPage($0) }
+        all += toledo.news.map { news in
+            Findable(title: news.title, detail: news.course) {
+                toledoPath = toledo.courses.first { $0.name == news.course }.map { [.course($0)] } ?? []
+                tab = .toledo
+            }
+        }
+        all += model.allSongs.map { song in Findable(title: song.title, detail: t("Songbook", "Liederboek", "Chansonnier"), words: song.text) { openIndustria(songPage + song.title) } }
+        return all
     }
 
     private func openIndustria(_ screen: String) {
@@ -53,6 +124,7 @@ struct HomeView: View {
         switch section {
         case .activities: activities
         case .shortcuts: shortcuts
+        case .exams: NextExam { openToledo(.exams) }
         case .today: todayList
         case .magazine: MagazineCard { openIndustria(magazinePage) }
         case .recup: RecupCard { openIndustria(recupPage) }
@@ -89,7 +161,7 @@ struct HomeView: View {
             Tile(label: "Mail", icon: "envelope.fill") { openMail($page) }
             Tile(label: t("Books", "Boeken", "Livres"), icon: "books.vertical.fill") { page = WebPage(Links.books) }
             Tile(label: "Alma", icon: "fork.knife", action: openAlma)
-            Tile(label: t("Games", "Spellen", "Jeux"), icon: "dice.fill") { gamesOpen = true }
+            Tile(label: t("Games", "Spellen", "Jeux"), icon: "dice.fill") { open(nil) }
         }
         Button("KU Leuven Authenticator", systemImage: "key.fill") { openURL(URL(string: Links.authenticator)!) }
             .font(.footnote)

@@ -136,7 +136,7 @@ final class ScreensTests: XCTestCase {
     func testHomeCards() {
         let recup = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Recup, '")).firstMatch
         XCTAssertTrue(app.staticTexts["Tuesday 9 February"].waitForExistence(timeout: 20))
-        for _ in 0..<5 { app.swipeUp() }
+        for _ in 0..<7 { app.swipeUp() }
         // The newest real album.
         let album = app.buttons.matching(NSPredicate(format: "label MATCHES '.* 20[0-9][0-9]'")).firstMatch
         XCTAssertTrue(album.waitForExistence(timeout: 30))
@@ -229,6 +229,90 @@ final class ScreensTests: XCTestCase {
         app.buttons["Names and points"].tap()
         XCTAssertTrue(app.textFields["Player 1"].waitForExistence(timeout: 5))
         shot("wiezen-points")
+    }
+
+    private func openGame(_ name: String) {
+        let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        for _ in 0..<3 where !card.isHittable { app.swipeUp() }
+        card.tap()
+    }
+
+    func testNewGames() {
+        app.buttons["Games"].tap()
+        openGame("Mexico")
+        XCTAssertTrue(app.buttons["Throw"].waitForExistence(timeout: 5))
+        app.buttons["Throw"].tap()
+        let end = app.buttons["End turn"]
+        wait(for: [expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: end)], timeout: 10)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Die '")).firstMatch.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label ENDSWITH ', kept'")).firstMatch.waitForExistence(timeout: 5))
+        shot("mexico")
+        end.tap()
+        app.navigationBars.buttons.firstMatch.tap()
+
+        openGame("Undercover")
+        XCTAssertTrue(app.buttons["Start"].waitForExistence(timeout: 5))
+        app.buttons["Start"].tap()
+        XCTAssertTrue(app.buttons["Show my word"].waitForExistence(timeout: 5))
+        for player in 1...5 {
+            app.buttons["Show my word"].tap()
+            if player == 1 { shot("undercover") }
+            app.buttons["Hide it and pass on"].tap()
+        }
+        XCTAssertTrue(app.buttons["Player 1"].waitForExistence(timeout: 5))
+        shot("undercover-vote")
+        app.navigationBars.buttons.firstMatch.tap()
+
+        openGame("Oh Hell")
+        XCTAssertTrue(app.buttons["Start"].waitForExistence(timeout: 5))
+        shot("poepen-setup")
+        app.buttons["Start"].tap()
+        XCTAssertTrue(app.buttons["Play this round"].waitForExistence(timeout: 5))
+        app.buttons["Play this round"].tap()
+        XCTAssertTrue(app.buttons["Save round"].waitForExistence(timeout: 5))
+        app.steppers.firstMatch.buttons.element(boundBy: 1).tap()
+        shot("poepen")
+        app.buttons["Save round"].tap()
+        XCTAssertTrue(app.buttons["Play this round"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+
+        openGame("Ticking bomb")
+        XCTAssertTrue(app.buttons["Light the fuse"].waitForExistence(timeout: 5))
+        app.buttons["Light the fuse"].tap()
+        XCTAssertTrue(app.staticTexts["Name one and pass it on!"].waitForExistence(timeout: 5))
+        shot("bomb")
+        XCTAssertTrue(app.staticTexts["BOOM!"].waitForExistence(timeout: 60))
+        shot("bomb-boom")
+    }
+
+    func testExamsSearchAndSongs() {
+        XCTAssertTrue(app.staticTexts["Tuesday 9 February"].waitForExistence(timeout: 20))
+        app.tabBars.buttons["Toledo"].tap()
+        let exams = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Exams'")).firstMatch
+        for _ in 0..<4 where !exams.isHittable { app.swipeUp() }
+        exams.tap()
+        app.buttons["Add an exam"].tap()
+        let what = app.textFields["What"]
+        XCTAssertTrue(what.waitForExistence(timeout: 5))
+        what.tap()
+        what.typeText("Example physics")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Example physics'")).firstMatch.waitForExistence(timeout: 5))
+        shot("exams")
+
+        app.tabBars.buttons["Home"].tap()
+        app.buttons["Search the app"].tap()
+        let search = app.textFields["Courses, activities, classes, rooms…"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("gaudeamus")
+        let song = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Gaudeamus igitur'")).firstMatch
+        XCTAssertTrue(song.waitForExistence(timeout: 5))
+        shot("search")
+        song.tap()
+        XCTAssertTrue(app.navigationBars["Gaudeamus igitur"].waitForExistence(timeout: 10))
+        shot("song")
     }
 
     func testToledoCourse() {

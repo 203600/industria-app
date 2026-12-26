@@ -2,7 +2,7 @@ import Foundation
 import UserNotifications
 
 enum PlanKind: String, Codable, CaseIterable {
-    case classes, shift, deadline, activity, personal
+    case classes, shift, deadline, activity, personal, exam
 
     var label: String {
         switch self {
@@ -11,6 +11,7 @@ enum PlanKind: String, Codable, CaseIterable {
         case .deadline: return "Deadline"
         case .activity: return "Industria"
         case .personal: return t("Personal", "Persoonlijk", "Personnel")
+        case .exam: return t("Exam", "Examen", "Examen")
         }
     }
 }
@@ -33,7 +34,7 @@ enum Plan {
     /// Items without a time get no reminder, so they are left out. `events` are only the activities
     /// that the student saved or signed up for.
     static func items(calendar: [CalendarEntry], shifts: [Shift], personal: [PersonalItem], events: [IndustriaEvent],
-                      now: Date, days: Int = 14) -> [PlanItem] {
+                      exams: [Exam] = [], now: Date, days: Int = 14) -> [PlanItem] {
         let until = leuvenCalendar.date(byAdding: .day, value: days, to: now)!
         let own = (0...days).flatMap { offset -> [PersonalItem] in
             let day = leuvenCalendar.date(byAdding: .day, value: offset, to: now)!
@@ -43,7 +44,8 @@ enum Plan {
             PlanItem(kind: $0.source == .timetable ? .classes : .deadline, title: $0.title, start: $0.start, location: $0.location)
         }
         items += shifts.map { PlanItem(kind: .shift, title: $0.title, start: $0.start, location: $0.location) }
-        items += own.filter { !$0.allDay }.map { PlanItem(kind: .personal, title: $0.title, start: $0.start, location: $0.location) }
+        items += own.filter { !$0.allDay }.map { PlanItem(kind: $0.isExam ? .exam : .personal, title: $0.title, start: $0.start, location: $0.location) }
+        items += exams.filter { !$0.allDay }.map { PlanItem(kind: .exam, title: $0.title, start: $0.start, location: $0.location) }
         items += events.map { PlanItem(kind: .activity, title: $0.title, start: $0.start, location: $0.location) }
         return Array(Set(items.filter { $0.start > now && $0.start < until })).sorted { ($0.start, $0.title) < ($1.start, $1.title) }
     }

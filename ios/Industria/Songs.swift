@@ -1,0 +1,110 @@
+import SwiftUI
+
+struct Song: Codable, Equatable, Hashable {
+    let title: String
+    let text: String
+    /// Who wrote it and when. Nil for a song that the student added.
+    var origin: String?
+}
+
+/// The songs that come with the app, in songs.json, which the Android app uses too. Only add songs there
+/// that are no longer under copyright: the writer died more than 70 years ago or nobody knows who it was.
+enum Songs {
+    static let shipped: [Song] = Bundle.main.url(forResource: "songs", withExtension: "json")
+        .flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode([Song].self, from: $0) } ?? []
+}
+
+struct SongsView: View {
+    @Environment(AppModel.self) private var model
+    let open: (Song) -> Void
+    @State private var query = ""
+    @State private var adding = false
+
+    var body: some View {
+        let words = Search.plain(query)
+        let songs = model.allSongs.filter { words.isEmpty || Search.plain($0.title).contains(words) || Search.plain($0.text).contains(words) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                TextField(t("Search a title or a line", "Zoek een titel of een regel", "Cherche un titre ou une ligne"), text: $query).textFieldStyle(.roundedBorder).autocorrectionDisabled()
+                ForEach(songs, id: \.title) { song in
+                    Button { open(song) } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(song.title).font(.headline)
+                            Text(song.origin ?? t("Added by you", "Door jou toegevoegd", "Ajoutée par toi")).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        .multilineTextAlignment(.leading).cardStyle()
+                    }
+                    .buttonStyle(.plain)
+                }
+                if songs.isEmpty { Text(t("No song found.", "Geen lied gevonden.", "Aucune chanson trouvée.")).foregroundStyle(.secondary) }
+                Button { adding = true } label: { Text(t("Add your own song", "Eigen lied toevoegen", "Ajouter ta chanson")).frame(maxWidth: .infinity) }.buttonStyle(.bordered).controlSize(.large)
+                Text(t("These songs are no longer under copyright. Songs that you add stay on this phone.", "Op deze liederen rust geen auteursrecht meer. Liederen die je toevoegt, blijven op deze telefoon.", "Ces chansons ne sont plus protégées par le droit d'auteur. Celles que tu ajoutes restent sur ce téléphone."))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading).padding(20)
+        }
+        .background(Color.page)
+        .navigationTitle(t("Songbook", "Liederboek", "Chansonnier")).navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $adding) { NewSong() }
+    }
+}
+
+struct SongView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let title: String
+
+    var body: some View {
+        ScrollView {
+            if let song = model.allSongs.first(where: { $0.title == title }) {
+                VStack(alignment: .leading, spacing: 20) {
+                    if let origin = song.origin { Text(origin).font(.subheadline).foregroundStyle(.secondary) }
+                    // Large, because a cantus is dark and loud.
+                    Text(song.text).font(.title3).lineSpacing(6)
+                    if model.songs.contains(song) {
+                        Button(t("Delete this song", "Dit lied verwijderen", "Supprimer cette chanson"), role: .destructive) {
+                            dismiss()
+                            model.songs.removeAll { $0 == song }
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading).padding(20)
+            }
+        }
+        .background(Color.page)
+        .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+private struct NewSong: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var title = ""
+    @State private var text = ""
+
+    var body: some View {
+        let name = title.trimmingCharacters(in: .whitespaces), words = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let taken = model.allSongs.contains { $0.title == name }
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(t("Title", "Titel", "Titre"), text: $title)
+                } footer: {
+                    if taken { Text(t("There is already a song with this title.", "Er is al een lied met deze titel.", "Il y a déjà une chanson avec ce titre.")).foregroundStyle(.red) }
+                }
+                TextField(t("Text", "Tekst", "Texte"), text: $text, axis: .vertical).lineLimit(8...)
+            }
+            .navigationTitle(t("Add your own song", "Eigen lied toevoegen", "Ajouter ta chanson")).navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(t("Cancel", "Annuleren", "Annuler")) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(t("Save", "Bewaren", "Enregistrer")) {
+                        model.songs.append(Song(title: name, text: words))
+                        dismiss()
+                    }
+                    .disabled(name.isEmpty || words.isEmpty || taken)
+                }
+            }
+        }
+    }
+}

@@ -36,9 +36,15 @@ struct IndustriaEvent: Codable, Identifiable, Equatable {
 }
 
 enum CalendarSource: String, CaseIterable, Codable {
-    case timetable, toledo
+    case timetable, toledo, phone
 
-    var label: String { self == .timetable ? t("timetable", "lessenrooster", "horaire") : t("Toledo calendar", "Toledo-agenda", "agenda Toledo") }
+    var label: String {
+        switch self {
+        case .timetable: return t("timetable", "lessenrooster", "horaire")
+        case .toledo: return t("Toledo calendar", "Toledo-agenda", "agenda Toledo")
+        case .phone: return t("phone calendar", "telefoonagenda", "agenda du téléphone")
+        }
+    }
 }
 
 /// One item from a calendar link that the student added.
