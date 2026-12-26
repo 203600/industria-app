@@ -553,8 +553,19 @@ function addShield(figure, folds) {
   figure.add(m)
 }
 
+/** The name and the function on the front. */
+function addName(figure, text) {
+  const name = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.25, 12, 1), new THREE.MeshBasicMaterial({ map: label(text), transparent: true, depthWrite: false, color: '#e9ebf0' }))
+  // Bent around the chest.
+  const at = name.geometry.attributes.position
+  for (let i = 0; i < at.count; i++) { const x = at.getX(i) + 0.3, k = Math.abs(x) / 0.632; at.setXYZ(i, x, at.getY(i), 0.468 * Math.max(0, 1 - k ** 2.25) ** (1 / 2.25) + 0.012) }
+  name.position.y = -1.68
+  name.name = 'name'
+  figure.add(name)
+}
+
 function addBody(figure, person) {
-  const black = '#1b1c21', shirt = cloth(black), trim = cloth('#2f323b'), skin = skinned({ color: person.skin })
+  const own = !person.top, shirt = cloth(person.top ?? '#1b1c21'), trim = cloth(own ? '#2f323b' : new THREE.Color(person.top).multiplyScalar(0.72)), skin = skinned({ color: person.skin })
   figure.add(loft([[0, -0.82, -0.02, 0.27, 0.27], [0, -1.05, -0.01, 0.255, 0.25], [0, -1.24, 0, 0.36, 0.3]], skin))
   // The shirt, with folds at the waist and under the arms.
   const folds = (a, y) => {
@@ -562,7 +573,7 @@ function addBody(figure, person) {
     return 0.02 * low * Math.sin(a * 7 + y * 6) + 0.014 * side * Math.sin(y * 17 + Math.cos(a) * 3) * smooth(-1.5, -1.8, y)
   }
   figure.add(loft(SHIRT, shirt, { fold: folds, square: 2.25, around: 80, steps: 80 }))
-  addShield(figure, folds)
+  if (own) addShield(figure, folds)
   const hem = (y, out) => Array.from({ length: 60 }, (_, i) => { const a = i / 60 * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), k = 1 + folds(a, y); return vec(Math.sign(s) * Math.abs(s) ** 0.889 * (0.583 + out) * k, y, Math.sign(c) * Math.abs(c) ** 0.889 * (0.446 + out) * k) })
   figure.add(tube(hem(-2.55, 0.001), 0.007, trim, true, 120))
 
@@ -572,7 +583,7 @@ function addBody(figure, person) {
     strip.grid(8, 20, (u, v) => { const p = chest(mix(-0.055, 0.055, u), mix(-1.2, -1.78, v)); p.z += 0.012 * Math.min(1, 6 * Math.min(u, 1 - u)); return p }, () => new THREE.Color('#fff'))
     figure.add(strip.mesh(trim))
     for (const y of [-1.42, -1.56, -1.7]) figure.add(mesh(ball, matte('#8b8f99', 0.35), chest(0, y).add(vec(0, 0, 0.014)), [0.02, 0.02, 0.01]))
-    const collar = new Pile(), sheet = cloth('#2f323b')
+    const collar = new Pile(), sheet = cloth(own ? '#2f323b' : new THREE.Color(person.top).multiplyScalar(0.72))
     sheet.side = THREE.DoubleSide
     for (const side of [-1, 1]) for (const under of [0, 1]) collar.grid(30, 10, (u, v) => {
       // From the opening in front, around the neck, to the back.
@@ -585,13 +596,7 @@ function addBody(figure, person) {
   } else if (person.tshirt) {
     figure.add(tube(Array.from({ length: 24 }, (_, i) => vec(Math.sin(i / 24 * 2 * Math.PI) * 0.325, -1.19 - 0.05 * Math.cos(i / 24 * 2 * Math.PI), Math.cos(i / 24 * 2 * Math.PI) * 0.29)), 0.035, trim, true, 60))
   }
-  const name = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.25, 12, 1), new THREE.MeshBasicMaterial({ map: label(person.shirt), transparent: true, depthWrite: false, color: '#e9ebf0' }))
-  // Bent around the chest.
-  const at = name.geometry.attributes.position
-  for (let i = 0; i < at.count; i++) { const x = at.getX(i) + 0.3, k = Math.abs(x) / 0.632; at.setXYZ(i, x, at.getY(i), 0.468 * Math.max(0, 1 - k ** 2.25) ** (1 / 2.25) + 0.012) }
-  name.position.y = -1.68
-  name.name = 'name'
-  if (!person.hijab) figure.add(name)
+  if (own && !person.hijab) addName(figure, person.shirt)
   if (person.necklace) {
     const gold = new THREE.MeshStandardMaterial({ color: person.necklace, roughness: 0.25, metalness: 0.7 })
     figure.add(tube([[-0.27, -1.12, 0.2], [-0.17, -1.24, 0.34], [0, -1.33, 0.4], [0.17, -1.24, 0.34], [0.27, -1.12, 0.2]].map((p) => vec(...p)), 0.011, gold), mesh(ball, gold, vec(0, -1.365, 0.425), [0.032, 0.04, 0.018]))
@@ -679,8 +684,9 @@ function addLegs(figure) {
   }
 }
 
-export function buildFigure(person, { simple = false } = {}) {
-  coarse = simple ? 2 : 1
+/** `simple` leaves out three quarters of the triangles. `rough` leaves out more, for people in the distance. */
+export function buildFigure(person, { simple = false, rough = false } = {}) {
+  coarse = rough ? 4 : simple ? 2 : 1
   seed = 7
   const figure = new THREE.Group(), head = new THREE.Group()
   head.name = 'head'
