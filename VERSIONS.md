@@ -7,6 +7,7 @@ a newer version. You can dismiss that.
 
 | Version | Date | What's new | Android | iPhone |
 | --- | --- | --- | --- | --- |
+| 0.37.0 | 26 December 2026 | Praesidium Run: students stand talking on the spiral. | [Download](https://github.com/203600/industria-app/raw/0eaf053655b5/downloads/Industria-Android.apk) |  |
 | 0.36.0 | 26 December 2026 | Praesidium Run: the spiral looks like the real one, and 200 jetons give you a keg as an extra life. | [Download](https://github.com/203600/industria-app/raw/a00ea936305c/downloads/Industria-Android.apk) |  |
 | 0.35.0 | 26 December 2026 | Praesidium Run: run up the spiral of Groep T, or choose the street. | [Download](https://github.com/203600/industria-app/raw/eea6e5dbf09d/downloads/Industria-Android.apk) |  |
 | 0.34.1 | 26 December 2026 | Praesidium Run: one swipe moves one lane, and the jetons look like the real ones. | [Download](https://github.com/203600/industria-app/raw/ef9e42c8b08d/downloads/Industria-Android.apk) |  |
