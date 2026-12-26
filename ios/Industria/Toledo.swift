@@ -16,6 +16,40 @@ struct Announcement: Identifiable, Hashable {
     let posted: Date?
 }
 
+enum UpdateKind {
+    case announcement, content, deadline, grade, test, message, other
+
+    var label: String? {
+        switch self {
+        case .announcement: return t("Announcement", "Aankondiging", "Annonce")
+        case .content: return t("New in the course", "Nieuw in het vak", "Nouveau dans le cours")
+        case .deadline: return t("Deadline", "Deadline", "Échéance")
+        case .grade: return t("Grade", "Punten", "Note")
+        case .test: return "Test"
+        case .message: return t("Message", "Bericht", "Message")
+        case .other: return nil
+        }
+    }
+}
+
+/// Something new in a course. `courseCode` is the same as the `code` of a course.
+struct ToledoUpdate: Identifiable, Hashable {
+    let id: String
+    let title: String
+    let course: String
+    let courseCode: String?
+    let kind: UpdateKind
+    let posted: Date?
+    var read = false
+}
+
+/// What KU Leuven's own start page for Toledo knows. `unreadMail` is nil when it doesn't say.
+struct Portal {
+    let courses: [Course]
+    let updates: [ToledoUpdate]
+    var unreadMail: Int?
+}
+
 enum ContentKind { case folder, document, file, link, task, other }
 
 struct ContentItem: Identifiable, Hashable {
@@ -55,9 +89,13 @@ struct Toledo {
     static let login = site + "/ultra/course"
     /// KU Leuven's own start page for Toledo. It runs apart from `site`, so it can work while that is down.
     static let portal = "https://toledo.kuleuven.be"
+    /// The same start page, opened to log in to it. The app closes it when that is done.
+    static let portalLogin = portal + "/portal/#/home"
     /// Asks Toledo on its own page whether the student is logged in, and gives 200 if so. The address
     /// alone doesn't tell, because an error page or an ended login can have the same one.
     static let signedInScript = "(function(){try{var r=new XMLHttpRequest();r.open('GET','/learn/api/public/v1/users/me',false);r.send();return r.status}catch(e){return 0}})()"
+
+    static let portalSignedInScript = "(function(){try{var r=new XMLHttpRequest();r.open('GET','/portal/api/enrollments',false);r.send();return r.status==200&&r.responseText.trim().charAt(0)=='['?200:0}catch(e){return 0}})()"
 
     /// Gives the login cookies for an address.
     var cookies: (URL) async -> String?
@@ -204,6 +242,56 @@ struct Toledo {
         url.absoluteString.hasPrefix(site + "/") && (url.path.contains("/bbcswebdav/") || url.path.contains("/attachments/"))
     }
 
+    // MARK: The start page
+
+    /// The start page has no texts of updates, only their titles. Its course numbers differ from Blackboard's.
+    func portal() async throws -> Portal {
+        let enrolled = try await portalList("enrollments").filter { $0["available"] as? Bool ?? true }
+        func year(_ item: JSON) -> Int { item.id("academicYear").flatMap { Int($0) } ?? 0 }
+        // Courses of earlier years stay in the list. Year 0 is for what isn't tied to a year.
+        let current = enrolled.map(year).max() ?? 0
+        let thisYear = enrolled.filter { [0, current].contains(year($0)) }
+        func favorite(_ item: JSON) -> Bool { item["favorite"] as? Bool ?? false }
+        let courses = (thisYear.filter(favorite) + thisYear.filter { !favorite($0) }).compactMap { item -> Course? in
+            guard let name = item.text("title") else { return nil }
+            return Course(id: item.text("learningUnitId") ?? name, name: name, code: item.text("learningUnitId") ?? "", community: item.text("type") == "community", lastOpened: nil)
+        }
+        let updates = try await portalList("events").compactMap { item -> ToledoUpdate? in
+            guard item["dismissed"] as? Bool != true, let title = item.text("title") else { return nil }
+            return ToledoUpdate(id: item.id("id") ?? title, title: title, course: item.text("source") ?? "", courseCode: item.id("sourceId"),
+                                kind: Self.updateKind(item), posted: item.number("date").map { Date(timeIntervalSince1970: $0 / 1000) },
+                                read: item["read"] as? Bool ?? false)
+        }
+        .sorted { ($0.posted ?? .distantPast) > ($1.posted ?? .distantPast) }
+        // Without this number, the rest is still useful.
+        let mail = (try? await get(Self.portal + "/portal/api/emails/unread"))?.number("value").map { Int($0) }
+        return Portal(courses: Self.unique(courses), updates: Array(Self.unique(updates).prefix(50)), unreadMail: mail)
+    }
+
+    private static func updateKind(_ event: JSON) -> UpdateKind {
+        switch event.text("subType") {
+        case "announcement": return .announcement
+        case "content": return .content
+        case "due": return .deadline
+        case "gradebook": return .grade
+        case "test": return .test
+        case "course_message": return .message
+        default: return event.text("eventType") == "message" ? .message : .other
+        }
+    }
+
+    private static func unique<Item: Identifiable>(_ items: [Item]) -> [Item] {
+        var seen = Set<Item.ID>()
+        return items.filter { seen.insert($0.id).inserted }
+    }
+
+    private func portalList(_ name: String) async throws -> [JSON] {
+        let data = try await getData(Self.portal + "/portal/api/" + name)
+        // The login page instead of the data.
+        guard let list = try? JSONSerialization.jsonObject(with: data) as? [JSON] else { throw NotSignedIn() }
+        return list
+    }
+
     // MARK: Requests
 
     private var session: URLSession { URLSession(configuration: configuration, delegate: NoRedirects(), delegateQueue: nil) }
@@ -216,15 +304,18 @@ struct Toledo {
     }
 
     private func get(_ link: String) async throws -> JSON {
+        guard let json = try JSONSerialization.jsonObject(with: await getData(link)) as? JSON else { throw Web.Failure() }
+        return json
+    }
+
+    private func getData(_ link: String) async throws -> Data {
         guard let url = URL(string: link) else { throw Web.Failure() }
         let session = session
         defer { session.finishTasksAndInvalidate() }
         let (data, response) = try await session.data(for: request(url))
         let code = (response as? HTTPURLResponse)?.statusCode
         switch code {
-        case 200:
-            guard let json = try JSONSerialization.jsonObject(with: data) as? JSON else { throw Web.Failure() }
-            return json
+        case 200: return data
         case 401: throw NotSignedIn()
         default: throw ToledoRefused(code: code)
         }
@@ -257,6 +348,8 @@ private extension JSON {
     var isAvailable: Bool { !["No", "Disabled"].contains((self["availability"] as? JSON)?.text("available") ?? "") }
 
     func text(_ key: String) -> String? { (self[key] as? String).flatMap { $0.isEmpty ? nil : $0 } }
+    /// A number or text, as text.
+    func id(_ key: String) -> String? { text(key) ?? (self[key] as? NSNumber)?.stringValue }
     func number(_ key: String) -> Double? { (self[key] as? NSNumber)?.doubleValue }
 
     func time(_ key: String) -> Date? {

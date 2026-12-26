@@ -56,7 +56,19 @@ struct ExamImport: View {
     var body: some View { HiddenPage(url: KuLoket.exams, read: KuLoket.readExams, onDone: onDone) }
 }
 
-/// Loads a page of KU Loket out of sight. KU Loket logs in by itself when the student has just
+/// Logs in to Toledo's start page. `onDone` gets true when that worked.
+struct PortalImport: View {
+    let onDone: (Bool) -> Void
+    var body: some View { HiddenPage(url: Toledo.portalLogin, read: Self.loggedIn) { onDone($0 == true) } }
+
+    @MainActor
+    private static func loggedIn(_ view: WKWebView) async -> Bool? {
+        guard view.url?.absoluteString.hasPrefix(Toledo.portal + "/portal") == true else { return nil }
+        return try? await view.evaluateJavaScript(Toledo.portalSignedInScript) as? Int == 200 ? true : nil
+    }
+}
+
+/// Loads a page of KU Leuven out of sight. The site logs in by itself when the student has just
 /// logged in to KU Leuven.
 private struct HiddenPage<Value>: UIViewRepresentable {
     let url: String

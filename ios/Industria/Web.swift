@@ -51,6 +51,31 @@ enum Web {
         return result
     }
 
+    /// The academic year of the student's membership, or nil when their account page doesn't clearly show one,
+    /// and whether they may open the site's administration.
+    /// The page itself is for `Figure`; the app doesn't keep it.
+    static func account(cookie: String, current: Int) async throws -> (year: Int?, admin: Bool, page: String) {
+        guard let page = try await accountPage(Links.account, cookie: cookie) else { return (nil, false, "") }
+        return (try MembershipParser.year(page, current: current), try MembershipParser.isAdmin(page), page)
+    }
+
+    /// All shifts of Industria's activities, also the full ones.
+    static func openShifts(cookie: String) async throws -> [OpenShift] {
+        guard let page = try await accountPage(Links.allShifts, cookie: cookie) else { throw Failure() }
+        var shifts: [OpenShift] = []
+        // The page only shows the shifts of activities that are picked.
+        for id in try ShiftParser.activityIds(page).prefix(10) {
+            guard let picked = try await accountPage("\(Links.allShifts)?a=\(id)", cookie: cookie) else { throw Failure() }
+            shifts += try CrewParser.shifts(picked, id: id)
+        }
+        return shifts
+    }
+
+    static func rewards(cookie: String) async throws -> [Reward] {
+        guard let page = try await accountPage(Links.myRewards, cookie: cookie) else { throw Failure() }
+        return try CrewParser.rewards(page)
+    }
+
     private static func accountPage(_ link: String, cookie: String) async throws -> String? {
         let url = URL(string: link)!
         var request = URLRequest(url: url)

@@ -1,11 +1,19 @@
 import SwiftUI
+import UserNotifications
 
 @main
 struct IndustriaApp: App {
     @State private var model = AppModel(demo: ProcessInfo.processInfo.arguments.contains("-demo"))
 
+    init() { UNUserNotificationCenter.current().delegate = NotificationTaps.shared }
+
     var body: some Scene {
-        WindowGroup { RootView().environment(model) }
+        WindowGroup {
+            // After erasing everything, the app starts again as if it was just installed.
+            RootView().id(ObjectIdentifier(model)).environment(model)
+                .onChange(of: model.erased) { _, erased in if erased { model = AppModel(demo: model.demo) } }
+        }
+        .backgroundTask(.appRefresh(ToledoNews.task)) { await ToledoNews.check() }
     }
 }
 
@@ -111,6 +119,8 @@ struct RootView: View {
             } else if model.examImport {
                 // After the timetable, because the first one also logs in to KU Loket.
                 ExamImport { model.examsFound($0) }.frame(width: 1, height: 1).opacity(0).accessibilityHidden(true)
+            } else if model.toledo.portalLogin && (model.toledo.signedIn || model.toledo.down) {
+                PortalImport { worked in Task { await model.toledo.portalLoginDone(worked) } }.frame(width: 1, height: 1).opacity(0).accessibilityHidden(true)
             }
         }
         .onOpenURL { url in
@@ -122,6 +132,11 @@ struct RootView: View {
             case nil: break
             }
         }
+        .onChange(of: NotificationTaps.shared.toledo, initial: true) { _, tapped in
+            guard tapped else { return }
+            NotificationTaps.shared.toledo = false
+            (toledoPath, tab) = ([], .toledo)
+        }
         .onChange(of: model.reminders, initial: true) { _, reminders in Plan.schedule(reminders) }
         .onChange(of: model.toledo.userId) { _, id in if id != nil { model.importTimetable(); model.importExams() } }
         .preferredColorScheme(darkMode || (model.blackPages > 0 && tab == .industria) ? .dark : .light)
@@ -129,6 +144,8 @@ struct RootView: View {
             if phase == .active {
                 Task { await model.refreshIfStale() }
                 Task { await model.toledo.resume() }
+            } else if phase == .background, !model.demo {
+                ToledoNews.schedule(model.settings.toledoNews)
             }
         }
     }

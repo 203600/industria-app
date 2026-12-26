@@ -323,6 +323,63 @@ final class ScreensTests: XCTestCase {
         shot("bomb-boom")
     }
 
+    func testEraseEverything() {
+        app.buttons["Settings"].tap()
+        let erase = app.buttons["Erase all my data"]
+        for _ in 0..<8 where !(erase.exists && erase.isHittable) { app.swipeUp() }
+        shot("erase")
+        erase.tap()
+        XCTAssertTrue(app.alerts.buttons["Cancel"].waitForExistence(timeout: 5))
+        app.alerts.buttons["Cancel"].tap()
+        erase.tap()
+        XCTAssertTrue(app.alerts.buttons["Erase"].waitForExistence(timeout: 5))
+        app.alerts.buttons["Erase"].tap()
+        // The app starts again on Home.
+        wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.navigationBars["Settings"])], timeout: 10)
+        XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 5))
+    }
+
+    func testAgendaSettings() {
+        app.buttons["tab agenda"].tap()
+        app.buttons["Agenda settings"].tap()
+        XCTAssertTrue(app.navigationBars["Agenda settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.switches["Classes"].exists)
+        XCTAssertFalse(app.staticTexts["Language"].exists)
+        shot("agenda-settings")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["Agenda settings"].waitForExistence(timeout: 5))
+    }
+
+    func testBoardGames() {
+        func square(_ name: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch }
+        app.buttons["tab games"].tap()
+        openGame("Four in a row")
+        XCTAssertTrue(app.staticTexts["Red's turn"].waitForExistence(timeout: 5))
+        for column in [1, 2, 1, 2, 3, 3, 1, 2] { square("Column \(column)").tap() }
+        shot("four")
+        square("Column 1").tap()
+        XCTAssertTrue(app.staticTexts["Red wins!"].waitForExistence(timeout: 5))
+        app.buttons["Phone, hard"].tap()
+        XCTAssertTrue(app.buttons["Column 1"].waitForExistence(timeout: 5))
+        square("Column 4").tap()
+        XCTAssertTrue(app.staticTexts["Your turn. You are red."].waitForExistence(timeout: 30))
+        app.navigationBars.buttons.firstMatch.tap()
+
+        openGame("Chess")
+        XCTAssertTrue(app.staticTexts["White's turn"].waitForExistence(timeout: 5))
+        for name in ["e2", "e4", "d7", "d5", "e4"] { square(name).tap() }
+        XCTAssertTrue(app.buttons["d5, black pawn, possible move"].waitForExistence(timeout: 5))
+        shot("chess")
+        app.buttons["New game"].tap()
+        for name in ["f2", "f3", "e7", "e5", "g2", "g4", "d8", "h4"] { square(name).tap() }
+        XCTAssertTrue(app.staticTexts["Checkmate. Black wins!"].waitForExistence(timeout: 5))
+        app.buttons["Phone, hard"].tap()
+        XCTAssertTrue(app.staticTexts["Your turn. You are white."].waitForExistence(timeout: 5))
+        square("e2").tap()
+        square("e4").tap()
+        XCTAssertTrue(app.staticTexts["Your turn. You are white."].waitForExistence(timeout: 90))
+    }
+
     func testExamsSearchAndSongs() {
         XCTAssertTrue(app.staticTexts["Tuesday 9 February"].waitForExistence(timeout: 20))
         app.buttons["tab toledo"].tap()
@@ -370,9 +427,52 @@ final class ScreensTests: XCTestCase {
         app.buttons["tab toledo"].tap()
         XCTAssertTrue(app.staticTexts["Your courses can't be reached right now"].waitForExistence(timeout: 20))
         XCTAssertTrue(app.buttons["Try again"].exists)
+        XCTAssertTrue(app.buttons["Show my courses and updates"].exists)
         XCTAssertTrue(app.buttons["Open Toledo's start page"].exists)
         XCTAssertTrue(app.buttons["Log in with KU Leuven"].exists)
         shot("toledo-down")
+    }
+
+    func testToledoPortal() {
+        app.terminate()
+        app.launchArguments = ["-demo", "-toledo-down", "-toledo-portal"]
+        app.launch()
+        app.buttons["tab toledo"].tap()
+        XCTAssertTrue(app.staticTexts["What's new on Toledo"].waitForExistence(timeout: 20))
+        XCTAssertFalse(app.buttons["Show my courses and updates"].exists)
+        XCTAssertTrue(app.staticTexts["New slides"].exists)
+        XCTAssertFalse(app.staticTexts["Reading list"].exists)
+        shot("toledo-portal")
+        app.buttons["Show all 6"].tap()
+        XCTAssertTrue(app.staticTexts["Reading list"].waitForExistence(timeout: 5))
+    }
+
+    func testCrewAndAdmin() {
+        app.terminate()
+        app.launchArguments = ["-demo", "-crew"]
+        app.launch()
+        app.buttons["tab industria"].tap()
+        XCTAssertTrue(app.staticTexts["That's you!"].waitForExistence(timeout: 20))
+        // The simulator needs a moment to draw the figure.
+        _ = app.buttons["Never"].waitForExistence(timeout: 6)
+        shot("figure")
+        // Starts on the figure, which has to leave scrolling to the page.
+        app.swipeUp()
+        XCTAssertTrue(app.buttons["Rewards"].waitForExistence(timeout: 5))
+        shot("crew")
+        app.buttons["Rewards"].tap()
+        XCTAssertTrue(app.staticTexts["9 points to go"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["You have enough points"].exists)
+        shot("rewards")
+        app.buttons["Earn more points with a shift"].tap()
+        XCTAssertTrue(app.staticTexts["2 of 3 places free"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Bar"].exists)
+        shot("open-shifts")
+        app.buttons["tab industria"].tap()
+        app.buttons["Admin"].tap()
+        XCTAssertTrue(app.staticTexts["Message of the day"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS '5 of 8 places taken'")).firstMatch.waitForExistence(timeout: 5))
+        shot("admin")
     }
 
     func testToledoCourse() {

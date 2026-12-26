@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum Game: Hashable { case picker, wiezen, poepen, mexico, bomb, undercover }
+enum Game: Hashable { case picker, wiezen, poepen, mexico, bomb, undercover, four, chess }
 
 struct GamesView: View {
     @Binding var path: [Game]
@@ -28,6 +28,12 @@ struct GamesView: View {
                     NavigationLink(value: Game.undercover) {
                         card("Undercover", t("Everyone has the same word, except one. Find out who.", "Iedereen heeft hetzelfde woord, behalve één persoon. Zoek uit wie.", "Tout le monde a le même mot, sauf une personne. Trouve qui."), "theatermasks.fill", Color(hex: 0x6D28D9))
                     }
+                    NavigationLink(value: Game.four) {
+                        card(t("Four in a row", "Vier op een rij", "Puissance 4"), t("With two on one phone, or against the phone.", "Met twee op één gsm, of tegen de gsm.", "À deux sur un téléphone, ou contre lui."), "circle.grid.3x3.fill", .navyBright)
+                    }
+                    NavigationLink(value: Game.chess) {
+                        card(t("Chess", "Schaken", "Échecs"), t("With two on one phone, or against the phone.", "Met twee op één gsm, of tegen de gsm.", "À deux sur un téléphone, ou contre lui."), "crown.fill", Color(hex: 0x111827))
+                    }
                 }
                 .buttonStyle(.plain).padding(20)
             }
@@ -41,6 +47,8 @@ struct GamesView: View {
                 case .mexico: MexicoView()
                 case .bomb: BombView()
                 case .undercover: UndercoverView()
+                case .four: FourView()
+                case .chess: ChessView()
                 }
             }
         }

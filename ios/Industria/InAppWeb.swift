@@ -47,6 +47,7 @@ struct InAppWeb: View {
     static func loginFinished(_ start: URL, _ address: URL) -> Bool {
         switch start.absoluteString {
         case Toledo.login: return address.absoluteString.hasPrefix(Toledo.site + "/ultra")
+        case Toledo.portalLogin: return address.absoluteString.hasPrefix(Toledo.portal + "/portal")
         case Links.accountLogin: return address.absoluteString.hasPrefix(Links.mySignUps)
         default: return false
         }
@@ -65,6 +66,10 @@ struct InAppWeb: View {
     }
 
     /// Ends the login for these sites and everything below them, and leaves other sites alone.
+    static func eraseEverything() async {
+        await WKWebsiteDataStore.default().removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)
+    }
+
     static func logOut(of sites: [String]) async {
         let store = WKWebsiteDataStore.default()
         func belongs(_ domain: String) -> Bool { sites.contains { domain == $0 || domain.hasSuffix("." + $0) } }
@@ -138,8 +143,9 @@ private struct WebPageView: UIViewRepresentable {
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             parent.loading = false
             if let address = webView.url, InAppWeb.loginFinished(parent.url, address) {
-                if parent.url.absoluteString == Toledo.login {
-                    webView.evaluateJavaScript(Toledo.signedInScript) { [parent] status, _ in if (status as? Int) == 200 { parent.onDone() } }
+                let checks = [Toledo.login: Toledo.signedInScript, Toledo.portalLogin: Toledo.portalSignedInScript]
+                if let check = checks[parent.url.absoluteString] {
+                    webView.evaluateJavaScript(check) { [parent] status, _ in if (status as? Int) == 200 { parent.onDone() } }
                 } else {
                     parent.onDone()
                 }

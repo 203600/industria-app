@@ -68,8 +68,6 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 | --- | --- | --- |
 | Widgets | agenda, Alma, next activity, Recup, libraries, T-magazine and shortcuts | Alma, next activity, Recup and T-magazine |
 | Reminders | update by themselves | open the app at least once a week to keep them up to date |
-| Four in a row, chess, the gear icon in Agenda, and seeing your membership | yes | in the next version |
-| What's new on Toledo with notifications, unread mail, free shifts, rewards, the admin page and the 3D figures | yes | in a later version |
 | After installing | keeps working | has to be renewed every 7 days |
 
 # How to install it
@@ -313,7 +311,7 @@ A short tour shows you around the first time. You can skip it.
 **Do I have to be a member of Industria?** No. Toledo, the agenda, Alma and the games work without an Industria account.
 
 **My courses can't be reached.** Sometimes the part of Toledo with the courses is down, while its start page still works.
-On Android, you then still see the names of your courses and what's new. If not, tap **Show my courses and updates** in
+You then still see the names of your courses and what's new. If not, tap **Show my courses and updates** in
 the **Toledo** tab and log in. Opening a course or file works again when Toledo is back.
 
 **My courses or timetable are gone.** KU Leuven logs you out after a while. Log in again in the **Toledo** tab.
@@ -341,7 +339,7 @@ GitHub account for that.
   grades, timetable and exams, to show them to you. It also reads how many unread emails you have, but not the emails.
 - **Your Industria account:** the app reads your sign-ups, shifts, crew points and account page. From the account page, it
   only keeps the year of your membership, whether you may open the site's admin pages and, for praesidium members, how
-  their 3D figure looks. It uses your name to find that figure, but doesn't keep or send your name. The iPhone app doesn't read the account page yet.
+  their 3D figure looks. It uses your name to find that figure, but doesn't keep or send your name.
 - **Your phone's calendar:** the app only reads the calendars that you choose, and doesn't send them anywhere.
 - **Recup's shifts:** the app looks for free places in Recup's public list. That list also has names of volunteers. The
   app doesn't show or keep them.
@@ -363,8 +361,7 @@ GitHub account for that.
 
 **Erasing your data**
 
-- **Everything:** tap the gear icon on **Home**, scroll down to **Your data** and tap **Erase all my data**. This button is
-  in the Android app, and comes to iPhone in the next version.
+- **Everything:** tap the gear icon on **Home**, scroll down to **Your data** and tap **Erase all my data**.
 - Logging out of Toledo leaves your timetable, exams and print credit on your phone.
 - Removing the app also removes its data. On iPhone, delete old backups too if you want everything gone. The app's own
   settings can't reach those.

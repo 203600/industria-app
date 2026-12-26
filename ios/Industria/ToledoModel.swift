@@ -16,6 +16,11 @@ final class ToledoModel {
     private(set) var failed = false
     /// It failed because Toledo itself has a problem.
     private(set) var down = false
+    /// From Toledo's start page, which has its own login.
+    private(set) var portal: Portal?
+    /// The app should try to log in to the start page out of sight, see PortalImport. Once each time the app runs.
+    private(set) var portalLogin = false
+    private var triedPortalLogin = false
 
     private let demo: Bool
     private let api = Toledo(cookies: { await InAppWeb.cookieHeader(for: $0) })
@@ -27,6 +32,17 @@ final class ToledoModel {
 
     var signedIn: Bool { userId != nil }
 
+    /// Without the announcements that `news` already has, with their text.
+    var updates: [ToledoUpdate] {
+        let titles = Set(news.map(\.title))
+        return (portal?.updates ?? []).filter { $0.kind != .announcement || !titles.contains($0.title) }
+    }
+
+    /// The course that `update` is about, when Blackboard gave the courses.
+    func course(of update: ToledoUpdate) -> Course? {
+        courses.first { $0.code == update.courseCode } ?? courses.first { $0.name == update.course }
+    }
+
     init(demo: Bool) {
         self.demo = demo
         guard demo else {
@@ -35,6 +51,18 @@ final class ToledoModel {
             return
         }
         if ProcessInfo.processInfo.arguments.contains("-toledo-down") { (failed, down) = (true, true) }
+        if !Set(ProcessInfo.processInfo.arguments).isDisjoint(with: ["-toledo", "-toledo-portal"]) {
+            func update(_ id: String, _ title: String, _ kind: UpdateKind, _ hour: Int, _ course: String = "Example course A") -> ToledoUpdate {
+                ToledoUpdate(id: id, title: title, course: course, courseCode: nil, kind: kind, posted: leuvenDate(2027, 2, 8, hour))
+            }
+            portal = Portal(
+                courses: [Course(id: "A", name: "Example course A", code: "", community: false, lastOpened: nil),
+                          Course(id: "B", name: "Example community", code: "", community: true, lastOpened: nil)],
+                updates: [update("1", "New slides", .content, 16), update("2", "Lab report graded", .grade, 15), update("3", "Practice test", .test, 14),
+                          update("4", "Party on Thursday", .announcement, 13, "Example community"), update("5", "Question about week 1", .message, 12),
+                          update("6", "Reading list", .content, 11)],
+                unreadMail: 3)
+        }
         guard ProcessInfo.processInfo.arguments.contains("-toledo") else { return }
         userId = "demo"
         courses = [Course(id: "1", name: "Example course A", code: "A", community: false, lastOpened: nil),
@@ -61,7 +89,37 @@ final class ToledoModel {
         loading = true
         failed = false
         down = false
-        defer { loading = false }
+        async let start: Void = loadPortal()
+        await loadBlackboard()
+        await start
+        loading = false
+    }
+
+    private func loadPortal() async {
+        do {
+            let portal = try await api.portal()
+            used = true
+            // What is on screen here needs no notification.
+            ToledoNews.known = Set(portal.updates.map(\.id))
+            self.portal = portal
+            portalLogin = false
+        } catch is NotSignedIn {
+            portal = nil
+            portalLogin = !triedPortalLogin
+        } catch {
+            // The last version stays.
+        }
+    }
+
+    /// The app tried to log in to the start page.
+    func portalLoginDone(_ worked: Bool) async {
+        guard portalLogin else { return }
+        triedPortalLogin = true
+        portalLogin = false
+        if worked { await loadPortal() }
+    }
+
+    private func loadBlackboard() async {
         do {
             let id = try await api.userId()
             used = true
@@ -95,6 +153,10 @@ final class ToledoModel {
         used = false
         expired = false
         Self.savedDeadlines = []
+        ToledoNews.known = nil
+        portal = nil
+        portalLogin = false
+        triedPortalLogin = false
         clear()
     }
 

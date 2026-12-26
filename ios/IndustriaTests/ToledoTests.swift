@@ -76,6 +76,37 @@ final class ToledoTests: XCTestCase {
         } catch { XCTAssertTrue(error is NotSignedIn) }
     }
 
+    func testReadsThisYearsCoursesAndUpdatesFromTheStartPage() async throws {
+        Stub.answers["/portal/api/enrollments"] = .json("""
+        [{"title":"Dynamics","learningUnitId":"U1","academicYear":2627,"available":true,"favorite":false,"type":"bcourse"},
+         {"title":"Students","learningUnitId":"U2","academicYear":0,"available":true,"favorite":true,"type":"community"},
+         {"title":"Statics","learningUnitId":"U3","academicYear":"2526","available":true,"type":"bcourse"},
+         {"title":"Closed","learningUnitId":"U4","academicYear":2627,"available":false,"type":"bcourse"}]
+        """)
+        Stub.answers["/portal/api/events"] = .json("""
+        [{"id":1,"title":"Old","source":"Dynamics","date":1700000000000,"dismissed":false},
+         {"id":2,"title":"New slides","source":"Dynamics","sourceId":"U1","subType":"content","date":1800000000000,"dismissed":false},
+         {"id":3,"title":"Gone","source":"Dynamics","date":1800000000001,"dismissed":true}]
+        """)
+        Stub.answers["/portal/api/emails/unread"] = .json(#"{"origin":"x","value":4}"#)
+        let portal = try await toledo().portal()
+        XCTAssertEqual(portal.unreadMail, 4)
+        XCTAssertEqual(portal.updates.map(\.kind), [.content, .other])
+        XCTAssertEqual(portal.updates.first?.courseCode, portal.courses.last?.code)
+        XCTAssertEqual(portal.courses.map(\.name), ["Students", "Dynamics"])
+        XCTAssertEqual(portal.courses.map(\.community), [true, false])
+        XCTAssertEqual(portal.updates.map(\.title), ["New slides", "Old"])
+        XCTAssertEqual(portal.updates.first?.posted, Date(timeIntervalSince1970: 1_800_000_000))
+    }
+
+    func testALoginPageInsteadOfTheStartPagesDataMeansNotLoggedIn() async {
+        Stub.answers["/portal/api/enrollments"] = .json("<!DOCTYPE html><html></html>")
+        do {
+            _ = try await toledo().portal()
+            XCTFail("Not logged in")
+        } catch { XCTAssertTrue(error is NotSignedIn, "\(error)") }
+    }
+
     func testSaysWhenToledoIsDown() async {
         Stub.answers["/learn/api/public/v1/users/me"] = Stub.Answer(status: 503, headers: [:], body: "<html></html>")
         do {
@@ -145,6 +176,8 @@ final class ToledoTests: XCTestCase {
         let login = url(Toledo.login)
         XCTAssertTrue(InAppWeb.loginFinished(login, url("https://ultra.edu.kuleuven.cloud/ultra/course")))
         XCTAssertFalse(InAppWeb.loginFinished(login, url("https://idp.kuleuven.be/idp/profile/SAML2/POST/SSO")))
+        XCTAssertTrue(InAppWeb.loginFinished(url(Toledo.portalLogin), url("https://toledo.kuleuven.be/portal/#/home")))
+        XCTAssertFalse(InAppWeb.loginFinished(url(Toledo.portal), url("https://toledo.kuleuven.be/portal/#/home")))
         XCTAssertTrue(InAppWeb.handles(url("https://kd.industria.be/modules/")))
         XCTAssertFalse(InAppWeb.handles(url("https://notindustria.be/")))
         XCTAssertFalse(InAppWeb.handles(url("http://industria.be/")))

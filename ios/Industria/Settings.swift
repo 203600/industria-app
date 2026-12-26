@@ -38,6 +38,8 @@ struct Settings: Codable, Equatable {
     var toured = true
     /// The build of the last update that the student didn't want to hear about any more.
     var skippedUpdate = 0
+    /// Notifications for what is new on Toledo.
+    var toledoNews = false
 
     private static func key(_ dish: Dish) -> String { dish.name.trimmingCharacters(in: .whitespaces).lowercased() }
 
@@ -55,6 +57,10 @@ struct Settings: Codable, Equatable {
 }
 
 extension Settings {
+    static var saved: Settings {
+        UserDefaults.standard.data(forKey: "settings").flatMap { try? JSONDecoder().decode(Settings.self, from: $0) } ?? Settings(toured: false)
+    }
+
     /// A setting that this version adds gets its first value, and the others stay.
     init(from decoder: Decoder) throws {
         let saved = try decoder.container(keyedBy: CodingKeys.self)
@@ -72,6 +78,7 @@ extension Settings {
         favouriteDishes = read(.favouriteDishes, [])
         toured = read(.toured, false)
         skippedUpdate = read(.skippedUpdate, 0)
+        toledoNews = read(.toledoNews, false)
         phoneCalendars = read(.phoneCalendars, [])
         favouriteLibrary = try? saved.decodeIfPresent(String.self, forKey: .favouriteLibrary)
     }
@@ -84,9 +91,12 @@ private let reminderChoices: [(PlanKind, [Int])] = [
 ]
 
 struct SettingsView: View {
+    /// Just the settings that the agenda uses.
+    var agendaOnly = false
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var refused = false
+    @State private var askingToErase = false
     @State private var touring = false
 
     private func name(_ kind: PlanKind) -> String {
@@ -106,6 +116,13 @@ struct SettingsView: View {
         return minutes == 1440 ? t("1 day", "1 dag", "1 jour") : t("\(minutes / 1440) days", "\(minutes / 1440) dagen", "\(minutes / 1440) jours")
     }
 
+    private func setToledoNews(_ on: Bool) {
+        model.settings.toledoNews = on
+        if !model.demo { ToledoNews.schedule(on) }
+        guard on else { return }
+        Task { refused = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) != true }
+    }
+
     private func setReminder(_ kind: PlanKind, _ minutes: Int?) {
         model.settings.reminders[kind] = minutes
         guard minutes != nil else { return }
@@ -120,14 +137,16 @@ struct SettingsView: View {
         @Bindable var model = model
         NavigationStack {
             Form {
-                Section {
-                    LanguagePicker()
-                } header: {
-                    Text(t("Language", "Taal", "Langue"))
-                } footer: {
-                    Text(t("Phone uses your phone's language, or English when the app doesn't have it.", "Telefoon gebruikt de taal van je telefoon, of Engels als de app die niet heeft.", "Téléphone utilise la langue de ton téléphone, ou l'anglais si l'appli ne l'a pas."))
+                if !agendaOnly {
+                    Section {
+                        LanguagePicker()
+                    } header: {
+                        Text(t("Language", "Taal", "Langue"))
+                    } footer: {
+                        Text(t("Phone uses your phone's language, or English when the app doesn't have it.", "Telefoon gebruikt de taal van je telefoon, of Engels als de app die niet heeft.", "Téléphone utilise la langue de ton téléphone, ou l'anglais si l'appli ne l'a pas."))
+                    }
+                    Section { Button(t("Show the walkthrough again", "Rondleiding opnieuw tonen", "Revoir la visite guidée")) { touring = true } }
                 }
-                Section { Button(t("Show the walkthrough again", "Rondleiding opnieuw tonen", "Revoir la visite guidée")) { touring = true } }
                 Section {
                     ForEach(reminderChoices, id: \.0) { kind, choices in
                         Toggle(name(kind), isOn: Binding(
@@ -151,40 +170,73 @@ struct SettingsView: View {
                            "Een melding voor iets begint. Open de app minstens één keer per week, zodat die wijzigingen kent.",
                            "Une notification avant que quelque chose commence. Ouvre l'appli au moins une fois par semaine, pour qu'elle connaisse les changements."))
                 }
-                PhoneCalendarSection()
-                Section {
-                    ForEach(Array(model.settings.home.enumerated()), id: \.element) { index, section in
-                        HStack {
-                            Text(section.label)
-                            Spacer()
-                            Button(t("Move \(section.label) up", "\(section.label) omhoog", "Monter \(section.label)"), systemImage: "chevron.up") {
-                                model.settings.move(section, by: -1)
-                            }
-                            .disabled(index == 0)
-                            Button(t("Move \(section.label) down", "\(section.label) omlaag", "Descendre \(section.label)"), systemImage: "chevron.down") {
-                                model.settings.move(section, by: 1)
-                            }
-                            .disabled(index == model.settings.home.count - 1).padding(.horizontal, 8)
-                            Toggle(section.label, isOn: Binding(
-                                get: { !model.settings.hidden.contains(section) },
-                                set: { if $0 { model.settings.hidden.remove(section) } else { model.settings.hidden.insert(section) } }))
-                                .labelsHidden()
-                        }
-                        .labelStyle(.iconOnly).buttonStyle(.borderless)
+                if !agendaOnly {
+                    Section {
+                        Toggle(t("Notifications for new updates", "Meldingen voor nieuwe updates", "Notifications des nouveautés"),
+                               isOn: Binding(get: { model.settings.toledoNews }, set: { setToledoNews($0) }))
+                    } header: {
+                        Text(t("New on Toledo", "Nieuw op Toledo", "Nouveau sur Toledo"))
+                    } footer: {
+                        Text(t("For new files, grades, tests and messages. Your iPhone decides when the app may look, so a notification can come hours late. If you swipe the app away or KU Leuven logs you out, open the app again.",
+                               "Voor nieuwe bestanden, punten, tests en berichten. Je iPhone beslist wanneer de app mag kijken, dus een melding kan uren later komen. Als je de app wegveegt of KU Leuven je uitlogt, open de app dan opnieuw.",
+                               "Pour les nouveaux fichiers, notes, tests et messages. Ton iPhone décide quand l'appli peut regarder, donc une notification peut arriver des heures en retard. Si tu fermes l'appli en la balayant ou si KU Leuven te déconnecte, rouvre l'appli."))
                     }
-                } header: {
-                    Text(t("Your Home screen", "Jouw startscherm", "Ton écran d'accueil"))
                 }
-                Section {
-                    if let update = model.update {
-                        Link(t("Update to version \(update.version)", "Updaten naar versie \(update.version)", "Passer à la version \(update.version)"), destination: URL(string: AppUpdate.help)!)
+                PhoneCalendarSection()
+                if !agendaOnly {
+                    Section {
+                        ForEach(Array(model.settings.home.enumerated()), id: \.element) { index, section in
+                            HStack {
+                                Text(section.label)
+                                Spacer()
+                                Button(t("Move \(section.label) up", "\(section.label) omhoog", "Monter \(section.label)"), systemImage: "chevron.up") {
+                                    model.settings.move(section, by: -1)
+                                }
+                                .disabled(index == 0)
+                                Button(t("Move \(section.label) down", "\(section.label) omlaag", "Descendre \(section.label)"), systemImage: "chevron.down") {
+                                    model.settings.move(section, by: 1)
+                                }
+                                .disabled(index == model.settings.home.count - 1).padding(.horizontal, 8)
+                                Toggle(section.label, isOn: Binding(
+                                    get: { !model.settings.hidden.contains(section) },
+                                    set: { if $0 { model.settings.hidden.remove(section) } else { model.settings.hidden.insert(section) } }))
+                                    .labelsHidden()
+                            }
+                            .labelStyle(.iconOnly).buttonStyle(.borderless)
+                        }
+                    } header: {
+                        Text(t("Your Home screen", "Jouw startscherm", "Ton écran d'accueil"))
                     }
-                } footer: {
-                    Text(t("You have version \(AppUpdate.installedVersion).", "Je hebt versie \(AppUpdate.installedVersion).", "Tu as la version \(AppUpdate.installedVersion)."))
+                    Section {
+                        Button(t("Erase all my data", "Wis al mijn gegevens", "Effacer toutes mes données"), role: .destructive) { askingToErase = true }
+                            .disabled(model.erasing)
+                        Link(t("How the app handles your data", "Hoe de app met je gegevens omgaat", "Comment l'appli traite tes données"), destination: AppUpdate.privacy)
+                    } header: {
+                        Text(t("Your data", "Je gegevens", "Tes données"))
+                    } footer: {
+                        Text(t("Logging out of Toledo doesn't remove your timetable, exams and print credit from this phone. This button does.",
+                               "Als je uitlogt bij Toledo, blijven je lessenrooster, examens en printkrediet op deze telefoon staan. Met deze knop wis je alles.",
+                               "Quand tu te déconnectes de Toledo, ton horaire, tes examens et ton crédit d'impression restent sur ce téléphone. Ce bouton efface tout."))
+                    }
+                    Section {
+                        if let update = model.update {
+                            Link(t("Update to version \(update.version)", "Updaten naar versie \(update.version)", "Passer à la version \(update.version)"), destination: URL(string: AppUpdate.help)!)
+                        }
+                    } footer: {
+                        Text(t("You have version \(AppUpdate.installedVersion).", "Je hebt versie \(AppUpdate.installedVersion).", "Tu as la version \(AppUpdate.installedVersion)."))
+                    }
                 }
             }
             .fullScreenCover(isPresented: $touring) { TourView { touring = false } }
-            .navigationTitle(t("Settings", "Instellingen", "Réglages")).navigationBarTitleDisplayMode(.inline)
+            .alert(t("Erase everything?", "Alles wissen?", "Tout effacer ?"), isPresented: $askingToErase) {
+                Button(t("Erase", "Wissen", "Effacer"), role: .destructive) { Task { await model.eraseEverything() } }
+                Button(t("Cancel", "Annuleren", "Annuler"), role: .cancel) {}
+            } message: {
+                Text(t("This removes your logins, timetable, exams, own agenda items, songs, scores and settings from this phone. You can't undo it. Nothing changes in Toledo or your Industria account.",
+                       "Dit verwijdert je logins, lessenrooster, examens, eigen agenda-items, liederen, scores en instellingen van deze telefoon. Je kunt het niet ongedaan maken. In Toledo en je Industria-account verandert er niets.",
+                       "Cela supprime tes connexions, ton horaire, tes examens, tes propres éléments, chansons, scores et réglages de ce téléphone. C'est irréversible. Rien ne change dans Toledo ni dans ton compte Industria."))
+            }
+            .navigationTitle(agendaOnly ? t("Agenda settings", "Instellingen agenda", "Réglages de l'agenda") : t("Settings", "Instellingen", "Réglages")).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(t("Done", "Klaar", "OK")) { dismiss() } } }
         }
     }

@@ -7,14 +7,18 @@ on:
     branches: [main, iphone]
     paths: ["ios/**", ".github/workflows/iphone.yml"]
   workflow_dispatch:
+    inputs:
+      mac:
+        description: The kind of Mac to use. Try macos-15-intel when GitHub has no other Mac free.
+        default: macos-15
 
 permissions:
   contents: write
 
 jobs:
   build:
-    runs-on: macos-15
-    timeout-minutes: 40
+    runs-on: ${{ inputs.mac || 'macos-15' }}
+    timeout-minutes: 75
     defaults:
       run:
         working-directory: ios

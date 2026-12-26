@@ -18,6 +18,9 @@ let recupPage = "@recup"
 private let recupPricesPage = "@recup-prices"
 let magazinePage = "@magazine"
 let songsPage = "@songs"
+let shiftsPage = "@shifts"
+let rewardsPage = "@rewards"
+private let adminPage = "@admin"
 /// Before the title of a song.
 let songPage = "@song "
 /// Before the address of a photo album.
@@ -89,7 +92,10 @@ struct AssociationView: View {
         }
     }
 
-    private func open(_ link: String) { if let url = URL(string: link) { open(url) } }
+    /// Opens one of the app's own screens, or a web address.
+    private func open(_ link: String) {
+        if link.hasPrefix("@") { path.append(link) } else if let url = URL(string: link) { open(url) }
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -100,6 +106,12 @@ struct AssociationView: View {
                         RecupView(onAbout: { path.append(t("recup-en", "recup")) }, onPrices: { path.append(recupPricesPage) })
                     } else if slug == recupPricesPage {
                         RecupPricesView()
+                    } else if slug == shiftsPage {
+                        OpenShiftsView { open($0) }
+                    } else if slug == rewardsPage {
+                        RewardsView(open: { open($0) }, onShifts: { path.append(shiftsPage) })
+                    } else if slug == adminPage {
+                        AdminView { open($0) }
                     } else if slug == magazinePage {
                         MagazineView { path.append(t("t-magazine-en", "t-magazine")) }
                     } else if slug == songsPage {
@@ -121,7 +133,9 @@ struct AssociationView: View {
 
     private var overview: some View {
         Page(title: "Industria", subtitle: t("Student association of Engineering Technology at Campus Groep T", "Studentenvereniging van Industriële Ingenieurswetenschappen op Campus Groep T", "Association étudiante de technologie de l'ingénieur au Campus Groep T"), logo: true) {
+            if model.signUps != nil, let figure = model.figure { FigureCard(look: figure).id(figure) }
             if model.signUps != nil, let points = model.shifts?.points { crewPoints(points) }
+            if model.signUps != nil && model.admin { adminCard }
             account
             if let ids = model.signUps {
                 let events = model.upcoming.filter { ids.contains($0.id) }
@@ -161,9 +175,9 @@ struct AssociationView: View {
             Text("\(points)").font(.system(size: 64, weight: .black))
             Text(t("Earn more by working a shift, and swap them for rewards.", "Verdien er meer met een shift en ruil ze voor beloningen.", "Gagne-en plus en faisant un shift et échange-les contre des récompenses."))
             HStack(spacing: 16) {
-                Button { open(Links.myRewards) } label: { Text(t("My rewards", "Mijn beloningen", "Mes récompenses")).foregroundStyle(Color.logoRed) }
+                Button { open(rewardsPage) } label: { Text(t("Rewards", "Beloningen", "Récompenses")).foregroundStyle(Color.logoRed) }
                     .buttonStyle(.borderedProminent).tint(.white)
-                Button(t("Find a shift", "Shift zoeken", "Trouver un shift")) { open(Links.allShifts) }.tint(.white)
+                Button(t("Free shifts", "Vrije shiften", "Shifts libres")) { open(shiftsPage) }.tint(.white)
             }
             .padding(.top, 8)
         }
@@ -175,12 +189,26 @@ struct AssociationView: View {
         .background(Color.logoRed).clipShape(RoundedRectangle(cornerRadius: 18))
     }
 
+    private var adminCard: some View {
+        Button { path.append(adminPage) } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "gearshape.2.fill").font(.title3).foregroundStyle(Color.accentColor)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(t("Admin", "Beheer", "Administration")).font(.headline)
+                    Text(t("Activities, shifts and members", "Activiteiten, shiften en leden", "Activités, shifts et membres")).foregroundStyle(.secondary)
+                }
+            }
+            .multilineTextAlignment(.leading).cardStyle()
+        }
+        .buttonStyle(.plain).accessibilityLabel(t("Admin", "Beheer", "Administration"))
+    }
+
     private var account: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(t("Your Industria account", "Je Industria-account", "Ton compte Industria")).font(.headline)
             if model.signUps != nil {
                 Text(t("You're logged in.", "Je bent ingelogd.", "Tu es connecté."))
-                if model.shifts?.points == nil { buttons([(t("Find a shift", "Shift zoeken", "Trouver un shift"), Links.allShifts), (t("My rewards", "Mijn beloningen", "Mes récompenses"), Links.myRewards)]) }
+                if model.shifts?.points == nil { buttons([(t("Free shifts", "Vrije shiften", "Shifts libres"), shiftsPage), (t("Rewards", "Beloningen", "Récompenses"), rewardsPage)]) }
                 buttons([(t("My shifts", "Mijn shiften", "Mes shifts"), Links.myShifts), (t("My account", "Mijn account", "Mon compte"), Links.account)])
                 Button(t("Log out", "Uitloggen", "Se déconnecter")) { Task { await model.logOut() } }
             } else {
@@ -203,8 +231,9 @@ struct AssociationView: View {
             if model.member {
                 Text(t("Academic year \(String(year))-\(String(year + 1))\n10% off at the Kursusdienst and a discount on activities.", "Academiejaar \(String(year))-\(String(year + 1))\n10% korting bij de Kursusdienst en korting op activiteiten.", "Année académique \(String(year))-\(String(year + 1))\n10 % de réduction au Kursusdienst et une réduction sur les activités."))
                 Button(t("Order course books", "Cursussen bestellen", "Commander des syllabus")) { open(Links.books) }.buttonStyle(.borderedProminent).tint(.logoRed)
-                Button(t("I'm not a member", "Ik ben geen lid", "Je ne suis pas membre")) { model.setMember(false) }
-                Text(t("You set this yourself, so it isn't proof of membership.", "Je hebt dit zelf ingesteld, dus het is geen bewijs van lidmaatschap.", "Tu l'as indiqué toi-même, ce n'est donc pas une preuve d'affiliation.")).font(.footnote)
+                if !model.memberConfirmed { Button(t("I'm not a member", "Ik ben geen lid", "Je ne suis pas membre")) { model.setMember(false) } }
+                Text(model.memberConfirmed ? t("According to your Industria account.", "Volgens je Industria-account.", "Selon ton compte Industria.")
+                    : t("You set this yourself, so it isn't proof of membership.", "Je hebt dit zelf ingesteld, dus het is geen bewijs van lidmaatschap.", "Tu l'as indiqué toi-même, ce n'est donc pas une preuve d'affiliation.")).font(.footnote)
             } else {
                 Text(t("€13.33 for the whole academic year. You get 10% off at the Kursusdienst and a discount on activities.", "€13,33 voor het hele academiejaar. Je krijgt 10% korting bij de Kursusdienst en korting op activiteiten.", "13,33 € pour toute l'année académique. Tu as 10 % de réduction au Kursusdienst et une réduction sur les activités."))
                 Button { model.setMember(true) } label: { Text(t("I'm already a member", "Ik ben al lid", "Je suis déjà membre")).foregroundStyle(Color(.systemBackground)) }

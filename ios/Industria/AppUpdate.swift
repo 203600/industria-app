@@ -8,6 +8,7 @@ struct AppUpdate: Decodable, Equatable {
     /// Changes with each release, together with the files in downloads/.
     private static let versions = "https://raw.githubusercontent.com/203600/industria-app/main/versions.json"
     /// An iPhone can't install the file itself, so this explains how to do it with a computer.
+    static let privacy = URL(string: "https://github.com/203600/industria-app#is-it-safe")!
     static let help = "https://github.com/203600/industria-app#update-or-remove-on-iphone"
     static let installed = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion").flatMap { Int("\($0)") } ?? 0
     static let installedVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""

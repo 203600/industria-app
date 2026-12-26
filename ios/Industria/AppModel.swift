@@ -1,4 +1,5 @@
 import Foundation
+import UserNotifications
 import Observation
 
 enum TimetableImportState { case idle, loading, noLink, failed }
@@ -18,6 +19,12 @@ final class AppModel {
     private(set) var shifts: MyShifts?
     /// The academic year in which the student said to be a member. A membership lasts one year.
     private var memberYear = 0
+    /// The academic year of the membership on their Industria account, or 0 when unknown.
+    private var accountYear = 0
+    /// Their Industria account may open the site's administration.
+    private(set) var admin = false
+    /// How their 3D figure looks, for praesidium members who are logged in.
+    private(set) var figure: String?
     /// What the student put in the agenda.
     private(set) var personal: [PersonalItem] = []
     private(set) var timetableImport = TimetableImportState.idle
@@ -32,8 +39,14 @@ final class AppModel {
     var mexico = Mexico()
     var undercover: Undercover?
     var undercoverSetup = UndercoverSetup()
+    var four = FourInARow()
+    var fourOpponent = Opponent.person
+    var chess = ChessGame()
+    var chessOpponent = Opponent.person
     var bombCategories: Set<String> = []
     private(set) var refreshing = false
+    private(set) var erased = false
+    private(set) var erasing = false
     /// A newer version of the app, or nil when this is the newest.
     private(set) var update: AppUpdate?
     private var updateChecked: Date?
@@ -54,7 +67,7 @@ final class AppModel {
     let toledo: ToledoModel
 
     /// Fixed content for screenshots and interface tests: no network and nothing stored.
-    private let demo: Bool
+    let demo: Bool
     private let store = Store()
 
     init(demo: Bool = false) {
@@ -73,6 +86,12 @@ final class AppModel {
                            Exam(title: "Example course C", start: leuvenDate(2027, 6, 14, 9)!, end: leuvenDate(2027, 6, 14, 12))]
             Lang.use(ProcessInfo.processInfo.arguments.contains("-dutch") ? "nl" : "en")
             links = [.timetable: URL(string: "https://example.com/demo.ics")!]
+            if ProcessInfo.processInfo.arguments.contains("-crew") {
+                signUps = []
+                shifts = MyShifts(points: 11, shifts: [])
+                admin = true
+                figure = "{ skin: '#f3c9ab', hair: '#4e3323', shirt: 'TEST', style: { front: 0.6, side: 0, top: 0.17, sides: 0.05 } }"
+            }
             calendar = [lesson("Example class A", 9, 9, 11), lesson("Example class B", 9, 13, 15), lesson("Example class C", 11, 14, 16)]
             settings.toured = !ProcessInfo.processInfo.arguments.contains("-tour")
             if ProcessInfo.processInfo.arguments.contains("-update") { update = AppUpdate(build: 999, version: "9.9") }
@@ -84,6 +103,9 @@ final class AppModel {
             signUps = store.signUps
             shifts = store.shifts
             memberYear = store.memberYear
+            accountYear = store.accountYear
+            admin = store.admin
+            figure = store.figure
             personal = store.personal
             settings = store.settings
             loketExams = store.exams
@@ -103,9 +125,11 @@ final class AppModel {
     /// The exams to come, soonest first.
     var exams: [Exam] { (loketExams + personal.filter(\.isExam).map(\.asExam)).filter { $0.over > now }.sorted { $0.start < $1.start } }
     var allSongs: [Song] { (Songs.shipped + songs).sorted { Search.plain($0.title) < Search.plain($1.title) } }
-    var member: Bool { memberYear == academicYear(today) }
+    var member: Bool { memberYear == academicYear(today) || memberConfirmed }
+    /// Their Industria account says so.
+    var memberConfirmed: Bool { signUps != nil && accountYear == academicYear(today) }
     var courseColors: CourseColors {
-        CourseColors(courses: toledo.courses.sorted { $0.id < $1.id }.map(\.name), classes: calendar.filter { !$0.allDay }.map(\.title))
+        CourseColors(courses: (toledo.courses.isEmpty ? toledo.portal?.courses ?? [] : toledo.courses).sorted { $0.id < $1.id }.map(\.name), classes: calendar.filter { !$0.allDay }.map(\.title))
     }
 
     func items(on day: Date) -> [DayItem] {
@@ -131,7 +155,11 @@ final class AppModel {
         now = Date()
         loadPhone()
         await checkForUpdate()
-        if let eventsUpdated, now.timeIntervalSince(eventsUpdated) < 6 * 3600 { return }
+        // A new version of the app can show things that the old one didn't load.
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
+        let newVersion = store.refreshedBy != version
+        store.refreshedBy = version
+        if !newVersion, let eventsUpdated, now.timeIntervalSince(eventsUpdated) < 6 * 3600 { return }
         await refresh(quiet: true)
     }
 
@@ -187,6 +215,51 @@ final class AppModel {
         store.signUps = nil
         shifts = nil
         store.shifts = nil
+        setAccount(nil, admin: false)
+    }
+
+    private func setAccount(_ year: Int?, admin: Bool, figure: String? = nil) {
+        accountYear = year ?? 0
+        store.accountYear = accountYear
+        self.admin = admin
+        store.admin = admin
+        self.figure = figure
+        store.figure = figure
+    }
+
+    /// All shifts of Industria's activities, also the full ones.
+    func openShifts() async throws -> [OpenShift] {
+        guard !demo else {
+            func shift(_ title: String, _ hour: Int, _ taken: Int, _ places: Int) -> OpenShift {
+                OpenShift(title: title, start: leuvenDate(2027, 2, 11, hour)!, end: leuvenDate(2027, 2, 11, hour + 2), activity: "Example activity", activityId: 1,
+                          description: title == "Set up" ? "Put the tables ready" : nil, taken: taken, places: places, points: 2)
+            }
+            return [shift("Set up", 17, 1, 3), shift("Bar", 19, 4, 4), shift("Clean up", 21, 0, 1)]
+        }
+        guard let cookie = await InAppWeb.cookieHeader(for: URL(string: Links.allShifts)!) else { throw Web.Failure() }
+        return try await Web.openShifts(cookie: cookie)
+    }
+
+    func rewards() async throws -> [Reward] {
+        guard !demo else { return [Reward(title: "Example token", description: "For one drink", points: 5), Reward(title: "Example shirt", description: "In your size", points: 20)] }
+        guard let cookie = await InAppWeb.cookieHeader(for: URL(string: Links.myRewards)!) else { throw Web.Failure() }
+        return try await Web.rewards(cookie: cookie)
+    }
+
+    /// Removes everything the app keeps on the phone, also the logins.
+    func eraseEverything() async {
+        guard !erasing else { return }
+        erasing = true
+        if !demo {
+            await InAppWeb.eraseEverything()
+            // Something that is still loading would otherwise store its result afterwards.
+            while refreshing || toledo.loading { try? await Task.sleep(for: .milliseconds(100)) }
+            store.erase()
+            Plan.schedule([])
+            ToledoNews.schedule(false)
+            UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+        }
+        erased = true
     }
 
     private func loadSignUps() async throws {
@@ -197,6 +270,15 @@ final class AppModel {
     private func loadShifts() async throws {
         if let cookie = await InAppWeb.cookieHeader(for: URL(string: Links.myShifts)!) { shifts = try await Web.shifts(cookie: cookie) } else { shifts = nil }
         store.shifts = shifts
+        // Not worth a warning: without this, students can still say it themselves.
+        guard let cookie = await InAppWeb.cookieHeader(for: URL(string: Links.account)!) else {
+            return setAccount(nil, admin: false)
+        }
+        do {
+            let account = try await Web.account(cookie: cookie, current: academicYear(today))
+            let figure = try await Task.detached { try Figure.of(account.page, figures: Figure.shipped) }.value
+            setAccount(account.year, admin: account.admin, figure: figure)
+        } catch {}
     }
 
     func setMember(_ member: Bool) {
@@ -322,14 +404,40 @@ private struct Store {
         return url
     }()
 
+    func erase() {
+        for source in CalendarSource.allCases { Keychain.write("link-\(source.rawValue)", nil) }
+        for folder in [folder, URL.cachesDirectory, URL.temporaryDirectory] {
+            let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+            for file in files { try? FileManager.default.removeItem(at: file) }
+        }
+        URLCache.shared.removeAllCachedResponses()
+        HTTPCookieStorage.shared.removeCookies(since: .distantPast)
+        for key in defaults.dictionaryRepresentation().keys { defaults.removeObject(forKey: key) }
+    }
+
     var savedIds: Set<Int> {
         get { Set(defaults.array(forKey: "saved") as? [Int] ?? []) }
         nonmutating set { defaults.set(Array(newValue), forKey: "saved") }
     }
 
     var settings: Settings {
-        get { defaults.data(forKey: "settings").flatMap { try? JSONDecoder().decode(Settings.self, from: $0) } ?? Settings(toured: false) }
+        get { Settings.saved }
         nonmutating set { defaults.set(try? JSONEncoder().encode(newValue), forKey: "settings") }
+    }
+
+    var accountYear: Int {
+        get { defaults.integer(forKey: "accountYear") }
+        nonmutating set { defaults.set(newValue, forKey: "accountYear") }
+    }
+
+    var figure: String? {
+        get { defaults.string(forKey: "figure") }
+        nonmutating set { defaults.set(newValue, forKey: "figure") }
+    }
+
+    var admin: Bool {
+        get { defaults.bool(forKey: "admin") }
+        nonmutating set { defaults.set(newValue, forKey: "admin") }
     }
 
     var memberYear: Int {
@@ -376,6 +484,12 @@ private struct Store {
     var printCredit: PrintCredit? {
         get { defaults.data(forKey: "printCredit").flatMap { try? JSONDecoder().decode(PrintCredit.self, from: $0) } }
         nonmutating set { defaults.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "printCredit") }
+    }
+
+    /// The version of the app that last loaded everything.
+    var refreshedBy: String? {
+        get { defaults.string(forKey: "refreshedBy") }
+        nonmutating set { defaults.set(newValue, forKey: "refreshedBy") }
     }
 
     var eventsUpdated: Date? {

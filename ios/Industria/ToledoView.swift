@@ -15,6 +15,7 @@ struct ToledoView: View {
     @State private var file: URL?
     @State private var problem = false
     @State private var query = ""
+    @State private var allUpdates = false
 
     private var toledo: ToledoModel { model.toledo }
 
@@ -61,7 +62,7 @@ struct ToledoView: View {
             if !toledo.signedIn { loginCard }
             HStack(spacing: 10) {
                 Tile(label: t("Alma menu", "Alma-menu", "Menu Alma"), icon: "fork.knife") { path.append(.alma) }
-                Tile(label: "Mail", icon: "envelope.fill") { openMail($page) }
+                Tile(label: "Mail", icon: "envelope.fill", badge: toledo.portal?.unreadMail ?? 0) { openMail($page) }
                 Tile(label: "KU Loket", icon: "person.text.rectangle.fill") { page = WebPage(Links.kuLoket) }
             }
             HStack(spacing: 10) {
@@ -90,40 +91,86 @@ struct ToledoView: View {
                     }
                     DayRow(item: .entry(entry), day: entry.start)
                 }
+                if toledo.portal != nil { updateList }
                 SectionTitle(t("Courses", "Vakken", "Cours"))
                 if toledo.courses.count > 6 {
                     TextField(t("Search courses", "Zoek vakken", "Chercher un cours"), text: $query).textFieldStyle(.roundedBorder).autocorrectionDisabled()
                 }
                 if courses.isEmpty && !toledo.loading { Text(t("No courses found.", "Geen vakken gevonden.", "Aucun cours trouvé.")).foregroundStyle(.secondary) }
                 ForEach(courses) { course in
-                    Button { path.append(.course(course)) } label: {
-                        Label(course.name, systemImage: course.community ? "person.3.fill" : "book.fill")
-                            .font(.headline).multilineTextAlignment(.leading).foregroundStyle(.white)
-                            .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-                            .background(model.courseColors[course.name] ?? .navyBright, in: RoundedRectangle(cornerRadius: 18))
-                    }
-                    .buttonStyle(.plain)
+                    Button { path.append(.course(course)) } label: { courseLabel(course) }.buttonStyle(.plain)
                 }
                 if !toledo.news.isEmpty {
                     SectionTitle(t("Announcements", "Aankondigingen", "Annonces"))
                     ForEach(toledo.news, id: \.self) { AnnouncementCard(announcement: $0, showCourse: true) }
                 }
             }
+            if !toledo.signedIn, let portal = toledo.portal {
+                updateList
+                SectionTitle(t("Courses", "Vakken", "Cours"))
+                ForEach(portal.courses) { courseLabel($0) }
+            }
             SectionTitle(t("Class timetable", "Lessenrooster", "Horaire de cours"))
             TimetableCard()
-            if toledo.signedIn { Button(t("Log out of Toledo", "Uitloggen bij Toledo", "Se déconnecter de Toledo")) { Task { await toledo.logOut() } }.padding(.top, 8) }
+            if toledo.signedIn || toledo.portal != nil { Button(t("Log out of Toledo", "Uitloggen bij Toledo", "Se déconnecter de Toledo")) { Task { await toledo.logOut() } }.padding(.top, 8) }
         }
         .refreshable { await toledo.refresh() }
+    }
+
+    private func courseLabel(_ course: Course) -> some View {
+        Label(course.name, systemImage: course.community ? "person.3.fill" : "book.fill")
+            .font(.headline).multilineTextAlignment(.leading).foregroundStyle(.white)
+            .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+            .background(model.courseColors[course.name] ?? .navyBright, in: RoundedRectangle(cornerRadius: 18))
+    }
+
+    /// What is new according to the start page, which only gives titles.
+    @ViewBuilder private var updateList: some View {
+        let updates = toledo.updates
+        SectionTitle(t("What's new on Toledo", "Nieuw op Toledo", "Nouveautés sur Toledo"))
+        if updates.isEmpty { Text(t("No updates right now.", "Geen updates op dit moment.", "Aucune nouveauté pour le moment.")).foregroundStyle(.secondary) }
+        ForEach(allUpdates ? updates : Array(updates.prefix(5))) { update in
+            if let course = toledo.course(of: update) {
+                Button { path.append(.course(course)) } label: { updateRow(update) }.buttonStyle(.plain)
+            } else {
+                updateRow(update)
+            }
+        }
+        if !allUpdates && updates.count > 5 {
+            Button(t("Show all \(updates.count)", "Alle \(updates.count) tonen", "Tout afficher (\(updates.count))")) { withAnimation { allUpdates = true } }
+        }
+    }
+
+    private func updateRow(_ update: ToledoUpdate) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(update.title).font(.headline)
+            Text([update.kind.label, update.course.isEmpty ? nil : update.course, update.posted?.short].compactMap { $0 }.joined(separator: " · "))
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .multilineTextAlignment(.leading).cardStyle()
+        .overlay(alignment: .leading) {
+            if let color = model.courseColors[update.course] { Capsule().fill(color).frame(width: 5).padding(.vertical, 12) }
+        }
     }
 
     private var downTitle: String { t("Your courses can't be reached right now", "Je vakken zijn even niet bereikbaar", "Tes cours sont inaccessibles pour le moment") }
     private var downText: String { t("The part of Toledo with your courses isn't answering. Its start page, with your updates, may still work.", "Het deel van Toledo met je vakken antwoordt niet. De startpagina met je updates werkt misschien nog wel.", "La partie de Toledo avec tes cours ne répond pas. Sa page d'accueil, avec tes nouveautés, fonctionne peut-être encore.") }
 
+    private var loginText: String {
+        if toledo.down && toledo.portal != nil {
+            return t("Below are your courses and what's new, from Toledo's start page. You can open courses and files again when Toledo is back.", "Hieronder staan je vakken en wat er nieuw is, van de startpagina van Toledo. Vakken en bestanden kun je weer openen als Toledo terug is.", "Voici tes cours et les nouveautés, depuis la page d'accueil de Toledo. Tu pourras rouvrir les cours et fichiers quand Toledo sera de retour.")
+        }
+        if toledo.down { return downText }
+        if toledo.failed {
+            return t("Couldn't reach Toledo. Check your connection and try again.", "Kon Toledo niet bereiken. Controleer je verbinding en probeer opnieuw.", "Impossible de joindre Toledo. Vérifie ta connexion et réessaie.")
+        }
+        return t("See your courses, files, announcements, grades and deadlines here. You log in on KU Leuven's own page.", "Zie hier je vakken, bestanden, aankondigingen, punten en deadlines. Je logt in op de pagina van KU Leuven zelf.", "Vois ici tes cours, fichiers, annonces, notes et échéances. Tu te connectes sur la page de KU Leuven même.")
+    }
+
     private var loginCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(toledo.down ? downTitle : toledo.expired ? t("Log in to Toledo again", "Log opnieuw in bij Toledo", "Reconnecte-toi à Toledo") : t("Log in to Toledo", "Log in bij Toledo", "Connecte-toi à Toledo")).font(.headline)
-            Text(toledo.down ? downText : toledo.failed ? t("Couldn't reach Toledo. Check your connection and try again.", "Kon Toledo niet bereiken. Controleer je verbinding en probeer opnieuw.", "Impossible de joindre Toledo. Vérifie ta connexion et réessaie.")
-                 : t("See your courses, files, announcements, grades and deadlines here. You log in on KU Leuven's own page.", "Zie hier je vakken, bestanden, aankondigingen, punten en deadlines. Je logt in op de pagina van KU Leuven zelf.", "Vois ici tes cours, fichiers, annonces, notes et échéances. Tu te connectes sur la page de KU Leuven même."))
+            Text(loginText)
             // The login on this phone may still be fine when only the connection failed.
             Button { if toledo.failed { Task { await toledo.refresh() } } else { page = WebPage(Toledo.login) } } label: {
                 Group {
@@ -132,8 +179,9 @@ struct ToledoView: View {
                 .frame(maxWidth: .infinity).foregroundStyle(Color(.systemBackground))
             }
             .buttonStyle(.borderedProminent).controlSize(.large).disabled(toledo.loading)
+            if toledo.down && toledo.portal == nil { Button { page = WebPage(Toledo.portalLogin) } label: { Text(t("Show my courses and updates", "Toon mijn vakken en updates", "Afficher mes cours et nouveautés")).frame(maxWidth: .infinity) }.buttonStyle(.bordered).controlSize(.large) }
             if toledo.down { Button { page = WebPage(Toledo.portal) } label: { Text(t("Open Toledo's start page", "Startpagina van Toledo openen", "Ouvrir la page d'accueil de Toledo")).frame(maxWidth: .infinity) }.buttonStyle(.bordered).controlSize(.large) }
-            if toledo.failed { Button(t("Log in with KU Leuven", "Inloggen met KU Leuven", "Se connecter avec KU Leuven")) { page = WebPage(Toledo.login) }.frame(maxWidth: .infinity) }
+            if toledo.failed && toledo.portal == nil { Button(t("Log in with KU Leuven", "Inloggen met KU Leuven", "Se connecter avec KU Leuven")) { page = WebPage(Toledo.login) }.frame(maxWidth: .infinity) }
         }
         .cardStyle()
     }

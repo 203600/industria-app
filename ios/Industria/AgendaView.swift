@@ -5,6 +5,7 @@ struct AgendaView: View {
     @Binding var tab: AppTab
     /// A day that the search wants to see.
     @Binding var show: Date?
+    @State private var settingsOpen = false
     @State private var chosen: Date?
     @State private var week: Int? = 0
     @State private var showActivities = true
@@ -42,6 +43,8 @@ struct AgendaView: View {
                 PageTitle(title: "Agenda")
                 Spacer()
                 if day != model.today { Button(t("Today", "Vandaag", "Aujourd'hui")) { go(model.today) } }
+                Button { settingsOpen = true } label: { Image(systemName: "gearshape.fill").font(.title3).padding(8) }
+                    .accessibilityLabel(t("Agenda settings", "Instellingen agenda", "Réglages de l'agenda"))
             }
             .padding(.horizontal, 20)
             ScrollView(.horizontal, showsIndicators: false) {
@@ -91,6 +94,7 @@ struct AgendaView: View {
             .padding(20)
         }
         .onChange(of: show, initial: true) { _, day in if let day { go(day); show = nil } }
+        .sheet(isPresented: $settingsOpen) { SettingsView(agendaOnly: true) }
         .sheet(item: $adding) { PersonalItemEditor(item: $0) }
         .sheet(item: $selected) { EventDetail(event: $0) }
     }
