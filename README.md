@@ -325,13 +325,43 @@ GitHub account for that.
 
 ## Is it safe?
 
+**What the app can see**
+
 - **Passwords:** you type them on the pages of KU Leuven and Industria. The app doesn't read or save them.
-- **Your data:** there is no server behind the app, so your timetable, grades and agenda items aren't sent to its
-  makers. They stay on your phone, and removing the app deletes them.
-- **Your Industria account:** the app reads your sign-ups, shifts, crew points and membership from it. From the page
-  with your name and student number, it only keeps the year of your membership.
+- **Toledo and KU Loket:** once you're logged in, the app reads your courses, files, announcements, deadlines, grades,
+  timetable and exams, to show them to you.
+- **Your Industria account:** the app reads your sign-ups, shifts, crew points and account page. From the account page, it
+  only keeps the year of your membership. The iPhone app doesn't read the account page yet.
 - **Your phone's calendar:** the app only reads the calendars that you choose, and doesn't send them anywhere.
-- **Updates:** the app asks GitHub, where this page is, for the newest version number. It doesn't send anything about you.
+- **Recup's shifts:** the app looks for free places in Recup's public list. That list also has names of volunteers. The
+  app doesn't show or keep them.
+
+**What stays on your phone**
+
+- The app keeps your logins, timetable, exams, deadlines, sign-ups, shifts, membership, print credit, own agenda items,
+  songs, game scores and settings on your phone. It doesn't keep your grades.
+- There is no server behind the app, and there are no ads or trackers. The makers don't receive any of this.
+- **On Android**, none of it is in your phone's backup.
+- **On iPhone**, your exams, deadlines, shifts, sign-ups, membership year, print credit, songs, game scores and settings
+  can be in your iPhone's backup, also in iCloud. Your timetable and own agenda items aren't.
+
+**Erasing your data**
+
+- **Everything:** tap the gear icon on **Home**, scroll down to **Your data** and tap **Erase all my data**. This button is
+  in the Android app, and comes to iPhone in the next version.
+- Logging out of Toledo leaves your timetable, exams and print credit on your phone.
+- Removing the app also removes its data. On iPhone, delete old backups too if you want everything gone. The app's own
+  settings can't reach those.
+
+**Which websites the app uses**
+
+- The app gets its information from KU Leuven, Industria, Alma, Recup, Google Sheets (Recup's shifts), Pixieset
+  (Industria's photos) and GitHub (new versions). As with any website, they can see your IP address, which is your
+  internet connection's number. The app doesn't tell Alma, Recup, Google, Pixieset or GitHub who you are.
+- Other pages that you open in the app, such as YouTube or a song page, follow the rules of that website.
+
+**Good to know**
+
 - **Downloads:** only install the app from this page.
 - **The code:** all of it is on this page. [How the app works](DEVELOPMENT.md) explains where it gets its information.
 
