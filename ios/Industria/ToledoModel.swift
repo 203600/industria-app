@@ -14,6 +14,8 @@ final class ToledoModel {
     /// The student was logged in before, but Toledo ended the session.
     private(set) var expired = false
     private(set) var failed = false
+    /// It failed because Toledo itself has a problem.
+    private(set) var down = false
 
     private let demo: Bool
     private let api = Toledo(cookies: { await InAppWeb.cookieHeader(for: $0) })
@@ -32,6 +34,7 @@ final class ToledoModel {
             try? FileManager.default.removeItem(at: folder)
             return
         }
+        if ProcessInfo.processInfo.arguments.contains("-toledo-down") { (failed, down) = (true, true) }
         guard ProcessInfo.processInfo.arguments.contains("-toledo") else { return }
         userId = "demo"
         courses = [Course(id: "1", name: "Example course A", code: "A", community: false, lastOpened: nil),
@@ -57,6 +60,7 @@ final class ToledoModel {
         guard !demo, !loading else { return }
         loading = true
         failed = false
+        down = false
         defer { loading = false }
         do {
             let id = try await api.userId()
@@ -81,6 +85,7 @@ final class ToledoModel {
             expired = used
         } catch {
             failed = true
+            down = (error as? ToledoRefused)?.down == true
         }
     }
 

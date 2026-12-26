@@ -76,11 +76,19 @@ final class ToledoTests: XCTestCase {
         } catch { XCTAssertTrue(error is NotSignedIn) }
     }
 
+    func testSaysWhenToledoIsDown() async {
+        Stub.answers["/learn/api/public/v1/users/me"] = Stub.Answer(status: 503, headers: [:], body: "<html></html>")
+        do {
+            _ = try await toledo().userId()
+            XCTFail("Toledo is down")
+        } catch { XCTAssertEqual((error as? ToledoRefused)?.down, true, "\(error)") }
+    }
+
     func testRealSitesAnswerAsExpected() async throws {
         do {
             _ = try await Toledo(cookies: { _ in nil }).userId()
             XCTFail("Should not be signed in")
-        } catch { XCTAssertTrue(error is NotSignedIn, "\(error)") }
+        } catch { XCTAssertTrue(error is NotSignedIn || (error as? ToledoRefused)?.down == true, "\(error)") } // Toledo is down now and then.
         let (day, menu) = try await Alma.nextMenu("groep-t", from: Date()) ?? (Date(), [])
         print("LIVE alma \(day.short), \(menu.count) dishes, first: \(String(describing: menu.first))")
     }

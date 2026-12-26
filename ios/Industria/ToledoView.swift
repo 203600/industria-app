@@ -81,7 +81,7 @@ struct ToledoView: View {
             }
             .buttonStyle(.plain)
             if toledo.signedIn {
-                if toledo.failed { Text(t("Couldn't refresh Toledo. Pull down to try again.", "Kon Toledo niet vernieuwen. Trek omlaag om opnieuw te proberen.", "Impossible d'actualiser Toledo. Tire vers le bas pour réessayer.")).foregroundStyle(.secondary) }
+                if toledo.failed { Text(toledo.down ? downTitle + ". " + downText : t("Couldn't refresh Toledo. Pull down to try again.", "Kon Toledo niet vernieuwen. Trek omlaag om opnieuw te proberen.", "Impossible d'actualiser Toledo. Tire vers le bas pour réessayer.")).foregroundStyle(.secondary) }
                 SectionTitle("Deadlines")
                 if deadlines.isEmpty { Text(t("Nothing due in the coming weeks.", "De komende weken hoef je niets in te dienen.", "Rien à remettre dans les prochaines semaines.")).foregroundStyle(.secondary) }
                 ForEach(Array(deadlines.enumerated()), id: \.element.id) { index, entry in
@@ -116,18 +116,24 @@ struct ToledoView: View {
         .refreshable { await toledo.refresh() }
     }
 
+    private var downTitle: String { t("Your courses can't be reached right now", "Je vakken zijn even niet bereikbaar", "Tes cours sont inaccessibles pour le moment") }
+    private var downText: String { t("The part of Toledo with your courses isn't answering. Its start page, with your updates, may still work.", "Het deel van Toledo met je vakken antwoordt niet. De startpagina met je updates werkt misschien nog wel.", "La partie de Toledo avec tes cours ne répond pas. Sa page d'accueil, avec tes nouveautés, fonctionne peut-être encore.") }
+
     private var loginCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(toledo.expired ? t("Log in to Toledo again", "Log opnieuw in bij Toledo", "Reconnecte-toi à Toledo") : t("Log in to Toledo", "Log in bij Toledo", "Connecte-toi à Toledo")).font(.headline)
-            Text(toledo.failed ? t("Couldn't reach Toledo. Check your connection and try again.", "Kon Toledo niet bereiken. Controleer je verbinding en probeer opnieuw.", "Impossible de joindre Toledo. Vérifie ta connexion et réessaie.")
+            Text(toledo.down ? downTitle : toledo.expired ? t("Log in to Toledo again", "Log opnieuw in bij Toledo", "Reconnecte-toi à Toledo") : t("Log in to Toledo", "Log in bij Toledo", "Connecte-toi à Toledo")).font(.headline)
+            Text(toledo.down ? downText : toledo.failed ? t("Couldn't reach Toledo. Check your connection and try again.", "Kon Toledo niet bereiken. Controleer je verbinding en probeer opnieuw.", "Impossible de joindre Toledo. Vérifie ta connexion et réessaie.")
                  : t("See your courses, files, announcements, grades and deadlines here. You log in on KU Leuven's own page.", "Zie hier je vakken, bestanden, aankondigingen, punten en deadlines. Je logt in op de pagina van KU Leuven zelf.", "Vois ici tes cours, fichiers, annonces, notes et échéances. Tu te connectes sur la page de KU Leuven même."))
-            Button { page = WebPage(Toledo.login) } label: {
+            // The login on this phone may still be fine when only the connection failed.
+            Button { if toledo.failed { Task { await toledo.refresh() } } else { page = WebPage(Toledo.login) } } label: {
                 Group {
-                    if toledo.loading { ProgressView() } else { Text(t("Log in with KU Leuven", "Inloggen met KU Leuven", "Se connecter avec KU Leuven")) }
+                    if toledo.loading { ProgressView() } else { Text(toledo.failed ? t("Try again", "Opnieuw proberen", "Réessayer") : t("Log in with KU Leuven", "Inloggen met KU Leuven", "Se connecter avec KU Leuven")) }
                 }
                 .frame(maxWidth: .infinity).foregroundStyle(Color(.systemBackground))
             }
             .buttonStyle(.borderedProminent).controlSize(.large).disabled(toledo.loading)
+            if toledo.down { Button { page = WebPage(Toledo.portal) } label: { Text(t("Open Toledo's start page", "Startpagina van Toledo openen", "Ouvrir la page d'accueil de Toledo")).frame(maxWidth: .infinity) }.buttonStyle(.bordered).controlSize(.large) }
+            if toledo.failed { Button(t("Log in with KU Leuven", "Inloggen met KU Leuven", "Se connecter avec KU Leuven")) { page = WebPage(Toledo.login) }.frame(maxWidth: .infinity) }
         }
         .cardStyle()
     }

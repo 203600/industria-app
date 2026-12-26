@@ -24,6 +24,9 @@ struct HomeView: View {
                     .padding(.horizontal, 16).padding(.vertical, 12).frame(maxWidth: .infinity, alignment: .leading).background(Color.card, in: RoundedRectangle(cornerRadius: 14))
             }
             .buttonStyle(.plain)
+            if let update = model.update, update.build > model.settings.skippedUpdate {
+                UpdateCard(update: update, help: { openURL(URL(string: AppUpdate.help)!) }, skip: { model.settings.skippedUpdate = update.build })
+            }
             ForEach(model.settings.home.filter { !model.settings.hidden.contains($0) }, id: \.self) { part($0) }
         }
         .refreshable { await model.refresh() }

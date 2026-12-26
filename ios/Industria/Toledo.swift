@@ -41,7 +41,11 @@ struct Grade: Identifiable, Hashable {
 
 struct NotSignedIn: Error {}
 
-struct ToledoRefused: Error { let code: Int? }
+struct ToledoRefused: Error {
+    let code: Int?
+    /// The problem is at Toledo itself, such as during maintenance.
+    var down: Bool { (code ?? 0) >= 500 }
+}
 
 /// Reads the student's own Toledo data through Blackboard's documented REST API, with the login
 /// that the student did on KU Leuven's page. The Android app has the same code in Toledo.kt.
@@ -49,6 +53,11 @@ struct Toledo {
     static let site = "https://ultra.edu.kuleuven.cloud"
     /// Sends the student to KU Leuven's login page, and back here afterwards.
     static let login = site + "/ultra/course"
+    /// KU Leuven's own start page for Toledo. It runs apart from `site`, so it can work while that is down.
+    static let portal = "https://toledo.kuleuven.be"
+    /// Asks Toledo on its own page whether the student is logged in, and gives 200 if so. The address
+    /// alone doesn't tell, because an error page or an ended login can have the same one.
+    static let signedInScript = "(function(){try{var r=new XMLHttpRequest();r.open('GET','/learn/api/public/v1/users/me',false);r.send();return r.status}catch(e){return 0}})()"
 
     /// Gives the login cookies for an address.
     var cookies: (URL) async -> String?

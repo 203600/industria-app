@@ -74,6 +74,12 @@ final class PlanTests: XCTestCase {
         XCTAssertNil(PrintCredit.amount("Balance history 12 January"))
     }
 
+    func testOnlyTellsAboutNewerVersions() throws {
+        let json = #"{"android": {"build": 50, "version": "0.40.0"}, "iphone": {"build": 27, "version": "0.24.0"}}"#
+        XCTAssertEqual(try AppUpdate.parse(json, installed: 26), AppUpdate(build: 27, version: "0.24.0"))
+        XCTAssertNil(try AppUpdate.parse(json, installed: 27))
+    }
+
     func testKeepsSettings() throws {
         var settings = Settings(language: "nl", reminders: [.classes: 30], hidden: [.alma], favouriteDishes: ["a \"b\""])
         settings.move(.today, by: -1)
@@ -116,6 +122,24 @@ final class PlanTests: XCTestCase {
         XCTAssertEqual(
             try RecupList.contact("<p>stuur een berichtje naar Robin Example via <a href='https://www.facebook.com/robin.example'>Facebook Messenger</a></p>"),
             RecupContact(name: "Robin", url: "https://m.me/robin.example"))
+    }
+
+    func testReadsRecupsPrices() throws {
+        let html = """
+        <ul class="sppb-nav"><li><a data-toggle="sppb-tab" href="#tab0"> Van 't vat </a></li><li><a data-toggle="sppb-tab" href="#tab1"> Sterke Drank </a></li></ul>
+        <div class="sppb-tab-pane" id="tab0"><p><br/>Bier 25cl<span>€ 1.50</span></p><p><span>€ 3.00</span></p><p>Tripel 33cl<br/>Blond 33cl<span>€ 2.50</span></p><p><span>&nbsp;</span></p></div>
+        <div class="sppb-tab-pane" id="tab1"><p>Gin</p><p>Bombay&nbsp;Sapphire<span>€ 3.00</span></p></div>
+        """
+        XCTAssertEqual(try RecupPrices.parse(html), [
+            RecupPriceGroup(title: "Van 't vat", lines: [RecupPrice(name: "Bier 25cl", price: "€1.50"), RecupPrice(name: "Tripel 33cl", price: "€3.00"), RecupPrice(name: "Blond 33cl", price: "€2.50")]),
+            RecupPriceGroup(title: "Sterke Drank", lines: [RecupPrice(name: "Gin", price: nil), RecupPrice(name: "Bombay Sapphire", price: "€3.00")]),
+        ])
+    }
+
+    func testReadsTheRealRecupPrices() async throws {
+        let groups = try await RecupPrices.load()
+        print("LIVE prices \(groups.map { "\($0.title) \($0.lines.count)" })")
+        XCTAssertGreaterThan(groups.count, 4)
     }
 
     func testReadsTheRealRecupList() async throws {

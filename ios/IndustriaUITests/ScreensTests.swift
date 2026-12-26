@@ -77,7 +77,8 @@ final class ScreensTests: XCTestCase {
         // KU Leuven's real login page opens inside the app.
         app.buttons["Log in with KU Leuven"].tap()
         let password = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Log in with password' OR label CONTAINS 'Inloggen met wachtwoord'")).firstMatch
-        let loaded = password.waitForExistence(timeout: 60)
+        // While Toledo is down, its own error page shows instead.
+        let loaded = password.waitForExistence(timeout: 60) || app.webViews.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '503'")).firstMatch.exists
         shot("kuleuven")
         XCTAssertTrue(loaded)
         app.buttons["Close"].tap()
@@ -130,6 +131,14 @@ final class ScreensTests: XCTestCase {
         app.swipeUp()
         app.buttons["DJ"].firstMatch.tap()
         shot("recup-shifts")
+        app.swipeDown()
+        app.swipeDown()
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Our prices'")).firstMatch.tap()
+        // Recup's real price list.
+        XCTAssertTrue(app.buttons["Frisdrank"].waitForExistence(timeout: 30))
+        shot("recup-prices")
+        app.buttons["Frisdrank"].tap()
+        XCTAssertTrue(app.buttons["Open on Recup's site"].waitForExistence(timeout: 5))
     }
 
     func testHomeCards() {
@@ -234,8 +243,13 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(hint.waitForExistence(timeout: 5))
         // Two fingers that stay long enough to be picked, moving a little.
         app.buttons["Order"].tap()
-        app.pinch(withScale: 1.3, velocity: 0.05)
-        XCTAssertTrue(app.staticTexts["Touch the screen to go again"].waitForExistence(timeout: 5))
+        // The simulator sometimes lifts the fingers too early.
+        let done = app.staticTexts["Touch the screen to go again"]
+        for _ in 0..<3 where !done.exists {
+            app.pinch(withScale: 1.3, velocity: 0.05)
+            _ = done.waitForExistence(timeout: 5)
+        }
+        XCTAssertTrue(done.exists)
         shot("picker")
         app.navigationBars.buttons.firstMatch.tap()
 
@@ -336,6 +350,29 @@ final class ScreensTests: XCTestCase {
         song.tap()
         XCTAssertTrue(app.navigationBars["Gaudeamus igitur"].waitForExistence(timeout: 10))
         shot("song")
+    }
+
+    func testUpdate() {
+        app.terminate()
+        app.launchArguments = ["-demo", "-update"]
+        app.launch()
+        let card = app.staticTexts["Version 9.9 is out"]
+        XCTAssertTrue(card.waitForExistence(timeout: 20))
+        shot("update")
+        app.buttons["Not now"].tap()
+        XCTAssertTrue(card.waitForNonExistence(timeout: 5))
+    }
+
+    func testToledoDown() {
+        app.terminate()
+        app.launchArguments = ["-demo", "-toledo-down"]
+        app.launch()
+        app.buttons["tab toledo"].tap()
+        XCTAssertTrue(app.staticTexts["Your courses can't be reached right now"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Try again"].exists)
+        XCTAssertTrue(app.buttons["Open Toledo's start page"].exists)
+        XCTAssertTrue(app.buttons["Log in with KU Leuven"].exists)
+        shot("toledo-down")
     }
 
     func testToledoCourse() {

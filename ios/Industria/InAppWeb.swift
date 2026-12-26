@@ -137,7 +137,13 @@ private struct WebPageView: UIViewRepresentable {
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             parent.loading = false
-            if let address = webView.url, InAppWeb.loginFinished(parent.url, address) { parent.onDone() }
+            if let address = webView.url, InAppWeb.loginFinished(parent.url, address) {
+                if parent.url.absoluteString == Toledo.login {
+                    webView.evaluateJavaScript(Toledo.signedInScript) { [parent] status, _ in if (status as? Int) == 200 { parent.onDone() } }
+                } else {
+                    parent.onDone()
+                }
+            }
             Task { if let link = await KuLoket.readLink(webView) { parent.onTimetable(link) } }
             Task { if let exams = await KuLoket.readExams(webView) { parent.onExams(exams) } }
             if parent.url.absoluteString == Links.print { Task { if let amount = await PrintCredit.read(webView) { parent.onPrintCredit(amount) } } }

@@ -34,9 +34,13 @@ final class AppModel {
     var undercoverSetup = UndercoverSetup()
     var bombCategories: Set<String> = []
     private(set) var refreshing = false
+    /// A newer version of the app, or nil when this is the newest.
+    private(set) var update: AppUpdate?
+    private var updateChecked: Date?
     private(set) var printCredit: PrintCredit?
-    /// The page on screen is black in light mode too, so the clock above it has to be white.
-    var blackPage = false
+    /// How many pages on screen are black in light mode too, so the clock above them has to be white.
+    /// Going from one to the other, the new page appears before the old one is gone.
+    var blackPages = 0
     private(set) var connecting: CalendarSource?
     var message: String?
     var settings = Settings() {
@@ -71,6 +75,7 @@ final class AppModel {
             links = [.timetable: URL(string: "https://example.com/demo.ics")!]
             calendar = [lesson("Example class A", 9, 9, 11), lesson("Example class B", 9, 13, 15), lesson("Example class C", 11, 14, 16)]
             settings.toured = !ProcessInfo.processInfo.arguments.contains("-tour")
+            if ProcessInfo.processInfo.arguments.contains("-update") { update = AppUpdate(build: 999, version: "9.9") }
         } else {
             events = store.events ?? snapshotEvents
             eventsUpdated = store.eventsUpdated
@@ -125,8 +130,17 @@ final class AppModel {
         guard !demo else { return }
         now = Date()
         loadPhone()
+        await checkForUpdate()
         if let eventsUpdated, now.timeIntervalSince(eventsUpdated) < 6 * 3600 { return }
         await refresh(quiet: true)
+    }
+
+    /// Older versions keep working, so nothing happens when this fails.
+    private func checkForUpdate() async {
+        if let updateChecked, now.timeIntervalSince(updateChecked) < 6 * 3600 { return }
+        guard let newest = try? await AppUpdate.check() else { return }
+        update = newest
+        updateChecked = now
     }
 
     func refresh(quiet: Bool = false) async {
