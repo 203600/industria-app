@@ -16,6 +16,8 @@ final class ToledoModel {
     private(set) var failed = false
     /// It failed because Toledo itself has a problem.
     private(set) var down = false
+    /// From Toledo's start page, only while `down`.
+    private(set) var portal: Portal?
 
     private let demo: Bool
     private let api = Toledo(cookies: { await InAppWeb.cookieHeader(for: $0) })
@@ -35,6 +37,12 @@ final class ToledoModel {
             return
         }
         if ProcessInfo.processInfo.arguments.contains("-toledo-down") { (failed, down) = (true, true) }
+        if ProcessInfo.processInfo.arguments.contains("-toledo-portal") {
+            portal = Portal(
+                courses: [Course(id: "A", name: "Example course A", code: "", community: false, lastOpened: nil),
+                          Course(id: "B", name: "Example community", code: "", community: true, lastOpened: nil)],
+                updates: [Announcement(id: "1", course: "Example course A", title: "New slides", html: "", posted: leuvenDate(2027, 2, 8, 11))])
+        }
         guard ProcessInfo.processInfo.arguments.contains("-toledo") else { return }
         userId = "demo"
         courses = [Course(id: "1", name: "Example course A", code: "A", community: false, lastOpened: nil),
@@ -67,6 +75,7 @@ final class ToledoModel {
             used = true
             courses = try await api.courses(id)
             userId = id
+            portal = nil
             expired = false
             async let items = try? api.calendar(from: Date().addingTimeInterval(-86_400))
             let api = api
@@ -84,8 +93,12 @@ final class ToledoModel {
             clear()
             expired = used
         } catch {
+            let blackboardDown = (error as? ToledoRefused)?.down == true
+            portal = nil
+            if blackboardDown { portal = try? await api.portal() }
+            if portal != nil { used = true }
             failed = true
-            down = (error as? ToledoRefused)?.down == true
+            down = blackboardDown
         }
     }
 
@@ -100,6 +113,7 @@ final class ToledoModel {
 
     private func clear() {
         userId = nil
+        portal = nil
         courses = []
         news = []
         calendar = []

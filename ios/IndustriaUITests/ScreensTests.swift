@@ -427,9 +427,21 @@ final class ScreensTests: XCTestCase {
         app.buttons["tab toledo"].tap()
         XCTAssertTrue(app.staticTexts["Your courses can't be reached right now"].waitForExistence(timeout: 20))
         XCTAssertTrue(app.buttons["Try again"].exists)
+        XCTAssertTrue(app.buttons["Show my courses and updates"].exists)
         XCTAssertTrue(app.buttons["Open Toledo's start page"].exists)
         XCTAssertTrue(app.buttons["Log in with KU Leuven"].exists)
         shot("toledo-down")
+    }
+
+    func testToledoPortal() {
+        app.terminate()
+        app.launchArguments = ["-demo", "-toledo-down", "-toledo-portal"]
+        app.launch()
+        app.buttons["tab toledo"].tap()
+        XCTAssertTrue(app.staticTexts["What's new on Toledo"].waitForExistence(timeout: 20))
+        XCTAssertFalse(app.buttons["Show my courses and updates"].exists)
+        XCTAssertTrue(app.staticTexts["New slides"].exists)
+        shot("toledo-portal")
     }
 
     func testToledoCourse() {

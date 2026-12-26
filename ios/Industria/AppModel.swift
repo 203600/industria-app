@@ -117,7 +117,7 @@ final class AppModel {
     /// Their Industria account says so.
     var memberConfirmed: Bool { signUps != nil && accountYear == academicYear(today) }
     var courseColors: CourseColors {
-        CourseColors(courses: toledo.courses.sorted { $0.id < $1.id }.map(\.name), classes: calendar.filter { !$0.allDay }.map(\.title))
+        CourseColors(courses: (toledo.courses.isEmpty ? toledo.portal?.courses ?? [] : toledo.courses).sorted { $0.id < $1.id }.map(\.name), classes: calendar.filter { !$0.allDay }.map(\.title))
     }
 
     func items(on day: Date) -> [DayItem] {
