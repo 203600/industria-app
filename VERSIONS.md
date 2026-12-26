@@ -7,7 +7,8 @@ a newer version. You can dismiss that.
 
 | Version | Date | What's new | Android | iPhone |
 | --- | --- | --- | --- | --- |
-| 0.32.1 | 26 December 2026 | 3D figures for the praesidium. After an update, the app loads everything again. | [Download](https://github.com/203600/industria-app/raw/5c7c2e59f226/downloads/Industria-Android.apk) |  |
+| 0.33.0 | 26 December 2026 | More detailed 3D figures, with the shield on the back. | [Download](https://github.com/203600/industria-app/raw/f206f309b0f0/downloads/Industria-Android.apk) |  |
+| 0.32.1 | 26 December 2026 | 3D figures for the praesidium. After an update, the app loads everything again. | [Download](https://github.com/203600/industria-app/raw/5c7c2e59f226/downloads/Industria-Android.apk) | [Download](https://github.com/203600/industria-app/raw/f206f309b0f0/downloads/Industria-iPhone.ipa) |
 | 0.31.0 | 26 December 2026 | Free Industria shifts, rewards, Toledo news with notifications, unread mail and an admin page. | [Download](https://github.com/203600/industria-app/raw/a338c5bf1ee5/downloads/Industria-Android.apk) |  |
 | 0.30.0 | 26 December 2026 | Your Toledo courses and updates, also while Blackboard is down. | [Download](https://github.com/203600/industria-app/raw/2b54d6240ca9/downloads/Industria-Android.apk) |  |
 | 0.29.1 | 26 December 2026 | A button to erase all your data. Your Industria shifts appear in the agenda. | [Download](https://github.com/203600/industria-app/raw/b1d27ead17b2/downloads/Industria-Android.apk) |  |
