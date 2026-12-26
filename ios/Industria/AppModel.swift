@@ -38,8 +38,9 @@ final class AppModel {
     private(set) var update: AppUpdate?
     private var updateChecked: Date?
     private(set) var printCredit: PrintCredit?
-    /// The page on screen is black in light mode too, so the clock above it has to be white.
-    var blackPage = false
+    /// How many pages on screen are black in light mode too, so the clock above them has to be white.
+    /// Going from one to the other, the new page appears before the old one is gone.
+    var blackPages = 0
     private(set) var connecting: CalendarSource?
     var message: String?
     var settings = Settings() {

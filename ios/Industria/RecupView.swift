@@ -32,8 +32,8 @@ struct RecupView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
     let onAbout: () -> Void
+    let onPrices: () -> Void
     @State private var role: RecupRole?
-    @State private var page: WebPage?
 
     /// A night at the bar runs until 5 in the morning.
     private var tonight: Date { leuvenCalendar.startOfDay(for: model.now.addingTimeInterval(-5 * 3600)) }
@@ -43,7 +43,7 @@ struct RecupView: View {
             LazyVStack(alignment: .leading, spacing: 12) {
                 header
                 HStack(spacing: 12) {
-                    tile("drank-2.jpg", t("Price list", "Prijslijst", "Liste des prix"), t("Our prices", "Onze prijzen", "Nos prix")) { page = WebPage(RecupList.prices) }
+                    tile("drank-2.jpg", t("Price list", "Prijslijst", "Liste des prix"), t("Our prices", "Onze prijzen", "Nos prix")) { onPrices() }
                     tile("rood-2.jpg", t("The bar", "De fakbar", "Le bar"), t("About Recup", "Over Recup", "À propos de Recup"), action: onAbout)
                 }
                 .padding(.horizontal, 20)
@@ -58,9 +58,8 @@ struct RecupView: View {
         .navigationTitle("Recup").navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.black, for: .navigationBar, .tabBar).toolbarBackground(.visible, for: .navigationBar, .tabBar)
         .toolbarColorScheme(.dark, for: .navigationBar, .tabBar)
-        .onAppear { model.blackPage = true }
-        .onDisappear { model.blackPage = false }
-        .opens($page)
+        .onAppear { model.blackPages += 1 }
+        .onDisappear { model.blackPages -= 1 }
     }
 
     /// Recup's logo over a photo of the crowd, with the slanted edge of their site. Both come from there.
@@ -146,13 +145,7 @@ struct RecupView: View {
     }
 
     private func chip(_ label: String, _ value: RecupRole?) -> some View {
-        let chosen = role == value
-        return Button(label) { role = value }
-            .font(.subheadline.weight(.medium)).foregroundStyle(chosen ? .black : .white)
-            .padding(.horizontal, 14).padding(.vertical, 8)
-            .background(chosen ? Color.recup : .clear, in: RoundedRectangle(cornerRadius: 6))
-            .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(chosen ? Color.recup : .gray) }
-            .buttonStyle(.plain).accessibilityAddTraits(chosen ? .isSelected : [])
+        RecupChip(label: label, chosen: role == value) { role = value }
     }
 
     private func card(_ day: RecupDay, _ contact: RecupContact) -> some View {

@@ -15,6 +15,7 @@ private let blue = 0x2747A8, red = 0xB4233C, teal = 0x0F766E, purple = 0x7C3AED,
 
 /// Not a page of industria.be but the app's own screen, which links to that page.
 let recupPage = "@recup"
+private let recupPricesPage = "@recup-prices"
 let magazinePage = "@magazine"
 let songsPage = "@songs"
 /// Before the title of a song.
@@ -96,7 +97,9 @@ struct AssociationView: View {
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: String.self) { slug in
                     if slug == recupPage {
-                        RecupView { path.append(t("recup-en", "recup")) }
+                        RecupView(onAbout: { path.append(t("recup-en", "recup")) }, onPrices: { path.append(recupPricesPage) })
+                    } else if slug == recupPricesPage {
+                        RecupPricesView()
                     } else if slug == magazinePage {
                         MagazineView { path.append(t("t-magazine-en", "t-magazine")) }
                     } else if slug == songsPage {
