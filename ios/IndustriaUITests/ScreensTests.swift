@@ -458,6 +458,16 @@ final class ScreensTests: XCTestCase {
         shot("figure")
         // Starts on the figure, which has to leave scrolling to the page.
         app.swipeUp()
+        app.buttons["Play Praesidium Run"].tap()
+        XCTAssertTrue(app.webViews.buttons["Play"].waitForExistence(timeout: 30))
+        shot("run-start")
+        app.webViews.buttons["Play"].tap()
+        XCTAssertTrue(app.webViews.buttons["Play"].waitForNonExistence(timeout: 10))
+        shot("run")
+        // Without moving, the first thing in the way ends the game.
+        XCTAssertTrue(app.webViews.buttons["Play again"].waitForExistence(timeout: 90))
+        shot("run-over")
+        app.buttons["tab industria"].tap()
         XCTAssertTrue(app.buttons["Rewards"].waitForExistence(timeout: 5))
         shot("crew")
         app.buttons["Rewards"].tap()

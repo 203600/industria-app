@@ -34,29 +34,55 @@ enum Figure {
 /// The praesidium member's own 3D figure. `look` comes from `Figure.of`.
 struct FigureCard: View {
     let look: String
+    let run: () -> Void
 
     var body: some View {
         VStack(spacing: 4) {
             Text(t("That's you!", "Dat ben jij!", "C'est toi !")).font(.title2.bold())
-            FigureView(look: look)
+            FigureView(start: "show(\(look))")
                 .frame(height: 320)
                 .accessibilityElement()
                 .accessibilityLabel(t("Your 3D figure", "Jouw 3D-figuur", "Ta figurine 3D"))
             Text(t("Drag to turn, tap to wave", "Sleep om te draaien, tik om te zwaaien", "Glisse pour tourner, touche pour saluer"))
                 .font(.footnote).foregroundStyle(.secondary)
+            Button(t("Play \(runName)", "Speel \(runName)", "Jouer à \(runName)"), action: run).buttonStyle(.borderedProminent).padding(.top, 8)
         }
         .frame(maxWidth: .infinity)
         .cardStyle()
     }
 }
 
-private struct FigureView: UIViewRepresentable {
-    let look: String
+let runName = "Praesidium Run"
 
-    func makeCoordinator() -> Coordinator { Coordinator(look) }
+/// The running game of a praesidium member with their own figure. The game itself is in avatars/game.js, the same for
+/// Android and iPhone.
+struct RunView: View {
+    let look: String
+    @AppStorage("runBest") private var best = 0
+    @AppStorage("darkMode") private var darkMode = false
+
+    var body: some View {
+        FigureView(start: Self.start(look: look, best: best, night: darkMode)) { best = $0 }
+            .navigationTitle(runName)
+            .navigationBarTitleDisplayMode(.inline)
+    }
+
+    static func start(look: String, best: Int, night: Bool) -> String {
+        "play({ look: \(look), best: \(best), lang: '\(Lang.shared.code)', night: \(night) })"
+    }
+}
+
+/// The page with the 3D figures. `start` is what it does first.
+private struct FigureView: UIViewRepresentable {
+    let start: String
+    var record: (Int) -> Void = { _ in }
+
+    func makeCoordinator() -> Coordinator { Coordinator(start, record) }
 
     func makeUIView(context: Context) -> WKWebView {
-        let view = WKWebView()
+        let settings = WKWebViewConfiguration()
+        settings.userContentController.add(context.coordinator, name: "best")
+        let view = WKWebView(frame: .zero, configuration: settings)
         view.isOpaque = false
         view.backgroundColor = .clear
         view.scrollView.isScrollEnabled = false
@@ -69,13 +95,25 @@ private struct FigureView: UIViewRepresentable {
 
     func updateUIView(_ view: WKWebView, context: Context) {}
 
-    final class Coordinator: NSObject, WKNavigationDelegate {
-        private let look: String
+    static func dismantleUIView(_ view: WKWebView, coordinator: Coordinator) {
+        view.configuration.userContentController.removeAllScriptMessageHandlers()
+    }
 
-        init(_ look: String) { self.look = look }
+    final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
+        private let start: String
+        private let record: (Int) -> Void
+
+        init(_ start: String, _ record: @escaping (Int) -> Void) {
+            self.start = start
+            self.record = record
+        }
 
         func webView(_ view: WKWebView, didFinish navigation: WKNavigation!) {
-            view.evaluateJavaScript("show(\(look))")
+            view.evaluateJavaScript(start)
+        }
+
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            if let points = message.body as? Int { record(points) }
         }
     }
 }

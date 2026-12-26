@@ -25,6 +25,7 @@ final class AppModel {
     private(set) var admin = false
     /// How their 3D figure looks, for praesidium members who are logged in.
     private(set) var figure: String?
+    var ownFigure: String? { signUps == nil ? nil : figure }
     /// What the student put in the agenda.
     private(set) var personal: [PersonalItem] = []
     private(set) var timetableImport = TimetableImportState.idle

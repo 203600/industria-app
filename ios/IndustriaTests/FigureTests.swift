@@ -17,6 +17,11 @@ final class FigureTests: XCTestCase {
         XCTAssertNil(try Figure.of(page("Test", "Person"), figures: Data("{}".utf8)))
     }
 
+    @MainActor
+    func testTheGameStartsWithTheFigureAndTheRecord() {
+        XCTAssertEqual(RunView.start(look: "{}", best: 12, night: true), "play({ look: {}, best: 12, lang: '\(Lang.shared.code)', night: true })")
+    }
+
     func testTheAppHasTheFigures() throws {
         XCTAssertEqual(try JSONDecoder().decode([String: Data].self, from: Figure.shipped).count, 45)
         XCTAssertNotNil(Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "figures"))

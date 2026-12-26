@@ -158,7 +158,7 @@ struct RootView: View {
         case .agenda: AgendaView(tab: $tab, show: $agendaDay)
         case .events: EventsView()
         case .games: GamesView(path: $gamesPath)
-        case .industria: AssociationView(path: $industriaPath)
+        case .industria: AssociationView(path: $industriaPath) { gamesPath = [.run]; tab = .games }
         }
     }
 
