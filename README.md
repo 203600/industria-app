@@ -42,8 +42,9 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 
 **Games**
 
-- **Les Sybelles:** get to know the ski resort before the ski trip. You start at the hotel, go down the 118 real
-  slopes on skis or a snowboard, choose where to go where they part, and take the real lifts. Its **navigator** plans a route to a slope, a lift or a
+- **Les Sybelles:** get to know the ski resort before the ski trip. You start at the hotel, go down the 119 real
+  slopes on skis or a snowboard, choose where to go where they part, and take the real lifts. There's also the snowpark
+  with its jumps, two boardercross courses and a slope with moguls. Its **navigator** plans a route to a slope, a lift or a
   village over slopes that aren't too hard for you. Ski that route in the game, or let the navigator guide you on the
   mountain, also without internet. The app doesn't know which slopes and lifts are open, so you tap what's closed. The
   signs and the resort's own map always come first.

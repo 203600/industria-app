@@ -58,7 +58,7 @@ export function planner(ski) {
   const clock = (time) => { const all = Math.max(1, Math.round(time / 60)); return all < 60 ? `${all} ${words.min}` : `${Math.floor(all / 60)} ${words.hour} ${String(all % 60).padStart(2, '0')}` }
   const arrow = () => page('span', { className: 'dot lift', textContent: '↑' }), icon = ({ run, lift }) => run !== undefined ? dot(runs[run].color) : lift !== undefined ? arrow() : page('span', { className: 'dot foot', textContent: '' })
   const once = (list) => list.filter(({ name }, i) => list.findIndex((one) => one.name === name) === i)
-  const slope = (run) => { const { x, z } = ski.net.ways[run].at(0); return { id: `run ${run}`, name: nameOf(run), run, x, z, near: 60, icon: () => dot(runs[run].color) } }
+  const slope = (run) => { const { x, z } = ski.net.ways[run].at(0); return { id: `run ${run}`, name: nameOf(run), run, x, z, near: 60, kind: ski.short[runs[run].kind], icon: () => dot(runs[run].color) } }
   const up = (lift) => { const [x, z] = lifts[lift].line; return { id: `lift ${lift}`, name: lifts[lift].name, lift, x, z, near: 45, kind: words.lift, icon: arrow } }
   const sign = (textContent) => () => page('span', { className: 'dot foot', textContent })
   const home = { id: 'hotel', name: words.hotel, x: hotel[0], z: hotel[1], near: 600, icon: sign('⌂') }, mine = () => ({ id: 'me', name: words.me, x: me?.x, z: me?.z, near: 120, icon: sign('◎') }), here = () => ({ id: 'here', name: words.here, x: spot.x, z: spot.z, near: 60, icon: sign('⛷') })
@@ -123,7 +123,7 @@ export function planner(ski) {
   const round = (m) => m > 950 ? `${(m / 1000).toLocaleString(ski.lang, { maximumFractionDigits: 1 })} km` : `${Math.max(10, Math.round(m / 10) * 10)} m`
   const step = (one) => page('li', {},
     page('button', { className: 'go', onclick: () => { const steps = route.steps.filter((other) => one.ids.includes(`${other.kind} ${other[other.kind]}`)); if (one.kind !== 'walk') map.fit(steps.flatMap((other) => routes.line(other))) } },
-      one.kind === 'walk' ? page('span', { className: 'dot foot', textContent: '⇢' }) : icon(one), page('span', { textContent: what(one) }), page('small', { textContent: one.kind === 'lift' ? clock(one.time) : round(one.long) })),
+      one.kind === 'walk' ? page('span', { className: 'dot foot', textContent: '⇢' }) : icon(one), page('span', { textContent: what(one) + (runs[one.run]?.kind ? ` (${ski.short[runs[one.run].kind]})` : '') }), page('small', { textContent: one.kind === 'lift' ? clock(one.time) : round(one.long) })),
     one.kind === 'walk' ? page('span', { className: 'shut' }) : page('button', { className: 'shut', textContent: '✕', ariaLabel: words.shut(what(one)), onclick: () => toggle(one.ids, what(one)) }))
   /** The planner. With a goal, the route is there right away. */
   function open(goal) {

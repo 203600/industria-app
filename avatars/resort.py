@@ -80,11 +80,15 @@ def flat(points, off=1.5): return [round(v) if off > 1 else round(v, 1) for p in
 
 columns = ['id', 'names', 'subtype', 'class', 'source_tags']
 name = lambda row: ((row.get('names') or {}).get('primary') or '').replace("'", '’').replace('Aigüe', 'Aiguë')
-pieces = {}
+pieces, kinds = {}, {}
 for number, row in enumerate(overture('base/land_use', columns)):
     tags = dict(row['source_tags'] or [])
-    if row['subtype'] != 'winter_sports' or row['geo'][0] != 'LineString' or row['class'] not in ('downhill', 'connection'): continue
+    if row['subtype'] != 'winter_sports' or row['geo'][0] != 'LineString' or row['class'] not in ('downhill', 'connection', 'snow_park'): continue
     if tags.get('piste:grooming') == 'backcountry' or tags.get('piste:difficulty') not in {**COLORS, None: ''}: continue
+    # The snowpark, the boardercross courses and the slopes with moguls.
+    if row['class'] == 'snow_park': kinds[name(row)] = 'park'
+    elif name(row).replace(' ', '').lower() == 'boardercross': kinds[name(row)] = 'cross'
+    elif tags.get('piste:grooming') == 'mogul': kinds[name(row)] = 'moguls'
     points = [place(p) for p in shapely.from_wkt(row['geo'][1]).coords]
     if height(*points[0]) < height(*points[-1]) - (3 if name(row) else 0): points.reverse()
     # Slopes without a name and the short pieces between slopes and lifts have no name.
@@ -104,7 +108,7 @@ for title, parts in pieces.items():
                     break
             if joined: break
     for points, color in parts:
-        if shapely.LineString(points).length > 40: runs.append({'name': title if isinstance(title, str) else '', 'color': color, 'line': flat(points)})
+        if shapely.LineString(points).length > 40: runs.append({'name': title if isinstance(title, str) else '', 'color': color, 'line': flat(points), **({'kind': kinds[title]} if title in kinds else {})})
 runs.sort(key=lambda run: (not run['name'], run['name'], -len(run['line'])))
 
 lifts, pylons = [], []

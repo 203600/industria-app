@@ -6,9 +6,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 export class Shapes {
   constructor() { this.parts = [] }
 
-  add(geometry, color, [x = 0, y = 0, z = 0] = [], [rx = 0, ry = 0, rz = 0] = []) {
+  add(geometry, color, [x = 0, y = 0, z = 0] = [], [rx = 0, ry = 0, rz = 0, order = 'XYZ'] = []) {
     const part = geometry.index ? geometry.toNonIndexed() : geometry
-    part.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z))
+    part.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz, order)).setPosition(x, y, z))
     const c = new THREE.Color(color), n = part.attributes.position.count, colors = new Float32Array(n * 3)
     for (let i = 0; i < n; i++) c.toArray(colors, i * 3)
     part.setAttribute('color', new THREE.BufferAttribute(colors, 3))

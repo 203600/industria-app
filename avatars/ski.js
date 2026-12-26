@@ -16,21 +16,21 @@ const WORDS = {
     colors: { green: 'Green slopes', blue: 'Blue slopes', red: 'Red slopes', black: 'Black slopes' }, done: (n, all) => `${n} of ${all} slopes done`,
     skis: 'Skis', board: 'Snowboard', brake: 'Brake', fast: 'Faster', how: 'Hold left or right to turn, and use the buttons to brake or go faster. Where slopes part, tap where you want to go.', in: (m) => `In ${m} m`, end: (name) => `At the end of ${name}`, top: (name) => `At the top of ${name}`, where: (y) => `${y} m high. Where do you go?`, down: 'Slopes', up: 'Lifts', min: 'min', skip: 'Skip', to: 'to', link: 'Connection',
     paused: 'Paused', go: 'Go on', loading: 'The snow is falling…', nowhere: 'No slope or lift close by. Choose one on the map.',
-    game: 'Game', gameText: 'Ski from your hotel and get to know the slopes.', navigator: 'Navigator', navigatorText: 'Find your way to a slope, a lift or a village, also on the mountain.', plan: 'Plan a route', here2: 'Route here', then: 'Then', arrived: (name) => `You’re there: ${name}`, newWay: 'New route', noWay: 'No route from here. Choose your own way.', choose: 'Game or navigator', open: 'The game doesn’t show what’s open or closed. On the mountain, always follow the signs and the resort’s own map.', credit: 'Slopes, lifts and buildings: © OpenStreetMap contributors. Heights: Copernicus EU-DEM.',
+    kinds: { park: 'Snowpark with jumps, boxes and rails. How many there are is real, where each one stands is made up.', cross: 'Boardercross with banked turns.', moguls: 'With moguls.' }, short: { park: 'snowpark', cross: 'boardercross', moguls: 'moguls' }, jump: (m) => `Jump of ${m} m!`, game: 'Game', gameText: 'Ski from your hotel and get to know the slopes.', navigator: 'Navigator', navigatorText: 'Find your way to a slope, a lift or a village, also on the mountain.', plan: 'Plan a route', here2: 'Route here', then: 'Then', arrived: (name) => `You’re there: ${name}`, newWay: 'New route', noWay: 'No route from here. Choose your own way.', choose: 'Game or navigator', open: 'The game doesn’t show what’s open or closed. On the mountain, always follow the signs and the resort’s own map.', credit: 'Slopes, lifts and buildings: © OpenStreetMap contributors. Heights: Copernicus EU-DEM.',
   },
   nl: {
     hotel: 'Résidence Les Fermes', here: (y) => `Jullie hotel in Saint-Sorlin-d’Arves, op ${y} m. Waar ga je heen?`, look: 'Pistekaart', slope: 'Piste', begin: 'Begin hier', back: 'Terug', home: 'Naar het hotel', homeward: 'Hotel',
     colors: { green: 'Groene pistes', blue: 'Blauwe pistes', red: 'Rode pistes', black: 'Zwarte pistes' }, done: (n, all) => `${n} van ${all} pistes gedaan`,
     skis: 'Ski’s', board: 'Snowboard', brake: 'Remmen', fast: 'Sneller', how: 'Houd links of rechts vast om te draaien, en rem of versnel met de knoppen. Tik bij een splitsing op waar je heen wilt.', in: (m) => `Over ${m} m`, end: (name) => `Aan het einde van ${name}`, top: (name) => `Boven aan ${name}`, where: (y) => `Op ${y} m. Waar ga je heen?`, down: 'Pistes', up: 'Liften', min: 'min', skip: 'Overslaan', to: 'naar', link: 'Verbinding',
     paused: 'Gepauzeerd', go: 'Verder', loading: 'De sneeuw valt…', nowhere: 'Geen piste of lift dichtbij. Kies er een op de kaart.',
-    game: 'Spel', gameText: 'Ski vanaf jullie hotel en leer de pistes kennen.', navigator: 'Navigator', navigatorText: 'Vind je weg naar een piste, een lift of een dorp, ook op de berg.', plan: 'Plan een route', here2: 'Route hierheen', then: 'Daarna', arrived: (name) => `Je bent er: ${name}`, newWay: 'Nieuwe route', noWay: 'Geen route vanaf hier. Kies zelf je weg.', choose: 'Spel of navigator', open: 'Het spel toont niet wat open of dicht is. Volg op de berg altijd de borden en de kaart van het skigebied zelf.', credit: 'Pistes, liften en gebouwen: © OpenStreetMap-bijdragers. Hoogtes: Copernicus EU-DEM.',
+    kinds: { park: 'Snowpark met schansen, boxen en rails. Hoeveel er zijn klopt, waar ze precies staan is verzonnen.', cross: 'Boardercross met kombochten.', moguls: 'Met buckels.' }, short: { park: 'snowpark', cross: 'boardercross', moguls: 'buckels' }, jump: (m) => `Sprong van ${m} m!`, game: 'Spel', gameText: 'Ski vanaf jullie hotel en leer de pistes kennen.', navigator: 'Navigator', navigatorText: 'Vind je weg naar een piste, een lift of een dorp, ook op de berg.', plan: 'Plan een route', here2: 'Route hierheen', then: 'Daarna', arrived: (name) => `Je bent er: ${name}`, newWay: 'Nieuwe route', noWay: 'Geen route vanaf hier. Kies zelf je weg.', choose: 'Spel of navigator', open: 'Het spel toont niet wat open of dicht is. Volg op de berg altijd de borden en de kaart van het skigebied zelf.', credit: 'Pistes, liften en gebouwen: © OpenStreetMap-bijdragers. Hoogtes: Copernicus EU-DEM.',
   },
   fr: {
     hotel: 'Résidence Les Fermes', here: (y) => `Votre hôtel à Saint-Sorlin-d’Arves, à ${y} m. Où vas-tu ?`, look: 'Plan des pistes', slope: 'Piste', begin: 'Commencer ici', back: 'Retour', home: 'À l’hôtel', homeward: 'Hôtel',
     colors: { green: 'Pistes vertes', blue: 'Pistes bleues', red: 'Pistes rouges', black: 'Pistes noires' }, done: (n, all) => `${n} pistes descendues sur ${all}`,
     skis: 'Skis', board: 'Snowboard', brake: 'Freiner', fast: 'Plus vite', how: 'Appuie à gauche ou à droite pour tourner, et freine ou accélère avec les boutons. Aux croisements, touche où tu veux aller.', in: (m) => `Dans ${m} m`, end: (name) => `Au bout de ${name}`, top: (name) => `En haut de ${name}`, where: (y) => `À ${y} m. Où vas-tu ?`, down: 'Pistes', up: 'Remontées', min: 'min', skip: 'Passer', to: 'vers', link: 'Liaison',
     paused: 'En pause', go: 'Continuer', loading: 'La neige tombe…', nowhere: 'Ni piste ni remontée tout près. Choisis sur le plan.',
-    game: 'Jeu', gameText: 'Skie depuis votre hôtel et découvre les pistes.', navigator: 'Navigateur', navigatorText: 'Trouve ton chemin vers une piste, une remontée ou un village, aussi en montagne.', plan: 'Planifier un itinéraire', here2: 'Itinéraire ici', then: 'Ensuite', arrived: (name) => `Tu y es : ${name}`, newWay: 'Nouvel itinéraire', noWay: 'Pas d’itinéraire d’ici. Choisis ton chemin.', choose: 'Jeu ou navigateur', open: 'Le jeu ne montre pas ce qui est ouvert ou fermé. En montagne, suis toujours les panneaux et le plan de la station.', credit: 'Pistes, remontées et bâtiments : © contributeurs OpenStreetMap. Altitudes : Copernicus EU-DEM.',
+    kinds: { park: 'Snowpark avec sauts, box et rails. Leur nombre est réel, leur emplacement exact est inventé.', cross: 'Boardercross avec virages relevés.', moguls: 'Avec des bosses.' }, short: { park: 'snowpark', cross: 'boardercross', moguls: 'bosses' }, jump: (m) => `Saut de ${m} m !`, game: 'Jeu', gameText: 'Skie depuis votre hôtel et découvre les pistes.', navigator: 'Navigateur', navigatorText: 'Trouve ton chemin vers une piste, une remontée ou un village, aussi en montagne.', plan: 'Planifier un itinéraire', here2: 'Itinéraire ici', then: 'Ensuite', arrived: (name) => `Tu y es : ${name}`, newWay: 'Nouvel itinéraire', noWay: 'Pas d’itinéraire d’ici. Choisis ton chemin.', choose: 'Jeu ou navigateur', open: 'Le jeu ne montre pas ce qui est ouvert ou fermé. En montagne, suis toujours les panneaux et le plan de la station.', credit: 'Pistes, remontées et bâtiments : © contributeurs OpenStreetMap. Altitudes : Copernicus EU-DEM.',
   },
 }
 
@@ -210,6 +210,8 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
   let mountain, map, net, way, ride, rope, along = 0, mode = 'loading', at = -1, skied = 0, target = null, offered = '', clocks = 0, since = 0, steer = 0, slow = 0, told = 0, lean = 0, drag = 0, swiping, free = 300, up2 = 0, text = '', back = null, drawnAt = 0
   let side = 1, stopping = 0, plough = 0, tuck = 0, pushing = 0, stance = 0, tilt = 0, slant = 0, view = 0, far = 0
   const spot = { x: hotel[0], z: hotel[1], turn: 0, v: 0 }, from = new THREE.Vector3(0, 1e9, 0), to = new THREE.Vector3(), plates = new Map()
+  // In the snowpark and on bumps: how high the figure is, how fast it goes up, where it jumped, and the snow without the bumps for the knees.
+  let high = 0, rise = 0, bob = 0, soft = 0, jumped = null, tipped = 0
   let hinted = false, door = null, plan = null, guide = null, closing = null
 
   // ---- Where you can go ----
@@ -323,7 +325,7 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
     atlas()
     slopes.value = i
     const { long } = net.ways[i], [high, low] = [0, long].map((s) => net.ways[i].at(s)).map(({ x, z }) => Math.round(height(x, z)))
-    show(page('h1', {}, dot(runs[i].color), nameOf(i) + (done(i) ? ' ✓' : '')), page('p', { textContent: `${(long / 1000).toLocaleString(lang, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} km · ${high} m → ${low} m` }), page('label', {}, words.slope, slopes), page('div', { className: 'row' }, button(words.begin, () => begin(i, 4), 'big slim'), button(words.here2, () => navigate(() => pickSlope(i), plan.slope(i)), 'big slim plain')),
+    show(page('h1', {}, dot(runs[i].color), nameOf(i) + (done(i) ? ' ✓' : '')), page('p', { textContent: `${(long / 1000).toLocaleString(lang, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} km · ${high} m → ${low} m` }), ...(runs[i].kind ? [page('p', { textContent: words.kinds[runs[i].kind] })] : []), page('label', {}, words.slope, slopes), page('div', { className: 'row' }, button(words.begin, () => begin(i, 4), 'big slim'), button(words.here2, () => navigate(() => pickSlope(i), plan.slope(i)), 'big slim plain')),
       page('div', { className: 'row' }, ...(back ? [button(words.back, again, 'big plain')] : []), ...(back?.card === start ? [] : [button(words.home, start, 'big plain')])), small())
     map.chosen = i
     if (move) map.show(i); else map.draw()
@@ -401,6 +403,7 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
     ride = newRide(way, { s: Math.max(4, s) })
     const here = way.at(ride.s)
     if (Math.hypot(here.x - spot.x, here.z - spot.z) > 60 || from.y > 1e8) { from.y = 1e9; prints.length = 0; mountain.follow(here.x, here.z, true) }
+    jumped = null
     steer = wanted = 0
     moving('ski')
     title.replaceChildren(dot(runs[i].color), nameOf(i))
@@ -544,8 +547,10 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
     let roll = 0, speed = 4.5 * time
     if (mode === 'ski' && time && since > 0.7) {
       steer = near(steer, wanted, 9, time)
-      const before = ride.s
-      step(ride, time, steer, push)
+      const before = ride.s, bumps = net.bumps.get(at)
+      ride.rough = bumps?.kind === 'moguls' && bumps.high(ride.s, 0) + bumps.high(ride.s + 3, 1) > 0.05 ? 1 : 0
+      // In the air you can't turn, brake or push.
+      step(ride, time, jumped ? steer * 0.15 : steer, jumped ? 0 : push)
       skied += Math.max(0, ride.s - before)
       if (skied > way.long * 0.5) mark()
       if (target && ride.s >= target.s) {
@@ -572,7 +577,7 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
     }
     const riding = mode === 'lift' || mode === 'paused' && at < 0, hanging = riding && (rope.kind === 'chair' || rope.kind === 'cabin'), seat = riding ? mountain.up(rope, along, rope.kind === 'carpet' ? 0 : -2.4) : null
     if (seat) Object.assign(spot, { x: seat.x, z: seat.z, turn: rope.turn })
-    const x = spot.x, z = spot.z, go = spot.turn, ground = mountain.ground(x, z)
+    const x = spot.x, z = spot.z, go = spot.turn, bumps = mode === 'ski' ? net.bumps.get(at) : null, ground = mountain.ground(x, z) + (bumps?.deck(ride.s, ride.side) ?? 0)
     mountain.follow(x, z)
     mountain.live(speed, x, z)
     if (!plates.size || clocks - drawnAt > 0.12 || !time) {
@@ -585,8 +590,25 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
 
     // The skier lies along the snow, and leans into the turn.
     const e = 0.9, fx = Math.sin(go), fz = Math.cos(go), front = mountain.ground(x + fx * e, z + fz * e), behind = mountain.ground(x - fx * e, z - fz * e), right = mountain.ground(x - fz * e, z + fx * e), left = mountain.ground(x + fz * e, z - fx * e)
-    const pitch = Math.atan2(behind - front, 2 * e), carving = mode === 'ski'
+    if (bumps && time) {
+      // Over an edge you fly on until you land. The knees take the small bumps.
+      const fly = high + rise * time
+      if (bumps.kind !== 'moguls' && from.y < 1e8 && fly > ground + (jumped ? 0 : 0.05) && Math.abs(fly - ground) < 12) {
+        jumped ??= { x, z, y: high }
+        high = fly
+        rise -= 9.81 * time
+      } else {
+        if (jumped) { const far = Math.hypot(x - jumped.x, z - jumped.z); if (far > 3.5 && high < jumped.y) say(words.jump(Math.round(far)), 1.6); soft = Math.min(1, Math.max(0, -rise - 1) * 0.12) }
+        jumped = null
+        rise = near(rise, Math.max(-14, Math.min(9, (ground - high) / time)), 30, time)
+        high = ground
+      }
+    } else if (!bumps || !time && !jumped) { high = ground; rise = 0; jumped = null }
+    bob = Math.abs(bob - ground) > 6 ? ground : near(bob, ground, 7, time)
+    soft = near(soft, 0, 4, time)
+    const pitch = jumped ? tipped : Math.atan2(behind - front, 2 * e), carving = mode === 'ski'
     roll = Math.atan2(left - right, 2 * e)
+    if (!jumped) tipped = pitch
     tilt = near(tilt, pitch, 12, time)
     slant = near(slant, roll, 12, time)
     lean = near(lean, carving ? ride.lean : 0, 8, time)
@@ -599,10 +621,10 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
     const carve = Math.abs(lean), still = mode === 'start', { figure, arm, armLeft, forearm, forearmLeft, hand, handLeft, leg, legLeft, head, eyes, skis: on } = parts
     // At the hotel you see the figure from the front, with the hotel behind it.
     const aside = still ? drag : 0
-    player.position.set(x - Math.cos(go) * aside, hanging ? seat.y - 2.55 - FEET - leg.position.y * SCALE : still ? ground : Math.max(ground, (front + behind) / 2) + (riding && rope.kind === 'carpet' ? 0.25 : 0), z + Math.sin(go) * aside)
+    player.position.set(x - Math.cos(go) * aside, hanging ? seat.y - 2.55 - FEET - leg.position.y * SCALE : still ? ground : bumps ? high : Math.max(ground, (front + behind) / 2) + (riding && rope.kind === 'carpet' ? 0.25 : 0), z + Math.sin(go) * aside)
     player.rotation.set(hanging || still ? 0 : tilt, go, hanging || still ? 0 : slant * 0.7)
     body.rotation.set(0, -side * stopping * 1.15, lean * 0.42 + side * stopping * 0.16)
-    const crouch = still || riding ? 0.05 : Math.min(0.5, 0.18 + ride.v * 0.011) + stopping * 0.1, sit = hanging ? 0.95 : 0, foot = (FEET + leg.position.y * SCALE)
+    const crouch = still || riding ? 0.05 : Math.min(0.5, 0.18 + ride.v * 0.011) + stopping * 0.1 + soft * 0.8 + (bumps ? Math.max(-0.1, Math.min(0.6, (ground - bob) * 0.9)) : 0), sit = hanging ? 0.95 : 0, foot = (FEET + leg.position.y * SCALE)
     // The body leans to the front over the feet, which stay in the bindings. Crouching bends the knees: the legs get shorter and the hips go back.
     // On a snowboard you stand sideways, except in a lift. Then the board hangs across.
     stance = near(stance, boarding && !still && !hanging ? 1 : 0, time ? 12 : 1e9, time || 1)
@@ -635,9 +657,9 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
     below.rotation.set(still ? 0 : tilt, go, 0)
     if (carving && time) {
       const deep = Math.abs(ride.side) > ride.room
-      if (ride.v > 5) spray(Math.random() < (deep || stopping > 0.4 ? 1 : carve * 1.8) ? (deep || stopping > 0.4 ? 4 : 2) : 0, x - fx * 0.5, ground, z - fz * 0.5, fx * ride.v * 0.45 + fz * lean * 5, fz * ride.v * 0.45 - fx * lean * 5, 2.2)
+      if (ride.v > 5 && !jumped) spray(Math.random() < (deep || stopping > 0.4 ? 1 : carve * 1.8) ? (deep || stopping > 0.4 ? 4 : 2) : 0, x - fx * 0.5, ground, z - fz * 0.5, fx * ride.v * 0.45 + fz * lean * 5, fz * ride.v * 0.45 - fx * lean * 5, 2.2)
       const last = prints[0]
-      if (!last || Math.hypot(last[0] - x, last[2] - z) > 0.55) print(x, ground, z, go, false)
+      if (!last || Math.hypot(last[0] - x, last[2] - z) > 0.55) print(x, ground, z, go, !!jumped)
     }
     const dots = cloud.geometry.attributes.position
     flakes.forEach((f, i) => { if (f.life > 0) { f.life -= time; f.go.y -= 7 * time; f.at.addScaledVector(f.go, time) } else f.at.y = -1e4; dots.setXYZ(i, f.at.x, f.at.y, f.at.z) })
@@ -685,7 +707,7 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
     mountain = new Mountain(scene, night)
     net = mountain.net
     map = new SkiMap(chart, { onPick: pickSlope, done, bottom: () => card.offsetHeight + 12 })
-    plan = planner({ link: words.link, page, button, dot, show, atlas, map, net, nameOf, runs, lifts, labels, hotel, height, spot, lang, times, colors: COLORS, play: follow, close: () => closing() })
+    plan = planner({ link: words.link, short: words.short, page, button, dot, show, atlas, map, net, nameOf, runs, lifts, labels, hotel, height, spot, lang, times, colors: COLORS, play: follow, close: () => closing() })
     map.onPlace = plan.tap
     welcome()
     if (!window.still) renderer.setAnimationLoop(frame)

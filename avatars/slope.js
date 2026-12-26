@@ -79,6 +79,8 @@ export function step(ride, time, steer, push = 0) {
   // Gravity pulls along the slope, a bit kinder in turns than in real life. The snow, the wind and a little bit every turn slow down.
   const slope = way.slope(ride.s) * Math.sqrt(Math.max(0, Math.cos(ride.go - here.turn)))
   let pull = 9.81 * slope / Math.hypot(1, slope) - 0.45 - (push > 0 ? 0.0026 : 0.005) * ride.v * ride.v - 0.015 * Math.abs(ride.rate) * ride.v
+  // Moguls slow you down: `rough` is 1 there.
+  pull -= (ride.rough ?? 0) * 0.02 * ride.v * ride.v
   if (out) pull -= Math.max(0, ride.v - 5) * Math.min(1.2, out * 0.4)
   if (push < 0) pull -= 6.5
   else {
