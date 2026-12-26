@@ -1,0 +1,35 @@
+# All versions
+
+The newest version is at the top. Each link downloads the app file of that version.
+
+**Older versions are for when a newer one doesn't work for you.** They miss later fixes, and the app will tell you that there's
+a newer version. You can dismiss that.
+
+| Version | Date | What's new | Android | iPhone |
+| --- | --- | --- | --- | --- |
+| 0.32.1 | 26 December 2026 | 3D figures for the praesidium. After an update, the app loads everything again. | [Download](https://github.com/203600/industria-app/raw/5c7c2e59f226/downloads/Industria-Android.apk) |  |
+| 0.31.0 | 26 December 2026 | Free Industria shifts, rewards, Toledo news with notifications, unread mail and an admin page. | [Download](https://github.com/203600/industria-app/raw/a338c5bf1ee5/downloads/Industria-Android.apk) |  |
+| 0.30.0 | 26 December 2026 | Your Toledo courses and updates, also while Blackboard is down. | [Download](https://github.com/203600/industria-app/raw/2b54d6240ca9/downloads/Industria-Android.apk) |  |
+| 0.29.1 | 26 December 2026 | A button to erase all your data. Your Industria shifts appear in the agenda. | [Download](https://github.com/203600/industria-app/raw/b1d27ead17b2/downloads/Industria-Android.apk) |  |
+| 0.28.0 | 26 December 2026 | Shows whether you are a member of Industria. | [Download](https://github.com/203600/industria-app/raw/0b4b3731485d/downloads/Industria-Android.apk) |  |
+| 0.27.0 | 26 December 2026 | The agenda settings also open from the Agenda page. | [Download](https://github.com/203600/industria-app/raw/9025acea9cc9/downloads/Industria-Android.apk) |  |
+| 0.26.0 | 26 December 2026 | Four in a row and chess. | [Download](https://github.com/203600/industria-app/raw/781ffeee7e4b/downloads/Industria-Android.apk) |  |
+| 0.25.0 | 26 December 2026 | Recup's price list, a card on Home when there is a new version, and a better Toledo login. | [Download](https://github.com/203600/industria-app/raw/258d141903bf/downloads/Industria-Android.apk) | [Download](https://github.com/203600/industria-app/raw/258d141903bf/downloads/Industria-iPhone.ipa) |
+| 0.23.0 | 26 December 2026 | A walkthrough when you open the app for the first time. | [Download](https://github.com/203600/industria-app/raw/394f4cc7e8fc/downloads/Industria-Android.apk) | [Download](https://github.com/203600/industria-app/raw/394f4cc7e8fc/downloads/Industria-iPhone.ipa) |
+| 0.22.0 | 26 December 2026 | Exams, search and the songbook, and tidier Toledo pages. | [Download](https://github.com/203600/industria-app/raw/d14bd664426d/downloads/Industria-Android.apk) | [Download](https://github.com/203600/industria-app/raw/d14bd664426d/downloads/Industria-iPhone.ipa) |
+| 0.20.0 | 26 December 2026 | Mexico, Undercover, Oh Hell and the ticking bomb, crew points and plain wiezen. | [Download](https://github.com/203600/industria-app/raw/a6accbf2a3e0/downloads/Industria-Android.apk) | [Download](https://github.com/203600/industria-app/raw/5ec46c22889d/downloads/Industria-iPhone.ipa) |
+| 0.18.0 | 25 December 2026 | More widgets, and a Games tab with the finger picker and a score counter for wiezen. | [Download](https://github.com/203600/industria-app/raw/a4849a5f3540/downloads/Industria-Android.apk) |  |
+| 0.16.0 | 25 December 2026 | T-magazine, Recup and photo albums on Home. | [Download](https://github.com/203600/industria-app/raw/b37efcabb9b4/downloads/Industria-Android.apk) |  |
+| 0.13.0 | 25 December 2026 | Your print credit, the app in French, and the new look for Recup. | [Download](https://github.com/203600/industria-app/raw/c1ac8709c297/downloads/Industria-Android.apk) |  |
+| 0.11.0 | 25 December 2026 | Free Recup shifts, printing, libraries and rooms. | [Download](https://github.com/203600/industria-app/raw/b63b107b57c9/downloads/Industria-Android.apk) |  |
+
+Not every version came out for iPhone. Small fixes in between aren't listed.
+
+## Going back to an older version
+
+**On Android,** remove the app first, because Android doesn't install an older version over a newer one. That also erases what
+the app keeps on your phone, such as your own agenda items and game scores. Then follow the
+[Android steps](README.md#android) with the file you downloaded here.
+
+**On iPhone,** follow the [iPhone steps](README.md#iphone) with the file you downloaded here. If your iPhone refuses it, remove
+the app first. That erases what the app keeps on your phone.

@@ -81,6 +81,8 @@ You don't need any experience. Pick your phone:
 
 You don't need a GitHub account if this page opens for you without logging in.
 
+Looking for an older version? You'll find them under [All versions](VERSIONS.md).
+
 ## Android
 
 Your phone needs Android 8 or newer. Do these steps **on your phone**.
