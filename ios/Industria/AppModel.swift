@@ -64,13 +64,13 @@ final class AppModel {
             now = leuvenDate(2027, 2, 9, 8)!
             events = snapshotEvents
             savedIds = []
-            settings.toured = !ProcessInfo.processInfo.arguments.contains("-tour")
             printCredit = PrintCredit(amount: "€2.35", at: leuvenDate(2027, 2, 8, 17, 30)!)
             loketExams = [Exam(title: "Example course B", start: leuvenDate(2027, 2, 21, 9)!, end: leuvenDate(2027, 2, 21, 12), location: "GT 01.02", note: "Written"),
                            Exam(title: "Example course C", start: leuvenDate(2027, 6, 14, 9)!, end: leuvenDate(2027, 6, 14, 12))]
             Lang.use(ProcessInfo.processInfo.arguments.contains("-dutch") ? "nl" : "en")
             links = [.timetable: URL(string: "https://example.com/demo.ics")!]
             calendar = [lesson("Example class A", 9, 9, 11), lesson("Example class B", 9, 13, 15), lesson("Example class C", 11, 14, 16)]
+            settings.toured = !ProcessInfo.processInfo.arguments.contains("-tour")
         } else {
             events = store.events ?? snapshotEvents
             eventsUpdated = store.eventsUpdated

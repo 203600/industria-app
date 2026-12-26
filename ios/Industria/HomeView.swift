@@ -4,6 +4,7 @@ struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Binding var tab: AppTab
     @Binding var toledoPath: [ToledoRoute]
+    @Binding var gamesPath: [Game]
     @Binding var industriaPath: [String]
     @Binding var fromHome: Bool
     @Binding var agendaDay: Date?
@@ -11,9 +12,6 @@ struct HomeView: View {
     @Environment(\.openURL) private var openURL
     @State private var page: WebPage?
     @State private var selected: IndustriaEvent?
-    @State private var gamesOpen = false
-    /// The game that the search found, or nil for the menu.
-    @State private var game: Game?
     @State private var editing: PersonalItem?
     @State private var searching = false
     @State private var found: Findable?
@@ -31,8 +29,6 @@ struct HomeView: View {
         .refreshable { await model.refresh() }
         .opens($page)
         .sheet(isPresented: $settingsOpen) { SettingsView() }
-        // Not a sheet, because fingers on the picker would pull that down.
-        .fullScreenCover(isPresented: $gamesOpen) { GamesView(path: game.map { [$0] } ?? []) }
         // The result opens once the search is gone, because only one sheet fits on the screen.
         .sheet(isPresented: $searching, onDismiss: { found?.open(); found = nil }) { SearchView(all: findables) { found = $0 } }
         .sheet(item: $editing) { PersonalItemEditor(item: $0) }
@@ -58,9 +54,9 @@ struct HomeView: View {
         tab = .toledo
     }
 
-    private func open(_ game: Game?) {
-        self.game = game
-        gamesOpen = true
+    private func open(_ game: Game) {
+        gamesPath = [game]
+        tab = .games
     }
 
     private func openDay(_ day: Date) {
@@ -161,7 +157,6 @@ struct HomeView: View {
             Tile(label: "Mail", icon: "envelope.fill") { openMail($page) }
             Tile(label: t("Books", "Boeken", "Livres"), icon: "books.vertical.fill") { page = WebPage(Links.books) }
             Tile(label: "Alma", icon: "fork.knife", action: openAlma)
-            Tile(label: t("Games", "Spellen", "Jeux"), icon: "dice.fill") { open(nil) }
         }
         Button("KU Leuven Authenticator", systemImage: "key.fill") { openURL(URL(string: Links.authenticator)!) }
             .font(.footnote)
