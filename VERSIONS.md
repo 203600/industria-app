@@ -7,8 +7,9 @@ a newer version. You can dismiss that.
 
 | Version | Date | What's new | Android | iPhone |
 | --- | --- | --- | --- | --- |
+| 0.38.0 | 26 December 2026 | Praesidium Run: the 24-hour run as a relay, with the real course and other teams to overtake. Plants and a whiteboard on the spiral. | [Download](https://github.com/203600/industria-app/raw/03d5e1b9675c/downloads/Industria-Android.apk) |  |
 | 0.37.0 | 26 December 2026 | Praesidium Run: students stand talking on the spiral. | [Download](https://github.com/203600/industria-app/raw/0eaf053655b5/downloads/Industria-Android.apk) |  |
-| 0.36.0 | 26 December 2026 | Praesidium Run: the spiral looks like the real one, and 200 jetons give you a keg as an extra life. | [Download](https://github.com/203600/industria-app/raw/a00ea936305c/downloads/Industria-Android.apk) |  |
+| 0.36.0 | 26 December 2026 | Praesidium Run: the spiral looks like the real one, and 200 jetons give you a keg as an extra life. | [Download](https://github.com/203600/industria-app/raw/a00ea936305c/downloads/Industria-Android.apk) | [Download](https://github.com/203600/industria-app/raw/03d5e1b9675c/downloads/Industria-iPhone.ipa) |
 | 0.35.0 | 26 December 2026 | Praesidium Run: run up the spiral of Groep T, or choose the street. | [Download](https://github.com/203600/industria-app/raw/eea6e5dbf09d/downloads/Industria-Android.apk) |  |
 | 0.34.1 | 26 December 2026 | Praesidium Run: one swipe moves one lane, and the jetons look like the real ones. | [Download](https://github.com/203600/industria-app/raw/ef9e42c8b08d/downloads/Industria-Android.apk) |  |
 | 0.34.0 | 26 December 2026 | Friendlier 3D figures, and Praesidium Run: a running game for the praesidium. | [Download](https://github.com/203600/industria-app/raw/1bd4b4e535d9/downloads/Industria-Android.apk) |  |
