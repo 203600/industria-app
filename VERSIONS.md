@@ -7,7 +7,7 @@ a newer version. You can dismiss that.
 
 | Version | Date | What's new | Android | iPhone |
 | --- | --- | --- | --- | --- |
-| 0.50.0 | 26 December 2026 | Praesidium Run: a new runner for Farmaceutica in the 24-hour run, the finish between the stands of Industria and Ekonomika, and the trees where they really stand. | [Download](https://github.com/203600/industria-app/raw/a6bf4f9c2781/downloads/Industria-Android.apk) |  |
+| 0.50.0 | 26 December 2026 | Praesidium Run: the finish of the 24-hour run is between the stands of Industria and Ekonomika, and the trees where they really stand. | [Download](https://github.com/203600/industria-app/raw/a6bf4f9c2781/downloads/Industria-Android.apk) |  |
 | 0.49.1 | 26 December 2026 | Praesidium Run: the name of the dog is Skye. | [Download](https://github.com/203600/industria-app/raw/cba95e475028/downloads/Industria-Android.apk) |  |
 | 0.49.0 | 26 December 2026 | Praesidium Run: Skye clears the way for a while, instead of slowing you down. | [Download](https://github.com/203600/industria-app/raw/5acba4f314f1/downloads/Industria-Android.apk) |  |
 | 0.48.0 | 26 December 2026 | Praesidium Run: pick up Skye the dog to slow down for a while. The 24-hour run and the ski game run more smoothly. | [Download](https://github.com/203600/industria-app/raw/117a27b90dcb/downloads/Industria-Android.apk) |  |
