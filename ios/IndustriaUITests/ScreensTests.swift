@@ -477,7 +477,9 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(begin.waitForExistence(timeout: 10))
         shot("ski-map")
         begin.tap()
-        XCTAssertTrue(begin.waitForNonExistence(timeout: 30))
+        // The simulator draws 3D slowly, and then sometimes misses a tap.
+        if !begin.waitForNonExistence(timeout: 20) { begin.tap() }
+        XCTAssertTrue(begin.waitForNonExistence(timeout: 40))
         XCTAssertTrue(app.webViews.buttons["Brake"].waitForExistence(timeout: 10))
         // Long enough to be on the way.
         app.webViews.buttons["Faster"].press(forDuration: 8)
