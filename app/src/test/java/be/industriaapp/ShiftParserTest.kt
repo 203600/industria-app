@@ -11,7 +11,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.time.LocalDateTime
 
-/** The page's text is real, but the shifts are made up: no real page with a shift was available. */
+/** The cards look like those on the page with all shifts. The other shifts are made up, because "My shifts" was empty. */
 @RunWith(RobolectricTestRunner::class)
 class ShiftParserTest {
     private fun page(shifts: String) = Jsoup.parse(
@@ -41,6 +41,19 @@ class ShiftParserTest {
                <tr><td>Kassa</td><td>10 februari 2027, 18:00 – 20:00</td></tr></table>""",
         )
         assertEquals(listOf("Bar", "Kassa"), ShiftParser.parse(table).shifts.map { it.title })
+    }
+
+    @Test fun `reads the cards of the site`() {
+        fun card(time: String) = """<article class="shifts-mobile-card card mb-2"><div class="card-body"><div class="small text-muted mb-1">Croque bevraging</div>
+            <h2 class="h6 mb-1">Opbouw</h2><p class="small">Alles klaarzetten</p><p class="small mb-1">$time</p><p>1/2 ingeschreven</p><button>Bekijk</button></div></article>"""
+        val timeline = """<div class="shifts-timeline"><span>09/02</span><span>10:00</span><article class="shifts-timeline__block"><span>10:00–11:00</span></article></div>"""
+        val read = ShiftParser.parse(page(timeline + card("09/02/2027 10:00 – 11:00") + card("09/02/2027 22:00 – 01:00") + card("09/02/2027 22:00 – 10/02/2027 02:00")))
+        val day = LocalDateTime.of(2027, 2, 9, 0, 0)
+        assertEquals(11, read.points)
+        assertEquals(
+            listOf(10L to 11L, 22L to 25L, 22L to 26L).map { (from, to) -> Shift("Opbouw, Croque bevraging", day.plusHours(from), day.plusHours(to), null) },
+            read.shifts,
+        )
     }
 
     @Test fun `leaves out a shift without a time`() {

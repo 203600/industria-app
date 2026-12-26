@@ -51,6 +51,8 @@ data class MyShifts(val points: Int?, val shifts: List<Shift>) {
  */
 object ShiftParser {
     private val points = Regex("""(?:mijn punten|my points)\D{0,20}(\d+)""", RegexOption.IGNORE_CASE)
+    /** "09/02/2027 10:00 – 11:00". A second date for a shift past midnight is a guess. */
+    private val cardTime = Regex("""(\d{2})/(\d{2})/(\d{4})\D{1,3}(\d{1,2}):(\d{2})\s*[–-]\s*(?:(\d{2})/(\d{2})/(\d{4})\D{1,3})?(\d{1,2}):(\d{2})""")
     private val time = Regex("""^\d{1,2}:\d{2}""")
 
     /** Activities that the page lets the student pick, because it only shows the shifts of picked ones. */
@@ -63,10 +65,26 @@ object ShiftParser {
     fun parse(doc: Document): MyShifts {
         val main = (doc.selectFirst("main") ?: doc.body()).clone()
         val found = points.find(main.text())?.groupValues?.get(1)?.toIntOrNull()
+        // The site shows each shift as a card on small screens, next to a timeline for large ones.
+        val cards = main.select("article.shifts-mobile-card")
+        if (cards.isNotEmpty()) return MyShifts(found, cards.mapNotNull(::card).distinct())
         // The list to pick activities from has dates too, but those are not shifts.
         main.select("label:has(input), select, a[href*=a=]").remove()
         val shifts = main.allElements.filter { hasDate(it) && it.children().none(::hasDate) }.mapNotNull(::shift)
         return MyShifts(found, shifts.distinct())
+    }
+
+    private fun card(card: Element): Shift? {
+        val n = cardTime.find(card.text())?.groupValues?.map { it.toIntOrNull() } ?: return null
+        return runCatching {
+            val start = LocalDateTime.of(n[3]!!, n[2]!!, n[1]!!, n[4]!!, n[5]!!)
+            var end = LocalDateTime.of(n[8] ?: n[3]!!, n[7] ?: n[2]!!, n[6] ?: n[1]!!, n[9]!!, n[10]!!)
+            if (end <= start) end = end.plusDays(1)
+            // The role, such as "Opbouw", says little without the activity above it.
+            val title = listOfNotNull(card.selectFirst("h1, h2, h3, h4")?.text(), card.selectFirst(".card-body > div.small")?.text())
+                .filter { it.isNotBlank() }.joinToString(", ")
+            Shift(title.ifEmpty { "Industria shift" }, start, end, null)
+        }.getOrNull()
     }
 
     private fun hasDate(e: Element) = EventParser.parseDates(e.text()) != null
