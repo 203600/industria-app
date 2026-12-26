@@ -563,6 +563,17 @@ class ScreensTest {
         assertEquals(listOf("https://app.industria.be/admin/shifts/"), opened)
     }
 
+    @Test fun ownFigureOnlyWhenLoggedIn() {
+        show(connectedState.copy(signUps = null, figure = "{}"), Tab.INDUSTRIA)
+        compose.onNodeWithText("That's you!").assertDoesNotExist()
+    }
+
+    @Test fun ownFigure() {
+        show(connectedState.copy(signUps = emptySet(), figure = "{}"), Tab.INDUSTRIA)
+        compose.onNodeWithText("That's you!").assertIsDisplayed()
+        shot("figure")
+    }
+
     @Test fun noAdmin() {
         show(connectedState.copy(signUps = emptySet()), Tab.INDUSTRIA)
         compose.onNodeWithText("Activities, shifts and members").assertDoesNotExist()

@@ -2,8 +2,11 @@ package be.industriaapp.data
 
 import org.jsoup.nodes.Document
 
-/** [year] is the academic year of the membership, or null when the page doesn't clearly show one. */
-data class Account(val year: Int?, val admin: Boolean)
+/**
+ * [year] is the academic year of the membership, or null when the page doesn't clearly show one.
+ * [figure] is how a praesidium member's 3D figure looks, see [Figure]. The app doesn't keep the name on the page.
+ */
+data class Account(val year: Int?, val admin: Boolean, val figure: String?)
 
 /**
  * Reads from the student's own account page on app.industria.be whether they are a member.
