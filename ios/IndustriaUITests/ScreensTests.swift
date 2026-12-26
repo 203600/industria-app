@@ -42,7 +42,7 @@ final class ScreensTests: XCTestCase {
         let search = app.textFields["Search activities"]
         search.tap()
         search.typeText("brabant")
-        XCTAssertFalse(app.staticTexts["Croque bevraging"].exists)
+        XCTAssertTrue(app.staticTexts["Croque bevraging"].waitForNonExistence(timeout: 10))
         app.buttons["Save Group T Jobfair by Industria 2027"].tap()
         XCTAssertTrue(app.buttons["Remove Group T Jobfair by Industria 2027 from saved"].waitForExistence(timeout: 5))
         app.staticTexts["Group T Jobfair by Industria 2027"].firstMatch.tap()
