@@ -88,9 +88,9 @@ private fun tourPages() = listOf(
     TourPage(
         Icons.Rounded.Casino, Color(0xFF7E22CE), t("Games", "Spelletjes", "Jeux"),
         t(
-            "For Recup or your kot: a finger picker, Mexico, Undercover, a ticking bomb and score counters for card games.",
-            "Voor in Recup of op kot: een vingerkiezer, Mexico, Undercover, een tikkende bom en scoretellers voor kaartspelen.",
-            "Pour Recup ou ton kot : un choix au doigt, Mexico, Undercover, une bombe et des compteurs de points pour les jeux de cartes.",
+            "For Recup or your kot: a finger picker, Mexico, Undercover, chess and score counters for card games.",
+            "Voor in Recup of op kot: een vingerkiezer, Mexico, Undercover, schaken en scoretellers voor kaartspelen.",
+            "Pour Recup ou ton kot : un choix au doigt, Mexico, Undercover, les échecs et des compteurs de points pour les jeux de cartes.",
         ),
     ),
     TourPage(

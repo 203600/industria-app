@@ -407,7 +407,8 @@ private fun findables(
     val games = listOf(
         PICKER to t("Finger picker", "Vingerkiezer", "Doigt au hasard"), WIEZEN to "Wiezen", POEPEN to t("Oh Hell", "Boerenbridge", "L'ascenseur"), MEXICO to "Mexico",
         BOMB to t("Ticking bomb", "Tikkende bom", "Bombe à retardement"), UNDERCOVER to "Undercover",
-    ).map { (page, name) -> Findable(name, Tab.GAMES.label, "spelletjes games jeux dobbelstenen kaarten" + if (page == POEPEN) " poepen" else "") { onGame(page) } }
+        FOUR to t("Four in a row", "Vier op een rij", "Puissance 4"), CHESS to t("Chess", "Schaken", "Échecs"),
+    ).map { (page, name) -> Findable(name, Tab.GAMES.label, "spelletjes games jeux dobbelstenen kaarten bordspel 4 op een rij schaak" + if (page == POEPEN) " poepen" else "") { onGame(page) } }
     val exams = state.exams.map { Findable(it.title, t("Exam", "Examen", "Examen") + ", " + it.day.relative(state.today), it.location.orEmpty()) { onDay(it.day) } }
     val events = state.upcoming.map { Findable(it.title, listOfNotNull(it.dateText(), it.location).joinToString(", "), "$industria ${it.description}") { onEvent(it.id) } }
     val courses = toledo.courses.map { Findable(it.name, "Toledo", it.code) { onToledo(it.id) } }

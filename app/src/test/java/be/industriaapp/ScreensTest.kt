@@ -625,6 +625,49 @@ class ScreensTest {
         shot("mexico-end")
     }
 
+    @Test fun fourInARow() {
+        show(fresh, Tab.GAMES)
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Four in a row"))
+        compose.onNodeWithText("Four in a row").performClick()
+        listOf(1, 2, 1, 2, 3, 3, 1, 2).forEach { compose.onNodeWithContentDescription("Column $it", substring = true).performClick() }
+        compose.onNodeWithText("Red's turn").assertExists()
+        shot("four")
+        compose.onNodeWithContentDescription("Column 1, Red, Red, Red").performClick()
+        compose.onNodeWithText("Red wins!").assertExists()
+        shot("four-won")
+        compose.onNodeWithText("Phone, hard").performClick()
+        compose.onNodeWithContentDescription("Column 4").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Your turn. You are red.").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Take back").performClick()
+        compose.onNodeWithContentDescription("Column 4").assertExists()
+    }
+
+    @Test fun chess() {
+        show(fresh, Tab.GAMES)
+        fun tap(square: String) = compose.onNodeWithContentDescription("$square", substring = true).performClick()
+        fun move(from: String, to: String) { tap(from); tap(to) }
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Chess"))
+        compose.onNodeWithText("Chess").performClick()
+        move("e2", "e4")
+        move("d7", "d5")
+        tap("e4")
+        compose.onNodeWithContentDescription("d5, black pawn, possible move").assertExists()
+        shot("chess")
+        tap("d5")
+        move("c7", "c6"); move("d5", "c6"); move("a7", "a6"); move("c6", "b7"); move("a6", "a5"); tap("b7"); tap("a8")
+        compose.onNodeWithText("Knight").assertExists()
+        shot("chess-promotion")
+        compose.onNodeWithText("Queen").performClick()
+        compose.onNodeWithContentDescription("a8, white queen").assertExists()
+        compose.onNodeWithText("New game").performClick()
+        move("f2", "f3"); move("e7", "e5"); move("g2", "g4"); move("d8", "h4")
+        compose.onNodeWithText("Checkmate. Black wins!").assertExists()
+        shot("chess-mate")
+        compose.onNodeWithText("Phone, hard").performClick()
+        move("e2", "e4")
+        compose.waitUntil(20_000) { compose.onAllNodesWithText("Your turn. You are white.").fetchSemanticsNodes().isNotEmpty() }
+    }
+
     @Test fun undercover() {
         show(fresh, Tab.GAMES)
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Undercover"))

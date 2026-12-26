@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.FormatListNumbered
 import androidx.compose.material.icons.rounded.Style
@@ -60,6 +61,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import be.industriaapp.data.ChessGame
+import be.industriaapp.data.FourInARow
 import be.industriaapp.data.Mexico
 import be.industriaapp.data.PickMode
 import be.industriaapp.data.PoepenGame
@@ -79,6 +82,8 @@ const val POEPEN = "poepen"
 const val BOMB = "bomb"
 const val MEXICO = "mexico"
 const val UNDERCOVER = "undercover"
+const val FOUR = "four"
+const val CHESS = "chess"
 
 /** Games that go on when the student looks at another tab, but not after the app was closed. */
 class GamesState {
@@ -86,6 +91,10 @@ class GamesState {
     var mexico by mutableStateOf(Mexico())
     var undercover by mutableStateOf<Undercover?>(null)
     var undercoverSetup by mutableStateOf(UndercoverSetup())
+    var four by mutableStateOf(FourInARow())
+    var fourOpponent by mutableStateOf(Opponent.PERSON)
+    var chess by mutableStateOf(ChessGame())
+    var chessOpponent by mutableStateOf(Opponent.PERSON)
 }
 
 /** [page] is the open game, or null for the list of games. */
@@ -102,6 +111,8 @@ fun GamesScreen(
         BOMB -> BombScreen(games.bombCategories, { games.bombCategories = it }) { onPage(null) }
         MEXICO -> MexicoScreen(games.mexico, { games.mexico = it }) { onPage(null) }
         UNDERCOVER -> UndercoverScreen(games.undercoverSetup, games.undercover, { games.undercoverSetup = it }, { games.undercover = it }) { onPage(null) }
+        FOUR -> FourScreen(games.four, games.fourOpponent, { games.fourOpponent = it }, { games.four = it }) { onPage(null) }
+        CHESS -> ChessScreen(games.chess, games.chessOpponent, { games.chessOpponent = it }, { games.chess = it }) { onPage(null) }
         else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = screenPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { ScreenTitle(t("Games", "Spelletjes", "Jeux"), t("For Recup, your kot or a break between classes", "Voor in Recup, op kot of tussen de lessen", "Pour Recup, le kot ou entre deux cours")) }
             item { GameCard(t("Finger picker", "Vingerkiezer", "Doigt au hasard"), t("Everyone puts a finger on the screen, and the app picks someone, makes teams or decides the order.", "Iedereen legt een vinger op het scherm en de app kiest iemand, maakt teams of bepaalt de volgorde.", "Chacun pose un doigt sur l'écran, et l'appli choisit quelqu'un, forme des équipes ou décide de l'ordre."), Icons.Rounded.TouchApp, LogoRed) { onPage(PICKER) } }
@@ -110,6 +121,8 @@ fun GamesScreen(
             item { GameCard("Mexico", t("Shake your phone to throw two dice, and keep one if you like.", "Schud je gsm om twee dobbelstenen te gooien, en laat er een liggen als je wilt.", "Secoue ton téléphone pour lancer deux dés, et garde-en un si tu veux."), Icons.Rounded.Casino, Color(0xFF14532D)) { onPage(MEXICO) } }
             item { GameCard(t("Ticking bomb", "Tikkende bom", "Bombe à retardement"), t("Name something from the category and pass the phone on before it goes off.", "Noem iets uit de categorie en geef de gsm door voor de bom ontploft.", "Cite quelque chose de la catégorie et passe le téléphone avant l'explosion."), Icons.Rounded.Timer, Color(0xFF18181B)) { onPage(BOMB) } }
             item { GameCard("Undercover", t("Everyone has the same word, except one. Find out who.", "Iedereen heeft hetzelfde woord, behalve één persoon. Zoek uit wie.", "Tout le monde a le même mot, sauf une personne. Trouve qui."), Icons.Rounded.TheaterComedy, Color(0xFF6D28D9)) { onPage(UNDERCOVER) } }
+            item { GameCard(t("Four in a row", "Vier op een rij", "Puissance 4"), t("With two on one phone, or against the phone.", "Met twee op één gsm, of tegen de gsm.", "À deux sur un téléphone, ou contre lui."), Icons.Rounded.Apps, NavyBright) { onPage(FOUR) } }
+            item { GameCard(t("Chess", "Schaken", "Échecs"), t("With two on one phone, or against the phone.", "Met twee op één gsm, of tegen de gsm.", "À deux sur un téléphone, ou contre lui."), KnightIcon, Color(0xFF111827)) { onPage(CHESS) } }
         }
     }
 }
