@@ -38,6 +38,7 @@ import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.SportsSoccer
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.TheaterComedy
+import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.VolunteerActivism
 import androidx.compose.material.icons.rounded.WavingHand
@@ -146,6 +147,9 @@ fun associationPages(open: (String) -> Unit, openUrl: (String) -> Unit) = sectio
 const val RECUP = "@recup"
 const val MAGAZINE = "@magazine"
 const val SONGS = "@songs"
+const val SHIFTS = "@shifts"
+const val REWARDS = "@rewards"
+const val ADMIN = "@admin"
 
 /** Before the title of a song. */
 const val SONG = "@song "
@@ -162,6 +166,7 @@ fun AssociationScreen(
     state: AppState,
     actions: UiActions,
     pages: suspend (String) -> IndustriaPage,
+    crew: CrewSource,
     path: List<String>,
     onPath: (List<String>) -> Unit,
     onEvent: (Int) -> Unit,
@@ -173,6 +178,12 @@ fun AssociationScreen(
         Overview(state, actions, list, onPage = { onPath(listOf(it)) }, onEvent)
     } else if (page == RECUP) {
         RecupScreen(state, actions, onAbout = { onPath(path + t("recup-en", "recup")) }, onBack = { onPath(path.dropLast(1)) }) { RecupList.load(state.now.minusHours(5).toLocalDate()) }
+    } else if (page == SHIFTS) {
+        OpenShiftsScreen(state, actions, crew) { onPath(path.dropLast(1)) }
+    } else if (page == ADMIN) {
+        AdminScreen(state, actions, crew) { onPath(path.dropLast(1)) }
+    } else if (page == REWARDS) {
+        RewardsScreen(state, actions, crew, onShifts = { onPath(path + SHIFTS) }) { onPath(path.dropLast(1)) }
     } else if (page == MAGAZINE) {
         val about = t("t-magazine-en", "t-magazine")
         MagazineScreen(
@@ -215,8 +226,19 @@ private fun Overview(state: AppState, actions: UiActions, list: LazyListState, o
     val signUps = state.upcoming.filter { it.id in state.signUps.orEmpty() }
     LazyColumn(Modifier.fillMaxSize(), list, screenPadding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { ScreenTitle("Industria", t("Student association of Engineering Technology at Campus Groep T", "Studentenvereniging van Industriële Ingenieurswetenschappen op Campus Groep T", "Association étudiante de technologie de l'ingénieur au Campus Groep T"), logo = true) }
-        state.shifts?.points?.takeIf { state.loggedIn }?.let { item { CrewPoints(it, actions) } }
-        item { AccountCard(state, actions) }
+        state.shifts?.points?.takeIf { state.loggedIn }?.let { item { CrewPoints(it, onPage) } }
+        item { AccountCard(state, actions, onPage) }
+        if (state.loggedIn && state.admin) item {
+            Card({ onPage(ADMIN) }, Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Row(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.AdminPanelSettings, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Column {
+                        Text(t("Admin", "Beheer", "Administration"), style = MaterialTheme.typography.titleMedium)
+                        Text(t("Activities, shifts and members", "Activiteiten, shiften en leden", "Activités, shifts et membres"))
+                    }
+                }
+            }
+        }
         if (state.loggedIn) {
             item { SectionTitle(t("Your sign-ups", "Jouw inschrijvingen", "Tes inscriptions")) }
             if (signUps.isEmpty()) item { Text(t("You haven't signed up for any upcoming activity. Find one in Events.", "Je bent nog niet ingeschreven voor een komende activiteit. Zoek er een bij Events.", "Tu n'es inscrit à aucune activité à venir. Trouves-en une dans Events.")) }
@@ -270,7 +292,7 @@ private fun Tile(topic: Topic, modifier: Modifier, onClick: () -> Unit) {
 
 /** What the student earned with shifts for Industria. */
 @Composable
-private fun CrewPoints(points: Int, actions: UiActions) =
+private fun CrewPoints(points: Int, onPage: (String) -> Unit) =
     Card(colors = CardDefaults.cardColors(LogoRed, Color.White)) {
         Box {
             // A large star that runs off the card.
@@ -283,15 +305,15 @@ private fun CrewPoints(points: Int, actions: UiActions) =
                 Text("$points", fontSize = 64.sp, lineHeight = 68.sp, fontWeight = FontWeight.Black)
                 Text(t("Earn more by working a shift, and swap them for rewards.", "Verdien er meer met een shift en ruil ze voor beloningen.", "Gagne-en plus en faisant un shift et échange-les contre des récompenses."))
                 Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp)) {
-                    Button({ actions.open(Links.MY_REWARDS) }, colors = ButtonDefaults.buttonColors(Color.White, LogoRed)) { Text(t("My rewards", "Mijn beloningen", "Mes récompenses")) }
-                    TextButton({ actions.open(Links.ALL_SHIFTS) }) { Text(t("Find a shift", "Shift zoeken", "Trouver un shift"), color = Color.White) }
+                    Button({ onPage(REWARDS) }, colors = ButtonDefaults.buttonColors(Color.White, LogoRed)) { Text(t("Rewards", "Beloningen", "Récompenses")) }
+                    TextButton({ onPage(SHIFTS) }) { Text(t("Free shifts", "Vrije shiften", "Shifts libres"), color = Color.White) }
                 }
             }
         }
     }
 
 @Composable
-private fun AccountCard(state: AppState, actions: UiActions) {
+private fun AccountCard(state: AppState, actions: UiActions, onPage: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Card(colors = CardDefaults.cardColors(colors.primaryContainer, colors.onPrimaryContainer)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(8.dp)) {
@@ -301,8 +323,8 @@ private fun AccountCard(state: AppState, actions: UiActions) {
                 Buttons {
                     OutlinedButton({ actions.open(Links.MY_SHIFTS) }) { Text(t("My shifts", "Mijn shiften", "Mes shifts")) }
                     if (state.shifts?.points == null) {
-                        OutlinedButton({ actions.open(Links.ALL_SHIFTS) }) { Text(t("Find a shift", "Shift zoeken", "Trouver un shift")) }
-                        OutlinedButton({ actions.open(Links.MY_REWARDS) }) { Text(t("My rewards", "Mijn beloningen", "Mes récompenses")) }
+                        OutlinedButton({ onPage(SHIFTS) }) { Text(t("Free shifts", "Vrije shiften", "Shifts libres")) }
+                        OutlinedButton({ onPage(REWARDS) }) { Text(t("Rewards", "Beloningen", "Récompenses")) }
                     }
                     OutlinedButton({ actions.open(Links.ACCOUNT) }) { Text(t("My account", "Mijn account", "Mon compte")) }
                     OutlinedButton(actions.logOut) { Text(t("Log out", "Uitloggen", "Se déconnecter")) }

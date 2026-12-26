@@ -128,6 +128,10 @@
             android:name=".RefreshJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+        <service
+            android:name=".ToledoJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <!-- Lets the app that opens a course file read it. -->
         <provider
             android:name="androidx.core.content.FileProvider"

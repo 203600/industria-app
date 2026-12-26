@@ -46,12 +46,28 @@ class Web {
         MyShifts(first.points, (first.shifts + more.flatMap { ShiftParser.parse(it).shifts }).distinct().sortedBy { it.start })
     }
 
-    /** The academic year of the student's membership, or null when their account page doesn't clearly show one. */
-    suspend fun membership(cookie: String, current: Int): Int? = withContext(Dispatchers.IO) {
+    /** Every coming shift for Industria. Throws [IOException] when [cookie] is not logged in. */
+    suspend fun openShifts(cookie: String): List<OpenShift> = withContext(Dispatchers.IO) {
+        // The page only shows the shifts of activities that are picked.
+        ShiftParser.activityIds(ownPage(ALL_SHIFTS, cookie)).take(MAX_SHIFT_PAGES)
+            .flatMap { CrewParser.shifts(ownPage("$ALL_SHIFTS?a=$it", cookie), it) }
+    }
+
+    /** What the student can get for crew points. Throws [IOException] when [cookie] is not logged in. */
+    suspend fun rewards(cookie: String): List<Reward> = withContext(Dispatchers.IO) { CrewParser.rewards(ownPage(REWARDS, cookie)) }
+
+    private fun ownPage(url: String, cookie: String): Document {
+        val response = Jsoup.connect(url).header("Cookie", cookie).timeout(15_000).execute()
+        if (response.url().path.trimEnd('/') != URL(url).path.trimEnd('/')) throw IOException("Not logged in")
+        return response.parse()
+    }
+
+    /** What the student's account page says. Null when [cookie] is not logged in. */
+    suspend fun account(cookie: String, current: Int): Account? = withContext(Dispatchers.IO) {
         val response = Jsoup.connect(ACCOUNT).header("Cookie", cookie).timeout(15_000).execute()
         // Visitors without a login end up on the welcome page.
         if (response.url().path.trimEnd('/').isEmpty() || "login" in response.url().path) null
-        else MembershipParser.year(response.parse(), current)
+        else response.parse().let { Account(MembershipParser.year(it, current), MembershipParser.isAdmin(it)) }
     }
 
     private fun page(url: String): Document = Jsoup.connect(url).timeout(15_000).get()
@@ -86,6 +102,8 @@ class Web {
         const val ACCOUNT_SITE = "https://app.industria.be"
         const val SIGN_UPS = "$ACCOUNT_SITE/activities/me/"
         const val SHIFTS = "$ACCOUNT_SITE/shifts/me/"
+        private const val ALL_SHIFTS = "$ACCOUNT_SITE/shifts/"
+        private const val REWARDS = "$ACCOUNT_SITE/shifts/rewards/"
         const val ACCOUNT = "$ACCOUNT_SITE/user/"
         private const val MAX_SHIFT_PAGES = 10
         private const val MAX_FEED_BYTES = 8 * 1024 * 1024

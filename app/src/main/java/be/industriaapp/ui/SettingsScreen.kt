@@ -114,6 +114,11 @@ fun SettingsScreen(state: AppState, actions: UiActions, agendaOnly: Boolean = fa
     val context = LocalContext.current
     var refused by remember { mutableStateOf(false) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refused = !it }
+    fun askToNotify() {
+        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = screenPadding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -155,9 +160,7 @@ fun SettingsScreen(state: AppState, actions: UiActions, agendaOnly: Boolean = fa
                         Switch(
                             chosen != null,
                             { on ->
-                                if (on && Build.VERSION.SDK_INT >= 33 &&
-                                    context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-                                ) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                if (on) askToNotify()
                                 val reminders = if (on) settings.reminders + (kind to choices[1]) else settings.reminders - kind
                                 actions.changeSettings(settings.copy(reminders = reminders))
                             },
@@ -171,6 +174,26 @@ fun SettingsScreen(state: AppState, actions: UiActions, agendaOnly: Boolean = fa
                             }
                         }
                     }
+                }
+            }
+        }
+        if (!agendaOnly) {
+            item { SectionTitle(t("New on Toledo", "Nieuw op Toledo", "Nouveau sur Toledo")) }
+            item {
+                val name = t("Notifications for new updates", "Meldingen voor nieuwe updates", "Notifications des nouveautés")
+                SettingsCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(name, Modifier.weight(1f))
+                        Switch(settings.toledoNews, { on -> if (on) askToNotify(); actions.changeSettings(settings.copy(toledoNews = on)) }, Modifier.semantics { contentDescription = name })
+                    }
+                    Text(
+                        t(
+                            "For new files, grades, tests and messages. The app looks about once an hour, so a notification can come late. When KU Leuven logs you out, you get one asking you to log in again.",
+                            "Voor nieuwe bestanden, punten, tests en berichten. De app kijkt ongeveer elk uur, dus een melding kan wat later komen. Als KU Leuven je uitlogt, vraagt een melding je om opnieuw in te loggen.",
+                            "Pour les nouveaux fichiers, notes, tests et messages. L'appli regarde environ une fois par heure, donc une notification peut arriver en retard. Si KU Leuven te déconnecte, une notification te demande de te reconnecter.",
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+                    )
                 }
             }
         }

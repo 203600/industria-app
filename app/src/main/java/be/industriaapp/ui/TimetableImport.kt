@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import be.industriaapp.data.Exam
 import be.industriaapp.data.KuLoket
+import be.industriaapp.data.Toledo
 import kotlinx.coroutines.delay
 import org.json.JSONTokener
 
@@ -43,8 +44,14 @@ fun TimetableImport(onDone: (String?) -> Unit) = HiddenPage(KuLoket.FEED, { onDo
 @Composable
 fun ExamImport(onDone: (List<Exam>?) -> Unit) = HiddenPage(KuLoket.EXAMS, { onDone(null) }) { view, address -> readExams(view, address, onDone) }
 
+/** Logs in to Toledo's start page, which works by itself while the login to KU Leuven is still good. */
+@Composable
+fun PortalImport(onDone: (Boolean) -> Unit) = HiddenPage(Toledo.PORTAL_LOGIN, { onDone(false) }) { view, address ->
+    if (loginFinished(Toledo.PORTAL_LOGIN, address)) view.evaluateJavascript(Toledo.PORTAL_SIGNED_IN_SCRIPT) { if (it == "200") onDone(true) }
+}
+
 /**
- * Loads a page of KU Loket out of sight. KU Loket logs in by itself when the student has just
+ * Loads a page of KU Leuven out of sight. KU Loket logs in by itself when the student has just
  * logged in to KU Leuven.
  */
 @SuppressLint("SetJavaScriptEnabled")
