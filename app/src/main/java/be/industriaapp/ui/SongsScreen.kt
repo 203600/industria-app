@@ -32,7 +32,7 @@ import be.industriaapp.t
 
 /** [open] is the title of the song on screen. An empty title is a new one. */
 @Composable
-fun SongsScreen(shipped: List<Song>, own: List<Song>, open: String?, onOpen: (String?) -> Unit, onOwn: (List<Song>) -> Unit, onBack: () -> Unit) {
+fun SongsScreen(shipped: List<Song>, own: List<Song>, open: String?, onOpen: (String?) -> Unit, onOwn: (List<Song>) -> Unit, onMore: () -> Unit, onBack: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     val songs = (shipped + own).sortedBy { Search.plain(it.title) }
     val song = songs.find { it.title == open }
@@ -58,6 +58,8 @@ fun SongsScreen(shipped: List<Song>, own: List<Song>, open: String?, onOpen: (St
                             placeholder = { Text(t("Search a title or a line", "Zoek een titel of een regel", "Cherche un titre ou une ligne")) },
                         )
                     }
+                    // Newer songs are still under copyright, so those stay on Rondgezang's own site.
+                    item { OutlinedButton(onMore, Modifier.fillMaxWidth()) { Text(t("More songs on Rondgezang", "Meer liederen op Rondgezang", "Plus de chansons sur Rondgezang")) } }
                     items(found) {
                         Card({ onOpen(it.title) }, Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
                             Column(Modifier.padding(16.dp)) {
@@ -70,7 +72,7 @@ fun SongsScreen(shipped: List<Song>, own: List<Song>, open: String?, onOpen: (St
                     item { OutlinedButton({ onOpen("") }, Modifier.fillMaxWidth()) { Text(t("Add your own song", "Eigen lied toevoegen", "Ajouter ta chanson")) } }
                     item {
                         Text(
-                            t("These songs are no longer under copyright. Songs that you add stay on this phone.", "Op deze liederen rust geen auteursrecht meer. Liederen die je toevoegt, blijven op deze telefoon.", "Ces chansons ne sont plus protégées par le droit d'auteur. Celles que tu ajoutes restent sur ce téléphone."),
+                            t("Most of these texts come from Rondgezang. They are no longer under copyright. Songs that you add stay on this phone.", "De meeste teksten komen van Rondgezang. Er rust geen auteursrecht meer op. Liederen die je toevoegt, blijven op deze telefoon.", "La plupart des textes viennent de Rondgezang. Ils ne sont plus protégés par le droit d'auteur. Les chansons que tu ajoutes restent sur ce téléphone."),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
