@@ -11,8 +11,8 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.39.2"
-    CURRENT_PROJECT_VERSION: "45"
+    MARKETING_VERSION: "0.40.0"
+    CURRENT_PROJECT_VERSION: "46"
 targets:
   Industria:
     type: application

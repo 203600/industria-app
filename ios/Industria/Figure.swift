@@ -5,7 +5,8 @@ import SwiftUI
 import WebKit
 
 /// The 3D cartoon figures of the praesidium. Each one is locked with the name of its owner, so the app only opens
-/// the figure of the person who is logged in. The Android app has the same in Figure.kt; avatars/seal.mjs makes the file.
+/// the figure of the person who is logged in. Each figure also has the key of all figures together, for the relay in the
+/// game. The Android app has the same in Figure.kt; avatars/seal.mjs makes the file.
 enum Figure {
     /// How the figure of the person on this account page looks, for the viewer. Nil for anyone without a figure.
     static func of(_ html: String, figures: Data) throws -> String? {
@@ -22,10 +23,21 @@ enum Figure {
         var secret = [UInt8](repeating: 0, count: 48)
         guard CCKeyDerivationPBKDF(CCPBKDFAlgorithm(kCCPBKDF2), key, key.utf8.count, salt, salt.count,
                                    CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256), 100_000, &secret, secret.count) == kCCSuccess,
-              let look = sealed[secret.prefix(16).map { String(format: "%02x", $0) }.joined()],
-              let box = try? AES.GCM.SealedBox(combined: look),
-              let text = try? AES.GCM.open(box, using: SymmetricKey(data: secret.suffix(32))) else { return nil }
-        return String(decoding: text, as: UTF8.self).trimmingCharacters(in: .whitespaces)
+              let look = sealed[secret.prefix(16).map { String(format: "%02x", $0) }.joined()] else { return nil }
+        return unlock(look, key: Data(secret.suffix(32)))?.trimmingCharacters(in: .whitespaces)
+    }
+
+    /// How everyone in the praesidium looks, as a list for the viewer. Only for a member, whose own `look` has the key.
+    static func team(_ look: String, figures: Data) -> String? {
+        struct Key: Decodable { let team: Data }
+        guard let key = try? JSONDecoder().decode(Key.self, from: Data(look.utf8)).team,
+              let all = try? JSONDecoder().decode([String: Data].self, from: figures)["team"] else { return nil }
+        return unlock(all, key: key)
+    }
+
+    private static func unlock(_ sealed: Data, key: Data) -> String? {
+        guard let box = try? AES.GCM.SealedBox(combined: sealed), let text = try? AES.GCM.open(box, using: SymmetricKey(data: key)) else { return nil }
+        return String(decoding: text, as: UTF8.self)
     }
 
     static var shipped: Data { Bundle.main.url(forResource: "figures", withExtension: "json", subdirectory: "figures").flatMap { try? Data(contentsOf: $0) } ?? Data() }
@@ -64,15 +76,15 @@ struct RunView: View {
     @AppStorage("darkMode") private var darkMode = false
 
     var body: some View {
-        FigureView(start: Self.start(look: look, best: best, laps: laps, night: darkMode)) { name, count in
+        FigureView(start: Self.start(look: look, team: Figure.team(look, figures: Figure.shipped), best: best, laps: laps, night: darkMode)) { name, count in
             if name == "laps" { laps = count } else { best = count }
         }
             .navigationTitle(runName)
             .navigationBarTitleDisplayMode(.inline)
     }
 
-    static func start(look: String, best: Int, laps: Int, night: Bool) -> String {
-        "play({ look: \(look), best: \(best), bestLaps: \(laps), lang: '\(Lang.shared.code)', night: \(night) })"
+    static func start(look: String, team: String?, best: Int, laps: Int, night: Bool) -> String {
+        "play({ look: \(look), team: \(team ?? "[]"), best: \(best), bestLaps: \(laps), lang: '\(Lang.shared.code)', night: \(night) })"
     }
 }
 
