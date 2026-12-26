@@ -13,20 +13,20 @@ const WORDS = {
   en: {
     title: 'Praesidium Run', play: 'Play', again: 'Play again', best: 'Best', points: 'points', record: 'New record!', over: 'Ouch!', paused: 'Paused', pause: 'Pause', on: 'Go on', stop: 'Stop', done: 'Well run!', course: '24-hour run', spiral: 'Spiral', route: 'Route', floor: 'Floor', now: 'Lap', laps: 'laps',
     side: { spiral: 'Swipe left or right to change lanes', course: 'Swipe left or right to pass the other runners' }, up: { spiral: 'Swipe up to jump over the books', course: 'Swipe up to jump over the barriers' }, down: { spiral: 'Swipe down to slide under the whiteboard', course: 'Swipe down to slide under the banner' },
-    how: { spiral: `${KEG} jetons give you a keg: an extra life`, course: 'Every lap, the next runner gets the baton' }, worth: `Each Recup jeton is worth ${JETON} points`, dog: 'Pick up Sky the dog to slow down for a while',
-    lap: (n, who) => `Lap ${n}: ${who} takes over!`, keg: 'A keg! You have an extra life', lost: 'Your keg is gone!', sky: 'Sky! You slow down for a while',
+    how: { spiral: `${KEG} jetons give you a keg: an extra life`, course: 'Every lap, the next runner gets the baton' }, worth: `Each Recup jeton is worth ${JETON} points`, dog: 'Pick up Sky the dog to clear the way for a while',
+    lap: (n, who) => `Lap ${n}: ${who} takes over!`, keg: 'A keg! You have an extra life', lost: 'Your keg is gone!', sky: 'Sky clears the way!',
   },
   nl: {
     title: 'Praesidium Run', play: 'Spelen', again: 'Opnieuw', best: 'Record', points: 'punten', record: 'Nieuw record!', over: 'Au!', paused: 'Gepauzeerd', pause: 'Pauze', on: 'Verder', stop: 'Stoppen', done: 'Goed gelopen!', course: '24 urenloop', spiral: 'Spiraal', route: 'Route', floor: 'Verdieping', now: 'Ronde', laps: 'ronden',
     side: { spiral: 'Veeg opzij om van baan te wisselen', course: 'Veeg opzij om lopers in te halen' }, up: { spiral: 'Veeg omhoog om over boeken te springen', course: 'Veeg omhoog om over hekken te springen' }, down: { spiral: 'Veeg omlaag om onder het bord te glijden', course: 'Veeg omlaag om onder het doek te glijden' },
-    how: { spiral: `${KEG} jetons geven je een vat: een extra leven`, course: 'Elke ronde neemt iemand de stok over' }, worth: `Elke jeton van de Recup is ${JETON} punten waard`, dog: 'Neem Sky de hond mee om even trager te lopen',
-    lap: (n, who) => `Ronde ${n}: ${who} neemt over!`, keg: 'Een vat! Je hebt een extra leven', lost: 'Je vat is weg!', sky: 'Sky! Je loopt even trager',
+    how: { spiral: `${KEG} jetons geven je een vat: een extra leven`, course: 'Elke ronde neemt iemand de stok over' }, worth: `Elke jeton van de Recup is ${JETON} punten waard`, dog: 'Neem Sky de hond mee en Sky ruimt even de weg vrij',
+    lap: (n, who) => `Ronde ${n}: ${who} neemt over!`, keg: 'Een vat! Je hebt een extra leven', lost: 'Je vat is weg!', sky: 'Sky ruimt de weg vrij!',
   },
   fr: {
     title: 'Praesidium Run', play: 'Jouer', again: 'Rejouer', best: 'Record', points: 'points', record: 'Nouveau record !', over: 'Aïe !', paused: 'En pause', pause: 'Pause', on: 'Continuer', stop: 'Arrêter', done: 'Bien couru !', course: '24 heures', spiral: 'Spirale', route: 'Parcours', floor: 'Étage', now: 'Tour', laps: 'tours',
     side: { spiral: 'Glisse de côté pour changer de voie', course: 'Glisse de côté pour dépasser les coureurs' }, up: { spiral: 'Glisse vers le haut pour sauter les livres', course: 'Glisse vers le haut pour les barrières' }, down: { spiral: 'Glisse vers le bas sous le tableau blanc', course: 'Glisse vers le bas sous la bannière' },
-    how: { spiral: `${KEG} jetons donnent un fût : une vie en plus`, course: 'À chaque tour, un autre prend le témoin' }, worth: `Chaque jeton du Recup vaut ${JETON} points`, dog: 'Prends Sky le chien pour ralentir un moment',
-    lap: (n, who) => `Tour ${n} : relais à ${who} !`, keg: 'Un fût ! Tu as une vie en plus', lost: 'Ton fût est parti !', sky: 'Sky ! Tu cours moins vite un instant',
+    how: { spiral: `${KEG} jetons donnent un fût : une vie en plus`, course: 'À chaque tour, un autre prend le témoin' }, worth: `Chaque jeton du Recup vaut ${JETON} points`, dog: 'Prends Sky le chien pour dégager la voie un moment',
+    lap: (n, who) => `Tour ${n} : relais à ${who} !`, keg: 'Un fût ! Tu as une vie en plus', lost: 'Ton fût est parti !', sky: 'Sky dégage la voie !',
   },
 }
 
@@ -35,7 +35,7 @@ body { background: none; font: 16px system-ui, -apple-system, Roboto, sans-serif
 canvas { position: fixed; inset: 0; touch-action: none }
 #top { position: fixed; top: 14px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: start; pointer-events: none; text-shadow: 0 1px 4px #000a }
 #score { font-size: 38px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums }
-#calm { width: 96px; height: 12px; margin-top: 10px; border-radius: 6px; background: #0b1020a0; overflow: hidden } #calm i { display: block; height: 100%; border-radius: 6px; background: #57a5ff }
+#helped { width: 96px; height: 12px; margin-top: 10px; border-radius: 6px; background: #0b1020a0; overflow: hidden } #helped i { display: block; height: 100%; border-radius: 6px; background: #57a5ff }
 #pause { position: absolute; top: -4px; right: -4px; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: #0b1020cc; pointer-events: auto } #pause::before { content: ''; display: block; width: 6px; height: 18px; margin: auto; border: solid #fff; border-width: 0 5px }
 #jetons { margin: 5px 58px 0 0; display: flex; align-items: center; gap: 6px; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums }
 #who { margin-top: 8px; padding: 0 16px; border-radius: 22px; background: #0b1020cc; font-size: 26px; font-weight: 700; line-height: 44px; width: fit-content }
@@ -201,10 +201,10 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
   const canvas = renderer.domElement, top = page('div', { id: 'top', hidden: true }), points = page('div', { id: 'score' }), jetons = page('div', { id: 'jetons' }), who = page('div', { id: 'who' }), card = page('div', { id: 'card' }), news = page('div', { id: 'news', role: 'status' })
   const left = page('div')
   const hold = page('button', { id: 'pause', ariaLabel: words.pause, onclick: () => pause() })
-  // How long Sky still runs along.
-  const calm = page('div', { id: 'calm', hidden: true })
-  calm.append(page('i'))
-  left.append(points, who, calm)
+  // How long Sky still helps.
+  const helped = page('div', { id: 'helped', hidden: true })
+  helped.append(page('i'))
+  left.append(points, who, helped)
   top.append(left, jetons, hold)
   document.head.append(page('style', { textContent: STYLE }))
   document.body.append(canvas, top, news, card)
@@ -419,8 +419,14 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
     object.rotation.set(route.climb, spot.turn + (kind === 'coin' ? clock * 3 + thing.z * 0.4 : 0), 0)
     if (kind === 'talk') gesture(object)
     if (kind === 'racer') jog(object, thing, on)
+    // Sky took it away: it flies off to the side. People only jump aside.
+    if (thing.gone !== undefined) {
+      const { gone } = thing, side = thing.lane || (thing.z % 2 < 1 ? -1 : 1)
+      object.position.copy(route.at(away, thing.lane * LANE + side * gone * 5, gone * 6 - gone * gone * 7))
+      if (kind !== 'talk') { object.rotation.z = -side * gone * 5; object.rotation.x += gone * 3 }
+    }
     // Out of the way of the camera.
-    object.visible = away > -1.6
+    object.visible = away > -1.6 && !(thing.gone > 0.85)
     return object
   }
 
@@ -557,8 +563,8 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
       const text = route.kit ? `${words.now} ${Math.max(1, lap(run.z))}` : `${score(run)} ${run.jetons}`
       if (text !== seen) { seen = text; points.textContent = route.kit ? text : score(run); jetons.textContent = run.jetons }
       moved = run.z - before
-      calm.hidden = !run.slow
-      calm.firstChild.style.width = `${run.slow / SKY * 100}%`
+      helped.hidden = !run.help
+      helped.firstChild.style.width = `${run.help / SKY * 100}%`
     } else since += time
     if (mode === 'fallen' && since > 0.9) finish()
 

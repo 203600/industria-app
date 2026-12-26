@@ -10,22 +10,20 @@ export const JETON = 5
 /** A keg to walk on costs this many jetons. It takes one hit. The points of the jetons stay. */
 export const KEG = 200
 
-/** Sky the dog slows everything down for this many seconds, to this part of the speed. */
+/** Sky the dog clears the way for this many seconds, this many metres ahead. */
 export const SKY = 6
-const SLOW = 0.55
+const REACH = 6.5
 /** So many metres before and after the place where the next runner takes over are free. */
 const CLEAR = 16
 
 const speedAt = (z) => 7.5 + 8.5 * (1 - Math.exp(-z / 650))
-/** The speed now, in metres a second. */
-export const speed = (run) => speedAt(run.z) * (1 - (1 - SLOW) * run.calm)
 
 /**
  * With `pace`, whoever is in the way runs along, at that part of the speed of the player. Without `jetons` there are none, and so no kegs and no Sky.
  * With `relay` { at, every } nothing is in the way around those places, where the next runner takes over.
  */
 export function newRun(random = Math.random, { pace = 0, jetons = true, relay = null } = {}) {
-  return { random, pace, coined: jetons, relay, z: 0, lane: 0, x: 0, y: 0, fall: 0, slide: 0, jetons: 0, found: 0, keg: false, sky: null, nextSky: 110, slow: 0, calm: 0, safe: 0, over: false, things: [], coins: [], planned: 16, open: 0 }
+  return { random, pace, coined: jetons, relay, z: 0, lane: 0, x: 0, y: 0, fall: 0, slide: 0, jetons: 0, found: 0, keg: false, sky: null, nextSky: 110, help: 0, safe: 0, over: false, things: [], coins: [], planned: 16, open: 0 }
 }
 
 export const score = (run) => Math.floor(run.z) + run.found * JETON
@@ -97,10 +95,7 @@ export function step(run, time) {
   // Small steps, so that nothing is skipped when the phone is slow.
   for (let left = time; left > 1e-6; left -= 1 / 120) {
     const t = Math.min(left, 1 / 120)
-    run.slow = Math.max(0, run.slow - t)
-    // Slower at once, and gently back to full speed.
-    run.calm = run.slow ? Math.min(1, run.calm + 4 * t) : Math.max(0, run.calm - 0.7 * t)
-    run.z += speed(run) * t
+    run.z += speedAt(run.z) * t
     const to = run.lane * LANE, far = 8.5 * t
     run.x += Math.max(-far, Math.min(far, to - run.x))
     if (run.y > 0) {
@@ -119,12 +114,21 @@ export function step(run, time) {
     }
     if (run.sky && Math.abs(run.sky.z - run.z) < 0.7 && Math.abs(run.sky.lane * LANE - run.x) < 0.7 && run.y < 1.1) {
       run.sky = null
-      run.slow = SKY
+      run.help = SKY
       events.push('sky')
+    }
+    run.help = Math.max(0, run.help - t)
+    // `gone` is how many seconds ago Sky took something away.
+    // At the end the way is free a bit further, so there's time to look out again.
+    const reach = run.help < 0.1 ? Math.max(REACH, speedAt(run.z) * 1.2) : REACH
+    for (const thing of run.things) {
+      if (thing.gone !== undefined) thing.gone += t
+      else if (run.help && ahead(run, thing) < reach) thing.gone = 0
     }
     run.safe = Math.max(0, run.safe - t)
     for (const thing of run.things) {
       if (run.safe) break
+      if (thing.gone !== undefined) continue
       if (Math.abs(ahead(run, thing)) > DEEP[thing.kind] || Math.abs(thing.lane * LANE - run.x) > 0.72) continue
       const need = NEEDS[thing.kind]
       if (need === 'jump' ? run.y > 0.4 : need === 'slide' && run.slide > 0 && run.y < 0.2) continue

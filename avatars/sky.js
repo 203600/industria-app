@@ -74,14 +74,13 @@ export class Sky {
     this.dog = new THREE.Group()
     this.dog.add(this.body)
     this.dog.scale.setScalar(1.12)
-    // Above her head: who she is, and a clock, because she slows the time down.
+    // Above her head: who she is, and a paw.
     const sign = drawn(256, 96, (pen, w, h) => {
       pen.fillStyle = '#2f7fe0'
       pen.beginPath(); pen.roundRect(4, 4, w - 8, h - 8, 44); pen.fill()
-      pen.strokeStyle = '#fff'; pen.lineWidth = 7; pen.lineCap = 'round'
-      pen.beginPath(); pen.arc(52, 48, 25, 0, 7); pen.stroke()
-      pen.beginPath(); pen.moveTo(52, 33); pen.lineTo(52, 48); pen.lineTo(63, 55); pen.stroke()
-      pen.fillStyle = '#fff'; pen.font = '800 56px system-ui, sans-serif'; pen.textBaseline = 'middle'; pen.textAlign = 'center'
+      pen.fillStyle = '#fff'
+      for (const [x, y, w, h] of [[54, 61, 17, 14], [31, 46, 7, 10], [45, 32, 7.5, 11], [63, 32, 7.5, 11], [77, 46, 7, 10]]) { pen.beginPath(); pen.ellipse(x, y, w, h, 0, 0, 7); pen.fill() }
+      pen.font = '800 56px system-ui, sans-serif'; pen.textBaseline = 'middle'; pen.textAlign = 'center'
       pen.fillText(name, 158, 51)
     })
     this.sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: sign, depthWrite: false }))
@@ -106,7 +105,7 @@ export class Sky {
     this.sign.position.y = 1.68 + 0.05 * Math.sin(clock * 3)
   }
 
-  /** Waits in her lane, or runs along while everything goes slower. Then she stays behind. `moved` is how many metres you ran since the last time. */
+  /** Waits in her lane, or runs ahead and takes away what's in the way. Then she stays behind. `moved` is how many metres you ran since the last time. */
   live(run, route, { time, clock, x, stride, moved, busy }) {
     const at = (away, side, high, turned, fast, tag) => {
       const spot = route.at(away, side, 0)
@@ -116,23 +115,23 @@ export class Sky {
       this.pose(clock, fast, stride, high)
       this.root.visible = away > -1.6
     }
-    if (run.slow > 0 && busy) {
-      if (this.gone !== 0) { this.gone = 0; this.side = run.lane > 0 ? -1 : 1; this.along = run.x; this.back = 0; this.turn = 0; this.high = 0 }
-      // Next to you where there's room, and otherwise right behind you.
-      const soon = (lane) => run.things.some((thing) => thing.lane === lane && thing.z > run.z - 1.4 && thing.z < run.z + 4.5), free = [this.side, -this.side].find((side) => Math.abs(run.lane + side) <= 1 && !soon(run.lane + side))
-      if (free) this.side = free
-      this.along = near(this.along, x + (free ? free * 0.85 : 0), 7, time)
-      this.back = near(this.back, free ? 0.25 : -1.15, 7, time)
+    if (run.help > 0 && busy) {
+      if (this.gone !== 0) { this.gone = 0; this.along = run.x; this.back = 0; this.turn = 0; this.high = 0 }
+      // Dashes to what comes next, first in your own lane, and leaps when it flies away.
+      const left = run.things.filter((thing) => thing.gone === undefined && thing.z > run.z), first = Math.min(...left.map((thing) => thing.z)), row = left.filter((thing) => thing.z === first)
+      const next = first - run.z < 16 ? (row.find((thing) => thing.lane === run.lane) ?? row[0]).lane : run.lane
+      this.along = near(this.along, next * 1.3, 8, time)
+      this.back = near(this.back, 4.6, 3.5, time)
       this.turn = near(this.turn, Math.PI, 9, time)
-      // Jumps over books together with you.
-      const low = run.things.some((thing) => thing.kind === 'low' && Math.abs(thing.lane * 1.3 - this.along) < 0.8 && Math.abs(thing.z - run.z - this.back) < 1.1)
-      this.high = near(this.high, low ? 0.75 : 0, low ? 14 : 8, time)
+      this.high = near(this.high, run.things.some((thing) => thing.gone < 0.22) ? 0.7 : 0, 12, time)
       return at(this.back, this.along, this.high, this.turn, 1, false)
     }
     if (this.gone !== null && busy) {
       this.gone += moved
       this.high = near(this.high, 0, 8, time)
-      if (this.gone < 6) return at(this.back - this.gone, this.along, this.high, this.turn, 0, false)
+      // Out of your way.
+      this.along = near(this.along, run.lane > 0 ? -1.5 : 1.5, 6, time)
+      if (this.gone < 8) return at(this.back - this.gone, this.along, this.high, this.turn, 0, false)
       this.gone = null
     }
     if (run.sky && busy) return at(run.sky.z - run.z, run.sky.lane * 1.3, 0, 0, 0, true)
