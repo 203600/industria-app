@@ -143,8 +143,8 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Older versions keep working, so nothing happens when this fails. */
-    private fun checkForUpdate() {
-        if (updateChecked?.let { Duration.between(it, Instant.now()) < Duration.ofHours(6) } == true) return
+    private fun checkForUpdate(now: Boolean = false) {
+        if (!now && updateChecked?.let { Duration.between(it, Instant.now()) < Duration.ofHours(6) } == true) return
         viewModelScope.launch {
             attempt {
                 val app = getApplication<Application>()
@@ -157,6 +157,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
 
     fun refresh(quiet: Boolean = false) {
         if (state.value.refreshing) return
+        if (!quiet) checkForUpdate(now = true)
         mutable.update { it.copy(refreshing = true, now = LocalDateTime.now()) }
         viewModelScope.launch {
             val failures = mutableListOf<String>()
