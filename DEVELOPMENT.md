@@ -8,8 +8,8 @@ To install the app, see the [README](README.md).
   (`data/EventParser.kt`). If the site changes a lot, that parser needs an update. Until the first
   refresh the app shows the activities in `data/Snapshot.kt`.
 - The tiles in the Industria tab are in `ui/AssociationScreen.kt`. Their pages come live from the public content feed of industria.be, see `data/IndustriaPages.kt`.
-- Timetables come from the student's personal iCal link. The Android app reads it from KU Loket after the
-  login (`data/KuLoket.kt`). The link stays in the app's private storage.
+- Timetables come from the student's personal iCal link. Both apps read it from KU Loket after the
+  login (`data/KuLoket.kt`). Exams come from KU Loket too (`data/Exams.kt`). The link stays in the app's private storage.
 - Students log in to Toledo and Industria on those sites' own pages inside the app. The app never
   reads or stores passwords. The login cookies stay in the app's private storage.
 - Toledo data comes from the Blackboard Learn REST API, with the student's own login
@@ -18,21 +18,28 @@ To install the app, see the [README](README.md).
 - The Alma menu is read from alma.be (`data/Alma.kt`).
 - "My shifts" is read from app.industria.be/shifts/me/ (`data/Shifts.kt`), tested only with made-up shifts.
 - The widget, the reminders and the Home screen share one list of upcoming items (`data/Plan.kt`, `PlanSync.kt`). For
-  that list the app stores the titles and times of Toledo deadlines, until the student logs out of Toledo. The iPhone app has the reminders but no widget. A widget needs a
-  shared app group, which a free Apple Account through Sideloadly may not get.
+  that list the app stores the titles and times of Toledo deadlines, until the student logs out of Toledo. The iPhone
+  widgets (`ios/Widgets`) load only public information themselves. Sharing the agenda with a widget needs an app
+  group, which a free Apple Account through Sideloadly may not get.
 - Seat counts come from KU Leuven Libraries' public feed (`data/Libraries.kt`). Booking opens KURT in the app.
   Classrooms open in KU Leuven's campus guide.
 - Every text is written as `t("English", "Nederlands", "Français")` (`Lang.kt`).
 - Free Recup shifts come from Recup's public Google Sheet (`data/Recup.kt`). It holds volunteers' names, so the app only
   counts empty places and never keeps or shows a name. The coordinator's Messenger link is read from fakbarrecup.be.
-- Print opens print.kuleuven.be (PaperCut Web Print) inside the app. It needs the KU Leuven network.
+- The songbook is `assets/songs.json`. It only holds songs that are out of copyright or whose owner agreed. Songs of
+  other student associations are links (`data/KringSongs.kt`).
+- The T-magazine, the photo albums and the aftermovies are found through industria.be (`data/Magazine.kt`, `data/Albums.kt`).
+- The games need no internet. Their rules are in `data/`, for example `data/Wiezen.kt` and `data/Mexico.kt`.
+- Appointments from the phone's calendars are read when the agenda opens and never sent anywhere (`data/PhoneCalendar.kt`).
+- Print opens print.kuleuven.be (PaperCut Web Print) inside the app. It needs the KU Leuven network. The credit is
+  read from that site after the login (`data/PrintCredit.kt`).
 
 ## Build the iPhone app
 
 It is a separate SwiftUI app in `ios/`. On a Mac with Xcode 16 and
 [XcodeGen](https://github.com/yonaskolb/XcodeGen), run `xcodegen` in `ios/` and open
 `Industria.xcodeproj`. GitHub also tests and builds it when `ios/` changes on `main`, and saves the
-result as `downloads/Industria-iPhone.ipa`. That file is unsigned, because Sideloadly signs it with
+result as `downloads/Industria-iPhone.ipa`. That file is unsigned, because Sideloadly or iloader signs it with
 each person's own Apple Account.
 
 ## Build the Android app

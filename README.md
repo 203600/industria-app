@@ -1,33 +1,70 @@
 # Industria app
 
-An app for students at KU Leuven Campus Groep T, for Android and iPhone. It puts the activities of the
-student association [Industria](https://industria.be) and your Toledo in one place.
+An app for students at KU Leuven Campus Groep T, for **Android and iPhone**. It puts your Toledo, your agenda and
+the student association [Industria](https://industria.be) in one place.
 
-| Home | Agenda | Alma menu | Industria |
+**[Install it on Android](#android)** · **[Install it on iPhone](#iphone)** · [Set it up](#set-up-the-app) ·
+[Questions](#questions) · [Is it safe?](#is-it-safe)
+
+| Home | Agenda | Toledo | Industria |
 | --- | --- | --- | --- |
-| ![Home](docs/iphone/home.png) | ![Agenda](docs/iphone/agenda.png) | ![Alma menu](docs/iphone/alma.png) | ![Industria](docs/iphone/member.png) |
+| <img src="docs/iphone/home.png" alt="Home" width="200"> | <img src="docs/iphone/agenda.png" alt="Agenda" width="200"> | <img src="docs/iphone/toledo.png" alt="Toledo" width="200"> | <img src="docs/iphone/industria.png" alt="Industria" width="200"> |
+
+The pictures show the iPhone app with example classes. Android looks almost the same.
 
 This is a test version. It is not an official app of Industria or KU Leuven.
 
-**What you can do with it**
+# What you can do with it
 
-- See upcoming Industria activities and sign up for them.
-- See your classes, deadlines, activities and your own plans in one agenda.
-- Open your Toledo courses, files, announcements and grades.
-- Check the Alma menu.
-- See your Industria shifts in your agenda.
-- Send a document to a KU Leuven printer and see your print credit.
-- Find free shifts at Recup and ask for one.
-- See your exams from KU Loket with a countdown, or add them yourself.
-- Show the appointments from your phone's own calendar between your classes.
+**Your studies**
+
+- Open your Toledo courses, files, announcements, deadlines and grades.
+- See your classes, deadlines, exams, shifts and activities in one agenda, and add your own plans.
+- Count down to your next exam. The app gets your exams from KU Loket, or you add them yourself.
+- Show appointments from your phone's own calendar, such as Google Calendar, between your classes.
+- Check the Alma menu and mark your favourite dishes.
+- See how busy the libraries are, book a seat and find your classroom.
+- Send a document to a KU Leuven printer and see your print credit. This only works on KU Leuven's Wi-Fi.
+
+**Industria**
+
+- See the activities and sign up for them.
+- See your shifts and crew points.
+- Look up Recup's parties and prices, and ask for a free shift.
+- Read the T-magazine and look through the photos of activities.
+- Sing along with the songbook, also without internet. It has Industria's own song, and links to the songs of
+  other student associations in Leuven.
+- Find information about course books, study help, the ski trip and more.
+
+**Games**
+
+- **Finger picker:** everyone puts a finger on the screen, and the app picks someone, makes teams or decides the order.
+- **Mexico:** shake your phone to throw the dice.
+- **Undercover:** find out who got a different word.
+- **Ticking bomb:** name something and pass the phone on before it explodes.
+- **Score counters** for kleurenwiezen, plain wiezen and Oh Hell (boerenbridge).
+
+| Games | Mexico | Exams | Recup |
+| --- | --- | --- | --- |
+| <img src="docs/iphone/games.png" alt="Games" width="200"> | <img src="docs/iphone/mexico.png" alt="Mexico" width="200"> | <img src="docs/iphone/exams.png" alt="Exams" width="200"> | <img src="docs/iphone/recup.png" alt="Recup" width="200"> |
+
+**Make it yours**
+
+- Choose English, Dutch or French, or let the app follow your phone.
+- Choose light or dark mode.
+- Get reminders before classes, shifts, deadlines and exams.
+- Choose what Home shows and in which order.
 - Search the whole app at once.
-- Sing along with the songbook, also without internet.
-- Play Mexico, Undercover and the ticking bomb, pick someone with the finger picker, or keep the score of wiezen and boerenbridge (Oh Hell) in Games.
-- Get reminders for classes, shifts and deadlines. Android has seven widgets, and the iPhone has a few too.
-- See how busy the libraries are and find your classroom.
-- Read the T-magazine and look through photos of the activities.
-- Use the app in English, Dutch or French. It follows your phone, or you choose one.
-- Find information about course books, study help, Recup, the ski trip and more.
+- Put widgets on your phone's home screen.
+
+**Differences between Android and iPhone**
+
+| | Android | iPhone |
+| --- | --- | --- |
+| Games | a tab at the bottom | a button on Home |
+| Widgets | agenda, Alma, next activity, Recup, libraries, T-magazine and shortcuts | Alma, next activity, Recup and T-magazine |
+| Reminders | update by themselves | open the app at least once a week to keep them up to date |
+| After installing | keeps working | has to be renewed every 7 days |
 
 # How to install it
 
@@ -205,9 +242,10 @@ Credentials** off on a shared computer.
 Apple lets a free account install an app like this for 7 days. After that it won't open until it's renewed.
 You keep your settings and agenda items, as long as you don't delete the app.
 
-- **Automatic (Windows and Mac):** with automatic refresh on, Sideloadly renews the app in time. The computer has to be on, with
-  the iPhone connected by cable, or on the same Wi-Fi with Wi-Fi sync set up.
-- **By hand:** do steps 4 to 6 again every week, with the same Apple Account.
+- **Automatic (Windows and Mac):** with automatic refresh on, Sideloadly renews the app in time. The computer has to
+  be on, with the iPhone connected by cable, or on the same Wi-Fi with Wi-Fi sync set up.
+- **By hand:** do steps 4 to 6 again every week, with the same Apple Account. On Linux, do steps 3 to 5 of the
+  [Linux steps](#iphone-with-a-linux-pc).
 
 With a paid Apple Developer account ($99 a year) it lasts up to a year.
 
@@ -230,24 +268,67 @@ To remove it, press and hold the app icon and tap **Remove App**. This also dele
 
 ## Set up the app
 
-1. **Log in to Toledo.** Open the **Toledo** tab and tap **Log in with KU Leuven**. You log in on KU Leuven's
-   own page, for example with the KU Leuven Authenticator. Your courses then appear.
-2. **Get your class timetable.** It loads by itself after you log in to Toledo. If it isn't in your agenda after
-   a minute, scroll down in the **Toledo** tab and tap **Load my timetable**.
-3. **Log in to Industria.** Open the **Industria** tab and tap **Log in**. You can then sign up for activities. If
-   you're a member, tap **I'm already a member**.
-4. **Choose light or dark.** Tap the moon or sun at the top of **Home**.
+On Android, a short tour shows you around the first time. You can skip it.
+
+**Log in**
+
+1. **Toledo.** Open the **Toledo** tab and tap **Log in with KU Leuven**. You log in on KU Leuven's own page, for
+   example with the KU Leuven Authenticator. Your courses then appear.
+2. **Your timetable.** It loads by itself after you log in to Toledo. If it isn't in your agenda after a minute,
+   scroll down in the **Toledo** tab and tap **Load my timetable**.
+3. **Industria.** Open the **Industria** tab and tap **Log in**. You can then sign up for activities and see your
+   shifts and crew points. If you're a member, tap **I'm already a member**.
+
+**Only if you want to**
+
+- **Exams:** open **Exams** in the **Toledo** tab and tap **Get them from KU Loket**. They appear there once
+  KU Leuven has published your exam schedule.
+- **Language, reminders, your phone's calendars and the Home screen:** tap the gear icon at the top of **Home**.
+- **Light or dark:** tap the moon or sun next to the gear icon.
+- **Print credit:** on KU Leuven's Wi-Fi, open **Toledo > Print**, tap **Print a document** and log in. The app
+  remembers your credit from then on.
+
+**Widgets**
+
+- **Android:** tap the gear icon on **Home**, scroll down to **Widgets** and tap **Add**.
+- **iPhone:** press and hold an empty spot on your Home Screen, tap **Edit > Add Widget** and look for
+  **Industria**. We haven't tried this on a real iPhone yet.
+
+## Questions
+
+**Does it cost anything?** No.
+
+**Do I have to be a member of Industria?** No. Toledo, the agenda, Alma and the games work without an Industria account.
+
+**My courses or timetable are gone.** KU Leuven logs you out after a while. Log in again in the **Toledo** tab.
+
+**A file or knowledge clip doesn't open.** Tap **Open this in Toledo** at the bottom of that page.
+
+**My print credit is wrong.** The app can only check it on KU Leuven's Wi-Fi. Open the print site there again.
+
+**My exams don't appear.** KU Loket only shows them once your schedule is published. You can add them yourself with
+**Add an exam**.
+
+**I have a new phone.** Install the app there and log in again. Your own agenda items, exams that you typed in and game
+scores are only on your old phone.
+
+**I found a mistake.** Open **[Issues](https://github.com/203600/industria-app/issues)** on this page and describe
+it, with a screenshot if you can. Anyone can see it, so cover names, grades and student numbers. You need a free
+GitHub account for that.
 
 ## Is it safe?
 
-- You type your passwords on the pages of KU Leuven and Industria. The app doesn't read or save them.
-- Your timetable, grades and agenda items aren't sent to the makers of the app. There is no server behind it.
-- Only install the app from this page, and don't share your personal calendar link with anyone.
-- All code is on this page. [How the app works](DEVELOPMENT.md) explains where it gets its information.
+- **Passwords:** you type them on the pages of KU Leuven and Industria. The app doesn't read or save them.
+- **Your data:** there is no server behind the app, so your timetable, grades and agenda items aren't sent to its
+  makers. They stay on your phone, and removing the app deletes them.
+- **Your phone's calendar:** the app only reads the calendars that you choose, and doesn't send them anywhere.
+- **Downloads:** only install the app from this page.
+- **The code:** all of it is on this page. [How the app works](DEVELOPMENT.md) explains where it gets its information.
 
 ---
 
 Sources for the iPhone steps: [Sideloadly](https://sideloadly.io/), [Sideloadly FAQ](https://sideloadly.io/faq),
 [iloader](https://github.com/nab138/iloader),
 [Apple on free accounts](https://developer.apple.com/help/account/basics/about-your-developer-account/). Checked on
-26 December 2026. The Industria logo belongs to Industria vzw.
+26 December 2026. The Industria logo belongs to Industria vzw. Most song texts
+come from [Rondgezang](https://codex.rondgezang.be) and are out of copyright.
