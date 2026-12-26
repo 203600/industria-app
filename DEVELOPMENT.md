@@ -62,12 +62,16 @@ app can't be updated on phones that already have it.
 ## 3D figures
 
 `avatars/` has the figures of the praesidium, drawn with [three.js](https://threejs.org) (MIT licence). Run `npm install` and
-`npm run build` there to make the page that the app shows. `seal.mjs` locks each figure with the name of its owner. Each
-figure also has the key of the whole group, for the relay. The
-list with names and looks isn't in this repository.
+`npm run build` there to make the two pages that the app shows. `seal.mjs` makes `figures.json`: the 45 figures with first
+names, for the games, and each figure once more, locked with the full name of its owner, so the app can show members their
+own. The list with full names isn't in this repository.
 
-The same page has Praesidium Run: `run.js` has the rules, `game.js` draws it, `spiral.js` makes the spiral of Groep T, `course.js` the course of the 24-hour run and `students.js` the made-up students and runners. `node --test run.test.mjs` plays 60 runs on each route
+The first page also has Praesidium Run: `run.js` has the rules, `game.js` draws it, `spiral.js` makes the spiral of Groep T, `course.js` the course of the 24-hour run and `students.js` the made-up students and runners. `node --test run.test.mjs` plays 60 runs on each route
 to check that there's always a way through.
+
+The second page is the ski game: `slope.js` has the rules, `ski.js` draws it, `resort.js` makes the mountains and `skimap.js` the
+map. `resort.py` makes `resort.json` and `heights.png` from open data, see the credits in the README. `node --test
+slope.test.mjs` skis down every slope.
 
 ## Logo
 

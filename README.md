@@ -37,11 +37,14 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 - Sing along with the songbook, also without internet. It has Industria's own song, and links to the songs of
   other student associations in Leuven.
 - Find information about course books, study help, the ski trip and more.
-- Are you in the praesidium? Then you see a 3D cartoon of yourself when you're logged in, and you can play Praesidium Run with it: up the spiral of Groep T, or around the course of the 24-hour run, where you hand the baton to someone else of the praesidium every lap.
+- Are you in the praesidium? Then you see a 3D cartoon of yourself when you're logged in.
 - Do you help run Industria's site? Then you also get a page to manage activities, shifts and members.
 
 **Games**
 
+- **Les Sybelles:** ski down the 121 real slopes of the ski resort, picked on a map. It doesn't show which slopes are open.
+- **Praesidium Run:** run up the spiral of Groep T, or around the course of the 24-hour run, where you hand the baton to
+  someone else every lap. In both games, you choose who of the praesidium you are.
 - **Finger picker:** everyone puts a finger on the screen, and the app picks someone, makes teams or decides the order.
 - **Mexico:** shake your phone to throw the dice.
 - **Undercover:** find out who got a different word.
@@ -68,7 +71,8 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 | --- | --- | --- |
 | Widgets | agenda, Alma, next activity, Recup, libraries, T-magazine and shortcuts | Alma, next activity, Recup and T-magazine |
 | Reminders | update by themselves | open the app at least once a week to keep them up to date |
-| Praesidium Run | up the spiral and the 24-hour run | up the spiral and a street, the 24-hour run is in the next version |
+| Les Sybelles | yes | in the next version |
+| Praesidium Run | for everyone, up the spiral and the 24-hour run | only for the praesidium, up the spiral and a street. The rest is in the next version |
 | After installing | keeps working | has to be renewed every 7 days |
 
 # How to install it
@@ -345,15 +349,13 @@ GitHub account for that.
 - **Recup's shifts:** the app looks for free places in Recup's public list. That list also has names of volunteers. The
   app doesn't show or keep them.
 
-- **Praesidium figures:** the 45 members agreed to a 3D cartoon of themselves. The app shows members their own. In the 24-hour
-  run of Praesidium Run, logged-in members also see each other's figures and first names. Others don't see any. The file
-  with the figures is public and has no readable names, but someone technical who knows a member's name can open all
-  figures and first names in it.
+- **Praesidium figures:** the praesidium agreed to a 3D cartoon of each of the 45 members. Everyone who uses the app can
+  play the games with them, and sees their figure, first name and function. Their surnames and photos aren't in the app.
 
 **What stays on your phone**
 
 - The app keeps your logins, timetable, exams, deadlines, sign-ups, shifts, membership, print credit, own agenda items,
-  songs, game scores and settings on your phone. It doesn't keep your grades.
+  songs, game scores, chosen game figure and settings on your phone. It doesn't keep your grades.
 - For notifications about Toledo, the app keeps the numbers of the updates you already had, not their text. If you turn
   these notifications on, the app also checks Toledo about once an hour while it's closed.
 - There is no server behind the app, and there are no ads or trackers. The makers don't receive any of this.
@@ -387,3 +389,9 @@ Sources for the iPhone steps: [Sideloadly](https://sideloadly.io/), [Sideloadly 
 [Apple on free accounts](https://developer.apple.com/help/account/basics/about-your-developer-account/). Checked on
 26 December 2026. The Industria logo belongs to Industria vzw. Most song texts
 come from [Rondgezang](https://codex.rondgezang.be) and are out of copyright.
+
+The map in the ski game: slopes, lifts, buildings and forests © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright),
+through [Overture Maps](https://overturemaps.org). That data, in `avatars/resort.json`, is available under the
+[Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). Heights, in `avatars/heights.png`: Europe terrain data
+produced using Copernicus data and information funded by the European Union - EU-DEM layers. The game isn't made by the
+ski resort.

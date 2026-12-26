@@ -119,3 +119,55 @@ export const bubbles = (lang) => (SAID[lang] ?? SAID.en).map((text) => new THREE
   pen.fillStyle = '#14161d'; pen.font = '700 54px system-ui, sans-serif'; pen.textAlign = 'center'; pen.textBaseline = 'middle'
   pen.fillText(text, w / 2, 65, w - 60)
 }) }))
+
+// Ski suits: the jacket, the trousers and the helmet.
+const SUITS = [['#c62a3f', '#1f2430', '#f1f2f4'], ['#2348b5', '#23262f', '#c62a3f'], ['#15803d', '#2b2f3a', '#1f2430'], ['#7a4bb0', '#e6e8ee', '#f1f2f4'], ['#e3c14f', '#2f3f63', '#2348b5'], ['#1fa3b0', '#23262f', '#e8e4da'], ['#e0637f', '#2f3340', '#23262f'], ['#33476b', '#7b6148', '#e3c14f']]
+
+// ---- Who you can play with ----
+
+const YOU = { en: 'you', nl: 'jij', fr: 'toi' }, CHARACTER = { en: 'Player', nl: 'Speler', fr: 'Joueur' }
+
+/** The praesidium, to choose from. Someone's own figure comes first. */
+export function characters(look, team) {
+  const all = [...(look ? [look] : []), ...team.filter(({ id }) => id !== look?.id)].map((one) => {
+    // The first lines on the shirt are the first name and the function.
+    const [name, does = ''] = one.shirt.split('\n').map((line) => line.toLowerCase().replace(/^./, (letter) => letter.toUpperCase()))
+    return { id: one.id, own: one === look, name, does, look: one }
+  })
+  // Two people with the same name are told apart by what they do.
+  for (const one of all) one.label = all.some((other) => other !== one && other.name === one.name) ? `${one.name} (${one.does})` : one.name
+  return all.sort((a, b) => b.own - a.own || a.label.localeCompare(b.label))
+}
+
+/** Who to start with: the last one that was chosen, your own figure, or anyone. */
+export const firstOf = (all, last) => all.find(({ id }) => id === last) ?? all.find(({ own }) => own) ?? all[Math.floor(Math.random() * all.length)]
+
+/** The list on the card to choose one. */
+export function chooser(all, chosen, lang, onChange) {
+  const label = document.createElement('label'), list = document.createElement('select')
+  for (const { id, own, name, label: text } of all) list.add(new Option(own ? `${name} (${YOU[lang] ?? YOU.en})` : text, id, false, id === chosen.id))
+  list.onchange = () => onChange(all[list.selectedIndex])
+  label.append(CHARACTER[lang] ?? CHARACTER.en, list)
+  return label
+}
+
+/** Tells the app something to remember. */
+export const tellApp = (event, value) => { if (window.app) window.app[event](value); else window.webkit?.messageHandlers?.[event]?.postMessage(value) }
+
+/** A look in ski clothes. The hair lies flat under the helmet. */
+export function inSuit({ cap, bag, run, hijab, ...look }, i = 1) {
+  const [jacket, pants, helmet] = SUITS[i % SUITS.length]
+  return { ...look, hair: hijab ?? look.hair, style: { ...look.style, top: 0.07, sides: 0.07, quiff: 0, curls: undefined, wavy: 0, messy: 0, tucked: true }, ski: { jacket, pants, helmet } }
+}
+
+/** How made-up skier number `i` looks. */
+const skierLook = (i) => inSuit(LOOKS[(i * 3 + 1) % LOOKS.length], i)
+
+/** Someone else on the slopes, light to draw. */
+export function skier(i) {
+  const figure = buildFigure(skierLook(i), { rough: true }), part = (name) => figure.getObjectByName(name)
+  for (const [name, s] of [['arm', 1], ['armLeft', -1]]) part(name).rotation.set(-0.55, 0, -s * 0.5)
+  for (const name of ['forearm', 'forearmLeft']) part(name).rotation.x = -0.75
+  figure.updateMatrixWorld(true)
+  return together(figure.children, new THREE.Vector3(), 0.09)
+}

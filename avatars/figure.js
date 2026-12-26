@@ -282,7 +282,8 @@ function addLongHair(group, pile, hair, base) {
     const az = mix(open + 0.12 * Math.sin(v * 3), 2 * Math.PI - open - 0.12 * Math.sin(v * 3), u)
     const fall = smooth(0, 0.45, v)
     const w = mix(0.86, 1.04, fall) - 0.12 * smooth(0.6, 1, v) + out, depth = mix(0.82, 0.86, fall) + out
-    return vec(Math.sin(az) * w, mix(0.55, -hair.long, v), Math.cos(az) * (Math.cos(az) > 0 ? depth * 0.8 : depth))
+    // Under a helmet it starts lower.
+    return vec(Math.sin(az) * w, mix(hair.tucked ? -0.12 : 0.55, -Math.max(hair.long, hair.tucked ? 0.9 : 0), v), Math.cos(az) * (Math.cos(az) > 0 ? depth * 0.8 : depth))
   }
   // A closed layer behind the locks.
   const sheet = new Pile(), dark = base.clone().multiplyScalar(0.62), darkEnds = ends.clone().multiplyScalar(0.62)
@@ -311,7 +312,7 @@ function addLongHair(group, pile, hair, base) {
   for (const side of [-1, 1]) for (let i = 0; i < 22; i++) {
     const s = i / 21, az = mix(0.98, 1.75, s) + random(-0.03, 0.03), out = mix(0.05, 0.12, random()), end = -hair.long * random(0.9, 1.04), tone = random(0.86, 1.14)
     const hang = (y, w) => { const wave = wavy * 1.4 * Math.sin(y * 9 + Math.floor(i / 5)); return vec(side * (Math.sin(az) * w + wave), y, Math.cos(az) * 0.8 + 0.12 * (1 - s) + wave) }
-    const path = [onHead(middle + side * 0.04, 1.42 - s * 0.5, 0.14), onHead(middle + side * mix(0.45, 0.9, s), 0.98 - s * 0.1, 0.15 + out * 0.4), onHead(side * mix(0.86, 1.5, s), 0.5, 0.11 + out * 0.6), onHead(side * az, 0.08, 0.1 + out * 0.6)]
+    const path = hair.tucked ? [onHead(side * az, 0, 0.06), onHead(side * az, -0.14, 0.08)] : [onHead(middle + side * 0.04, 1.42 - s * 0.5, 0.14), onHead(middle + side * mix(0.45, 0.9, s), 0.98 - s * 0.1, 0.15 + out * 0.4), onHead(side * mix(0.86, 1.5, s), 0.5, 0.11 + out * 0.6), onHead(side * az, 0.08, 0.1 + out * 0.6)]
     for (let k = 1; k <= 6; k++) { const y = mix(-0.1, end, k / 6); path.push(hang(y, mix(1.06, 0.92, k / 6) + out * 0.5)) }
     pile.lock(path, random(0.075, 0.105), random(0.035, 0.05), base.clone().multiplyScalar(tone), { steps: 34, tipColor: ends.clone().multiplyScalar(tone), root: 0.6, blunt: 9 })
   }
@@ -511,6 +512,17 @@ function addCap(group, color) {
   group.add(cap, peak, band, mesh(ball, material, vec(0, 1.16, 0), [0.07, 0.04, 0.07]))
 }
 
+/** A ski helmet with the goggles pushed up. */
+function addHelmet(group, color) {
+  const material = new THREE.MeshPhysicalMaterial({ color, roughness: 0.35, clearcoat: 0.5 }), dark = matte('#1c1f27', 0.6)
+  const edge = (az) => mix(0.5, -0.32, smooth(0.55, 1.5, Math.abs(az)))
+  const helmet = shell((az, el) => onHead(az, el, mix(-0.12, 0.17, smooth(0, 0.09, el - edge(az)))), () => new THREE.Color('#fff'), material, 160)
+  helmet.name = 'thin'
+  const around = (el, off, from = -Math.PI, to = Math.PI, n = 26) => Array.from({ length: n }, (_, i) => onHead(mix(from, to, i / (n - 1)), el, off))
+  group.add(helmet, tube(around(0.8, 0.175), 0.05, dark, false, 80))
+  group.add(tube(around(0.8, 0.17, -0.62, 0.62, 12), 0.15, dark), tube(around(0.8, 0.215, -0.56, 0.56, 12), 0.125, new THREE.MeshPhysicalMaterial({ color: '#e8862e', roughness: 0.12, metalness: 0.4, clearcoat: 1 })))
+}
+
 /** The name on the shirt, with smaller lines under it, such as a function. */
 const label = (text) => picture(512, 320, (pen) => {
   pen.fillStyle = '#fff'; pen.textAlign = 'center'; pen.textBaseline = 'middle'
@@ -599,7 +611,7 @@ function addName(figure, text) {
 
 function addBody(figure, person) {
   // The praesidium's own shirt, a shirt in another colour, or a running shirt with a number that can get darker towards the hem.
-  const kit = person.run, plain = kit?.color ?? person.top, own = !plain, tshirt = person.tshirt || kit
+  const kit = person.run, suit = person.ski, plain = suit?.jacket ?? kit?.color ?? person.top, own = !plain, tshirt = person.tshirt || kit || suit
   const shirt = cloth(plain ?? '#1b1c21'), trim = cloth(own ? '#2f323b' : new THREE.Color(plain).multiplyScalar(0.72)), skin = skinned({ color: person.skin })
   const fading = kit?.low ? cloth('#ffffff', picture(8, 256, (pen, w, h) => {
     const fade = pen.createLinearGradient(0, 0, 0, h)
@@ -637,12 +649,18 @@ function addBody(figure, person) {
   } else if (tshirt && !(kit && person.hijab)) {
     figure.add(tube(Array.from({ length: 24 }, (_, i) => vec(Math.sin(i / 24 * 2 * Math.PI) * 0.325, -1.19 - 0.05 * Math.cos(i / 24 * 2 * Math.PI), Math.cos(i / 24 * 2 * Math.PI) * 0.29)), 0.035, trim, true, 60))
   }
+  if (suit) {
+    // The high collar and the zip of a ski jacket, and a light band around it.
+    figure.add(tube(Array.from({ length: 24 }, (_, i) => vec(Math.sin(i / 24 * 2 * Math.PI) * 0.33, -1.16, Math.cos(i / 24 * 2 * Math.PI) * 0.31)), 0.1, shirt, true, 60))
+    figure.add(tube([-1.2, -1.4, -1.6, -1.8, -2.1, -2.5].map((y) => vec(0, y, SHIRT.reduce((a, b) => Math.abs(b[1] - y) < Math.abs(a[1] - y) ? b : a)[4] + 0.02)), 0.014, matte('#e9ebf0', 0.5)))
+    figure.add(tube(hem(-1.86, 0.03), 0.045, matte('#eef0f4', 0.7), true, 120))
+  }
   if (own && !person.hijab) addName(figure, person.shirt)
   if (person.necklace) {
     const gold = new THREE.MeshStandardMaterial({ color: person.necklace, roughness: 0.25, metalness: 0.7 })
     figure.add(tube([[-0.27, -1.12, 0.2], [-0.17, -1.24, 0.34], [0, -1.33, 0.4], [0.17, -1.24, 0.34], [0.27, -1.12, 0.2]].map((p) => vec(...p)), 0.011, gold), mesh(ball, gold, vec(0, -1.365, 0.425), [0.032, 0.04, 0.018]))
   }
-  for (const side of [-1, 1]) figure.add(arm(person, side, skin, shirt, trim))
+  for (const side of [-1, 1]) figure.add(arm(person, side, suit ? cloth('#1c1f27') : skin, shirt, trim))
   addLegs(figure, person)
 }
 
@@ -652,10 +670,10 @@ function arm(person, side, skin, shirt, trim) {
   upper.position.set(side * 0.545, -1.42, 0)
   upper.rotation.z = side * 0.24
   // Long black sleeves under a running shirt.
-  const covered = !person.hijab ? skin : person.run ? cloth('#1b1c21') : shirt
+  const covered = person.ski ? shirt : !person.hijab ? skin : person.run ? cloth('#1b1c21') : shirt
   const crease = (a, y) => 0.03 * Math.sin(y * 26 + Math.cos(a) * 2) * smooth(-0.1, -0.25, y)
   upper.add(loft([[-side * 0.1, 0.13, 0, 0.03, 0.05], [-side * 0.05, 0.085, 0, 0.12, 0.15], [-side * 0.01, -0.02, 0, 0.17, 0.19], [0, -0.2, 0, 0.19, 0.2], [0, -0.37, 0, 0.203, 0.205], [0, -0.385, 0, 0.17, 0.17]], shirt, { fold: crease }))
-  upper.add(mesh(new THREE.TorusGeometry(0.197, 0.014, 10, 48).rotateX(Math.PI / 2), trim, vec(0, -0.355, 0)))
+  if (!person.ski) upper.add(mesh(new THREE.TorusGeometry(0.197, 0.014, 10, 48).rotateX(Math.PI / 2), trim, vec(0, -0.355, 0)))
   // The baton of the relay.
   if (person.run && side === -1) hand.add(Object.assign(mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.52, 12), matte('#f1f2f4', 0.5), vec(0, -0.2, 0.09)).rotateX(Math.PI / 2), { name: 'baton' }))
   if (person.run?.logo) {
@@ -666,7 +684,11 @@ function arm(person, side, skin, shirt, trim) {
   upper.add(loft([[0, -0.3, 0, 0.135, 0.14], [0, -0.45, 0, 0.13, 0.135], [0, -0.56, 0, 0.122, 0.126]], covered), mesh(ball, covered, vec(0, -0.55, 0), [0.123, 0.123, 0.127]))
   lower.position.y = -0.55
   lower.rotation.z = -side * 0.12
-  lower.add(loft([[0, 0.02, 0, 0.122, 0.126], [0, -0.12, 0, 0.125, 0.128], [0, -0.28, 0, 0.1, 0.1], [0, -0.38, 0, 0.082, 0.078]], covered))
+  if (person.ski) {
+    // The sleeve of a thick jacket, down to the glove.
+    upper.add(loft([[0, -0.36, 0, 0.18, 0.18], [0, -0.42, 0, 0.19, 0.19], [0, -0.55, 0, 0.17, 0.175], [0, -0.64, 0, 0.12, 0.12]], covered))
+    lower.add(loft([[0, 0.06, 0, 0.12, 0.12], [0, -0.02, 0, 0.17, 0.175], [0, -0.16, 0, 0.18, 0.185], [0, -0.3, 0, 0.15, 0.15], [0, -0.37, 0, 0.12, 0.12]], covered))
+  } else lower.add(loft([[0, 0.02, 0, 0.122, 0.126], [0, -0.12, 0, 0.125, 0.128], [0, -0.28, 0, 0.1, 0.1], [0, -0.38, 0, 0.082, 0.078]], covered))
   hand.position.y = -0.4
   hand.add(loft([[0, 0.04, 0, 0.078, 0.07], [0, -0.03, 0, 0.1, 0.072], [0, -0.11, 0, 0.122, 0.07], [0, -0.17, 0, 0.115, 0.06], [0, -0.195, 0, 0.07, 0.03]], skin, { square: 2.4 }))
   // Four fingers and a thumb, a little bent.
@@ -693,9 +715,9 @@ function arm(person, side, skin, shirt, trim) {
 const HIP = -2.75
 
 function addLegs(figure, person) {
-  const kit = person.run, bare = kit && !person.hijab, dark = kit && matte('#191b22', 0.9)
+  const suit = person.ski, kit = person.run ?? suit, bare = person.run && !person.hijab, dark = kit && matte(suit?.pants ?? '#191b22', 0.9)
   const jeans = dark || new THREE.MeshStandardMaterial({ map: denim(), roughness: 0.95 }), stitch = dark || matte('#8fa9cf', 0.9), cuff = dark || matte('#6e8ab6', 0.95)
-  const white = new THREE.MeshPhysicalMaterial({ color: '#f4f4f2', roughness: 0.55, clearcoat: 0.15 }), sole = matte('#d9dce2', 0.8), grey = matte('#c9ccd3', 0.7), lace = matte('#ffffff', 0.8)
+  const white = new THREE.MeshPhysicalMaterial({ color: suit ? '#2a2e38' : '#f4f4f2', roughness: 0.55, clearcoat: 0.15 }), sole = matte('#d9dce2', 0.8), grey = matte('#c9ccd3', 0.7), lace = matte('#ffffff', 0.8)
   figure.add(loft([[0, -2.5, 0, 0.56, 0.41], [0, -2.72, 0, 0.55, 0.4], [0, -2.86, 0, 0.42, 0.33], [0, -2.9, 0, 0.2, 0.2]], jeans, { square: 2.3 }))
   for (const side of [-1, 1]) {
     // A leg that turns at the hip.
@@ -750,9 +772,10 @@ export function buildFigure(person, { simple = false, rough = false } = {}) {
   addFace(head, person)
   if (person.hijab) addHijab(head, person.hijab)
   else {
-    addHair(head, person.style, person.hair, !!person.cap)
+    addHair(head, person.style, person.hair, !!(person.cap || person.ski))
     if (person.cap) addCap(head, person.cap)
   }
+  if (person.ski) addHelmet(head, person.ski.helmet)
   addBeard(head, person)
   addGlasses(head, person)
   if (person.earrings) for (const side of [-1, 1]) head.add(mesh(new THREE.TorusGeometry(0.07, 0.014, 8, 24), new THREE.MeshStandardMaterial({ color: person.earrings, roughness: 0.25, metalness: 0.7 }), vec(side * 0.96, -0.3, 0.05)))

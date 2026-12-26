@@ -91,7 +91,9 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import java.time.Instant
 import java.time.LocalDateTime
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -116,7 +118,7 @@ class ScreensTest {
     private var poepen by mutableStateOf(be.industriaapp.data.PoepenGame())
     private val actions = UiActions(
         open = { opened += it }, email = {}, dial = {}, map = {}, share = {}, addToCalendar = {},
-        toggleSaved = { saved += it }, toggleDarkMode = { opened += "dark" }, changeSettings = { settings = it }, savePersonal = { personal += it }, setWiezen = { wiezen = it }, setPoepen = { poepen = it }, setRunBest = {}, setRunLaps = {}, setSongs = { songs = it }, deletePersonal = { opened += "delete $it" }, setMember = { opened += "member $it" }, eraseEverything = { opened += "erase" }, refresh = {}, connect = { _, link -> connected += link }, disconnect = {}, logOut = {}, refreshToledo = {}, logOutToledo = {},
+        toggleSaved = { saved += it }, toggleDarkMode = { opened += "dark" }, changeSettings = { settings = it }, savePersonal = { personal += it }, setWiezen = { wiezen = it }, setPoepen = { poepen = it }, rememberGame = { event, value -> opened += "$event $value" }, setSongs = { songs = it }, deletePersonal = { opened += "delete $it" }, setMember = { opened += "member $it" }, eraseEverything = { opened += "erase" }, refresh = {}, connect = { _, link -> connected += link }, disconnect = {}, logOut = {}, refreshToledo = {}, logOutToledo = {},
         openLink = { opened += it }, openFile = { _, _, file -> opened += file.name },
     )
 
@@ -578,21 +580,25 @@ class ScreensTest {
         compose.onNodeWithText("Finger picker").assertIsDisplayed()
     }
 
-    @Test fun runningGameOnlyForThePraesidium() {
+    @Test fun gamesWithTheFigures() {
+        // For everyone, also without a figure of their own.
         show(connectedState.copy(signUps = emptySet()), Tab.GAMES)
-        compose.onNodeWithText("Finger picker").assertIsDisplayed()
-        compose.onNodeWithText("Praesidium Run").assertDoesNotExist()
-    }
-
-    @Test fun runningGame() {
-        show(connectedState.copy(signUps = emptySet(), figure = "{}"), Tab.GAMES)
         shot("games-run")
-        compose.onNodeWithText("Praesidium Run").performClick()
-        compose.onNodeWithText("Finger picker").assertDoesNotExist()
+        for (name in listOf("Les Sybelles", "Praesidium Run")) {
+            compose.onNodeWithText(name).performClick()
+            compose.onNodeWithText("Finger picker").assertDoesNotExist()
+            compose.onNodeWithContentDescription("Back").performClick()
+        }
+        compose.onNodeWithText("Finger picker").assertIsDisplayed()
     }
 
-    @Test fun runningGameStartsWithTheFigureAndTheRecords() {
-        assertEquals("play({ look: {\"skin\":\"#fff\"}, team: [], \"best\":12,\"bestLaps\":25,\"lang\":\"en\",\"night\":true})", be.industriaapp.ui.RunGame("{\"skin\":\"#fff\"}", 12, 25, true, {}, {}).start("{}"))
+    @Test fun gamesStartWithTheFigureAndTheRecords() {
+        val told = mutableListOf<String>()
+        val game = be.industriaapp.ui.FigureGame("Name", "page", "play", "{\"skin\":\"#fff\"}", mapOf("best" to 12, "times" to JSONObject("""{"Vallons": 90000}""")), true) { event, value -> told += "$event $value" }
+        assertEquals("play({ look: {\"skin\":\"#fff\"}, team: [{\"id\":3}], \"best\":12,\"times\":{\"Vallons\":90000},\"lang\":\"en\",\"night\":true})", game.start("""{"team": [{"id": 3}]}"""))
+        assertTrue(be.industriaapp.ui.FigureGame("Name", "page", "ski", null, emptyMap(), false) { _, _ -> }.start("{}").startsWith("ski({ look: null, team: [], "))
+        game.tell("who", "3")
+        assertEquals(listOf("who 3"), told)
     }
 
     @Test fun noAdmin() {
@@ -651,6 +657,7 @@ class ScreensTest {
 
     @Test fun bomb() {
         show(fresh, Tab.GAMES)
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Ticking bomb"))
         compose.onNodeWithText("Ticking bomb").performClick()
         shot("bomb-ready")
         compose.mainClock.autoAdvance = false
@@ -742,6 +749,7 @@ class ScreensTest {
 
     @Test fun mexico() {
         show(fresh, Tab.GAMES)
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Mexico"))
         compose.onNodeWithText("Mexico").performClick()
         fun roll() {
             compose.onNodeWithText("Throw").performClick()

@@ -6,7 +6,7 @@ import { Course, barrier } from './course.js'
 import { JETON, KEG, LANE, ahead, jump, laps, move, newRun, score, slide, step } from './run.js'
 import { Shapes, drawn } from './shapes.js'
 import { Spiral } from './spiral.js'
-import { COUNT, RACERS, bubbles, racer, student } from './students.js'
+import { COUNT, RACERS, bubbles, characters, chooser, firstOf, racer, student, tellApp } from './students.js'
 
 const WORDS = {
   en: {
@@ -45,6 +45,8 @@ canvas { position: fixed; inset: 0; touch-action: none }
 #routes { display: flex; gap: 6px; margin: 0 0 12px; padding: 4px; border-radius: 26px; background: #ffffff1f }
 #card #routes button { min-height: 44px; font-size: 16px; border-radius: 22px; background: none }
 #card #routes button[aria-pressed=true] { background: #fff; color: #0b1020 }
+#card label { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; margin: 0 0 12px }
+#card select { font: inherit; width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; border-radius: 22px; border: 0; padding: 0 14px; background: #fff; color: #0b1020 }
 #card button { font: inherit; font-weight: 700; font-size: 18px; width: 100%; min-height: 52px; border: 0; border-radius: 26px; background: #d23850; color: #fff }
 [hidden] { display: none !important }`
 
@@ -184,8 +186,8 @@ function models(night) {
 
 // ---- The game ----
 
-/** Shows the game. `team` are the looks of the whole praesidium, for the relay. `best` is the record in points so far, and `bestLaps` the one of the 24-hour run in tenths of a lap; the app hears about a new one. False when this phone can't show 3D. */
-window.play = ({ look, team = [], best = 0, bestLaps = 0, lang = 'en', night = false }) => {
+/** Shows the game. `look` is the own figure of a praesidium member, and `team` are the looks of the whole praesidium. `who` is the id of the last one that was chosen. `best` is the record in points so far, and `bestLaps` the one of the 24-hour run in tenths of a lap; the app hears about a new one. False when this phone can't show 3D. */
+window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0, lang = 'en', night = false }) => {
   const words = WORDS[lang] ?? WORDS.en
   let renderer
   try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }) } catch { return false }
@@ -222,12 +224,27 @@ window.play = ({ look, team = [], best = 0, bestLaps = 0, lang = 'en', night = f
   /** The figure in its own shirt, or in Industria's grey running shirt. */
   const dress = (kit) => {
     if (parts) runner.remove(parts.figure)
-    parts = dressed[kit] ??= fitted(kit ? { ...look, run: KIT } : look, { simple: true })
+    parts = dressed[kit] ??= fitted(kit ? { ...me.look, run: KIT } : me.look, me.name, { simple: true })
     runner.add(parts.figure)
   }
   // The others of Industria in the relay, in another order each time. They're made while the start card is open, and wait in front of the stand.
-  const others = team.filter(({ id }) => id !== look.id).map((one) => [Math.random(), one]).sort(([a], [b]) => a - b).slice(0, MATES).map(([, one]) => one)
-  const mates = [], join = () => { if (mates.length < others.length) mates.push(fitted({ ...others[mates.length], run: KIT }, { rough: true })) }
+  const all = characters(look, team), mates = []
+  let me = firstOf(all, last), others
+  const invite = () => { others = all.filter((one) => one !== me).map((one) => [Math.random(), one]).sort(([a], [b]) => a - b).slice(0, MATES).map(([, one]) => one) }
+  const join = () => { if (mates.length < others.length) { const one = others[mates.length]; mates.push(fitted({ ...one.look, run: KIT }, one.name, { rough: true })) } }
+  invite()
+  /** Someone else runs. */
+  const become = (one) => {
+    me = one
+    tellApp('who', one.id)
+    for (const kit of Object.keys(dressed)) { if (parts === dressed[kit]) { runner.remove(parts.figure); parts = null } delete dressed[kit] }
+    waiting.clear(); leaving.clear()
+    if (parts) runner.remove(parts.figure)
+    parts = null
+    mates.length = 0
+    invite()
+    dress(!!route.kit)
+  }
   const waiting = new THREE.Group(), leaving = new THREE.Group()
   scene.add(waiting, leaving)
   let turnOf = 0, swapped = -99, beside = 0.8
@@ -279,13 +296,11 @@ window.play = ({ look, team = [], best = 0, bestLaps = 0, lang = 'en', night = f
     }
     return gone < 6 && live ? 1 - smooth(0, 6, gone) : 0
   }
-  function fitted(look, detail) {
+  function fitted(look, name, detail) {
     const figure = buildFigure(look, detail), eyes = []
     figure.traverse((o) => { o.castShadow = o.receiveShadow = false; if (o.name === 'eye') eyes.push(o) })
     figure.scale.setScalar(SCALE)
     figure.position.y = 3.6 * SCALE
-    // The first line on the shirt of the praesidium is their first name.
-    const name = look.name ?? (look.shirt ?? '').split('\n')[0].toLowerCase().replace(/^./, (letter) => letter.toUpperCase())
     return { name, figure, eyes, ...Object.fromEntries(['arm', 'armLeft', 'forearm', 'forearmLeft', 'hand', 'leg', 'legLeft', 'head', 'baton'].map((name) => [name, figure.getObjectByName(name)])) }
   }
   const dot = drawn(64, 64, (pen) => { const f = pen.createRadialGradient(32, 32, 4, 32, 32, 32); f.addColorStop(0, 'rgba(10,12,25,.6)'); f.addColorStop(1, 'rgba(10,12,25,0)'); pen.fillStyle = f; pen.fillRect(0, 0, 64, 64) })
@@ -411,7 +426,9 @@ window.play = ({ look, team = [], best = 0, bestLaps = 0, lang = 'en', night = f
       else for (const b of buttons) b.ariaPressed = String(b.textContent === words[to])
     } }))
     row.append(...buttons)
-    return row
+    const both = page('div')
+    both.append(row, chooser(all, me, lang, become))
+    return both
   }
   /** Goes to a route. Each one is made the first time it's needed. */
   function take(to) {
@@ -446,8 +463,7 @@ window.play = ({ look, team = [], best = 0, bestLaps = 0, lang = 'en', night = f
     const count = route.kit ? laps(run) : score(run), better = count > record(), event = route.kit ? 'laps' : 'best'
     if (better) {
       if (route.kit) bestLaps = count; else best = count
-      if (window.app) window.app[event](count)
-      else window.webkit?.messageHandlers?.[event]?.postMessage(count)
+      tellApp(event, count)
     }
     mode = better ? 'record' : 'over'
     // Room to stand up again.

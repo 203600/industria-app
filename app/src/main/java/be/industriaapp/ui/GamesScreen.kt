@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Casino
+import androidx.compose.material.icons.rounded.DownhillSkiing
 import androidx.compose.material.icons.rounded.FormatListNumbered
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.TheaterComedy
@@ -86,6 +87,7 @@ const val UNDERCOVER = "undercover"
 const val FOUR = "four"
 const val CHESS = "chess"
 const val RUN = "run"
+const val SKI = "ski"
 
 /** Games that go on when the student looks at another tab, but not after the app was closed. */
 class GamesState {
@@ -99,15 +101,15 @@ class GamesState {
     var chessOpponent by mutableStateOf(Opponent.PERSON)
 }
 
-/** [page] is the open game, or null for the list of games. [run] is only for the praesidium. */
+/** [page] is the open game, or null for the list of games. */
 @Composable
 fun GamesScreen(
     wiezen: WiezenGame, onWiezen: (WiezenGame) -> Unit, poepen: PoepenGame, onPoepen: (PoepenGame) -> Unit,
-    page: String?, games: GamesState, run: RunGame?, onPage: (String?) -> Unit,
+    page: String?, games: GamesState, figureGames: Map<String, FigureGame>, onPage: (String?) -> Unit,
 ) {
     if (page != null) BackHandler { onPage(null) }
-    when (page.takeIf { it != RUN || run != null }) {
-        RUN -> RunScreen(run!!) { onPage(null) }
+    when (page) {
+        RUN, SKI -> FigureGameScreen(figureGames.getValue(page)) { onPage(null) }
         PICKER -> PickerScreen { onPage(null) }
         WIEZEN -> WiezenScreen(wiezen, onWiezen) { onPage(null) }
         POEPEN -> PoepenScreen(poepen, onPoepen) { onPage(null) }
@@ -118,7 +120,8 @@ fun GamesScreen(
         CHESS -> ChessScreen(games.chess, games.chessOpponent, { games.chessOpponent = it }, { games.chess = it }) { onPage(null) }
         else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = screenPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { ScreenTitle(t("Games", "Spelletjes", "Jeux"), t("For Recup, your kot or a break between classes", "Voor in Recup, op kot of tussen de lessen", "Pour Recup, le kot ou entre deux cours")) }
-            if (run != null) item { GameCard(RUN_NAME, t("Run through Leuven with your own figure, dodge everything and collect Recup jetons. Only for the praesidium.", "Ren door Leuven met je eigen figuur, ontwijk alles en verzamel jetons van de Recup. Alleen voor het praesidium.", "Cours dans Louvain avec ta propre figurine, évite tout et ramasse des jetons du Recup. Réservé au praesidium."), Icons.AutoMirrored.Rounded.DirectionsRun, Navy) { onPage(RUN) } }
+            item { GameCard(SKI_NAME, t("Ski down the real slopes of Les Sybelles as someone from the praesidium.", "Ski van de echte pistes van Les Sybelles als iemand van het praesidium.", "Dévale les vraies pistes des Sybelles avec quelqu'un du praesidium."), Icons.Rounded.DownhillSkiing, NavyBright) { onPage(SKI) } }
+            item { GameCard(RUN_NAME, t("Run up the spiral or in the 24-hour run as someone from the praesidium, and dodge everything.", "Ren de spiraal op of in de 24 urenloop als iemand van het praesidium, en ontwijk alles.", "Cours dans la spirale ou aux 24 heures avec quelqu'un du praesidium, et évite tout."), Icons.AutoMirrored.Rounded.DirectionsRun, LogoRed) { onPage(RUN) } }
             item { GameCard(t("Finger picker", "Vingerkiezer", "Doigt au hasard"), t("Everyone puts a finger on the screen, and the app picks someone, makes teams or decides the order.", "Iedereen legt een vinger op het scherm en de app kiest iemand, maakt teams of bepaalt de volgorde.", "Chacun pose un doigt sur l'écran, et l'appli choisit quelqu'un, forme des équipes ou décide de l'ordre."), Icons.Rounded.TouchApp, LogoRed) { onPage(PICKER) } }
             item { GameCard(t("Wiezen", "Wiezen", "Whist (wiezen)"), t("Keeps the score of kleurenwiezen or plain wiezen, with your own points.", "Houdt de punten bij van kleurenwiezen of gewoon wiezen, met je eigen puntentelling.", "Compte les points du whist à la couleur ou classique, avec tes propres valeurs."), Icons.Rounded.Style, NavyBright) { onPage(WIEZEN) } }
             item { GameCard(t("Oh Hell", "Boerenbridge", "L'ascenseur"), t("Say how many tricks you will win. The app keeps the score.", "Zeg hoeveel slagen je gaat halen. De app houdt de punten bij.", "Annonce combien de plis tu vas faire. L'appli compte les points."), Icons.Rounded.FormatListNumbered, LogoRed) { onPage(POEPEN) } }

@@ -77,6 +77,10 @@ data class AppState(
     val runBest: Int = 0,
     /** The record of the 24-hour run, in tenths of a lap. */
     val runLaps: Int = 0,
+    /** The best time on each ski slope, as the ski game writes it. */
+    val skiTimes: String = "{}",
+    /** The number of the figure that was last chosen for a game, or -1. */
+    val character: Int = -1,
     val poepen: PoepenGame = PoepenGame(),
     /** From KU Loket, also the ones that are over. */
     val loketExams: List<Exam> = emptyList(),
@@ -126,6 +130,8 @@ class AppModel(application: Application) : AndroidViewModel(application) {
             wiezen = store.wiezen,
             runBest = store.runBest,
             runLaps = store.runLaps,
+            skiTimes = store.skiTimes,
+            character = store.character,
             poepen = store.poepen,
             loketExams = store.exams,
             songs = store.songs,
@@ -163,9 +169,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         // A new version of the app can show things that the old one didn't load.
         val newVersion = store.refreshedBy != version
         store.refreshedBy = version
-        // The praesidium runs along in the game, but an older figure can't open the others.
-        val alone = state.value.figure?.let { Figure.team(it, figures()) == null } == true
-        if (newVersion || alone || updated == null || Duration.between(updated, Instant.now()) > Duration.ofHours(6)) {
+        if (newVersion || updated == null || Duration.between(updated, Instant.now()) > Duration.ofHours(6)) {
             refresh(quiet = true)
         }
         checkForUpdate()
@@ -340,14 +344,15 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         mutable.update { it.copy(poepen = game) }
     }
 
-    fun setRunBest(points: Int) {
-        store.runBest = points
-        mutable.update { it.copy(runBest = points) }
-    }
-
-    fun setRunLaps(laps: Int) {
-        store.runLaps = laps
-        mutable.update { it.copy(runLaps = laps) }
+    /** What a game with the figures wants to remember, see FigureGame. */
+    fun remember(event: String, value: String) {
+        when (event) {
+            "best" -> store.runBest = value.toInt()
+            "laps" -> store.runLaps = value.toInt()
+            "ski" -> store.skiTimes = value
+            "who" -> store.character = value.toInt()
+        }
+        mutable.update { it.copy(runBest = store.runBest, runLaps = store.runLaps, skiTimes = store.skiTimes, character = store.character) }
     }
 
     fun setWiezen(game: WiezenGame) {
