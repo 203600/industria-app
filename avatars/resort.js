@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import picture from './heights.png'
 import data from './resort.json'
-import { EDGE, HALF, dice } from './slope.js'
+import { EDGE, GAP, HALF, Way, dice } from './slope.js'
 import { Shapes, drawn } from './shapes.js'
 
 export const { runs, lifts, chalets, labels, hotel, step: STEP } = data
@@ -38,50 +38,10 @@ export function height(x, z) {
 }
 const forest = (x, z) => woods[Math.round(spot(z, high)) * wide + Math.round(spot(x, wide))]
 
-/** The way down: a point every GAP metres with its height, direction and bend. */
-const GAP = 4
-export class Way {
-  constructor(run) {
-    const points = pairs(run.line), at = []
-    let rest = 0
-    for (let i = 1; i < points.length; i++) {
-      const [ax, az] = points[i - 1], [bx, bz] = points[i], long = Math.hypot(bx - ax, bz - az)
-      for (; rest < long; rest += GAP) at.push([ax + (bx - ax) * rest / long, az + (bz - az) * rest / long])
-      rest -= long
-    }
-    const soft = (values, wide) => values.map((_, i) => { let sum = 0, all = 0; for (let k = -wide * 2; k <= wide * 2; k++) { const w = Math.exp(-((k / wide) ** 2)), j = Math.max(0, Math.min(values.length - 1, i + k)); sum += values[j] * w; all += w } return sum / all })
-    this.half = HALF[run.color]
-    this.x = soft(at.map(([x]) => x), 4)
-    this.z = soft(at.map(([, z]) => z), 4)
-    this.y = soft(this.x.map((x, i) => height(x, this.z[i])), 4)
-    this.count = at.length
-    this.long = (this.count - 1) * GAP
-    this.turn = this.x.map((_, i) => { const a = Math.max(0, i - 1), b = Math.min(this.count - 1, i + 1); return Math.atan2(this.x[b] - this.x[a], this.z[b] - this.z[a]) })
-  }
-
-  slope(s) { const i = Math.max(1, Math.min(this.count - 2, Math.round(s / GAP))); return (this.y[i - 1] - this.y[i + 1]) / (2 * GAP) }
-  bend(s) { const i = Math.max(1, Math.min(this.count - 2, Math.round(s / GAP))), d = this.turn[i + 1] - this.turn[i - 1]; return Math.atan2(Math.sin(d), Math.cos(d)) / (2 * GAP) }
-
-  /** The place `s` metres down and `side` metres to the right of the middle, seen by the skier. */
-  at(s, side = 0) {
-    const u = Math.max(0, Math.min(this.count - 1.001, s / GAP)), i = Math.floor(u), t = u - i, d = this.turn[i + 1] - this.turn[i], turn = this.turn[i] + Math.atan2(Math.sin(d), Math.cos(d)) * t
-    const over = s - Math.max(0, Math.min(this.long, s)), mix = (list) => list[i] + (list[i + 1] - list[i]) * t
-    return { x: mix(this.x) - Math.cos(turn) * side + Math.sin(turn) * over, z: mix(this.z) + Math.sin(turn) * side + Math.cos(turn) * over, y: mix(this.y), turn }
-  }
-
-  /** How far down and how far to the right of the middle a place is. */
-  project(x, z) {
-    let best = 1e12, k = 0
-    for (let i = 0; i < this.count; i++) { const d = (x - this.x[i]) ** 2 + (z - this.z[i]) ** 2; if (d < best) { best = d; k = i } }
-    const dx = x - this.x[k], dz = z - this.z[k], s = Math.sin(this.turn[k]), c = Math.cos(this.turn[k])
-    return { s: Math.max(0, Math.min(this.long, k * GAP + dx * s + dz * c)), x: dz * s - dx * c, far: Math.sqrt(best) }
-  }
-}
-
 /** All the ways together. */
 class Net {
   constructor() {
-    this.ways = runs.map((run) => new Way(run))
+    this.ways = runs.map((run) => new Way(pairs(run.line), HALF[run.color], height))
     this.cells = new Map()
     this.ways.forEach((way, w) => way.x.forEach((x, i) => { const key = Math.floor(x / 64) * 4096 + Math.floor(way.z[i] / 64); this.cells.has(key) ? this.cells.get(key).push([w, i]) : this.cells.set(key, [[w, i]]) }))
   }

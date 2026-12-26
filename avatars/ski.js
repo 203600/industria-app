@@ -6,7 +6,7 @@ import { buildFigure } from './figure.js'
 import { COLORS, GAPS, Mountain, chalets, height, hotel, lifts, load, runs } from './resort.js'
 import { Shapes, drawn } from './shapes.js'
 import { SkiMap } from './skimap.js'
-import { newRide, step } from './slope.js'
+import { change, newRide, step } from './slope.js'
 import { PICKER, characters, firstOf, inSuit, picker, tellApp } from './students.js'
 
 const WORDS = {
@@ -65,7 +65,6 @@ const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 
 // Slopes with the same name get a number.
 const seen = {}, keys = runs.map(({ name }) => { seen[name] = (seen[name] ?? 0) + 1; return seen[name] > 1 ? `${name} ${seen[name]}` : name }), named = new Set(runs.map(({ name }) => name).filter(Boolean)).size
-const rideOn = (way, start) => newRide({ long: way.long, half: way.half, slope: (s) => way.slope(s), bend: (s) => way.bend(s) }, start)
 
 /** One ski, in the size of the figure. */
 function skis(color, side) {
@@ -189,7 +188,7 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
 
   // `spot` is where the figure is: its place, the direction it looks in, and how fast it goes.
   let mountain, map, net, way, ride, rope, along = 0, mode = 'loading', at = -1, skied = 0, target = null, offered = '', clocks = 0, since = 0, steer = 0, slow = 0, told = 0, lean = 0, drag = 0, swiping, free = 300, up2 = 0, text = '', back = null, drawnAt = 0
-  let side = 1, stopping = 0, plough = 0, tuck = 0
+  let side = 1, stopping = 0, plough = 0, tuck = 0, pushing = 0, tilt = 0, slant = 0, view = 0, far = 0
   const spot = { x: hotel[0], z: hotel[1], turn: 0, v: 0 }, from = new THREE.Vector3(0, 1e9, 0), to = new THREE.Vector3(), plates = new Map()
   let door = null
 
@@ -313,7 +312,7 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
     way = net.ways[i]
     at = i
     skied = 0
-    ride = rideOn(way, { s: Math.max(4, s) })
+    ride = newRide(way, { s: Math.max(4, s) })
     const here = way.at(ride.s)
     if (Math.hypot(here.x - spot.x, here.z - spot.z) > 60 || from.y > 1e8) { from.y = 1e9; prints.length = 0; mountain.follow(here.x, here.z, true) }
     steer = wanted = 0
@@ -324,11 +323,8 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
   }
   /** Goes on to another slope without stopping. */
   function turnTo(i, s) {
-    const here = way.at(ride.s, ride.x), go = here.turn - ride.turn, next = net.ways[i]
-    let place = next.project(here.x, here.z)
-    if (s !== undefined && Math.abs(place.s - s) > 60) place = { s, x: 0 }
-    ride = rideOn(next, { s: place.s, x: place.x, v: ride.v, turn: Math.max(-1.4, Math.min(1.4, angle(next.at(place.s).turn - go))) })
-    way = next
+    way = net.ways[i]
+    change(ride, way, s ?? way.project(ride.x, ride.z).s)
     at = i
     skied = 0
     target = null
@@ -447,16 +443,16 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
         if (home) return start()
         if (lift !== undefined) return board(lift)
         turnTo(run, on)
-      } else if (Math.abs(ride.x) > ride.half) {
+      } else if (Math.abs(ride.side) > ride.room + 1 && ride.since > 1.5) {
         // Steered onto the slope next to this one.
-        const { x, z } = way.at(ride.s, ride.x), other = net.snow(x, z, net.around(Math.floor(x / 64), Math.floor(z / 64)))
+        const { x, z } = ride, other = net.snow(x, z, net.around(Math.floor(x / 64), Math.floor(z / 64)))
         if (other.on >= 0 && other.on !== at && other.inside > 1.5 && net.ways[other.on].long - net.ways[other.on].project(x, z).s > 60) turnTo(other.on)
       }
       if (ride.over) finish()
       if (mode !== 'ski') return
       signs()
     }
-    if (mode === 'ski' || mode === 'paused' && at >= 0) { const here = way.at(ride.s, ride.x); Object.assign(spot, { x: here.x, z: here.z, turn: here.turn - ride.turn, v: ride.v }) }
+    if (mode === 'ski' || mode === 'paused' && at >= 0) Object.assign(spot, { x: ride.x, z: ride.z, turn: ride.go, v: ride.v })
     if (mode === 'lift') {
       // Much faster than the real lift, and gently at the start and the end.
       speed = Math.min(Math.max(12, rope.long / 13), 6 + since * 25, 6 + (rope.long - along) * 0.7) * time
@@ -480,40 +476,48 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
     const e = 0.9, fx = Math.sin(go), fz = Math.cos(go), front = mountain.ground(x + fx * e, z + fz * e), behind = mountain.ground(x - fx * e, z - fz * e), right = mountain.ground(x - fz * e, z + fx * e), left = mountain.ground(x + fz * e, z - fx * e)
     const pitch = Math.atan2(behind - front, 2 * e), carving = mode === 'ski'
     roll = Math.atan2(left - right, 2 * e)
+    tilt = near(tilt, pitch, 12, time)
+    slant = near(slant, roll, 12, time)
     lean = near(lean, carving ? ride.lean : 0, 8, time)
     // Braking: fast with the skis across, slowly with the tips together. Going faster: crouched.
     if (lean) side = Math.sign(lean)
     stopping = near(stopping, carving && push < 0 && ride.v > 6 ? 1 : 0, 9, time)
     plough = near(plough, carving && push < 0 && ride.v <= 6 ? 1 : 0, 9, time)
-    tuck = near(tuck, carving && push > 0 && ride.v > 7 ? 1 : 0, 7, time)
+    tuck = near(tuck, carving && push > 0 && ride.v > 7 ? 1 : 0, 5, time)
     if (finger === null || mode !== 'start') drag = near(drag, 0, 9, time)
-    const carve = Math.abs(lean), still = mode === 'start', { figure, arm, armLeft, forearm, forearmLeft, leg, legLeft, head, eyes, skis: on } = parts
+    const carve = Math.abs(lean), still = mode === 'start', { figure, arm, armLeft, forearm, forearmLeft, hand, handLeft, leg, legLeft, head, eyes, skis: on } = parts
     // At the hotel you see the figure from the front, with the hotel behind it.
     const aside = still ? drag : 0
     player.position.set(x - Math.cos(go) * aside, hanging ? seat.y - 2.55 - FEET - leg.position.y * SCALE : still ? ground : Math.max(ground, (front + behind) / 2) + (riding && rope.kind === 'carpet' ? 0.25 : 0), z + Math.sin(go) * aside)
-    player.rotation.set(hanging || still ? 0 : pitch, go, hanging || still ? 0 : roll * 0.7)
+    player.rotation.set(hanging || still ? 0 : tilt, go, hanging || still ? 0 : slant * 0.7)
     body.rotation.set(0, -side * stopping * 1.15, lean * 0.42 + side * stopping * 0.16)
-    const crouch = still || riding ? 0.05 : Math.min(0.5, 0.18 + ride.v * 0.011) + tuck * 0.8 + stopping * 0.1, sit = hanging ? 0.95 : 0, foot = (FEET + leg.position.y * SCALE)
-    // The body leans to the front over the feet, which stay flat on the skis.
-    figure.rotation.x = crouch * 0.75
-    figure.position.set(0, FEET * Math.cos(crouch * 0.75), -FEET * Math.sin(crouch * 0.75) * 0.55)
-    leg.rotation.x = legLeft.rotation.x = -crouch * 0.75 - sit
+    const crouch = still || riding ? 0.05 : Math.min(0.5, 0.18 + ride.v * 0.011) + stopping * 0.1, sit = hanging ? 0.95 : 0, foot = (FEET + leg.position.y * SCALE)
+    // The body leans to the front over the feet, which stay in the bindings. Crouching bends the knees: the legs get shorter and the hips go back.
+    const bow = crouch * 0.75 + tuck * 0.34, knees = 1 - (crouch - 0.05) * 0.35 - tuck * 0.22 - stopping * 0.1, back = sit ? 0 : -crouch * 0.35 - tuck * 0.35, hip = foot * knees
+    figure.rotation.x = bow
+    leg.rotation.x = legLeft.rotation.x = back - bow - sit
+    leg.scale.y = legLeft.scale.y = sit ? 1 : knees
+    if (sit) figure.position.set(0, FEET, 0)
+    else figure.position.set(0, hip * Math.cos(back) - leg.position.y * SCALE * Math.cos(bow), hip * Math.sin(back) - leg.position.y * SCALE * Math.sin(bow))
     for (const [one, at] of [[on.children[0], -1], [on.children[1], 1]]) { one.rotation.y = -at * plough * 0.3; one.position.x = at * plough * 0.42 * SCALE }
     for (const one of [leg, legLeft]) one.rotation.z = Math.sign(one.position.x) * plough * 0.17
     on.rotation.x = -sit * 0.35
     on.position.set(0, sit ? foot * (1 - Math.cos(sit)) + FEET * Math.cos(sit * 0.35) : FEET, sit ? foot * Math.sin(sit) - FEET * Math.sin(sit * 0.35) : 0)
-    head.rotation.set(-crouch * 0.55, lean * -0.3, 0)
-    const poling = carving && push >= 0 && ride.v < (push ? 8 : 4.6) ? Math.sin(clocks * 7) * 0.5 : 0, wave = still ? smooth(0.4, 0.8, clocks % 5) * smooth(2.4, 2, clocks % 5) : 0
+    head.rotation.set(-bow * 0.72, lean * -0.3, 0)
+    pushing = near(pushing, carving && push >= 0 && ride.v < (push ? 8 : 4.6) ? 1 : 0, 6, time)
+    const poling = pushing * Math.sin(clocks * 7) * 0.5, wave = still ? smooth(0.4, 0.8, clocks % 5) * smooth(2.4, 2, clocks % 5) : 0
     arm.rotation.set(-0.5 - crouch * 0.6 + poling - tuck * 0.5 - wave * 1.6, 0, -0.5 - carve * 0.3 - wave * 0.5); armLeft.rotation.set(-0.5 - crouch * 0.6 + poling - tuck * 0.5, 0, 0.5 + carve * 0.3)
     forearm.rotation.x = -0.85 - poling * 0.5 + wave * (0.5 + 0.3 * Math.sin(clocks * 11)); forearmLeft.rotation.x = -0.85 - poling * 0.5
+    // Crouched, the poles point back.
+    for (const one of [hand, handLeft]) one.rotation.x = (one.userData.turn ??= one.rotation.x) + tuck * 1.05
     const blink = Math.max(0, 1 - Math.abs((clocks * 1000 % 3700) - 110) / 90)
     for (const eye of eyes) eye.scale.y = 1 - blink * 0.88
     player.visible = !(riding && rope.kind === 'cabin')
     below.visible = !hanging
     below.position.set(player.position.x, ground, player.position.z)
-    below.rotation.set(still ? 0 : pitch, go, 0)
+    below.rotation.set(still ? 0 : tilt, go, 0)
     if (carving && time) {
-      const deep = Math.abs(ride.x) > ride.half
+      const deep = Math.abs(ride.side) > ride.room
       if (ride.v > 5) spray(Math.random() < (deep || stopping > 0.4 ? 1 : carve * 1.8) ? (deep || stopping > 0.4 ? 4 : 2) : 0, x - fx * 0.5, ground, z - fz * 0.5, fx * ride.v * 0.45 + fz * lean * 5, fz * ride.v * 0.45 - fx * lean * 5, 2.2)
       const last = prints[0]
       if (!last || Math.hypot(last[0] - x, last[2] - z) > 0.55) print(x, ground, z, go, false)
@@ -528,19 +532,22 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
       cx = x + Math.sin(turn) * off; cz = z + Math.cos(turn) * off; cy = Math.max(mountain.ground(cx, cz) + 0.9, ground + 0.2)
       to.set(x, ground + 1.3, z)
     } else {
-      const next = carving || !riding ? way.at(Math.min(ride.long + 25, ride.s + 13), ride.x * 0.55) : { x: x + fx * 30, z: z + fz * 30 }, line = Math.atan2(next.x - x, next.z - z), off = riding ? 9 : 7.4
-      cx = x - Math.sin(line) * off; cz = z - Math.cos(line) * off
-      const floor = mountain.ground(cx, cz)
+      // The camera looks down the slope, turns gently, and always stays right behind the figure.
+      const next = riding ? null : way.at(ride.s + 10 + ride.v * 0.5, ride.side * 0.6), line = riding ? go : Math.atan2(next.x - x, next.z - z), off = riding ? 9 : 7.4
+      view = from.y > 1e8 ? line : view + angle(line + angle(go - line) * 0.35 - view) * (1 - Math.exp(-3.2 * time))
+      const dx = Math.sin(view), dz = Math.cos(view)
+      cx = x - dx * off; cz = z - dz * off
+      const floor = mountain.ground(cx, cz), aim = riding ? player.position.y + 1.5 + (rope.top.at(-1)[1] - rope.top[0][1]) / rope.long * 22 : mountain.ground(x + dx * 13, z + dz * 13) + 0.6
       cy = Math.max(floor + 1.5, player.position.y + (riding ? 4.6 : 4.3 + (floor - ground) * 0.55))
-      to.set(next.x, riding ? player.position.y + 1.5 + (rope.top.at(-1)[1] - rope.top[0][1]) / rope.long * 22 : mountain.ground(next.x, next.z) + 0.6, next.z)
+      far = from.y > 1e8 ? aim : near(far, aim, 9, time)
+      to.set(x + dx * (riding ? 30 : 13), far, z + dz * (riding ? 30 : 13))
     }
     if (from.y > 1e8) from.set(cx, cy, cz)
-    const quick = riding ? 14 : 9
-    from.set(near(from.x, cx, quick, time), near(from.y, cy, quick, time), near(from.z, cz, quick, time))
+    if (still) from.set(near(from.x, cx, 9, time), near(from.y, cy, 9, time), near(from.z, cz, 9, time)); else from.set(cx, near(from.y, cy, 10, time), cz)
     camera.position.copy(from)
     camera.lookAt(to)
     // The faster, the wider you look.
-    wide = near(wide, carving ? smooth(9, 27, ride.v) * 13 : 0, 2, time)
+    wide = near(wide, carving ? smooth(9, 28, ride.v) * 12 + tuck * 5 : 0, 2, time)
     camera.fov = lens + wide
     up2 = still ? (innerHeight - free) / 2 : near(up2, 0, 5, time)
     if (Math.abs(up2) > 0.5) camera.setViewOffset(innerWidth, innerHeight, 0, up2, innerWidth, innerHeight); else camera.clearViewOffset()
