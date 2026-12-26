@@ -1,4 +1,4 @@
-// Sky, the dog on the spiral of Groep T. Made from two photos: black, with a white stripe on the head, a white collar and white front legs.
+// Skye, the dog on the spiral of Groep T. Made from two photos: black, with a white stripe on the head, a white collar and white front legs.
 import * as THREE from 'three'
 import { Shapes, drawn } from './shapes.js'
 
@@ -25,7 +25,7 @@ function fur([rx, ry, rz], at, white, { shaggy = 0.03, turn = [0, 0, 0] } = {}) 
 }
 const black = () => 0, white = () => 1
 
-export class Sky {
+export class Skye {
   constructor(name) {
     const hair = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), shiny = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.18 })
     const part = (at, ...furs) => { const g = new THREE.Group(); g.position.set(...at); for (const one of furs) g.add(new THREE.Mesh(one, hair)); return g }

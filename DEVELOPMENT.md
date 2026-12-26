@@ -66,7 +66,7 @@ app can't be updated on phones that already have it.
 names, for the games, and each figure once more, locked with the full name of its owner, so the app can show members their
 own. The list with full names isn't in this repository.
 
-The first page also has Praesidium Run: `run.js` has the rules, `game.js` draws it, `spiral.js` makes the spiral of Groep T, `sky.js` the dog that clears the way, `course.js` the course of the 24-hour run and `students.js` the made-up students and runners. `node --test run.test.mjs` plays 60 runs on each route
+The first page also has Praesidium Run: `run.js` has the rules, `game.js` draws it, `spiral.js` makes the spiral of Groep T, `skye.js` the dog that clears the way, `course.js` the course of the 24-hour run and `students.js` the made-up students and runners. `node --test run.test.mjs` plays 60 runs on each route
 to check that there's always a way through.
 
 The second page is the ski game: `slope.js` has the rules, `ski.js` draws it, `resort.js` makes the mountains, `park.js` the snowpark, boardercross and moguls, `route.js` and `planner.js` the navigator, and `skimap.js` the

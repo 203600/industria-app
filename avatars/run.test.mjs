@@ -95,7 +95,7 @@ test('a keg comes with enough jetons and takes one hit', () => {
   assert.equal(score(run), Math.floor(run.z) + (KEG + 1) * 5)
 })
 
-test('Sky takes everything away for a while, and then you have to look out again', () => {
+test('Skye takes everything away for a while, and then you have to look out again', () => {
   const things = Array.from({ length: 40 }, (_, i) => ({ lane: i % 3 - 1, kind: ['block', 'low', 'high', 'other'][i % 4], z: 12 + i * 4 })).flatMap((thing) => [-1, 0, 1].map((lane) => ({ ...thing, lane })))
   const run = Object.assign(newRun(seeded(1)), { planned: 1e9, sky: { lane: 0, z: 5 }, things, coins: [{ lane: 0, z: 20, y: 0.75 }] }), seen = []
   let seconds = 0
@@ -105,7 +105,7 @@ test('Sky takes everything away for a while, and then you have to look out again
   assert.ok(seconds > SKY + 1 && seconds < SKY + 3, `${seconds}`)
 })
 
-test('Sky comes back now and then, away from what is in the way, and never in a relay', () => {
+test('Skye comes back now and then, away from what is in the way, and never in a relay', () => {
   for (let seed = 1; seed <= 20; seed++) {
     const run = newRun(seeded(seed)), relay = newRun(seeded(seed), { jetons: false }), at = new Set()
     for (; run.z < 4000; run.over = false) {
