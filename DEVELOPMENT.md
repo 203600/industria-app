@@ -53,6 +53,9 @@ Actions. The shared file in `downloads/` is a release build:
 
     ./gradlew assembleRelease -PindustriaStoreFile=... -PindustriaStorePassword=... -PindustriaKeyAlias=industria
 
+`versions.json` holds the newest build number and version of both apps. The apps read it to tell students about an
+update, so change it in the same commit as the files in `downloads/`.
+
 Keep the signing key private and backed up. It must not go in this repository, and without it the
 app can't be updated on phones that already have it.
 

@@ -112,7 +112,8 @@ Done! You can turn **Allow from this source** off again. Next: [set up the app](
 
 ### Update or remove on Android
 
-The app doesn't update by itself. To update, do steps 1, 2 and 4 again. Don't remove the old app first, so
+The app tells you on **Home** when there is a newer version, but it doesn't update by itself. Older versions keep
+working. To update, do steps 1, 2 and 4 again. Don't remove the old app first, so
 that you keep your settings and your own agenda items.
 
 To remove it, press and hold the app icon and tap **Uninstall**. This also deletes everything the app stored.
@@ -299,6 +300,9 @@ A short tour shows you around the first time. You can skip it.
 
 **Do I have to be a member of Industria?** No. Toledo, the agenda, Alma and the games work without an Industria account.
 
+**My courses can't be reached.** Sometimes the part of Toledo with the courses is down, while its start page still works.
+Tap **Try again** later, or open the start page from the app.
+
 **My courses or timetable are gone.** KU Leuven logs you out after a while. Log in again in the **Toledo** tab.
 
 **A file or knowledge clip doesn't open.** Tap **Open this in Toledo** at the bottom of that page.
@@ -321,6 +325,7 @@ GitHub account for that.
 - **Your data:** there is no server behind the app, so your timetable, grades and agenda items aren't sent to its
   makers. They stay on your phone, and removing the app deletes them.
 - **Your phone's calendar:** the app only reads the calendars that you choose, and doesn't send them anywhere.
+- **Updates:** the app asks GitHub, where this page is, for the newest version number. It doesn't send anything about you.
 - **Downloads:** only install the app from this page.
 - **The code:** all of it is on this page. [How the app works](DEVELOPMENT.md) explains where it gets its information.
 
