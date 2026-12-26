@@ -42,7 +42,8 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 
 **Games**
 
-- **Les Sybelles:** ski down the 121 real slopes of the ski resort, picked on a map. It doesn't show which slopes are open.
+- **Les Sybelles:** get to know the ski resort before the ski trip. You start at the hotel, ski down the 118 real slopes, choose
+  where to go where they part, and take the real lifts. It doesn't show which slopes are open.
 - **Praesidium Run:** run up the spiral of Groep T, or around the course of the 24-hour run, where you hand the baton to
   someone else every lap. In both games, you choose who of the praesidium you are.
 - **Finger picker:** everyone puts a finger on the screen, and the app picks someone, makes teams or decides the order.

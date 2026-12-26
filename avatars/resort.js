@@ -5,8 +5,8 @@ import data from './resort.json'
 import { EDGE, HALF, dice } from './slope.js'
 import { Shapes, drawn } from './shapes.js'
 
-export const { runs, lifts, chalets, labels, step: STEP } = data
-export const COLORS = { green: '#12954a', blue: '#2563c9', red: '#d8232f', black: '#15171c' }
+export const { runs, lifts, chalets, labels, hotel, step: STEP } = data
+export const COLORS = { green: '#12954a', blue: '#2563c9', red: '#d8232f', black: '#15171c', link: '#6b7487' }
 export const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 export const pairs = (line) => Array.from({ length: line.length / 2 }, (_, i) => [line[i * 2], line[i * 2 + 1]])
 
@@ -53,17 +53,12 @@ export class Way {
     this.half = HALF[run.color]
     this.x = soft(at.map(([x]) => x), 4)
     this.z = soft(at.map(([, z]) => z), 4)
-    // It never goes up: small bumps on the way are cut off.
-    let low = Infinity
-    this.y = soft(this.x.map((x, i) => low = Math.min(low - GAP * 0.015, height(x, this.z[i]))), 4)
+    this.y = soft(this.x.map((x, i) => height(x, this.z[i])), 4)
     this.count = at.length
     this.long = (this.count - 1) * GAP
     this.turn = this.x.map((_, i) => { const a = Math.max(0, i - 1), b = Math.min(this.count - 1, i + 1); return Math.atan2(this.x[b] - this.x[a], this.z[b] - this.z[a]) })
-    this.cells = new Map()
-    this.x.forEach((x, i) => { const key = this.cell(x, this.z[i]); this.cells.has(key) ? this.cells.get(key).push(i) : this.cells.set(key, [i]) })
   }
 
-  cell(x, z) { return Math.floor(x / 64) * 4096 + Math.floor(z / 64) }
   slope(s) { const i = Math.max(1, Math.min(this.count - 2, Math.round(s / GAP))); return (this.y[i - 1] - this.y[i + 1]) / (2 * GAP) }
   bend(s) { const i = Math.max(1, Math.min(this.count - 2, Math.round(s / GAP))), d = this.turn[i + 1] - this.turn[i - 1]; return Math.atan2(Math.sin(d), Math.cos(d)) / (2 * GAP) }
 
@@ -74,25 +69,45 @@ export class Way {
     return { x: mix(this.x) - Math.cos(turn) * side + Math.sin(turn) * over, z: mix(this.z) + Math.sin(turn) * side + Math.cos(turn) * over, y: mix(this.y), turn }
   }
 
-  /** What's close to the square of 64 metres at i, j. */
-  around(i, j) { const all = []; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) all.push(...this.cells.get((i + a) * 4096 + j + b) ?? []); return all }
-
-  /** The height of the snow, how far from the middle of the slope, and how far down. */
-  snow(x, z, near) {
-    let best = 1e9, side = 99, along = 0, sum = 0, all = 0
-    for (const i of near) {
-      const dx = x - this.x[i], dz = z - this.z[i], d = dx * dx + dz * dz
-      if (d > 3600) continue
-      const s = Math.sin(this.turn[i]), c = Math.cos(this.turn[i]), on = dx * s + dz * c, w = 1 / (d + 9) ** 2
-      sum += w * (this.y[i] - this.slope(i * GAP) * Math.max(-8, Math.min(8, on))); all += w
-      if (d < best) { best = d; side = dz * s - dx * c; along = i * GAP + on }
-    }
-    const off = Math.min(Math.sqrt(best), Math.abs(side) + (best > 64 ? 1 : 0)), rough = smooth(this.half, this.half + 9, off)
-    const y = height(x, z) + rough * 0.55 * (Math.sin(x * 0.31) * Math.cos(z * 0.27) + Math.sin(x * 0.13 + z * 0.17))
-    return { y: all ? y + (sum / all - y) * (1 - smooth(this.half + 1, this.half + 24, Math.sqrt(best))) : y, side: best > 900 ? Math.sign(side) * 99 : side, along }
+  /** How far down and how far to the right of the middle a place is. */
+  project(x, z) {
+    let best = 1e12, k = 0
+    for (let i = 0; i < this.count; i++) { const d = (x - this.x[i]) ** 2 + (z - this.z[i]) ** 2; if (d < best) { best = d; k = i } }
+    const dx = x - this.x[k], dz = z - this.z[k], s = Math.sin(this.turn[k]), c = Math.cos(this.turn[k])
+    return { s: Math.max(0, Math.min(this.long, k * GAP + dx * s + dz * c)), x: dz * s - dx * c, far: Math.sqrt(best) }
   }
 }
 
+/** All the ways together. */
+class Net {
+  constructor() {
+    this.ways = runs.map((run) => new Way(run))
+    this.cells = new Map()
+    this.ways.forEach((way, w) => way.x.forEach((x, i) => { const key = Math.floor(x / 64) * 4096 + Math.floor(way.z[i] / 64); this.cells.has(key) ? this.cells.get(key).push([w, i]) : this.cells.set(key, [[w, i]]) }))
+  }
+
+  /** What's close to the square of 64 metres at i, j. */
+  around(i, j) { const all = []; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) all.push(...this.cells.get((i + a) * 4096 + j + b) ?? []); return all }
+
+  /** The height of the snow, on which way it is, how far from the middle of it, and how many metres inside its edge. */
+  snow(x, z, near) {
+    let inside = -1e3, side = 99, on = -1, sum = 0, all = 0
+    for (const [w, i] of near) {
+      const way = this.ways[w], dx = x - way.x[i], dz = z - way.z[i], d = dx * dx + dz * dz
+      if (d > 3600) continue
+      const s = Math.sin(way.turn[i]), c = Math.cos(way.turn[i]), along = dx * s + dz * c, across = dz * s - dx * c, weight = 1 / (d + 9) ** 2
+      sum += weight * (way.y[i] - way.slope(i * GAP) * Math.max(-8, Math.min(8, along))); all += weight
+      const room = way.half - (Math.abs(along) <= GAP ? Math.abs(across) : Math.sqrt(d))
+      if (room > inside) { inside = room; side = across; on = w }
+    }
+    const out = Math.max(0, -inside), rough = smooth(0, 9, out)
+    const y = height(x, z) + rough * 0.55 * (Math.sin(x * 0.31) * Math.cos(z * 0.27) + Math.sin(x * 0.13 + z * 0.17))
+    return { y: all ? y + (sum / all - y) * (1 - smooth(1, 24, out)) : y, inside, side, on }
+  }
+}
+
+/** Metres between two chairs. */
+export const GAPS = { chair: 24, drag: 16, cabin: 60 }
 const TILE = 64, CELLS = 16, SIZE = TILE / CELLS, N = CELLS + 1, FAR = 4
 
 /** Snow with small shadows, so you can see how fast you go. */
@@ -120,7 +135,7 @@ function tree() {
   return one.geometry()
 }
 
-/** Everything on the mountain for one slope. */
+/** The whole mountain. The snow, trees and poles are only made around the player. */
 export class Mountain {
   constructor(scene, night) {
     this.scene = scene
@@ -128,16 +143,17 @@ export class Mountain {
     this.tiles = new Map()
     this.solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 })
     this.tree = tree()
-    this.half = { value: 12 }
+    this.pole = new THREE.CylinderGeometry(0.07, 0.07, 1, 6).translate(0, 0.5, 0)
+    this.paint = new THREE.MeshStandardMaterial({ roughness: 0.7 })
+    this.net = new Net()
     this.hole = { value: new THREE.Vector4() }
     this.snowy = new THREE.MeshStandardMaterial({ map: powder(), roughness: 0.92, color: night ? '#dfe8ff' : '#ffffff' })
     this.snowy.onBeforeCompile = (shader) => {
-      shader.uniforms.half0 = this.half
       shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 lane; varying vec2 vLane;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLane = lane;')
       // The groomed slope: smooth, with the ridges and the lanes of the snow groomer.
-      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float half0; varying vec2 vLane;').replace('#include <map_fragment>', `
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vLane;').replace('#include <map_fragment>', `
         vec3 soft = texture2D(map, vMapUv).rgb;
-        float on = 1.0 - smoothstep(half0 - 0.5, half0 + 0.5, abs(vLane.x)), fine = 1.0 - smoothstep(0.15, 0.9, fwidth(vLane.x) * 11.0);
+        float on = smoothstep(-0.5, 0.5, vLane.y), fine = 1.0 - smoothstep(0.15, 0.9, fwidth(vLane.x) * 11.0);
         float ridge = (0.5 + 0.5 * sin(vLane.x * 11.0)) * 0.13 * fine + 0.09 * smoothstep(0.93, 1.0, abs(fract(vLane.x / 4.4) * 2.0 - 1.0));
         diffuseColor.rgb *= mix(soft * vec3(0.95, 0.965, 1.0), mix(vec3(1.0), soft, 0.4) - ridge * vec3(1.0, 0.8, 0.45), on);`)
     }
@@ -163,6 +179,9 @@ export class Mountain {
       image.data.set([...c, 255], k * 4)
     }
     pen.putImageData(image, 0, 0)
+    // From far away you see the slopes as white lanes through the forest.
+    pen.strokeStyle = '#fcfdff'; pen.lineWidth = 1.3; pen.lineJoin = 'round'
+    for (const { line } of runs) { pen.beginPath(); for (const [x, z] of pairs(line)) pen.lineTo(x / STEP, z / STEP); pen.stroke() }
     const map = new THREE.CanvasTexture(canvas), material = new THREE.MeshStandardMaterial({ map, roughness: 1 })
     map.colorSpace = THREE.SRGBColorSpace
     material.onBeforeCompile = (shader) => {
@@ -175,9 +194,25 @@ export class Mountain {
     this.scene.add(mesh)
   }
 
-  /** The real chalets: walls in wood and stone, with snow on the roofs. */
+  /** Walls with a row of windows on every floor. */
+  facade() {
+    const material = new THREE.MeshStandardMaterial({ roughness: 0.9 }), glass = this.night ? 'vec3(1.0, 0.72, 0.32)' : 'vec3(0.13, 0.2, 0.32)'
+    material.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWall;').replace('#include <begin_vertex>', `#include <begin_vertex>
+        vec3 size = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+        vWall = vec3(abs(normal.x) > 0.5 ? position.z * size.z : position.x * size.x, position.y * size.y - 3.0, size.y - 3.0);`)
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWall;').replace('#include <color_fragment>', `#include <color_fragment>
+        vec2 pane = abs(vec2(fract(vWall.x / 3.4) - 0.5, fract(vWall.y / 2.9) - 0.52)) * vec2(3.4, 2.9);
+        bool there = vWall.y > 0.0 && vWall.y < vWall.z;
+        if (there && pane.x < 0.85 && pane.y < 0.75) diffuseColor.rgb = pane.x < 0.7 && pane.y < 0.6 && pane.x > 0.05 ? ${glass} : vec3(0.93);`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        ${this.night ? 'if (there && pane.x < 0.7 && pane.y < 0.6 && pane.x > 0.05) totalEmissiveRadiance += vec3(0.8, 0.5, 0.18);' : ''}`)
+    }
+    return material
+  }
+
+  /** The real buildings, as big and in the direction as on the map. How they look is made up: walls in wood and stone, and snow on the roofs. */
   village() {
-    const walls = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ roughness: 0.9 }), chalets.length)
+    const walls = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), this.facade(), chalets.length)
     const shape = new THREE.Shape([[-0.6, 0], [0.6, 0], [0, 0.5]].map((p) => new THREE.Vector2(...p))), roof = new THREE.InstancedMesh(new THREE.ExtrudeGeometry(shape, { depth: 1.16, bevelEnabled: false }).translate(0, 0, -0.58), new THREE.MeshStandardMaterial({ color: '#f5f8ff', roughness: 0.9 }), chalets.length)
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), woodsy = ['#8a5a3a', '#9c6b45', '#77492f', '#b98d62', '#a39a8c']
     chalets.forEach(([x, z, a, b, turn], i) => {
@@ -185,74 +220,76 @@ export class Mountain {
       const long = Math.max(a, b), short = Math.min(a, b), tall = Math.min(14, 5 + short * 0.35), y = height(x, z)
       q.setFromAxisAngle(up, -turn + (a > b ? Math.PI / 2 : 0))
       walls.setMatrixAt(i, m.compose(new THREE.Vector3(x, y - 3, z), q, new THREE.Vector3(short, tall + 3, long)))
-      walls.setColorAt(i, new THREE.Color(woodsy[i % 5]))
+      walls.setColorAt(i, new THREE.Color(woodsy[Math.hypot(x - hotel[0], z - hotel[1]) < 40 ? i % 2 : i % 5]))
       roof.setMatrixAt(i, m.compose(new THREE.Vector3(x, y + tall, z), q, new THREE.Vector3(short, Math.min(short, 12) * 0.75, long)))
     })
     for (const mesh of [walls, roof]) { mesh.frustumCulled = false; this.scene.add(mesh) }
   }
 
-  /** All the lifts: pylons and cables. The chairs move on the lifts near the slope. */
+  /** All the lifts, with the pylons where they really are. The chairs only move on the lifts close by. */
   cables() {
     const pylon = new Shapes().rod(0.28, 11, '#8d95a3', [0, 4.5, 0], [0, 0, 0], 8).box(5, 0.25, 0.35, '#8d95a3', [0, 9.8, 0])
     const chair = new Shapes().rod(0.035, 2.6, '#5b6270', [0, -1.3, 0], [0, 0, 0], 5).box(1.9, 0.09, 0.5, '#23262f', [0, -2.6, 0]).box(1.9, 0.6, 0.07, '#23262f', [0, -2.3, -0.25])
-    const drag = new Shapes().rod(0.03, 4.2, '#5b6270', [0, -2.1, 0], [0.35, 0, 0], 5).rod(0.2, 0.05, '#c62a3f', [0, -4.1, 0.72], [0, 0, 0], 10)
-    this.riders = { chair: chair.geometry(), drag: drag.geometry() }
-    const places = [], lines = []
-    this.ropes = lifts.map(({ line: [ax, az, bx, bz], kind }) => {
-      const long = Math.hypot(bx - ax, bz - az), n = Math.max(2, Math.round(long / 85)), turn = Math.atan2(bx - ax, bz - az), top = []
-      for (let i = 0; i <= n; i++) {
-        const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n, y = height(x, z)
-        top.push([x, y + (kind === 'chair' ? 9.8 : 6), z])
-        places.push([x, y - (kind === 'chair' ? 0 : 3.8), z, turn])
+    const drag = new Shapes().rod(0.03, 4.2, '#5b6270', [0, -2.1, 0], [0.35, 0, 0], 5).rod(0.2, 0.05, '#23262f', [0, -4.1, 0.72], [0, 0, 0], 10)
+    const cabin = new Shapes().rod(0.05, 1, '#5b6270', [0, -0.5, 0], [0, 0, 0], 5).box(1.9, 2, 1.9, '#c9ced8', [0, -2, 0]).box(1.94, 0.9, 1.94, '#33405c', [0, -1.75, 0])
+    this.riders = { chair: chair.geometry(), drag: drag.geometry(), cabin: cabin.geometry() }
+    const places = [], lines = [], belts = []
+    this.ropes = lifts.map(({ line: [ax, az, bx, bz], kind, pylons }) => {
+      const long = Math.hypot(bx - ax, bz - az), turn = Math.atan2(bx - ax, bz - az), at = (d) => [ax + (bx - ax) * d / long, az + (bz - az) * d / long]
+      if (kind === 'carpet') {
+        for (let d = 2; d < long; d += 4) { const [x, z] = at(d), y = height(x, z), [ux, uz] = at(d + 2); belts.push([x, y, z, turn, Math.atan2(height(ux, uz) - y, 2)]) }
+        return { kind, long, turn, top: [[ax, height(ax, az), az, 0], [bx, height(bx, bz), bz, long]] }
       }
-      for (let i = 0; i < n; i++) for (const s of [-1, 1]) for (const [x, y, z] of [top[i], top[i + 1]]) lines.push(x - Math.cos(turn) * s * 2.4, y, z + Math.sin(turn) * s * 2.4)
-      return { kind, top, long, turn, n }
+      const up = kind === 'drag' ? 6 : 9.8, posts = [0, ...pylons.filter((d) => d > 12 && d < long - 12), long], top = []
+      for (const d of posts) {
+        const [x, z] = at(d), y = height(x, z)
+        top.push([x, y + up, z, d])
+        places.push([x, y - (9.8 - up), z, turn])
+      }
+      for (let i = 1; i < top.length; i++) for (const s of [-1, 1]) for (const [x, y, z] of [top[i - 1], top[i]]) lines.push(x - Math.cos(turn) * s * 2.4, y, z + Math.sin(turn) * s * 2.4)
+      return { kind, top, long, turn }
     })
-    const poles = new THREE.InstancedMesh(pylon.geometry(), this.solid, places.length), m = new THREE.Matrix4(), q = new THREE.Quaternion()
-    places.forEach(([x, y, z, turn], i) => poles.setMatrixAt(i, m.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn), new THREE.Vector3(1, 1, 1))))
-    poles.frustumCulled = false
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1)
+    const poles = new THREE.InstancedMesh(pylon.geometry(), this.solid, places.length), carpets = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 0.3, 4.2), new THREE.MeshStandardMaterial({ color: '#2c313c', roughness: 0.9 }), belts.length)
+    places.forEach(([x, y, z, turn], i) => poles.setMatrixAt(i, m.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn), one)))
+    belts.forEach(([x, y, z, turn, tilt], i) => carpets.setMatrixAt(i, m.compose(new THREE.Vector3(x, y + 0.1, z), q.setFromEuler(new THREE.Euler(-tilt, turn, 0, 'YXZ')), one)))
     const cable = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(lines, 3)), new THREE.LineBasicMaterial({ color: '#3f4654' }))
-    cable.frustumCulled = false
-    this.scene.add(poles, cable)
+    for (const mesh of [poles, carpets, cable]) { mesh.frustumCulled = false; this.scene.add(mesh) }
+    this.gone = 0
   }
 
-  /** Gets the mountain ready for a way down. */
-  open(way, color) {
-    for (const key of [...this.tiles.keys()]) this.drop(key)
-    if (this.own) { this.scene.remove(this.own); this.own.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose() }) }
-    this.way = way
-    this.half.value = way.half
-    this.own = new THREE.Group()
-    this.scene.add(this.own)
-    // Poles in the colour of the slope along both sides. The ones on the right have an orange top.
-    const pole = new THREE.CylinderGeometry(0.07, 0.07, 2.2, 6).translate(0, 1.1, 0), cap = new THREE.CylinderGeometry(0.085, 0.085, 0.5, 6).translate(0, 2, 0), n = Math.floor(way.long / 22)
-    const poles = new THREE.InstancedMesh(pole, new THREE.MeshStandardMaterial({ color: COLORS[color] }), n * 2), caps = new THREE.InstancedMesh(cap, new THREE.MeshStandardMaterial({ color: '#f28a1c' }), n), m = new THREE.Matrix4()
-    for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
-      const at = way.at(i * 22 + 8, s * (way.half + 0.4))
-      m.makeTranslation(at.x, this.ground(at.x, at.z, true), at.z)
-      poles.setMatrixAt(i * 2 + (s > 0 ? 1 : 0), m)
-      if (s > 0) caps.setMatrixAt(i, m)
+  /** The place `d` metres up a lift. */
+  up({ top, turn }, d, side = -2.4) {
+    let k = 1
+    while (k < top.length - 1 && top[k][3] < d) k++
+    const [ax, ay, az, a] = top[k - 1], [bx, by, bz, b] = top[k], t = (d - a) / (b - a)
+    // The cable hangs a little between two pylons.
+    return new THREE.Vector3(ax + (bx - ax) * t + Math.cos(turn) * side, ay + (by - ay) * t - Math.min(3, (b - a) * 0.015) * 4 * t * (1 - t), az + (bz - az) * t - Math.sin(turn) * side)
+  }
+
+  /** The chairs go up on the right and come down on the left. `gone` is how many metres the lifts moved. */
+  live(gone, x, z) {
+    this.gone += gone
+    if (!this.seenAt || Math.hypot(this.seenAt[0] - x, this.seenAt[1] - z) > 90) {
+      this.seenAt = [x, z]
+      for (const rope of this.ropes) {
+        if (rope.kind === 'carpet') continue
+        const [ax, , az] = rope.top[0], [bx, , bz] = rope.top.at(-1), t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / rope.long ** 2)), close = Math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) < 420
+        if (close && !rope.mesh) {
+          rope.count = Math.max(2, Math.floor(rope.long / GAPS[rope.kind]) * 2)
+          rope.mesh = new THREE.InstancedMesh(this.riders[rope.kind], this.solid, rope.count)
+          rope.mesh.frustumCulled = false
+          this.scene.add(rope.mesh)
+        } else if (!close && rope.mesh) { this.scene.remove(rope.mesh); rope.mesh.dispose(); rope.mesh = null }
+      }
     }
-    // The other lifts are too far away to see the chairs.
-    const close = this.ropes.filter(({ top }) => top.some(([x, , z]) => way.x.some((wx, i) => i % 12 === 0 && Math.hypot(wx - x, way.z[i] - z) < 260)))
-    this.moving = close.map((rope) => {
-      const gap = rope.kind === 'chair' ? 24 : 16, count = Math.floor(rope.long / gap) * 2, mesh = new THREE.InstancedMesh(this.riders[rope.kind].clone(), this.solid, count)
-      mesh.frustumCulled = false
-      this.own.add(mesh)
-      return { ...rope, gap, count, mesh }
-    })
-    for (const mesh of [poles, caps]) mesh.frustumCulled = false
-    this.own.add(poles, caps)
-  }
-
-  /** The chairs go up on the right and come down on the left. */
-  live(clock, x, z) {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1)
-    for (const { mesh, count, gap, long, turn, top, n } of this.moving) {
-      const half = count / 2
+    for (const rope of this.ropes) {
+      if (!rope.mesh) continue
+      const { mesh, count, kind, long, turn } = rope, half = count / 2
       for (let i = 0; i < count; i++) {
-        const back = i >= half, d = ((i % half) * gap + clock * 4) % long, u = (back ? long - d : d) / long * n, k = Math.min(n - 1, Math.floor(u)), t = u - k, [ax, ay, az] = top[k], [bx, by, bz] = top[k + 1], s = back ? 2.4 : -2.4
-        mesh.setMatrixAt(i, m.compose(new THREE.Vector3(ax + (bx - ax) * t + Math.cos(turn) * s, ay + (by - ay) * t, az + (bz - az) * t - Math.sin(turn) * s), q.setFromAxisAngle(up, back ? turn + Math.PI : turn), one))
+        const back = i >= half, d = ((i % half) * GAPS[kind] + this.gone) % (half * GAPS[kind])
+        mesh.setMatrixAt(i, m.compose(this.up(rope, back ? long - d : d, back ? 2.4 : -2.4), q.setFromAxisAngle(up, back ? turn + Math.PI : turn), one))
       }
       mesh.instanceMatrix.needsUpdate = true
     }
@@ -265,6 +302,7 @@ export class Mountain {
     this.scene.remove(tile.mesh)
     tile.mesh.geometry.dispose()
     tile.trees?.dispose()
+    tile.poles?.dispose()
   }
 
   /** The heights of one square, one step wider than the square for the light at the edges. */
@@ -272,11 +310,11 @@ export class Mountain {
     const key = i * 4096 + j
     let tile = this.tiles.get(key)
     if (!tile) {
-      const near = this.way.around(i, j), W = N + 2, y = new Float32Array(W * W), lane = new Float32Array(N * N * 2)
+      const near = this.net.around(i, j), W = N + 2, y = new Float32Array(W * W), lane = new Float32Array(N * N * 2)
       for (let b = 0; b < W; b++) for (let a = 0; a < W; a++) {
-        const snow = this.way.snow(i * TILE + (a - 1) * SIZE, j * TILE + (b - 1) * SIZE, near)
+        const snow = this.net.snow(i * TILE + (a - 1) * SIZE, j * TILE + (b - 1) * SIZE, near)
         y[b * W + a] = snow.y
-        if (a && b && a <= N && b <= N) { const k = (b - 1) * N + a - 1; lane[k * 2] = snow.side; lane[k * 2 + 1] = snow.along }
+        if (a && b && a <= N && b <= N) { const k = (b - 1) * N + a - 1; lane[k * 2] = snow.side; lane[k * 2 + 1] = Math.max(-40, snow.inside) }
       }
       this.tiles.set(key, tile = { i, j, y, lane, W })
     }
@@ -286,7 +324,7 @@ export class Mountain {
   /** The height of the snow as it's drawn, so that nothing sinks into it. */
   ground(x, z, once = false) {
     const i = Math.floor(x / TILE), j = Math.floor(z / TILE)
-    if (once && !this.tiles.has(i * 4096 + j)) return this.way.snow(x, z, this.way.around(i, j)).y
+    if (once && !this.tiles.has(i * 4096 + j)) return this.net.snow(x, z, this.net.around(i, j)).y
     const { y, W } = this.tile(i, j), u = (x - i * TILE) / SIZE, v = (z - j * TILE) / SIZE, a = Math.min(CELLS - 1, Math.floor(u)), b = Math.min(CELLS - 1, Math.floor(v)), s = u - a, t = v - b, k = (b + 1) * W + a + 1
     const [p, q, r, o] = [y[k], y[k + 1], y[k + W], y[k + W + 1]]
     return s + t < 1 ? p + (q - p) * s + (r - p) * t : o + (r - o) * (1 - s) + (q - o) * (1 - t)
@@ -306,19 +344,38 @@ export class Mountain {
     shape.setIndex(index)
     tile.mesh = new THREE.Mesh(shape, this.snowy)
     tile.mesh.position.set(i * TILE, 0, j * TILE)
-    // Trees, but never on the slope or where someone can ski.
+    // Trees where there's a forest on the map, but never on a slope or where someone can ski.
     const random = dice(i * 7919 + j), found = []
-    for (let k = 0; k < 26; k++) {
-      const x = random() * TILE, z = random() * TILE, size = 0.8 + random() * 0.9, wx = i * TILE + x, wz = j * TILE + z, ground = this.ground(wx, wz)
+    for (let k = 0; k < 34; k++) {
+      const x = random() * TILE, z = random() * TILE, size = 0.8 + random() * 0.9, wx = i * TILE + x, wz = j * TILE + z
       const a = Math.round(x / SIZE), b = Math.round(z / SIZE)
-      if (Math.abs(lane[(b * N + a) * 2]) < this.way.half + EDGE + 3.5) continue
-      if (forest(wx, wz) || (ground < 1950 && random() < 0.11)) found.push([x, ground, z, size, random() * 6])
+      if (forest(wx, wz) && lane[(b * N + a) * 2 + 1] < -EDGE - 3.5) found.push([x, this.ground(wx, wz), z, size, random() * 6])
     }
     if (found.length) {
       tile.trees = new THREE.InstancedMesh(this.tree, this.solid, found.length)
       const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0)
       found.forEach(([x, h, z, size, turn], k) => tile.trees.setMatrixAt(k, m.compose(new THREE.Vector3(x, h - 0.2, z), q.setFromAxisAngle(up, turn), new THREE.Vector3(size, size * 1.15, size))))
       tile.mesh.add(tile.trees)
+    }
+    // Poles in the colour of the slope along both sides. The ones on the right have an orange top.
+    const near = this.net.around(i, j), posts = []
+    for (const [w, k] of near) {
+      const way = this.net.ways[w], { color } = runs[w]
+      if (k % 6 !== 2 || color === 'link') continue
+      for (const s of [-1, 1]) {
+        const { x, z } = way.at(k * GAP, s * (way.half + 0.4))
+        // Not in the middle of another slope.
+        if (Math.floor(x / TILE) === i && Math.floor(z / TILE) === j && this.net.snow(x, z, near).inside < 0.1) posts.push([x - i * TILE, this.ground(x, z), z - j * TILE, COLORS[color], s])
+      }
+    }
+    if (posts.length) {
+      tile.poles = new THREE.InstancedMesh(this.pole, this.paint, posts.length * 2)
+      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), tint = new THREE.Color()
+      posts.forEach(([x, y, z, color, s], k) => {
+        tile.poles.setMatrixAt(k * 2, m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(1, 2.2, 1))); tile.poles.setColorAt(k * 2, tint.set(color))
+        tile.poles.setMatrixAt(k * 2 + 1, m.compose(new THREE.Vector3(x, y + 1.75, z), q, new THREE.Vector3(1.25, s > 0 ? 0.5 : 0.01, 1.25))); tile.poles.setColorAt(k * 2 + 1, tint.set('#f28a1c'))
+      })
+      tile.mesh.add(tile.poles)
     }
     this.scene.add(tile.mesh)
   }

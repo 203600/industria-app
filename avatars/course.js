@@ -100,7 +100,7 @@ export class Course {
     this.bounce = night ? '#2b2f45' : '#8d8a88'
     this.turnIn = 1
     this.follow = 0.62
-    this.stand = { x: null, side: 0, eye: 1.5, look: 0.25 }
+    this.stand = { x: null, side: 0, eye: 1.5 }
     // What's in the way here. The runners go on at this part of the speed of the player.
     this.looks = { block: 'racer', other: 'racer', low: 'barrier', high: 'finish' }
     this.pace = 0.45

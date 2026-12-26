@@ -87,7 +87,7 @@ export class Spiral {
     this.turnIn = 1.8
     this.follow = 0.8
     // Before the start the figure stands at the rail, with the hall and the dome behind it.
-    this.stand = { x: 1.45, side: -1.02, eye: 1.05, look: 0.72 }
+    this.stand = { x: 1.45, side: -0.7, eye: 1.05 }
     // What's in the way here.
     this.looks = { block: 'plant', other: 'talk', low: 'books', high: 'whiteboard' }
     const white = '#f1f0ec', solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), lit = new THREE.MeshBasicMaterial({ vertexColors: true })

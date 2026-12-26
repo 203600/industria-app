@@ -1,5 +1,5 @@
 // The ski map of Les Sybelles, drawn from the real slopes, lifts and heights. You can drag it, zoom in and tap a slope.
-import { COLORS, STEP, height, heights, high, labels, lifts, pairs, runs, wide, woods } from './resort.js'
+import { COLORS, STEP, height, high, hotel, labels, lifts, pairs, runs, wide, woods } from './resort.js'
 
 const W = () => wide * STEP, H = () => high * STEP
 
@@ -20,7 +20,10 @@ function relief() {
 export class SkiMap {
   /** `bottom()` is how much of the screen is under the card. `onPick` hears which slope was tapped, `done(i)` tells if it was skied. */
   constructor(canvas, { onPick, done, bottom }) {
-    Object.assign(this, { canvas, pen: canvas.getContext('2d'), onPick, done, bottom, chosen: 0, paths: runs.map(({ line }) => pairs(line)) })
+    Object.assign(this, { canvas, pen: canvas.getContext('2d'), onPick, done, bottom, chosen: -1, here: null, paths: runs.map(({ line }) => pairs(line)), cables: lifts.map(({ line }) => pairs(line)) })
+    this.boxes = this.paths.map((path) => { const xs = path.map(([x]) => x), zs = path.map(([, z]) => z); return [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)] })
+    const all = this.boxes, room = innerHeight * 0.45
+    this.least = Math.min((innerWidth - 24) / (Math.max(...all.map((b) => b[1])) - Math.min(...all.map((b) => b[0]))), room / (Math.max(...all.map((b) => b[3])) - Math.min(...all.map((b) => b[2]))))
     this.base = relief()
     const fingers = new Map()
     let moved = 0
@@ -42,20 +45,51 @@ export class SkiMap {
     canvas.addEventListener('wheel', (e) => { this.zoom(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); this.draw(); e.preventDefault() }, { passive: false })
   }
 
-  /** Shows all the slopes above the card. */
-  whole() {
-    const all = this.paths.flat(), [left, right] = [Math.min, Math.max].map((f) => all.reduce((v, [x]) => f(v, x), all[0][0])), [top, low] = [Math.min, Math.max].map((f) => all.reduce((v, [, z]) => f(v, z), all[0][1])), room = innerHeight - this.bottom()
-    this.least = Math.min((innerWidth - 24) / (right - left), (room - 60) / (low - top))
-    this.scale = this.least
-    this.x = (left + right) / 2
-    this.z = (top + low) / 2 + this.bottom() / 2 / this.scale
+  /** Shows a place, zoomed in so far. */
+  focus(x, z, scale) {
+    this.scale = Math.max(this.least, scale)
+    this.x = x
+    this.z = z + this.bottom() / 2 / this.scale
     this.draw()
+  }
+
+  /** The little map in the corner: what's around you, with the north up. */
+  small(canvas, x, z, turn) {
+    const size = 116, sharp = Math.min(devicePixelRatio, 2.5), pen = canvas.getContext('2d'), scale = 0.16
+    if (canvas.width !== Math.round(size * sharp)) canvas.width = canvas.height = Math.round(size * sharp)
+    pen.setTransform(sharp, 0, 0, sharp, 0, 0)
+    pen.fillStyle = '#dfe8f6'; pen.fillRect(0, 0, size, size)
+    pen.drawImage(this.base, size / 2 - x * scale, size / 2 - z * scale, W() * scale, H() * scale)
+    pen.lineCap = pen.lineJoin = 'round'
+    const far = size / scale * 0.75, trace = (path) => { pen.beginPath(); for (const [px, pz] of path) pen.lineTo((px - x) * scale + size / 2, (pz - z) * scale + size / 2); pen.stroke() }
+    pen.lineWidth = 1.5; pen.strokeStyle = '#4b5365'
+    for (const path of this.cables) trace(path)
+    this.paths.forEach((path, i) => { const [a, b, c, d] = this.boxes[i]; if (a > x + far || b < x - far || c > z + far || d < z - far) return; pen.lineWidth = runs[i].name ? 4 : 2; pen.strokeStyle = COLORS[runs[i].color]; trace(path) })
+    this.house(pen, (hotel[0] - x) * scale + size / 2, (hotel[1] - z) * scale + size / 2, 0.8)
+    this.arrow(pen, size / 2, size / 2, turn)
+  }
+
+  arrow(pen, x, y, turn) {
+    pen.save()
+    pen.translate(x, y); pen.rotate(Math.PI - turn)
+    pen.beginPath(); for (const [px, py] of [[0, -12], [8, 9], [0, 4.5], [-8, 9]]) pen.lineTo(px, py)
+    pen.closePath(); pen.lineWidth = 4; pen.strokeStyle = '#fff'; pen.lineJoin = 'round'; pen.stroke(); pen.fillStyle = '#d23850'; pen.fill()
+    pen.restore()
+  }
+
+  house(pen, x, y, size) {
+    pen.save()
+    pen.translate(x, y); pen.scale(size, size)
+    pen.beginPath(); pen.arc(0, 0, 13, 0, 7); pen.fillStyle = '#0a1f5c'; pen.fill(); pen.lineWidth = 2.5; pen.strokeStyle = '#fff'; pen.stroke()
+    pen.beginPath(); for (const [px, py] of [[0, -7.5], [8, -0.5], [5.5, -0.5], [5.5, 6.5], [-5.5, 6.5], [-5.5, -0.5], [-8, -0.5]]) pen.lineTo(px, py)
+    pen.closePath(); pen.fillStyle = '#fff'; pen.fill()
+    pen.restore()
   }
 
   /** Goes to the chosen slope and shows it as a whole. */
   show(i) {
     this.chosen = i
-    const path = this.paths[i], xs = path.map(([x]) => x), zs = path.map(([, z]) => z), [a, b, c, d] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)], room = innerHeight - this.bottom()
+    const [a, b, c, d] = this.boxes[i], room = innerHeight - this.bottom()
     this.scale = Math.max(this.least, Math.min(0.3, (innerWidth - 90) / (b - a + 1), (room - 150) / (d - c + 1)))
     this.x = (a + b) / 2
     this.z = (c + d) / 2 + this.bottom() / 2 / this.scale
@@ -72,7 +106,7 @@ export class SkiMap {
   tap(sx, sy) {
     const x = this.x + (sx - innerWidth / 2) / this.scale, z = this.z + (sy - innerHeight / 2) / this.scale
     let best = 26 / this.scale, found = -1
-    this.paths.forEach((path, i) => { for (let k = 1; k < path.length; k++) {
+    this.paths.forEach((path, i) => { if (runs[i].name) for (let k = 1; k < path.length; k++) {
       const [ax, az] = path[k - 1], [bx, bz] = path[k], t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2 || 1))), d = Math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z)
       if (d < best) { best = d; found = i }
     } })
@@ -92,17 +126,21 @@ export class SkiMap {
     pen.lineCap = pen.lineJoin = 'round'
     const trace = (path) => { pen.beginPath(); path.forEach(([x, z]) => pen.lineTo(sx(x), sy(z))) }
     pen.lineWidth = Math.max(1, Math.min(2, scale * 18)); pen.strokeStyle = '#4b5365'
-    for (const { line } of lifts) { trace(pairs(line)); pen.stroke() }
-    const thick = Math.max(2, Math.min(6, scale * 28))
-    this.paths.forEach((path, i) => { trace(path); pen.lineWidth = thick + 1.6; pen.strokeStyle = '#ffffffcc'; pen.stroke(); pen.lineWidth = thick; pen.strokeStyle = COLORS[runs[i].color]; pen.stroke() })
+    for (const path of this.cables) { trace(path); pen.stroke() }
+    const full = Math.max(2, Math.min(6, scale * 28)), chosen = this.chosen >= 0
+    this.paths.forEach((path, i) => { const thick = runs[i].name ? full : full * 0.5; trace(path); pen.lineWidth = thick + 1.6; pen.strokeStyle = '#ffffffcc'; pen.stroke(); pen.lineWidth = thick; pen.strokeStyle = COLORS[runs[i].color]; pen.stroke() })
     // The chosen slope, with a flag at the end.
-    const own = this.paths[this.chosen], color = COLORS[runs[this.chosen].color]
-    trace(own); pen.lineWidth = thick + 9; pen.strokeStyle = '#fff'; pen.stroke()
-    pen.lineWidth = thick + 4; pen.strokeStyle = color; pen.stroke()
+    const own = chosen && this.paths[this.chosen], color = chosen && COLORS[runs[this.chosen].color]
+    if (chosen) {
+    trace(own); pen.lineWidth = full + 9; pen.strokeStyle = '#fff'; pen.stroke()
+    pen.lineWidth = full + 4; pen.strokeStyle = color; pen.stroke()
     const [ax, az] = own[0].map((v, k) => k ? sy(v) : sx(v)), [bx, bz] = own.at(-1).map((v, k) => k ? sy(v) : sx(v))
     pen.beginPath(); pen.arc(ax, az, 8, 0, 7); pen.fillStyle = '#fff'; pen.fill(); pen.lineWidth = 4; pen.stroke()
     pen.fillStyle = '#14161d'; pen.fillRect(bx - 1.5, bz - 24, 3, 25)
     for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { pen.fillStyle = (i + j) % 2 ? '#14161d' : '#fff'; pen.fillRect(bx + 1.5 + i * 5, bz - 24 + j * 5, 5, 5) }
+    }
+    this.house(pen, sx(hotel[0]), sy(hotel[1]), 1)
+    if (this.here) this.arrow(pen, sx(this.here.x), sy(this.here.z), this.here.turn)
 
     const taken = [], write = (text, x, y, size, color, force) => {
       pen.font = `700 ${size}px system-ui, sans-serif`
@@ -114,13 +152,12 @@ export class SkiMap {
       pen.textAlign = 'center'; pen.textBaseline = 'alphabetic'; pen.lineWidth = 4; pen.strokeStyle = '#ffffffe6'; pen.strokeText(text, x, y); pen.fillStyle = color; pen.fillText(text, x, y)
     }
     for (const { name, kind, at: [x, z] } of labels) if (kind === 'village') write(name, sx(x), sy(z), 15, '#14161d', true)
-    const [mx, mz] = own[Math.floor(own.length / 2)]
-    write(runs[this.chosen].name, sx(mx), sy(mz) - 12, 15, color, true)
+    if (chosen) { const [mx, mz] = own[Math.floor(own.length / 2)]; write(runs[this.chosen].name, sx(mx), sy(mz) - 12, 15, color, true) }
     if (scale > 0.05) for (const { name, kind, at: [x, z] } of labels) if (kind === 'peak') { pen.fillStyle = '#4b5365'; pen.beginPath(); pen.moveTo(sx(x), sy(z) - 9); pen.lineTo(sx(x) + 6, sy(z)); pen.lineTo(sx(x) - 6, sy(z)); pen.fill(); write(`${name} ${Math.round(height(x, z))} m`, sx(x), sy(z) + 14, 11.5, '#3a4152') }
     // The names of the slopes come when you zoom in, and a tick for the ones you skied.
     this.paths.forEach((path, i) => {
       const [x, z] = path[Math.floor(path.length / 2)], px = sx(x), py = sy(z)
-      if (px < -50 || px > w + 50 || py < 0 || py > h || i === this.chosen) return
+      if (px < -50 || px > w + 50 || py < 0 || py > h || i === this.chosen || !runs[i].name) return
       if (scale > 0.085) write(runs[i].name + (this.done(i) ? ' ✓' : ''), px, py - 6, 12.5, COLORS[runs[i].color])
       else if (this.done(i)) write('✓', px, py - 4, 14, COLORS[runs[i].color])
     })
