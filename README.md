@@ -43,7 +43,10 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 **Games**
 
 - **Les Sybelles:** get to know the ski resort before the ski trip. You start at the hotel, go down the 118 real
-  slopes on skis or a snowboard, choose where to go where they part, and take the real lifts. It doesn't show which slopes are open.
+  slopes on skis or a snowboard, choose where to go where they part, and take the real lifts. Its **navigator** plans a route to a slope, a lift or a
+  village over slopes that aren't too hard for you. Ski that route in the game, or let the navigator guide you on the
+  mountain, also without internet. The app doesn't know which slopes and lifts are open, so you tap what's closed. The
+  signs and the resort's own map always come first.
 - **Praesidium Run:** run up the spiral of Groep T, or around the course of the 24-hour run, where you hand the baton to
   someone else every lap. In both games, you choose who of the praesidium you are.
 - **Finger picker:** everyone puts a finger on the screen, and the app picks someone, makes teams or decides the order.
@@ -72,7 +75,7 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 | --- | --- | --- |
 | Widgets | agenda, Alma, next activity, Recup, libraries, T-magazine and shortcuts | Alma, next activity, Recup and T-magazine |
 | Reminders | update by themselves | open the app at least once a week to keep them up to date |
-| Les Sybelles | start at the hotel, choose your way, take the lifts, brake and speed up | choose a slope on the map and ski down. The rest is in the next version |
+| Les Sybelles | start at the hotel, choose your way, take the lifts, brake and speed up, and use the navigator | choose a slope on the map and ski down. The rest is in the next version |
 | After installing | keeps working | has to be renewed every 7 days |
 
 # How to install it
@@ -346,6 +349,8 @@ GitHub account for that.
   only keeps the year of your membership, whether you may open the site's admin pages and, for praesidium members, how
   their 3D figure looks. It uses your name to find that figure, but doesn't keep or send your name.
 - **Your phone's calendar:** the app only reads the calendars that you choose, and doesn't send them anywhere.
+- **Your location:** only if you choose **Guide me on the mountain** or **Where I am now** in the ski navigator. Your
+  phone asks you first. The app uses it to show you on the map, and doesn't keep or send it.
 - **Recup's shifts:** the app looks for free places in Recup's public list. That list also has names of volunteers. The
   app doesn't show or keep them.
 

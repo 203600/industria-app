@@ -7,6 +7,10 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Only asked for when the student wants to see other calendars in the agenda. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- Only asked for when someone wants to see where they are in the ski navigator. The app works on phones without GPS too. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Reminders for the student's agenda come at the minute that the student chose. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
