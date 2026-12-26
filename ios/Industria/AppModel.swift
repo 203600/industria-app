@@ -1,4 +1,5 @@
 import Foundation
+import UserNotifications
 import Observation
 
 enum TimetableImportState { case idle, loading, noLink, failed }
@@ -40,6 +41,8 @@ final class AppModel {
     var chessOpponent = Opponent.person
     var bombCategories: Set<String> = []
     private(set) var refreshing = false
+    private(set) var erased = false
+    private(set) var erasing = false
     /// A newer version of the app, or nil when this is the newest.
     private(set) var update: AppUpdate?
     private var updateChecked: Date?
@@ -60,7 +63,7 @@ final class AppModel {
     let toledo: ToledoModel
 
     /// Fixed content for screenshots and interface tests: no network and nothing stored.
-    private let demo: Bool
+    let demo: Bool
     private let store = Store()
 
     init(demo: Bool = false) {
@@ -196,6 +199,23 @@ final class AppModel {
         store.signUps = nil
         shifts = nil
         store.shifts = nil
+        accountYear = 0
+        store.accountYear = 0
+    }
+
+    /// Removes everything the app keeps on the phone, also the logins.
+    func eraseEverything() async {
+        guard !erasing else { return }
+        erasing = true
+        if !demo {
+            await InAppWeb.eraseEverything()
+            // Something that is still loading would otherwise store its result afterwards.
+            while refreshing || toledo.loading { try? await Task.sleep(for: .milliseconds(100)) }
+            store.erase()
+            Plan.schedule([])
+            UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+        }
+        erased = true
     }
 
     private func loadSignUps() async throws {
@@ -340,6 +360,17 @@ private struct Store {
         try? url.setResourceValues(values)
         return url
     }()
+
+    func erase() {
+        for source in CalendarSource.allCases { Keychain.write("link-\(source.rawValue)", nil) }
+        for folder in [folder, URL.cachesDirectory, URL.temporaryDirectory] {
+            let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+            for file in files { try? FileManager.default.removeItem(at: file) }
+        }
+        URLCache.shared.removeAllCachedResponses()
+        HTTPCookieStorage.shared.removeCookies(since: .distantPast)
+        for key in defaults.dictionaryRepresentation().keys { defaults.removeObject(forKey: key) }
+    }
 
     var savedIds: Set<Int> {
         get { Set(defaults.array(forKey: "saved") as? [Int] ?? []) }

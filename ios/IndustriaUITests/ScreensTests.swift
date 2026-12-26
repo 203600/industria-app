@@ -323,6 +323,22 @@ final class ScreensTests: XCTestCase {
         shot("bomb-boom")
     }
 
+    func testEraseEverything() {
+        app.buttons["Settings"].tap()
+        let erase = app.buttons["Erase all my data"]
+        for _ in 0..<8 where !(erase.exists && erase.isHittable) { app.swipeUp() }
+        shot("erase")
+        erase.tap()
+        XCTAssertTrue(app.alerts.buttons["Cancel"].waitForExistence(timeout: 5))
+        app.alerts.buttons["Cancel"].tap()
+        erase.tap()
+        XCTAssertTrue(app.alerts.buttons["Erase"].waitForExistence(timeout: 5))
+        app.alerts.buttons["Erase"].tap()
+        // The app starts again on Home.
+        wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.navigationBars["Settings"])], timeout: 10)
+        XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 5))
+    }
+
     func testAgendaSettings() {
         app.buttons["tab agenda"].tap()
         app.buttons["Agenda settings"].tap()

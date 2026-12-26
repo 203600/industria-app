@@ -89,6 +89,7 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var refused = false
+    @State private var askingToErase = false
     @State private var touring = false
 
     private func name(_ kind: PlanKind) -> String {
@@ -181,6 +182,17 @@ struct SettingsView: View {
                         Text(t("Your Home screen", "Jouw startscherm", "Ton écran d'accueil"))
                     }
                     Section {
+                        Button(t("Erase all my data", "Wis al mijn gegevens", "Effacer toutes mes données"), role: .destructive) { askingToErase = true }
+                            .disabled(model.erasing)
+                        Link(t("How the app handles your data", "Hoe de app met je gegevens omgaat", "Comment l'appli traite tes données"), destination: AppUpdate.privacy)
+                    } header: {
+                        Text(t("Your data", "Je gegevens", "Tes données"))
+                    } footer: {
+                        Text(t("Logging out of Toledo doesn't remove your timetable, exams and print credit from this phone. This button does.",
+                               "Als je uitlogt bij Toledo, blijven je lessenrooster, examens en printkrediet op deze telefoon staan. Met deze knop wis je alles.",
+                               "Quand tu te déconnectes de Toledo, ton horaire, tes examens et ton crédit d'impression restent sur ce téléphone. Ce bouton efface tout."))
+                    }
+                    Section {
                         if let update = model.update {
                             Link(t("Update to version \(update.version)", "Updaten naar versie \(update.version)", "Passer à la version \(update.version)"), destination: URL(string: AppUpdate.help)!)
                         }
@@ -190,6 +202,14 @@ struct SettingsView: View {
                 }
             }
             .fullScreenCover(isPresented: $touring) { TourView { touring = false } }
+            .alert(t("Erase everything?", "Alles wissen?", "Tout effacer ?"), isPresented: $askingToErase) {
+                Button(t("Erase", "Wissen", "Effacer"), role: .destructive) { Task { await model.eraseEverything() } }
+                Button(t("Cancel", "Annuleren", "Annuler"), role: .cancel) {}
+            } message: {
+                Text(t("This removes your logins, timetable, exams, own agenda items, songs, scores and settings from this phone. You can't undo it. Nothing changes in Toledo or your Industria account.",
+                       "Dit verwijdert je logins, lessenrooster, examens, eigen agenda-items, liederen, scores en instellingen van deze telefoon. Je kunt het niet ongedaan maken. In Toledo en je Industria-account verandert er niets.",
+                       "Cela supprime tes connexions, ton horaire, tes examens, tes propres éléments, chansons, scores et réglages de ce téléphone. C'est irréversible. Rien ne change dans Toledo ni dans ton compte Industria."))
+            }
             .navigationTitle(agendaOnly ? t("Agenda settings", "Instellingen agenda", "Réglages de l'agenda") : t("Settings", "Instellingen", "Réglages")).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(t("Done", "Klaar", "OK")) { dismiss() } } }
         }

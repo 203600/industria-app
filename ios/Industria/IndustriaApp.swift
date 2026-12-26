@@ -5,7 +5,11 @@ struct IndustriaApp: App {
     @State private var model = AppModel(demo: ProcessInfo.processInfo.arguments.contains("-demo"))
 
     var body: some Scene {
-        WindowGroup { RootView().environment(model) }
+        WindowGroup {
+            // After erasing everything, the app starts again as if it was just installed.
+            RootView().id(ObjectIdentifier(model)).environment(model)
+                .onChange(of: model.erased) { _, erased in if erased { model = AppModel(demo: model.demo) } }
+        }
     }
 }
 

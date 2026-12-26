@@ -65,6 +65,10 @@ struct InAppWeb: View {
     }
 
     /// Ends the login for these sites and everything below them, and leaves other sites alone.
+    static func eraseEverything() async {
+        await WKWebsiteDataStore.default().removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)
+    }
+
     static func logOut(of sites: [String]) async {
         let store = WKWebsiteDataStore.default()
         func belongs(_ domain: String) -> Bool { sites.contains { domain == $0 || domain.hasSuffix("." + $0) } }
