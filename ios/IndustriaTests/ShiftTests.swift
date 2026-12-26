@@ -1,7 +1,7 @@
 import XCTest
 @testable import Industria
 
-/// The page's text is real, but the shifts are made up: no real page with a shift was available.
+/// The cards look like those on the page with all shifts. The other shifts are made up, because "My shifts" was empty.
 final class ShiftTests: XCTestCase {
     private func page(_ shifts: String) -> String {
         """
@@ -28,6 +28,20 @@ final class ShiftTests: XCTestCase {
             Shift(title: "Bar", start: leuvenDate(2027, 2, 9, 18)!, end: leuvenDate(2027, 2, 9, 20), location: "Atrium"),
             Shift(title: "Opruim", start: leuvenDate(2027, 2, 10, 22)!, end: leuvenDate(2027, 2, 11, 1), location: nil),
         ])
+    }
+
+    func testReadsTheCardsOfTheSite() throws {
+        func card(_ time: String) -> String {
+            """
+            <article class="shifts-mobile-card card mb-2"><div class="card-body"><div class="small text-muted mb-1">Croque bevraging</div>
+            <h2 class="h6 mb-1">Opbouw</h2><p class="small">Alles klaarzetten</p><p class="small mb-1">\(time)</p><p>1/2 ingeschreven</p></div></article>
+            """
+        }
+        let read = try ShiftParser.parse(page(card("09/02/2027 10:00 – 11:00") + card("09/02/2027 22:00 – 01:00")))
+        XCTAssertEqual(read, MyShifts(points: 11, shifts: [
+            Shift(title: "Opbouw, Croque bevraging", start: leuvenDate(2027, 2, 9, 10)!, end: leuvenDate(2027, 2, 9, 11), location: nil),
+            Shift(title: "Opbouw, Croque bevraging", start: leuvenDate(2027, 2, 9, 22)!, end: leuvenDate(2027, 2, 10, 1), location: nil),
+        ]))
     }
 
     func testReadsShiftsInATable() throws {
