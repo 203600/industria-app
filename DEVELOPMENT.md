@@ -65,6 +65,9 @@ app can't be updated on phones that already have it.
 `npm run build` there to make the page that the app shows. `seal.mjs` locks each figure with the name of its owner. The
 list with names and looks isn't in this repository.
 
+The same page has Praesidium Run: `run.js` has the rules and `game.js` draws it. `node --test run.test.mjs` plays 60 streets
+to check that there's always a way through.
+
 ## Logo
 
 The Industria logo belongs to Industria vzw and comes from app.industria.be.
