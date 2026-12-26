@@ -49,7 +49,7 @@ This is a test version. It is not an official app of Industria or KU Leuven.
   mountain, also without internet. The app doesn't know which slopes and lifts are open, so you tap what's closed. The
   signs and the resort's own map always come first.
 - **Praesidium Run:** run up the spiral of Groep T, or around the course of the 24-hour run, where you hand the baton to
-  someone else every lap. On the spiral, pick up Sky the dog to slow down for a while. In both games, you choose who of the praesidium you are.
+  someone else every lap. On the spiral, pick up Sky the dog, who clears the way for a while. In both games, you choose who of the praesidium you are.
 - **Finger picker:** everyone puts a finger on the screen, and the app picks someone, makes teams or decides the order.
 - **Mexico:** shake your phone to throw the dice.
 - **Undercover:** find out who got a different word.
