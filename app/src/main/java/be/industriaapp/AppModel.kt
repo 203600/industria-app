@@ -52,6 +52,8 @@ data class AppState(
     val shifts: MyShifts? = null,
     /** The academic year in which the student said to be a member, or 0. */
     val memberYear: Int = 0,
+    /** The academic year of the membership on their Industria account, or 0 when unknown. */
+    val accountYear: Int = 0,
     val calendar: List<CalendarEntry> = emptyList(),
     val personal: List<PersonalItem> = emptyList(),
     val linked: Set<CalendarSource> = emptySet(),
@@ -81,7 +83,10 @@ data class AppState(
     val upcoming get() = events.filter { it.effectiveEnd > now }
     val loggedIn get() = signUps != null
     /** A membership lasts one academic year. */
-    val member get() = memberYear == academicYear(today)
+    val member get() = memberYear == academicYear(today) || memberConfirmed
+
+    /** Their Industria account says so. */
+    val memberConfirmed get() = loggedIn && accountYear == academicYear(today)
     val hasTimetable get() = CalendarSource.TIMETABLE in linked
 }
 
@@ -99,6 +104,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
             signUps = store.signUps,
             shifts = store.shifts,
             memberYear = store.memberYear,
+            accountYear = store.accountYear,
             personal = store.personal,
             darkMode = store.darkMode,
             settings = store.settings,
@@ -215,6 +221,13 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     private suspend fun loadShifts() {
         val cookie = CookieManager.getInstance().getCookie(Web.ACCOUNT_SITE)
         setShifts(if (cookie.isNullOrEmpty()) null else web.shifts(cookie))
+        // Not worth a warning: without this, students can still say it themselves.
+        attempt { setAccountYear(if (cookie.isNullOrEmpty()) 0 else web.membership(cookie, academicYear(LocalDate.now())) ?: 0) }
+    }
+
+    private fun setAccountYear(year: Int) {
+        store.accountYear = year
+        mutable.update { it.copy(accountYear = year) }
     }
 
     private fun setShifts(shifts: MyShifts?) {
