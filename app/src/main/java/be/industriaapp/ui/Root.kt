@@ -401,9 +401,9 @@ private fun findables(
         Findable("KU Loket", "KU Leuven") { actions.open(Links.KU_LOKET) },
     )
     val games = listOf(
-        PICKER to t("Finger picker", "Vingerkiezer", "Doigt au hasard"), WIEZEN to "Wiezen", POEPEN to "Chinees poepen", MEXICO to "Mexico",
+        PICKER to t("Finger picker", "Vingerkiezer", "Doigt au hasard"), WIEZEN to "Wiezen", POEPEN to t("Oh Hell", "Boerenbridge", "L'ascenseur"), MEXICO to "Mexico",
         BOMB to t("Ticking bomb", "Tikkende bom", "Bombe à retardement"), UNDERCOVER to "Undercover",
-    ).map { (page, name) -> Findable(name, Tab.GAMES.label, "spelletjes games jeux dobbelstenen kaarten") { onGame(page) } }
+    ).map { (page, name) -> Findable(name, Tab.GAMES.label, "spelletjes games jeux dobbelstenen kaarten" + if (page == POEPEN) " poepen" else "") { onGame(page) } }
     val exams = state.exams.map { Findable(it.title, t("Exam", "Examen", "Examen") + ", " + it.day.relative(state.today), it.location.orEmpty()) { onDay(it.day) } }
     val events = state.upcoming.map { Findable(it.title, listOfNotNull(it.dateText(), it.location).joinToString(", "), "$industria ${it.description}") { onEvent(it.id) } }
     val courses = toledo.courses.map { Findable(it.name, "Toledo", it.code) { onToledo(it.id) } }

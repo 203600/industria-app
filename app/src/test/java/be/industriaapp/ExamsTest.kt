@@ -68,7 +68,7 @@ class ExamsTest {
 
     @Test fun shippedSongsAreComplete() {
         val songs = Songs.read(File("src/main/assets/songs.json").readText())
-        assertTrue(songs.size >= 9)
+        assertTrue(songs.size >= 50)
         songs.forEach { assertTrue(it.title, it.text.length > 100 && it.origin != null) }
         assertEquals(songs.size, songs.map { it.title }.toSet().size)
         assertEquals(songs, Songs.read(Songs.write(songs)))

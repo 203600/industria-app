@@ -484,7 +484,7 @@ class ScreensTest {
 
     @Test fun poepen() {
         show(fresh, Tab.GAMES)
-        compose.onNodeWithText("Chinees poepen").performClick()
+        compose.onNodeWithText("Oh Hell").performClick()
         shot("poepen-setup")
         compose.onNodeWithText("Start").performClick()
         compose.onNodeWithContentDescription("+ Player 2").performClick()

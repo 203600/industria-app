@@ -38,7 +38,7 @@ private fun signed(points: Int) = if (points > 0) "+$points" else "$points".repl
 
 @Composable
 fun PoepenScreen(game: PoepenGame, onGame: (PoepenGame) -> Unit, onBack: () -> Unit) = Column(Modifier.fillMaxSize()) {
-    ReaderBar("Chinees poepen", null, onBack)
+    ReaderBar(t("Oh Hell", "Boerenbridge", "L'ascenseur"), null, onBack)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), Arrangement.spacedBy(12.dp)) {
         if (!game.started) Setup(game, onGame) else Play(game, onGame)
     }
