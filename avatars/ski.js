@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { buildFigure } from './figure.js'
 import { COLORS, GAPS, Mountain, chalets, height, hotel, labels, lifts, load, runs } from './resort.js'
-import { Shapes, drawn } from './shapes.js'
+import { Shapes, drawn, forget, joined } from './shapes.js'
 import { PLANNER, planner } from './planner.js'
 import { SkiMap } from './skimap.js'
 import { change, newRide, step } from './slope.js'
@@ -165,9 +165,10 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
   const dress = () => {
     if (dressed === chosen.id + boarding) return
     dressed = chosen.id + boarding
+    if (parts) forget(parts.figure)
     body.clear()
     rider.clear()
-    const figure = buildFigure(chosen.look, { simple: true }), eyes = []
+    const figure = joined(buildFigure(chosen.look, { simple: true })), eyes = []
     figure.traverse((o) => { o.castShadow = o.receiveShadow = false; if (o.name === 'eye') eyes.push(o) })
     figure.scale.setScalar(SCALE)
     parts = { figure, eyes, ...Object.fromEntries(['arm', 'armLeft', 'forearm', 'forearmLeft', 'hand', 'handLeft', 'leg', 'legLeft', 'head'].map((name) => [name, figure.getObjectByName(name)])) }
@@ -704,7 +705,7 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
     before = now
     // A slow phone gets a less sharp picture, so the game stays smooth.
     if (mode === 'ski' && time < 0.25) slow = slow * 0.97 + time * 0.03
-    if (slow > 0.026 && sharp > 1) { sharp = Math.max(1, sharp * 0.75); slow = 0.016; renderer.setPixelRatio(sharp); fit() }
+    if (slow > 0.021 && sharp > 0.75) { sharp = Math.max(0.75, sharp * 0.8); slow = 0.016; renderer.setPixelRatio(sharp); fit() }
     draw(Math.min(0.05, time))
   }
   load().then(() => {

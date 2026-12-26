@@ -10,17 +10,22 @@ export const JETON = 5
 /** A keg to walk on costs this many jetons. It takes one hit. The points of the jetons stay. */
 export const KEG = 200
 
+/** Sky the dog slows everything down for this many seconds, to this part of the speed. */
+export const SKY = 6
+const SLOW = 0.55
 /** So many metres before and after the place where the next runner takes over are free. */
 const CLEAR = 16
 
 const speedAt = (z) => 7.5 + 8.5 * (1 - Math.exp(-z / 650))
+/** The speed now, in metres a second. */
+export const speed = (run) => speedAt(run.z) * (1 - (1 - SLOW) * run.calm)
 
 /**
- * With `pace`, whoever is in the way runs along, at that part of the speed of the player. Without `jetons` there are none, and so no kegs.
+ * With `pace`, whoever is in the way runs along, at that part of the speed of the player. Without `jetons` there are none, and so no kegs and no Sky.
  * With `relay` { at, every } nothing is in the way around those places, where the next runner takes over.
  */
 export function newRun(random = Math.random, { pace = 0, jetons = true, relay = null } = {}) {
-  return { random, pace, coined: jetons, relay, z: 0, lane: 0, x: 0, y: 0, fall: 0, slide: 0, jetons: 0, found: 0, keg: false, safe: 0, over: false, things: [], coins: [], planned: 16, open: 0 }
+  return { random, pace, coined: jetons, relay, z: 0, lane: 0, x: 0, y: 0, fall: 0, slide: 0, jetons: 0, found: 0, keg: false, sky: null, nextSky: 110, slow: 0, calm: 0, safe: 0, over: false, things: [], coins: [], planned: 16, open: 0 }
 }
 
 export const score = (run) => Math.floor(run.z) + run.found * JETON
@@ -74,12 +79,17 @@ function plan(run, until) {
         else if (off < -1) run.coins.push({ lane: open, z: first + i * apart, y: 0.75 })
       }
     }
+    if (run.coined && z > run.nextSky) {
+      // Sky waits between two rows, in the lane that was open.
+      run.sky = { lane: open, z: z + gap / 2 }
+      run.nextSky = z + 260 + random() * 160
+    }
     run.open = open
     run.planned += gap
   }
 }
 
-/** Moves everything on by `time` seconds. Gives what happened: 'jeton', 'keg', 'lost' (the keg), 'hit' or 'land'. */
+/** Moves everything on by `time` seconds. Gives what happened: 'jeton', 'keg', 'sky', 'lost' (the keg), 'hit' or 'land'. */
 export function step(run, time) {
   if (run.over) return []
   const events = []
@@ -87,7 +97,10 @@ export function step(run, time) {
   // Small steps, so that nothing is skipped when the phone is slow.
   for (let left = time; left > 1e-6; left -= 1 / 120) {
     const t = Math.min(left, 1 / 120)
-    run.z += speedAt(run.z) * t
+    run.slow = Math.max(0, run.slow - t)
+    // Slower at once, and gently back to full speed.
+    run.calm = run.slow ? Math.min(1, run.calm + 4 * t) : Math.max(0, run.calm - 0.7 * t)
+    run.z += speed(run) * t
     const to = run.lane * LANE, far = 8.5 * t
     run.x += Math.max(-far, Math.min(far, to - run.x))
     if (run.y > 0) {
@@ -103,6 +116,11 @@ export function step(run, time) {
       run.found++
       events.push('jeton')
       if (run.jetons >= KEG && !run.keg) { run.jetons -= KEG; run.keg = true; events.push('keg') }
+    }
+    if (run.sky && Math.abs(run.sky.z - run.z) < 0.7 && Math.abs(run.sky.lane * LANE - run.x) < 0.7 && run.y < 1.1) {
+      run.sky = null
+      run.slow = SKY
+      events.push('sky')
     }
     run.safe = Math.max(0, run.safe - t)
     for (const thing of run.things) {
@@ -124,6 +142,7 @@ export function step(run, time) {
     }
   }
   run.things = run.things.filter((thing) => thing.z > run.z - 8)
+  if (run.sky?.z < run.z - 8) run.sky = null
   run.coins = run.coins.filter((coin) => coin.z > run.z - 8 && !coin.taken)
   return events
 }

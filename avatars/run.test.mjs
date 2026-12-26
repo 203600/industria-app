@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { KEG, LANE, NEEDS, ahead, jump, laps, move, newRun, score, slide, step } from './run.js'
+import { KEG, LANE, NEEDS, SKY, ahead, jump, laps, move, newRun, score, slide, speed, step } from './run.js'
 
 function seeded(seed) {
   return () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
@@ -19,7 +19,7 @@ function play(seed, metres, late, pace) {
       const kind = (lane) => here.find((thing) => thing.lane === lane)?.kind
       const lanes = [-1, 0, 1].filter((lane) => NEEDS[kind(lane)] !== 'dodge').sort((a, b) => Math.abs(a - run.lane) - Math.abs(b - run.lane))
       if (lanes[0] !== run.lane) move(run, Math.sign(lanes[0] - run.lane))
-      const speed = 7.5 + 8.5 * (1 - Math.exp(-run.z / 650)), wait = (first - run.z) / speed, need = NEEDS[kind(lanes[0])]
+      const wait = (first - run.z) / speed(run), need = NEEDS[kind(lanes[0])]
       if (need === 'jump' && wait < 0.3 && wait > 0) jump(run)
       if (need === 'slide' && wait < 0.3 && wait > 0) slide(run)
     }
@@ -93,4 +93,28 @@ test('a keg comes with enough jetons and takes one hit', () => {
   // The keg is paid with the jetons, but their points stay.
   assert.equal(run.jetons, 1)
   assert.equal(score(run), Math.floor(run.z) + (KEG + 1) * 5)
+})
+
+test('Sky slows everything down for a while, and then the speed comes back', () => {
+  const run = Object.assign(newRun(seeded(1)), { planned: 1e9, sky: { lane: 0, z: 5 } }), before = speed(run), seen = []
+  let slowest = before, seconds = 0
+  for (; seconds < 12; seconds += 1 / 60) { seen.push(...step(run, 1 / 60)); slowest = Math.min(slowest, speed(run) / before) }
+  assert.deepEqual(seen, ['sky'])
+  assert.equal(run.sky, null)
+  assert.ok(slowest > 0.5 && slowest < 0.6, `${slowest}`)
+  assert.equal(run.slow, 0)
+  assert.ok(speed(run) > before)
+  assert.ok(SKY >= 4 && SKY <= 8)
+})
+
+test('Sky comes back now and then, away from what is in the way, and never in a relay', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const run = newRun(seeded(seed)), relay = newRun(seeded(seed), { jetons: false }), at = new Set()
+    for (; run.z < 4000; run.over = false) {
+      step(run, 1 / 60)
+      if (run.sky) { at.add(run.sky.z); for (const thing of run.things) assert.ok(Math.abs(thing.z - run.sky.z) > 4, `${thing.z}`) }
+    }
+    for (; relay.z < 1500; relay.over = false) { step(relay, 1 / 60); assert.equal(relay.sky, null) }
+    assert.ok(at.size >= 9 && at.size <= 16, `${at.size}`)
+  }
 })

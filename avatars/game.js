@@ -3,8 +3,9 @@ import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { buildFigure } from './figure.js'
 import { Course, barrier } from './course.js'
-import { JETON, KEG, LANE, ahead, jump, laps, move, newRun, score, slide, step } from './run.js'
-import { Shapes, drawn } from './shapes.js'
+import { JETON, KEG, LANE, SKY, ahead, jump, laps, move, newRun, score, slide, step } from './run.js'
+import { Shapes, drawn, forget, joined } from './shapes.js'
+import { Sky } from './sky.js'
 import { Spiral } from './spiral.js'
 import { COUNT, PICKER, RACERS, bubbles, characters, firstOf, picker, racer, student, tellApp } from './students.js'
 
@@ -12,20 +13,20 @@ const WORDS = {
   en: {
     title: 'Praesidium Run', play: 'Play', again: 'Play again', best: 'Best', points: 'points', record: 'New record!', over: 'Ouch!', paused: 'Paused', pause: 'Pause', on: 'Go on', stop: 'Stop', done: 'Well run!', course: '24-hour run', spiral: 'Spiral', route: 'Route', floor: 'Floor', now: 'Lap', laps: 'laps',
     side: { spiral: 'Swipe left or right to change lanes', course: 'Swipe left or right to pass the other runners' }, up: { spiral: 'Swipe up to jump over the books', course: 'Swipe up to jump over the barriers' }, down: { spiral: 'Swipe down to slide under the whiteboard', course: 'Swipe down to slide under the banner' },
-    how: { spiral: `${KEG} jetons give you a keg: an extra life`, course: 'Every lap, the next runner gets the baton' }, worth: `Each Recup jeton is worth ${JETON} points`,
-    lap: (n, who) => `Lap ${n}: ${who} takes over!`, keg: 'A keg! You have an extra life', lost: 'Your keg is gone!',
+    how: { spiral: `${KEG} jetons give you a keg: an extra life`, course: 'Every lap, the next runner gets the baton' }, worth: `Each Recup jeton is worth ${JETON} points`, dog: 'Pick up Sky the dog to slow down for a while',
+    lap: (n, who) => `Lap ${n}: ${who} takes over!`, keg: 'A keg! You have an extra life', lost: 'Your keg is gone!', sky: 'Sky! You slow down for a while',
   },
   nl: {
     title: 'Praesidium Run', play: 'Spelen', again: 'Opnieuw', best: 'Record', points: 'punten', record: 'Nieuw record!', over: 'Au!', paused: 'Gepauzeerd', pause: 'Pauze', on: 'Verder', stop: 'Stoppen', done: 'Goed gelopen!', course: '24 urenloop', spiral: 'Spiraal', route: 'Route', floor: 'Verdieping', now: 'Ronde', laps: 'ronden',
     side: { spiral: 'Veeg opzij om van baan te wisselen', course: 'Veeg opzij om lopers in te halen' }, up: { spiral: 'Veeg omhoog om over boeken te springen', course: 'Veeg omhoog om over hekken te springen' }, down: { spiral: 'Veeg omlaag om onder het bord te glijden', course: 'Veeg omlaag om onder het doek te glijden' },
-    how: { spiral: `${KEG} jetons geven je een vat: een extra leven`, course: 'Elke ronde neemt iemand de stok over' }, worth: `Elke jeton van de Recup is ${JETON} punten waard`,
-    lap: (n, who) => `Ronde ${n}: ${who} neemt over!`, keg: 'Een vat! Je hebt een extra leven', lost: 'Je vat is weg!',
+    how: { spiral: `${KEG} jetons geven je een vat: een extra leven`, course: 'Elke ronde neemt iemand de stok over' }, worth: `Elke jeton van de Recup is ${JETON} punten waard`, dog: 'Neem Sky de hond mee om even trager te lopen',
+    lap: (n, who) => `Ronde ${n}: ${who} neemt over!`, keg: 'Een vat! Je hebt een extra leven', lost: 'Je vat is weg!', sky: 'Sky! Je loopt even trager',
   },
   fr: {
     title: 'Praesidium Run', play: 'Jouer', again: 'Rejouer', best: 'Record', points: 'points', record: 'Nouveau record !', over: 'Aïe !', paused: 'En pause', pause: 'Pause', on: 'Continuer', stop: 'Arrêter', done: 'Bien couru !', course: '24 heures', spiral: 'Spirale', route: 'Parcours', floor: 'Étage', now: 'Tour', laps: 'tours',
     side: { spiral: 'Glisse de côté pour changer de voie', course: 'Glisse de côté pour dépasser les coureurs' }, up: { spiral: 'Glisse vers le haut pour sauter les livres', course: 'Glisse vers le haut pour les barrières' }, down: { spiral: 'Glisse vers le bas sous le tableau blanc', course: 'Glisse vers le bas sous la bannière' },
-    how: { spiral: `${KEG} jetons donnent un fût : une vie en plus`, course: 'À chaque tour, un autre prend le témoin' }, worth: `Chaque jeton du Recup vaut ${JETON} points`,
-    lap: (n, who) => `Tour ${n} : relais à ${who} !`, keg: 'Un fût ! Tu as une vie en plus', lost: 'Ton fût est parti !',
+    how: { spiral: `${KEG} jetons donnent un fût : une vie en plus`, course: 'À chaque tour, un autre prend le témoin' }, worth: `Chaque jeton du Recup vaut ${JETON} points`, dog: 'Prends Sky le chien pour ralentir un moment',
+    lap: (n, who) => `Tour ${n} : relais à ${who} !`, keg: 'Un fût ! Tu as une vie en plus', lost: 'Ton fût est parti !', sky: 'Sky ! Tu cours moins vite un instant',
   },
 }
 
@@ -34,6 +35,7 @@ body { background: none; font: 16px system-ui, -apple-system, Roboto, sans-serif
 canvas { position: fixed; inset: 0; touch-action: none }
 #top { position: fixed; top: 14px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: start; pointer-events: none; text-shadow: 0 1px 4px #000a }
 #score { font-size: 38px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums }
+#calm { width: 96px; height: 12px; margin-top: 10px; border-radius: 6px; background: #0b1020a0; overflow: hidden } #calm i { display: block; height: 100%; border-radius: 6px; background: #57a5ff }
 #pause { position: absolute; top: -4px; right: -4px; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: #0b1020cc; pointer-events: auto } #pause::before { content: ''; display: block; width: 6px; height: 18px; margin: auto; border: solid #fff; border-width: 0 5px }
 #jetons { margin: 5px 58px 0 0; display: flex; align-items: center; gap: 6px; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums }
 #who { margin-top: 8px; padding: 0 16px; border-radius: 22px; background: #0b1020cc; font-size: 26px; font-weight: 700; line-height: 44px; width: fit-content }
@@ -199,7 +201,10 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
   const canvas = renderer.domElement, top = page('div', { id: 'top', hidden: true }), points = page('div', { id: 'score' }), jetons = page('div', { id: 'jetons' }), who = page('div', { id: 'who' }), card = page('div', { id: 'card' }), news = page('div', { id: 'news', role: 'status' })
   const left = page('div')
   const hold = page('button', { id: 'pause', ariaLabel: words.pause, onclick: () => pause() })
-  left.append(points, who)
+  // How long Sky still runs along.
+  const calm = page('div', { id: 'calm', hidden: true })
+  calm.append(page('i'))
+  left.append(points, who, calm)
   top.append(left, jetons, hold)
   document.head.append(page('style', { textContent: STYLE }))
   document.body.append(canvas, top, news, card)
@@ -227,7 +232,7 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
     const key = `${one.id} ${kit}`, found = closet.get(key) ?? fitted(kit ? { ...one.look, run: KIT } : one.look, one.name, { simple: true })
     closet.delete(key)
     closet.set(key, found)
-    if (closet.size > 6) closet.delete(closet.keys().next().value)
+    if (closet.size > 6) { const [old, { figure }] = closet.entries().next().value; closet.delete(old); if (figure !== parts?.figure) forget(figure) }
     return found
   }
   /** The figure in its own shirt, or in Industria's grey running shirt. */
@@ -240,14 +245,15 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
   const all = characters(look, team), mates = []
   let me = firstOf(all, last), others
   const invite = () => { others = all.filter((one) => one !== me).map((one) => [Math.random(), one]).sort(([a], [b]) => a - b).slice(0, MATES).map(([, one]) => one) }
-  const join = () => { if (mates.length < others.length) { const one = others[mates.length]; mates.push(fitted({ ...one.look, run: KIT }, one.name, { rough: true })) } }
+  let fresh = null
+  const join = () => { if (mates.length < others.length) { const one = others[mates.length]; mates.push(fitted({ ...one.look, run: KIT }, one.name, { rough: true })); fresh = mates.at(-1).figure } }
   invite()
   /** Someone else runs. */
   const become = (one, by) => {
     me = one
     tellApp('who', one.id)
     waiting.clear(); leaving.clear()
-    mates.length = 0
+    for (const { figure } of mates.splice(0)) forget(figure)
     // The next one comes in from the side.
     drag = by * 2.2
     latest = clock
@@ -267,8 +273,8 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
     parts = next
     turnOf++
     swapped = run.z
-    // The road is free here, so this is a good moment to make the one after that.
-    join()
+    // Making a figure takes a moment, so only when there are too few. The rest are made while a card is open.
+    if (mates.length < 3) join()
   }
   const running = (one, swing, reach) => {
     one.leg.rotation.x = swing * 0.95; one.legLeft.rotation.x = -swing * 0.95
@@ -306,7 +312,7 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
     return gone < 6 && live ? 1 - smooth(0, 6, gone) : 0
   }
   function fitted(look, name, detail) {
-    const figure = buildFigure(look, detail), eyes = []
+    const figure = joined(buildFigure(look, detail)), eyes = []
     figure.traverse((o) => { o.castShadow = o.receiveShadow = false; if (o.name === 'eye') eyes.push(o) })
     figure.scale.setScalar(SCALE)
     figure.position.y = 3.6 * SCALE
@@ -322,6 +328,9 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
   const keg = made.keg
   keg.visible = false
   scene.add(keg)
+  const sky = new Sky('Sky')
+  sky.dog.add(shadow(0.75, 1.1))
+  scene.add(sky.root)
   const below = shadow(1.1, 0.9)
   scene.add(below)
 
@@ -428,7 +437,7 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
   }
   // Once you know the route, there's more room for the figure.
   const ready = () => show(words.title, [...(record() ? [] : [list(how())]), ...(record() ? [page('p', { textContent: `${words.best}: ${result(record())}` })] : []), choice()], words.play)
-  const how = () => [words.side[name], words.up[name], words.down[name], ...(route.kit ? [] : [words.worth]), words.how[name]]
+  const how = () => [words.side[name], words.up[name], words.down[name], ...(route.kit ? [] : [words.worth]), words.how[name], ...(route.kit ? [] : [words.dog])]
   /** The record of this route. The 24-hour run counts laps, in tenths. */
   const record = () => route.kit ? bestLaps : best
   const result = (count) => route.kit ? `${(count / 10).toLocaleString(lang, { minimumFractionDigits: 1 })} ${words.laps}` : `${count}`
@@ -487,6 +496,7 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
     // Room to stand up again.
     run.things = []
     run.coins = []
+    run.sky = null
     top.hidden = true
     show(better ? words.record : title, [page('strong', { textContent: result(count) }), page('p', { textContent: route.kit ? `${words.best}: ${result(bestLaps)}` : `${words.points}, ${words.best.toLowerCase()} ${best}` }), choice()], words.again)
   }
@@ -522,9 +532,10 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
   const near = (value, to, speed, time) => value + (to - value) * (1 - Math.exp(-speed * time))
   function draw(time) {
     clock += time
+    let moved = 0
     const crew = route.kit ? racers : students
     // The others are made one by one while a card is open, so the page stays smooth.
-    if (mode !== 'run' && mode !== 'fallen' && clock > 0.6 && clock - latest > 0.4) { latest = clock; const next = [1, -1].map((by) => all[(all.indexOf(me) + by + all.length) % all.length]).find((one) => !closet.has(`${one.id} ${!!route.kit}`)); if (next) suited(next, !!route.kit); else if (route.kit && mates.length < Math.min(others.length, racers.length / 2)) join(); else if (route.kit) enter(); else meet() }
+    if (mode !== 'run' && mode !== 'fallen' && clock > 0.6 && clock - latest > 0.4) { latest = clock; const next = [1, -1].map((by) => all[(all.indexOf(me) + by + all.length) % all.length]).find((one) => !closet.has(`${one.id} ${!!route.kit}`)); if (next) suited(next, !!route.kit); else if (route.kit && mates.length < Math.min(others.length, racers.length)) join(); else if (route.kit) enter(); else meet() }
     route.live?.(clock)
     const lead = relay()
     const { arm, armLeft, forearm, forearmLeft, hand, leg, legLeft, head, eyes } = parts
@@ -540,10 +551,14 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
         tell(mates.length ? words.lap(lap(run.z), parts.name) : `${words.now} ${lap(run.z)}`)
       }
       if (events.includes('keg')) { tell(words.keg); flying = 0 }
+      if (events.includes('sky')) tell(words.sky)
       if (events.includes('lost')) { tell(words.lost); flying = 0.001; shake = 1 }
       if (events.includes('hit')) { mode = 'fallen'; since = 0; shake = 1 }
       const text = route.kit ? `${words.now} ${Math.max(1, lap(run.z))}` : `${score(run)} ${run.jetons}`
       if (text !== seen) { seen = text; points.textContent = route.kit ? text : score(run); jetons.textContent = run.jetons }
+      moved = run.z - before
+      calm.hidden = !run.slow
+      calm.firstChild.style.width = `${run.slow / SKY * 100}%`
     } else since += time
     if (mode === 'fallen' && since > 0.9) finish()
 
@@ -596,6 +611,8 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
     below.rotation.x = route.climb
     below.scale.setScalar(1 - Math.min(0.5, run.y * 0.35))
 
+    if (!route.kit) sky.live(run, route, { time, clock, x, stride, moved, busy: !still })
+    else sky.root.visible = false
     const used = new Set()
     for (const thing of run.things) used.add(place(thing, route.looks[thing.kind] ?? thing.kind))
     for (const coin of run.coins) if (!coin.taken) used.add(place(coin, 'coin'))
@@ -618,7 +635,12 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
     // The figure stands in the middle of the room above the card.
     up2 = near(up2, still ? (innerHeight - free) / 2 : 0, quick, time)
     if (Math.abs(up2) > 0.5) camera.setViewOffset(innerWidth, innerHeight, 0, up2, innerWidth, innerHeight); else camera.clearViewOffset()
+    // Sends a new figure to the graphics chip ahead of time, behind the camera, so the hand-over doesn't stutter.
+    const early = fresh && !fresh.parent ? fresh : null, seenAnyway = (on) => early.traverse((o) => { o.frustumCulled = !on })
+    if (early) { seenAnyway(true); early.position.set(0, -40, 0); scene.add(early) }
     renderer.render(scene, camera)
+    if (early) { seenAnyway(false); scene.remove(early); early.position.set(0, 3.6 * SCALE, 0) }
+    fresh = null
   }
   const eye2 = new THREE.Vector3(0, 1.5, 4.6), look2 = new THREE.Vector3(0, 0.25, 0)
   let turned = 0, standing = 1, up2 = 0
@@ -629,7 +651,7 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
     before = now
     // A slow phone gets a less sharp picture, so the game stays smooth.
     if (mode === 'run' && time < 0.25) slow = slow * 0.97 + time * 0.03
-    if (slow > 0.026 && sharp > 1) { sharp = Math.max(1, sharp * 0.75); slow = 0.016; renderer.setPixelRatio(sharp) }
+    if (slow > 0.021 && sharp > 0.75) { sharp = Math.max(0.75, sharp * 0.8); slow = 0.016; renderer.setPixelRatio(sharp) }
     draw(Math.min(0.05, time))
   })
   if (window.still) window.game = { draw, go, act, pause, take, get run() { return run }, get mode() { return mode }, renderer }
