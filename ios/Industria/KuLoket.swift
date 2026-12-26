@@ -7,6 +7,10 @@ import WebKit
 enum KuLoket {
     private static let host = "https://webwsp.aps.kuleuven.be"
     static let feed = host + "/sap/opu/odata/sap/ZC_EP_ICAL_SRV/StudentSet?sap-client=200&$format=json"
+    /// The student's own exam schedule. It is empty until KU Leuven publishes it.
+    static let exams = host + "/sap/opu/odata/sap/ZC_IER_SRV/EvaluationSet?sap-client=200&$format=json&$expand=toLocation"
+    /// Without the rooms, in case KU Loket refuses to add them.
+    private static let examsPlain = host + "/sap/opu/odata/sap/ZC_IER_SRV/EvaluationSet?sap-client=200&$format=json"
     /// Where a student without a link can turn it on.
     static let agendaSync = host + "/sap/bc/ui2/flp?sap-language=EN#zr_1014-display"
 
@@ -19,25 +23,53 @@ enum KuLoket {
 
     /// The student's timetable link once `view` shows KU Loket's answer.
     @MainActor
-    static func readLink(_ view: WKWebView) async -> String? {
-        guard view.url?.absoluteString.hasPrefix(host + "/sap/opu/odata/") == true,
-              let answer = try? await view.evaluateJavaScript("document.body.innerText") as? String else { return nil }
-        return link(answer)
+    static func readLink(_ view: WKWebView) async -> String? { await readAnswer(view, "ZC_EP_ICAL_SRV").flatMap(link) }
+
+    /// The student's exams. Asks again without the rooms when KU Loket's answer has no exams in it.
+    @MainActor
+    static func readExams(_ view: WKWebView) async -> [Exam]? {
+        guard let answer = await readAnswer(view, "ZC_IER_SRV") else { return nil }
+        if let exams = Exam.parse(answer) { return exams }
+        if view.url?.absoluteString.contains("expand") == true, answer.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("{") {
+            view.load(URLRequest(url: URL(string: examsPlain)!))
+        }
+        return nil
+    }
+
+    /// The text of KU Loket's answer once `view` shows one, and not a login page.
+    @MainActor
+    private static func readAnswer(_ view: WKWebView, _ service: String) async -> String? {
+        guard view.url?.absoluteString.hasPrefix(host + "/sap/opu/odata/sap/" + service) == true else { return nil }
+        return try? await view.evaluateJavaScript("document.body.innerText") as? String
     }
 }
 
-/// Looks up the timetable link out of sight. KU Loket logs in by itself when the student has just
-/// logged in to KU Leuven.
-struct TimetableImport: UIViewRepresentable {
-    /// Gets nil when it didn't work in time.
+/// Looks up the timetable link. `onDone` gets nil when that didn't work in time.
+struct TimetableImport: View {
     let onDone: (String?) -> Void
+    var body: some View { HiddenPage(url: KuLoket.feed, read: KuLoket.readLink, onDone: onDone) }
+}
 
-    func makeCoordinator() -> Coordinator { Coordinator(onDone) }
+/// Looks up the exams. `onDone` gets nil when that didn't work in time.
+struct ExamImport: View {
+    let onDone: ([Exam]?) -> Void
+    var body: some View { HiddenPage(url: KuLoket.exams, read: KuLoket.readExams, onDone: onDone) }
+}
+
+/// Loads a page of KU Loket out of sight. KU Loket logs in by itself when the student has just
+/// logged in to KU Leuven.
+private struct HiddenPage<Value>: UIViewRepresentable {
+    let url: String
+    /// Gives nil while the page isn't the answer yet.
+    let read: @MainActor (WKWebView) async -> Value?
+    let onDone: (Value?) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(read, onDone) }
 
     func makeUIView(context: Context) -> WKWebView {
         let view = WKWebView()
         view.navigationDelegate = context.coordinator
-        view.load(URLRequest(url: URL(string: KuLoket.feed)!))
+        view.load(URLRequest(url: URL(string: url)!))
         context.coordinator.giveUpLater()
         return view
     }
@@ -48,10 +80,14 @@ struct TimetableImport: UIViewRepresentable {
 
     @MainActor
     final class Coordinator: NSObject, WKNavigationDelegate {
-        private let onDone: (String?) -> Void
+        private let read: @MainActor (WKWebView) async -> Value?
+        private let onDone: (Value?) -> Void
         var timeout: Task<Void, Never>?
 
-        init(_ onDone: @escaping (String?) -> Void) { self.onDone = onDone }
+        init(_ read: @escaping @MainActor (WKWebView) async -> Value?, _ onDone: @escaping (Value?) -> Void) {
+            self.read = read
+            self.onDone = onDone
+        }
 
         func giveUpLater() {
             timeout = Task {
@@ -61,7 +97,7 @@ struct TimetableImport: UIViewRepresentable {
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-            Task { if let link = await KuLoket.readLink(webView) { onDone(link) } }
+            Task { if let value = await read(webView) { onDone(value) } }
         }
     }
 }

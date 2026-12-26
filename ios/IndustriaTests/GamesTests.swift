@@ -52,4 +52,106 @@ final class GamesTests: XCTestCase {
         XCTAssertEqual(PickMode.order.pick(five).values.sorted(), five)
         XCTAssertEqual([0, 1].map { team in PickMode.twoTeams.pick(five).values.filter { $0 == team }.count }, [3, 2])
     }
+
+    func testPoepenScoresAndRounds() throws {
+        var game = PoepenGame(names: ["", "", ""], most: 3)
+        XCTAssertEqual(game.cards, [1, 2, 3, 2, 1])
+        XCTAssertEqual(PoepenGame.cards(3, down: true), [3, 2, 1, 1, 2, 3])
+        XCTAssertEqual(game.score(PoepenRound(bids: [0, 2, 2, 0], won: [0, 2, 4, 4])), [10, 14, -4, -8])
+        XCTAssertEqual(game.order, [1, 2, 0])
+        XCTAssertFalse(game.allowed([0, 1, 0]))
+        game.started = true
+        game.bids = [1, 1, 0]
+        game.finish([0, 1, 0])
+        XCTAssertEqual(game.totals, [-2, 12, 10])
+        XCTAssertEqual([game.dealer, game.hand], [1, 2])
+        var playing = game
+        playing.bids = [0, 0, 1]
+        XCTAssertEqual(PoepenGame.read(try JSONEncoder().encode(playing)), playing)
+        playing.undo()
+        XCTAssertEqual(playing, game)
+        playing.undo()
+        XCTAssertEqual(playing.bids, [1, 1, 0])
+        for _ in 0..<4 {
+            game.bids = [0, 0, 0]
+            game.finish([game.hand, 0, 0])
+        }
+        XCTAssertTrue(game.finished)
+        var large = PoepenGame(most: 12)
+        large.resize(8)
+        XCTAssertEqual(large.most, 6)
+        XCTAssertEqual(PoepenGame.read(Data("broken".utf8)), PoepenGame())
+    }
+
+    func testMexicoScores() {
+        XCTAssertEqual([31, 32, 41, 65, 11, 66, 21].map { Mexico.score([$0 % 10, $0 / 10]) }, [31, 32, 41, 65, 100, 600, Mexico.mexico])
+    }
+
+    func testMexicoRound() {
+        func turn(_ game: inout Mexico, _ dice: [Int]) {
+            game.roll()
+            game.dice = dice
+            game.next()
+        }
+        var game = Mexico(lost: [0, 0, 0])
+        game.next()
+        XCTAssertEqual(game, Mexico(lost: [0, 0, 0]))
+        game.roll()
+        game.dice = [4, 2]
+        game.keep(0)
+        game.roll()
+        XCTAssertEqual(game.dice[0], 4)
+        game.dice = [4, 3]
+        game.next()
+        // The first player threw twice, so nobody may throw a third time.
+        XCTAssertEqual([game.turn, game.limit, game.throwsDone], [1, 2, 0])
+        turn(&game, [1, 2])
+        XCTAssertEqual(game.limit, 2)
+        turn(&game, [1, 3])
+        XCTAssertEqual(game.losers, [2])
+        XCTAssertEqual(game.lost, [0, 0, 2])
+        game.newRound()
+        XCTAssertEqual(game, Mexico(lost: [0, 0, 2], turn: 2))
+        // After a Mexico by the first player, the next one sets the number of throws.
+        var lead = Mexico(lost: [0, 0, 0])
+        turn(&lead, [2, 1])
+        XCTAssertEqual(lead.limit, 3)
+        turn(&lead, [6, 5])
+        XCTAssertEqual(lead.limit, 1)
+    }
+
+    func testUndercoverRolesAndEnd() {
+        for _ in 0..<50 {
+            let game = Undercover.start((0..<7).map { "P\($0)" }, undercovers: 2, white: true)
+            XCTAssertEqual([Role.civilian, .undercover, .mrWhite].map { role in game.roles.filter { $0 == role }.count }, [4, 2, 1])
+            XCTAssertNotEqual(game.word, game.undercoverWord)
+        }
+        let start = Undercover(names: ["A", "B", "C", "D"], roles: [.civilian, .undercover, .civilian, .civilian], word: "a", undercoverWord: "b")
+        XCTAssertNil(start.civiliansWon)
+        var game = start
+        game.voteOut(1)
+        XCTAssertEqual(game.civiliansWon, true)
+        game = start
+        game.voteOut(0)
+        XCTAssertNil(game.civiliansWon)
+        game.voteOut(2)
+        XCTAssertEqual(game.civiliansWon, false)
+        // The civilians are always the majority at the start.
+        for players in 3...12 {
+            for white in [false, true] where !white || players >= 5 {
+                let others = Undercover.most(players, white: white) + (white ? 1 : 0)
+                XCTAssertGreaterThan(players - others, others)
+            }
+        }
+        XCTAssertTrue(Undercover.words.count >= 50 && Undercover.words.allSatisfy { $0.0 != $0.1 })
+    }
+
+    func testBombGoesOffInTime() {
+        for _ in 0..<200 { XCTAssertTrue((15...50).contains(Bomb.fuse())) }
+        XCTAssertEqual([0.0, 30, 60].map(Bomb.pause), [1, 0.5, 0.28])
+        let all = Bomb.categories
+        XCTAssertEqual(Set(all).count, all.count)
+        XCTAssertEqual(Bomb.category(Set(all.dropLast())), all.last)
+        XCTAssertTrue(all.contains(Bomb.category(Set(all))))
+    }
 }

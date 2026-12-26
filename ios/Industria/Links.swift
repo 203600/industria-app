@@ -3,6 +3,7 @@ import Foundation
 enum Links {
     static let kuLoket = "https://www.kuleuven.be/kuloket"
     static let mail = "https://outlook.office.com/mail/"
+    static let rondgezang = "https://codex.rondgezang.be"
     static let books = "https://kd.industria.be/modules/"
     static let membership = "https://kd.industria.be/nl/winkelkarretje/?selected_modules%5B%5D=15"
     static let account = "https://app.industria.be/user/"

@@ -10,6 +10,11 @@ struct PersonalItem: Codable, Identifiable, Equatable {
     var location: String?
     var allDay = false
     var weekly = false
+    /// Optional, because items from before version 0.21.0 don't have it.
+    var exam: Bool?
+
+    var isExam: Bool { exam == true }
+    var asExam: Exam { Exam(title: title, start: start, end: end > start ? end : nil, location: location, allDay: allDay, personalId: id) }
 
     /// This item as it falls on `day`, or nil when it does not.
     func on(_ day: Date) -> PersonalItem? {
@@ -43,7 +48,8 @@ struct PersonalItemEditor: View {
                     DatePicker(t("From", "Van", "De"), selection: Binding(get: { item.start }, set: move),
                                displayedComponents: item.allDay ? .date : [.date, .hourAndMinute])
                     if !item.allDay { DatePicker(t("To", "Tot", "À"), selection: $item.end, in: item.start...) }
-                    Toggle(t("Repeat every week", "Elke week herhalen", "Répéter chaque semaine"), isOn: $item.weekly)
+                    Toggle(t("This is an exam", "Dit is een examen", "C'est un examen"), isOn: Binding(get: { item.isExam }, set: { item.exam = $0; if $0 { item.weekly = false } }))
+                    if !item.isExam { Toggle(t("Repeat every week", "Elke week herhalen", "Répéter chaque semaine"), isOn: $item.weekly) }
                 }
                 if exists {
                     Button(item.weekly ? t("Delete every week", "Elke week verwijderen", "Supprimer chaque semaine") : t("Delete", "Verwijderen", "Supprimer"), role: .destructive) {

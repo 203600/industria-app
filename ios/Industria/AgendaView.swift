@@ -3,6 +3,8 @@ import SwiftUI
 struct AgendaView: View {
     @Environment(AppModel.self) private var model
     @Binding var tab: AppTab
+    /// A day that the search wants to see.
+    @Binding var show: Date?
     @State private var chosen: Date?
     @State private var week: Int? = 0
     @State private var showActivities = true
@@ -27,7 +29,8 @@ struct AgendaView: View {
         model.items(on: day).filter {
             switch $0 {
             case .activity, .shift: return showActivities
-            case .entry: return showClasses
+            case .exam: return showClasses
+            case .entry(let entry): return entry.source == .phone ? showPersonal : showClasses
             case .personal: return showPersonal
             }
         }
@@ -87,6 +90,7 @@ struct AgendaView: View {
             }
             .padding(20)
         }
+        .onChange(of: show, initial: true) { _, day in if let day { go(day); show = nil } }
         .sheet(item: $adding) { PersonalItemEditor(item: $0) }
         .sheet(item: $selected) { EventDetail(event: $0) }
     }
@@ -95,8 +99,13 @@ struct AgendaView: View {
         let isSelected = date == day
         let items = visible(date)
         let hasActivity = items.contains { if case .activity = $0 { return true } else if case .shift = $0 { return true } else { return false } }
-        let hasEntry = items.contains { if case .entry = $0 { return true } else { return false } }
-        let hasPersonal = items.contains { if case .personal = $0 { return true } else { return false } }
+        let hasExam = items.contains { if case .exam = $0 { return true } else { return false } }
+        let hasEntry = items.contains { if case .entry(let entry) = $0 { return entry.source != .phone } else { return false } }
+        let hasPersonal = items.contains {
+            if case .personal = $0 { return true }
+            if case .entry(let entry) = $0 { return entry.source == .phone }
+            return false
+        }
         let color: Color = isSelected ? Color(.systemBackground) : date == model.today ? .accentColor : .primary
         return Button { chosen = date } label: {
             VStack(spacing: 4) {
@@ -104,6 +113,7 @@ struct AgendaView: View {
                 Text("\(leuvenCalendar.component(.day, from: date))").font(.headline)
                 HStack(spacing: 3) {
                     if hasActivity { Circle().fill(Color.logoRed).frame(width: 6) }
+                    if hasExam { Circle().fill(Color.exam).frame(width: 6) }
                     if hasPersonal { Circle().fill(Color.personal).frame(width: 6) }
                     if hasEntry { Circle().fill(isSelected ? Color(.systemBackground) : .accentColor).frame(width: 6) }
                 }

@@ -21,6 +21,18 @@ final class AppModel {
     /// What the student put in the agenda.
     private(set) var personal: [PersonalItem] = []
     private(set) var timetableImport = TimetableImportState.idle
+    /// From KU Loket, also the ones that are over.
+    private(set) var loketExams: [Exam] = []
+    private(set) var examImport = false
+    /// From the calendars on the phone that the student chose.
+    private(set) var phone: [CalendarEntry] = []
+    /// Added by the student.
+    var songs: [Song] = [] { didSet { if !demo { store.songs = songs } } }
+    // The games keep going while the student looks at something else.
+    var mexico = Mexico()
+    var undercover: Undercover?
+    var undercoverSetup = UndercoverSetup()
+    var bombCategories: Set<String> = []
     private(set) var refreshing = false
     private(set) var printCredit: PrintCredit?
     /// The page on screen is black in light mode too, so the clock above it has to be white.
@@ -31,6 +43,7 @@ final class AppModel {
         didSet {
             if settings.language != oldValue.language { Lang.use(settings.language) }
             if !demo { store.settings = settings }
+            if settings.phoneCalendars != oldValue.phoneCalendars { loadPhone() }
         }
     }
 
@@ -52,6 +65,8 @@ final class AppModel {
             events = snapshotEvents
             savedIds = []
             printCredit = PrintCredit(amount: "€2.35", at: leuvenDate(2027, 2, 8, 17, 30)!)
+            loketExams = [Exam(title: "Example course B", start: leuvenDate(2027, 2, 21, 9)!, end: leuvenDate(2027, 2, 21, 12), location: "GT 01.02", note: "Written"),
+                           Exam(title: "Example course C", start: leuvenDate(2027, 6, 14, 9)!, end: leuvenDate(2027, 6, 14, 12))]
             Lang.use(ProcessInfo.processInfo.arguments.contains("-dutch") ? "nl" : "en")
             links = [.timetable: URL(string: "https://example.com/demo.ics")!]
             calendar = [lesson("Example class A", 9, 9, 11), lesson("Example class B", 9, 13, 15), lesson("Example class C", 11, 14, 16)]
@@ -65,9 +80,12 @@ final class AppModel {
             memberYear = store.memberYear
             personal = store.personal
             settings = store.settings
+            loketExams = store.exams
+            songs = store.songs
             printCredit = store.printCredit
             Lang.use(settings.language)
             loadCalendars()
+            loadPhone()
             // Earlier versions could link a Toledo calendar. Deadlines now come from the Toledo login.
             disconnect(.toledo)
         }
@@ -76,15 +94,20 @@ final class AppModel {
     var today: Date { leuvenCalendar.startOfDay(for: now) }
     var upcoming: [IndustriaEvent] { events.filter { $0.effectiveEnd > now }.sorted { $0.start < $1.start } }
     var hasTimetable: Bool { links[.timetable] != nil }
+    /// The exams to come, soonest first.
+    var exams: [Exam] { (loketExams + personal.filter(\.isExam).map(\.asExam)).filter { $0.over > now }.sorted { $0.start < $1.start } }
+    var allSongs: [Song] { (Songs.shipped + songs).sorted { Search.plain($0.title) < Search.plain($1.title) } }
     var member: Bool { memberYear == academicYear(today) }
     var courseColors: CourseColors {
         CourseColors(courses: toledo.courses.sorted { $0.id < $1.id }.map(\.name), classes: calendar.filter { !$0.allDay }.map(\.title))
     }
 
     func items(on day: Date) -> [DayItem] {
-        ((events.map(DayItem.activity) + (shifts?.shifts ?? []).map(DayItem.shift) + (calendar + toledo.calendar).map(DayItem.entry))
-            .filter { $0.occurs(on: day) }
-            + personal.compactMap { $0.on(day) }.map(DayItem.personal)).sorted { $0.start < $1.start }
+        let entries = (calendar + toledo.calendar + phone).map(DayItem.entry)
+        let exams = (loketExams + personal.filter(\.isExam).map(\.asExam)).map(DayItem.exam)
+        let dated = events.map(DayItem.activity) + (shifts?.shifts ?? []).map(DayItem.shift) + entries + exams
+        let own = personal.filter { !$0.isExam }.compactMap { $0.on(day) }.map(DayItem.personal)
+        return (dated.filter { $0.occurs(on: day) } + own).sorted { $0.start < $1.start }
     }
 
     /// The coming reminders that the student asked for.
@@ -93,13 +116,14 @@ final class AppModel {
         let mine = savedIds.union(signUps ?? [])
         let deadlines = toledo.signedIn ? toledo.calendar : ToledoModel.savedDeadlines
         let items = Plan.items(calendar: calendar + deadlines, shifts: shifts?.shifts ?? [], personal: personal,
-                               events: events.filter { mine.contains($0.id) }, now: now)
+                               events: events.filter { mine.contains($0.id) }, exams: loketExams, now: now)
         return Plan.reminders(items, settings.reminders, after: now)
     }
 
     func refreshIfStale() async {
         guard !demo else { return }
         now = Date()
+        loadPhone()
         if let eventsUpdated, now.timeIntervalSince(eventsUpdated) < 6 * 3600 { return }
         await refresh(quiet: true)
     }
@@ -184,6 +208,34 @@ final class AppModel {
     func timetableFound(_ link: String?) async {
         timetableImport = link == nil ? .failed : link!.isEmpty ? .noLink : .idle
         if let link, !link.isEmpty { await connect(.timetable, link) }
+    }
+
+    /// Looks for the exams in KU Loket, at most twice a day.
+    func importExams() {
+        guard !demo else { return }
+        if let checked = store.examsChecked, Date().timeIntervalSince(checked) < 12 * 3600 { return }
+        examImport = true
+    }
+
+    /// `exams` is nil when KU Loket could not be read. Then the ones from last time stay.
+    func examsFound(_ exams: [Exam]?, asked: Bool = false) {
+        examImport = false
+        guard let exams else { return }
+        loketExams = exams
+        store.exams = exams
+        store.examsChecked = Date()
+        if asked { message = exams.isEmpty ? t("KU Loket has no exams for you yet", "KU Loket heeft nog geen examens voor jou", "KU Loket n'a pas encore d'examens pour toi") : t("Exams found: \(exams.count)", "Examens gevonden: \(exams.count)", "Examens trouvés : \(exams.count)") }
+    }
+
+    /// Reads the calendars on the phone again, which other apps can have changed.
+    private func loadPhone() {
+        guard !demo else { return }
+        let chosen = settings.phoneCalendars, today = today
+        Task {
+            phone = await Task.detached {
+                PhoneCalendars.entries(chosen, from: leuvenCalendar.date(byAdding: .day, value: -14, to: today)!, to: leuvenCalendar.date(byAdding: .month, value: 8, to: today)!)
+            }.value
+        }
     }
 
     func printCreditFound(_ amount: String) {
@@ -279,6 +331,21 @@ private struct Store {
     var personal: [PersonalItem] {
         get { (try? Data(contentsOf: personalFile)).flatMap { try? JSONDecoder().decode([PersonalItem].self, from: $0) } ?? [] }
         nonmutating set { try? JSONEncoder().encode(newValue).write(to: personalFile, options: [.atomic, .completeFileProtection]) }
+    }
+
+    var exams: [Exam] {
+        get { defaults.data(forKey: "exams").flatMap { try? JSONDecoder().decode([Exam].self, from: $0) } ?? [] }
+        nonmutating set { defaults.set(try? JSONEncoder().encode(newValue), forKey: "exams") }
+    }
+
+    var examsChecked: Date? {
+        get { defaults.object(forKey: "examsChecked") as? Date }
+        nonmutating set { defaults.set(newValue, forKey: "examsChecked") }
+    }
+
+    var songs: [Song] {
+        get { defaults.data(forKey: "songs").flatMap { try? JSONDecoder().decode([Song].self, from: $0) } ?? [] }
+        nonmutating set { defaults.set(try? JSONEncoder().encode(newValue), forKey: "songs") }
     }
 
     var signUps: Set<Int>? {

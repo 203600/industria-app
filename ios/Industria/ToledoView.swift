@@ -5,7 +5,7 @@ import SwiftUI
 enum ToledoRoute: Hashable {
     case course(Course)
     case folder(Course, ContentItem)
-    case alma, libraries, printing, room
+    case alma, libraries, printing, room, exams
 }
 
 struct ToledoView: View {
@@ -32,6 +32,7 @@ struct ToledoView: View {
                     case .libraries: LibrariesView()
                     case .printing: PrintView().navigationBarTitleDisplayMode(.inline)
                     case .room: RoomView()
+                    case .exams: ExamsView(page: $page)
                     }
                 }
         }
@@ -68,6 +69,17 @@ struct ToledoView: View {
                 Tile(label: t("Print", "Printen", "Imprimer"), icon: "printer.fill") { path.append(.printing) }
                 Tile(label: t("Find a room", "Zoek een lokaal", "Trouver un local"), icon: "mappin.and.ellipse") { path.append(.room) }
             }
+            Button { path.append(.exams) } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "pencil.line").font(.title3).foregroundStyle(Color.accentColor)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(t("Exams", "Examens", "Examens")).font(.headline)
+                        Text(model.exams.first.map { "\($0.title), \($0.countdown(model.today))" } ?? t("Your schedule and a countdown", "Je rooster en hoelang je nog hebt", "Ton horaire et un compte à rebours"))
+                    }
+                }
+                .multilineTextAlignment(.leading).cardStyle()
+            }
+            .buttonStyle(.plain)
             if toledo.signedIn {
                 if toledo.failed { Text(t("Couldn't refresh Toledo. Pull down to try again.", "Kon Toledo niet vernieuwen. Trek omlaag om opnieuw te proberen.", "Impossible d'actualiser Toledo. Tire vers le bas pour réessayer.")).foregroundStyle(.secondary) }
                 SectionTitle("Deadlines")
@@ -146,7 +158,7 @@ struct AnnouncementCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            if open { Text(teacherText(announcement.html)).padding(.top, 8) }
+            if open { TeacherContent(html: announcement.html).padding(.top, 8) }
         }
         .cardStyle()
         .overlay(alignment: .leading) {

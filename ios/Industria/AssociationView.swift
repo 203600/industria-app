@@ -16,6 +16,9 @@ private let blue = 0x2747A8, red = 0xB4233C, teal = 0x0F766E, purple = 0x7C3AED,
 /// Not a page of industria.be but the app's own screen, which links to that page.
 let recupPage = "@recup"
 let magazinePage = "@magazine"
+let songsPage = "@songs"
+/// Before the title of a song.
+let songPage = "@song "
 /// Before the address of a photo album.
 let albumPage = "@album "
 
@@ -36,6 +39,7 @@ private var sections: [(String, [Topic])] { [
         Topic(title: t("Recreation", "Ontspanning", "Détente"), text: t("Relaxed activities", "Rustige activiteiten", "Activités tranquilles"), icon: "theatermasks.fill", color: purple, page: t("ontspanning-en", "ontspanning")),
         Topic(title: t("Photos", "Foto's", "Photos"), text: t("Albums and aftermovies", "Albums en aftermovies", "Albums et aftermovies"), icon: "photo.on.rectangle.angled", color: red, page: t("media-en", "media")),
         Topic(title: "T-magazine", text: t("Read all the issues", "Lees alle edities", "Lis tous les numéros"), icon: "magazine.fill", color: teal, page: magazinePage),
+        Topic(title: t("Songbook", "Liederboek", "Chansonnier"), text: t("Songs for a cantus, also offline", "Liederen voor een cantus, ook offline", "Chansons de cantus, aussi hors ligne"), icon: "music.note.list", color: green, page: songsPage),
         Topic(title: t("First years", "Eerstejaars", "Première année"), text: t("Getting started at Groep T", "Je start bij Groep T", "Bien débuter à Groep T"), icon: "hand.wave.fill", color: navy, page: t("first-year-working", "eerstejaarswerking")),
         Topic(title: t("International", "Internationaal", "International"), text: t("For international students", "Voor internationale studenten", "Pour les étudiants internationaux"), icon: "globe.europe.africa.fill", color: pink, page: t("international-en", "international")),
     ]),
@@ -46,6 +50,13 @@ private var sections: [(String, [Topic])] { [
         Topic(title: t("Questions", "Vragen", "Questions"), text: t("Answers you can search", "Antwoorden die je kunt doorzoeken", "Des réponses à parcourir"), icon: "questionmark.circle.fill", color: purple, page: t("faq-en", "faq")),
     ]),
 ] }
+
+/// Every tile, for the search.
+func associationPages(open: @escaping (String) -> Void, openLink: @escaping (String) -> Void) -> [Findable] {
+    sections.flatMap(\.1).map { topic in
+        Findable(title: topic.title, detail: topic.text) { if let page = topic.page { open(page) } else if let url = topic.url { openLink(url) } }
+    }
+}
 
 private func title(of page: String) -> String {
     sections.flatMap(\.1).first { $0.page == page }?.title
@@ -88,6 +99,10 @@ struct AssociationView: View {
                         RecupView { path.append(t("recup-en", "recup")) }
                     } else if slug == magazinePage {
                         MagazineView { path.append(t("t-magazine-en", "t-magazine")) }
+                    } else if slug == songsPage {
+                        SongsView { path.append(songPage + $0.title) }
+                    } else if slug.hasPrefix(songPage) {
+                        SongView(title: String(slug.dropFirst(songPage.count)))
                     } else if slug.hasPrefix(albumPage), let url = URL(string: String(slug.dropFirst(albumPage.count))) {
                         AlbumView(url: url)
                     } else {

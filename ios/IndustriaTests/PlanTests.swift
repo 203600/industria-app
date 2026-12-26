@@ -77,7 +77,7 @@ final class PlanTests: XCTestCase {
     func testKeepsSettings() throws {
         var settings = Settings(language: "nl", reminders: [.classes: 30], hidden: [.alma], favouriteDishes: ["a \"b\""])
         settings.move(.today, by: -1)
-        XCTAssertEqual(settings.home, [.activities, .today, .shortcuts, .magazine, .recup, .alma, .library, .photos])
+        XCTAssertEqual(settings.home, [.activities, .shortcuts, .today, .exams, .magazine, .recup, .alma, .library, .photos])
         XCTAssertEqual(try JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(settings)), settings)
         XCTAssertEqual(try JSONDecoder().decode(Settings.self, from: Data("{}".utf8)), Settings())
     }

@@ -9,7 +9,7 @@ struct IndustriaApp: App {
     }
 }
 
-enum AppTab: Hashable { case home, events, agenda, toledo, industria }
+enum AppTab: Hashable { case home, toledo, agenda, events, industria }
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
@@ -20,14 +20,15 @@ struct RootView: View {
     @State private var industriaPath: [String] = []
     /// Home opened the page in the Industria tab, so going back returns there.
     @State private var fromHome = false
+    @State private var agendaDay: Date?
 
     var body: some View {
         @Bindable var model = model
         TabView(selection: $tab) {
-            HomeView(tab: $tab, toledoPath: $toledoPath, industriaPath: $industriaPath, fromHome: $fromHome).tabItem { Label("Home", systemImage: "house.fill") }.tag(AppTab.home)
-            EventsView().tabItem { Label("Events", systemImage: "party.popper.fill") }.tag(AppTab.events)
-            AgendaView(tab: $tab).tabItem { Label("Agenda", systemImage: "calendar") }.tag(AppTab.agenda)
+            HomeView(tab: $tab, toledoPath: $toledoPath, industriaPath: $industriaPath, fromHome: $fromHome, agendaDay: $agendaDay).tabItem { Label("Home", systemImage: "house.fill") }.tag(AppTab.home)
             ToledoView(path: $toledoPath).tabItem { Label("Toledo", systemImage: "graduationcap.fill") }.tag(AppTab.toledo)
+            AgendaView(tab: $tab, show: $agendaDay).tabItem { Label("Agenda", systemImage: "calendar") }.tag(AppTab.agenda)
+            EventsView().tabItem { Label("Events", systemImage: "party.popper.fill") }.tag(AppTab.events)
             AssociationView(path: $industriaPath).tabItem { Label("Industria", systemImage: "person.3.fill") }.tag(AppTab.industria)
         }
         .onChange(of: industriaPath) { _, path in if path.isEmpty, fromHome { tab = .home } }
@@ -38,6 +39,9 @@ struct RootView: View {
         .background {
             if model.timetableImport == .loading {
                 TimetableImport { link in Task { await model.timetableFound(link) } }.frame(width: 1, height: 1).opacity(0).accessibilityHidden(true)
+            } else if model.examImport {
+                // After the timetable, because the first one also logs in to KU Loket.
+                ExamImport { model.examsFound($0) }.frame(width: 1, height: 1).opacity(0).accessibilityHidden(true)
             }
         }
         .onOpenURL { url in
@@ -50,7 +54,7 @@ struct RootView: View {
             }
         }
         .onChange(of: model.reminders, initial: true) { _, reminders in Plan.schedule(reminders) }
-        .onChange(of: model.toledo.userId) { _, id in if id != nil { model.importTimetable() } }
+        .onChange(of: model.toledo.userId) { _, id in if id != nil { model.importTimetable(); model.importExams() } }
         .preferredColorScheme(darkMode || model.blackPage ? .dark : .light)
         .onChange(of: phase, initial: true) { _, phase in
             if phase == .active {

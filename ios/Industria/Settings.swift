@@ -3,12 +3,13 @@ import UserNotifications
 
 /// The parts of Home, in their first order.
 enum HomeSection: String, Codable, CaseIterable {
-    case activities, shortcuts, today, magazine, recup, alma, library, photos
+    case activities, shortcuts, exams, today, magazine, recup, alma, library, photos
 
     var label: String {
         switch self {
         case .activities: return t("Activities", "Activiteiten", "Activités")
         case .shortcuts: return t("Shortcuts", "Snelkoppelingen", "Raccourcis")
+        case .exams: return t("Exams", "Examens", "Examens")
         case .today: return t("Today", "Vandaag", "Aujourd'hui")
         case .magazine: return "T-magazine"
         case .recup: return "Recup"
@@ -31,6 +32,8 @@ struct Settings: Codable, Equatable {
     var favouriteDishes: Set<String> = []
     /// The library to show on Home.
     var favouriteLibrary: String?
+    /// The calendars on the phone that the agenda shows too.
+    var phoneCalendars: Set<String> = []
 
     private static func key(_ dish: Dish) -> String { dish.name.trimmingCharacters(in: .whitespaces).lowercased() }
 
@@ -54,18 +57,23 @@ extension Settings {
         func read<Value: Decodable>(_ key: CodingKeys, _ first: Value) -> Value { (try? saved.decodeIfPresent(Value.self, forKey: key)) ?? first }
         language = try? saved.decodeIfPresent(String.self, forKey: .language)
         reminders = read(.reminders, [:])
-        let order = read(.home, HomeSection.allCases)
-        home = order + HomeSection.allCases.filter { !order.contains($0) }
+        home = read(.home, HomeSection.allCases)
+        for (index, section) in HomeSection.allCases.enumerated() where !home.contains(section) {
+            // A part that a newer version added goes after the one that it follows by default.
+            let before = index == 0 ? nil : home.firstIndex(of: HomeSection.allCases[index - 1])
+            home.insert(section, at: before.map { $0 + 1 } ?? 0)
+        }
         hidden = read(.hidden, [])
         almaRestaurant = read(.almaRestaurant, "groep-t")
         favouriteDishes = read(.favouriteDishes, [])
+        phoneCalendars = read(.phoneCalendars, [])
         favouriteLibrary = try? saved.decodeIfPresent(String.self, forKey: .favouriteLibrary)
     }
 }
 
 /// The kinds that can have reminders, with the times to choose from in minutes.
 private let reminderChoices: [(PlanKind, [Int])] = [
-    (.classes, [10, 15, 30, 60]), (.shift, [15, 30, 60, 120]), (.deadline, [60, 180, 1440, 2880]),
+    (.classes, [10, 15, 30, 60]), (.shift, [15, 30, 60, 120]), (.deadline, [60, 180, 1440, 2880]), (.exam, [60, 120, 1440, 2880]),
     (.activity, [30, 60, 120, 1440]), (.personal, [10, 15, 30, 60]),
 ]
 
@@ -79,6 +87,7 @@ struct SettingsView: View {
         case .classes: return t("Classes", "Lessen", "Cours")
         case .shift: return t("Your shifts", "Jouw shiften", "Tes shifts")
         case .deadline: return t("Toledo deadlines", "Toledo-deadlines", "Échéances Toledo")
+        case .exam: return t("Exams", "Examens", "Examens")
         case .activity: return t("Saved and signed-up activities", "Bewaarde activiteiten en inschrijvingen", "Activités enregistrées et inscriptions")
         case .personal: return t("Your own items", "Je eigen items", "Tes propres éléments")
         }
@@ -141,6 +150,7 @@ struct SettingsView: View {
                            "Een melding voor iets begint. Open de app minstens één keer per week, zodat die wijzigingen kent.",
                            "Une notification avant que quelque chose commence. Ouvre l'appli au moins une fois par semaine, pour qu'elle connaisse les changements."))
                 }
+                PhoneCalendarSection()
                 Section {
                     ForEach(Array(model.settings.home.enumerated()), id: \.element) { index, section in
                         HStack {

@@ -197,6 +197,7 @@ struct DayRow: View {
     private var allDay: Bool {
         if case .entry(let entry) = item, entry.allDay { return true }
         if case .personal(let own) = item, own.allDay { return true }
+        if case .exam(let exam) = item, exam.allDay { return true }
         return startsEarlier
     }
 
@@ -206,6 +207,7 @@ struct DayRow: View {
         case .entry(let entry): return entry.title
         case .personal(let own): return own.title
         case .shift(let shift): return shift.title
+        case .exam(let exam): return exam.title
         }
     }
 
@@ -215,6 +217,7 @@ struct DayRow: View {
         case .entry(let entry): return entry.location
         case .personal(let own): return own.location
         case .shift(let shift): return shift.location
+        case .exam(let exam): return exam.location
         }
     }
 
@@ -224,15 +227,22 @@ struct DayRow: View {
         case .entry(let entry): return entry.end > entry.start ? entry.end : nil
         case .personal(let own): return own.end > own.start ? own.end : nil
         case .shift(let shift): return shift.end
+        case .exam(let exam): return exam.end
         }
     }
 
     private var kind: String {
         switch item {
         case .activity: return "Industria"
-        case .entry(let entry): return entry.source == .timetable ? t("Class", "Les", "Cours") : "Toledo"
+        case .entry(let entry):
+            switch entry.source {
+            case .timetable: return t("Class", "Les", "Cours")
+            case .toledo: return "Toledo"
+            case .phone: return t("Phone calendar", "Telefoonagenda", "Agenda du téléphone")
+            }
         case .personal(let own): return own.weekly ? t("Personal, every week", "Persoonlijk, elke week", "Personnel, chaque semaine") : t("Personal", "Persoonlijk", "Personnel")
         case .shift: return t("Your shift", "Jouw shift", "Ton shift")
+        case .exam(let exam): return [t("Exam", "Examen", "Examen"), exam.note].compactMap { $0 }.joined(separator: ", ")
         }
     }
 
@@ -240,7 +250,9 @@ struct DayRow: View {
         switch item {
         case .activity, .shift: return .logoRed
         case .personal: return .personal
+        case .exam: return .exam
         case .entry(let entry):
+            if entry.source == .phone { return .personal }
             let colors = model.courseColors
             return colors[entry.title] ?? colors[entry.location] ?? (entry.source == .timetable ? .accentColor : .gray)
         }
@@ -264,6 +276,13 @@ struct DayList: View {
                 // A repeated item is changed from its first day.
                 Button { editing = model.personal.first { $0.id == own.id } } label: { DayRow(item: item, day: day) }.buttonStyle(.plain)
                     .sheet(item: $editing) { PersonalItemEditor(item: $0) }
+            case .exam(let exam):
+                if let own = model.personal.first(where: { $0.id == exam.personalId }) {
+                    Button { editing = own } label: { DayRow(item: item, day: day) }.buttonStyle(.plain)
+                        .sheet(item: $editing) { PersonalItemEditor(item: $0) }
+                } else {
+                    DayRow(item: item, day: day)
+                }
             case .shift:
                 LinkedRow(item: item, day: day, link: Links.myShifts)
             case .entry(let entry):

@@ -11,13 +11,18 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.20.0"
-    CURRENT_PROJECT_VERSION: "18"
+    MARKETING_VERSION: "0.22.0"
+    CURRENT_PROJECT_VERSION: "24"
 targets:
   Industria:
     type: application
     platform: iOS
-    sources: [Industria, Widgets/WidgetInfo.swift]
+    sources:
+      - Industria
+      - Widgets/WidgetInfo.swift
+      # The Android app has the same songbook.
+      - path: ../app/src/main/assets/songs.json
+        buildPhase: resources
     dependencies:
       - package: SwiftSoup
       - target: IndustriaWidgets
@@ -36,6 +41,7 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
+        NSCalendarsFullAccessUsageDescription: The agenda can show appointments from the calendars that you choose. They stay on your iPhone.
         CFBundleURLTypes:
           - CFBundleURLName: be.industriaapp.ios
             CFBundleURLSchemes: [industria]
