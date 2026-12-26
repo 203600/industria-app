@@ -74,6 +74,7 @@ data class AppState(
     val timetableImport: TimetableImportState = TimetableImportState.IDLE,
     val printCredit: PrintCredit? = null,
     val wiezen: WiezenGame = WiezenGame(),
+    val runBest: Int = 0,
     val poepen: PoepenGame = PoepenGame(),
     /** From KU Loket, also the ones that are over. */
     val loketExams: List<Exam> = emptyList(),
@@ -121,6 +122,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
             settings = store.settings,
             printCredit = store.printCredit,
             wiezen = store.wiezen,
+            runBest = store.runBest,
             poepen = store.poepen,
             loketExams = store.exams,
             songs = store.songs,
@@ -331,6 +333,11 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     fun setPoepen(game: PoepenGame) {
         store.poepen = game
         mutable.update { it.copy(poepen = game) }
+    }
+
+    fun setRunBest(points: Int) {
+        store.runBest = points
+        mutable.update { it.copy(runBest = points) }
     }
 
     fun setWiezen(game: WiezenGame) {

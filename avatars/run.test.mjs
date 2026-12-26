@@ -1,0 +1,62 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { LANE, NEEDS, jump, move, newRun, score, slide, step } from './run.js'
+
+function seeded(seed) {
+  return () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
+}
+
+/** Someone who sees the next row and needs `late` seconds to react. */
+function play(seed, metres, late) {
+  const run = newRun(seeded(seed))
+  let since = 0, row = null
+  while (!run.over && run.z < metres) {
+    const ahead = run.things.filter((thing) => thing.z > run.z - 0.6)
+    const first = Math.min(...ahead.map((thing) => thing.z)), here = ahead.filter((thing) => thing.z === first)
+    if (row !== first) { row = first; since = 0 }
+    since += 1 / 60
+    if (here.length && since > late) {
+      const kind = (lane) => here.find((thing) => thing.lane === lane)?.kind
+      const lanes = [-1, 0, 1].filter((lane) => NEEDS[kind(lane)] !== 'dodge').sort((a, b) => Math.abs(a - run.lane) - Math.abs(b - run.lane))
+      if (lanes[0] !== run.lane) move(run, Math.sign(lanes[0] - run.lane))
+      const speed = 7.5 + 8.5 * (1 - Math.exp(-run.z / 650)), wait = (first - run.z) / speed, need = NEEDS[kind(lanes[0])]
+      if (need === 'jump' && wait < 0.3 && wait > 0) jump(run)
+      if (need === 'slide' && wait < 0.3 && wait > 0) slide(run)
+    }
+    step(run, 1 / 60)
+  }
+  return run
+}
+
+test('there is always a way through', () => {
+  for (let seed = 1; seed <= 60; seed++) assert.equal(play(seed, 4000, 0.3).over, false, `street ${seed}`)
+})
+
+test('standing still ends the game', () => {
+  const run = newRun(seeded(3))
+  for (let i = 0; i < 6000 && !run.over; i++) step(run, 1 / 60)
+  assert.equal(run.over, true)
+  const before = score(run)
+  assert.deepEqual(step(run, 1), [])
+  assert.equal(score(run), before)
+})
+
+test('books need a jump, a gate needs a slide, crates need another lane', () => {
+  const meet = (kind, act) => {
+    const run = Object.assign(newRun(seeded(1)), { planned: 1e9, things: [{ lane: 0, kind, z: 3 }] })
+    for (let i = 0; i < 60; i++) { if (i === 6) act?.(run); step(run, 1 / 60) }
+    return !run.over
+  }
+  assert.deepEqual(['books', 'gate', 'crates', 'bike'].map((kind) => [undefined, jump, slide, (run) => move(run, 1)].map((act) => meet(kind, act))), [
+    [false, true, false, true], [false, false, true, true], [false, false, false, true], [false, false, false, true],
+  ])
+})
+
+test('jetons count, and the lanes end at the sides', () => {
+  const run = Object.assign(newRun(seeded(1)), { planned: 1e9, coins: [{ lane: 1, z: 6, y: 0.75 }, { lane: -1, z: 6, y: 0.75 }] })
+  move(run, 1); move(run, 1); move(run, 1)
+  for (let i = 0; i < 90; i++) step(run, 1 / 60)
+  assert.equal(run.x, LANE)
+  assert.equal(run.jetons, 1)
+  assert.equal(score(run), Math.floor(run.z) + 5)
+})

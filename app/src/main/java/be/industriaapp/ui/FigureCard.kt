@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -31,7 +32,7 @@ import be.industriaapp.t
 /** The praesidium member's own 3D figure. [look] comes from [Figure.of]. */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun FigureCard(look: String) {
+fun FigureCard(look: String, onRun: () -> Unit) {
     // Very old phones can't show 3D.
     var works by remember { mutableStateOf(true) }
     Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
@@ -58,6 +59,7 @@ fun FigureCard(look: String) {
                     onRelease = { it.destroy() },
                 )
                 Text(t("Drag to turn, tap to wave", "Sleep om te draaien, tik om te zwaaien", "Glisse pour tourner, touche pour saluer"), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                Button(onRun, Modifier.padding(top = 8.dp)) { Text(t("Play $RUN_NAME", "Speel $RUN_NAME", "Jouer à $RUN_NAME")) }
             } else {
                 EmptyNote(t("This phone can't show the 3D figure.", "Deze telefoon kan het 3D-figuur niet tonen.", "Ce téléphone ne peut pas afficher la figurine 3D."))
             }

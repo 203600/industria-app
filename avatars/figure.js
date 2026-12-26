@@ -27,7 +27,7 @@ const direction = (az, el) => vec(Math.sin(az) * Math.cos(el), Math.sin(el), Mat
 /** A point on a smooth head, `out` in front of the skin. The chin is narrower than a ball. */
 function onHead(az, el, out = 0) {
   const d = direction(az, el)
-  const jaw = 1 - 0.16 * smooth(-0.15, -1.15, el)
+  const jaw = 1 - 0.1 * smooth(-0.15, -1.15, el)
   return vec(d.x * (HEAD.x * jaw + out), d.y * (HEAD.y + out), d.z * (HEAD.z * mix(1, jaw, 0.6) + out))
 }
 
@@ -35,32 +35,36 @@ function onHead(az, el, out = 0) {
 function relief(az, el) {
   const a = Math.abs(az)
   if (a > 1.6) return 0
-  const nose = 0.05 * bump(az, el - 0.02, 0.08, 0.17) + 0.185 * bump(az, el + 0.15, 0.1, 0.088) + 0.07 * bump(a - 0.105, el + 0.18, 0.052, 0.052)
-  const eyes = -0.055 * bump(a - 0.355, el - 0.04, 0.2, 0.17)
-  const brow = 0.02 * bump(a - 0.36, el - 0.3, 0.26, 0.09)
-  const cheeks = 0.04 * bump(a - 0.6, el + 0.3, 0.27, 0.2)
-  const mouth = 0.03 * bump(az, el + 0.46, 0.3, 0.16) - 0.022 * bump(az, el + 0.63, 0.16, 0.05)
-  const chin = 0.05 * bump(az, el + 0.84, 0.24, 0.16)
-  return nose + eyes + brow + cheeks + mouth + chin
+  const nose = 0.022 * bump(az, el - 0.02, 0.09, 0.17) + 0.14 * bump(az, el + 0.16, 0.088, 0.078)
+  const eyes = -0.02 * bump(a - 0.355, el - 0.04, 0.22, 0.2)
+  const cheeks = 0.045 * bump(a - 0.6, el + 0.32, 0.28, 0.2)
+  const chin = 0.025 * bump(az, el + 0.84, 0.26, 0.18)
+  return nose + eyes + cheeks + chin
 }
 const onFace = (az, el, out = 0) => onHead(az, el, relief(az, el) + out)
 
+// With 2, a figure has a quarter of the triangles. For the game, where it's small and has to move smoothly.
+let coarse = 1
+
 /** Collects triangles with colours into one mesh. */
 class Pile {
-  constructor() { this.points = []; this.colors = []; this.index = [] }
+  constructor() { this.points = []; this.colors = []; this.places = []; this.index = [] }
 
-  /** A grid of `rows` × `columns` squares. `place(u, v)` gives a point, `color(u, v)` its colour. */
+  /** A grid of `rows` × `columns` squares. `place(u, v)` gives a point, `color(u, v)` its colour. Gives the size it became. */
   grid(columns, rows, place, color, flip = false) {
-    const first = this.points.length / 3
-    for (let r = 0; r <= rows; r++) for (let c = 0; c <= columns; c++) {
+    const first = this.points.length / 3, across = columns % coarse ? 1 : coarse, along = rows % coarse ? 1 : coarse
+    for (let r = 0; r <= rows; r += along) for (let c = 0; c <= columns; c += across) {
       const p = place(c / columns, r / rows), k = color(c / columns, r / rows)
       this.points.push(p.x, p.y, p.z)
       this.colors.push(k.r, k.g, k.b)
+      this.places.push(c / columns, 1 - r / rows)
     }
-    for (let r = 0; r < rows; r++) for (let c = 0; c < columns; c++) {
-      const a = first + r * (columns + 1) + c, b = a + columns + 1
+    const wide = columns / across, high = rows / along
+    for (let r = 0; r < high; r++) for (let c = 0; c < wide; c++) {
+      const a = first + r * (wide + 1) + c, b = a + wide + 1
       if (flip) this.index.push(a, a + 1, b, a + 1, b + 1, b); else this.index.push(a, b, a + 1, a + 1, b, b + 1)
     }
+    return [wide, high]
   }
 
   /** A lock of hair along `path`: flat on the head, pointed at the end. */
@@ -88,6 +92,7 @@ class Pile {
     const geometry = new THREE.BufferGeometry()
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(this.points, 3))
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3))
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(this.places, 2))
     geometry.setIndex(this.index)
     geometry.computeVertexNormals()
     return new THREE.Mesh(geometry, material)
@@ -124,28 +129,19 @@ const ball = new THREE.SphereGeometry(1, 32, 24)
 const tube = (points, radius, material, closed = false, steps = 40) =>
   new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points, closed), steps, radius, 10, closed), material)
 
-/** Turns an object at `position` so that it lies flat on the head. */
-function flat(object, position) {
-  object.position.copy(position)
-  object.lookAt(position.clone().multiplyScalar(2).setY(position.y * 1.6))
-  return object
-}
-
 /** A round shape through rings of [x, y, z, half width, half depth], such as a sleeve. `fold` moves the surface a little. */
 function loft(rings, material, { fold = () => 0, square = 2, around = 48, steps = 48 } = {}) {
   const curves = [0, 1, 2, 3, 4].map((k) => new THREE.CatmullRomCurve3(rings.map((r, i) => vec(r[k], i / (rings.length - 1), 0)), false, 'catmullrom', 0.5))
   const at = (v) => curves.map((c) => c.getPoint(v).x)
   const pile = new Pile(), white = new THREE.Color('#fff'), levels = Array.from({ length: steps + 1 }, (_, i) => at(i / steps))
-  pile.grid(around, steps, (u, v) => {
+  const [wide, high] = pile.grid(around, steps, (u, v) => {
     const [x, y, z, w, d] = levels[Math.round(v * steps)], a = u * 2 * Math.PI
     const c = Math.cos(a), s = Math.sin(a), out = 1 + fold(a, y)
     return vec(x + Math.sign(s) * Math.abs(s) ** (2 / square) * w * out, y, z + Math.sign(c) * Math.abs(c) ** (2 / square) * d * out)
   }, () => white, rings[0][1] < rings.at(-1)[1])
-  const m = pile.mesh(material), uv = [], normal = m.geometry.attributes.normal
-  for (let r = 0; r <= steps; r++) for (let c = 0; c <= around; c++) uv.push(c / around, r / steps)
-  m.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
-  for (let r = 0; r <= steps; r++) {
-    const a = r * (around + 1), b = a + around
+  const m = pile.mesh(material), normal = m.geometry.attributes.normal
+  for (let r = 0; r <= high; r++) {
+    const a = r * (wide + 1), b = a + wide
     const n = vec(normal.getX(a) + normal.getX(b), normal.getY(a) + normal.getY(b), normal.getZ(a) + normal.getZ(b)).normalize()
     normal.setXYZ(a, n.x, n.y, n.z)
     normal.setXYZ(b, n.x, n.y, n.z)
@@ -359,27 +355,22 @@ function addBeard(group, person) {
 // ---- Face ----
 
 function addFace(group, person) {
-  const tone = new THREE.Color(person.skin), red = tint(person.skin, '#d9503f', 0.5), blush = (person.blush ?? 0.13) * 2.4
+  const tone = new THREE.Color(person.skin), red = tint(person.skin, '#d9503f', 0.5), blush = (person.blush ?? 0.13) * 2.9
   const beard = person.beardColor ?? person.hair, stubble = tint(person.skin, beard, 0.5)
   group.add(shell((az, el) => onFace(az, el), (az, el) => {
     const a = Math.abs(az)
-    const c = tone.clone().lerp(red, clamp(blush * bump(a - 0.62, el + 0.27, 0.24, 0.17) + 0.16 * bump(az, el + 0.16, 0.1, 0.09)))
-    // A little darker around the eyes and beside the nose.
-    c.multiplyScalar(1 - 0.1 * bump(a - 0.355, el - 0.06, 0.2, 0.17) - 0.05 * bump(a - 0.15, el + 0.17, 0.04, 0.08))
+    const c = tone.clone().lerp(red, clamp(blush * bump(a - 0.62, el + 0.27, 0.24, 0.17) + 0.2 * bump(az, el + 0.16, 0.1, 0.09)))
     if (person.beard === 'stubble') {
       const lip = 0.7 * smooth(1.4, 0.5, Math.hypot(az / 0.34, (el + 0.35) / 0.08)), jaw = smooth(-0.04, 0.16, beardLine(a) - el) * smooth(1.6, 1.35, a)
       const dots = 0.72 + 0.28 * Math.sin(az * 173 + Math.sin(el * 131) * 4) * Math.sin(el * 157)
-      c.lerp(stubble, Math.max(lip, jaw) * dots)
+      c.lerp(stubble, 0.6 * Math.max(lip, jaw) * dots)
     }
     return c
   }, skinned({ vertexColors: true }), 260))
 
-  const skin = skinned({ color: person.skin })
   for (const side of [-1, 1]) {
     if (!person.hijab && !person.style.long) addEar(group, person, side)
-    addEye(group, person, side, skin)
-    // The nostrils.
-    group.add(flat(mesh(ball, matte(tint(person.skin, '#5a1f18', 0.55)), null, [0.026, 0.015, 0.012]), onFace(side * 0.055, -0.232, -0.004)))
+    addEye(group, person, side)
   }
   addMouth(group, person)
 }
@@ -395,120 +386,65 @@ function addEar(group, person, side) {
   group.add(ear)
 }
 
-/** The coloured part of an eye. */
-const iris = (color) => picture(256, 256, (pen, w) => {
-  const c = w / 2, base = new THREE.Color(color), css = (k, by = 0) => '#' + k.clone().offsetHSL(0, 0, by).getHexString()
-  const glow = pen.createRadialGradient(c, c, 20, c, c, c)
-  glow.addColorStop(0, css(base, 0.02)); glow.addColorStop(0.55, css(base, 0.1)); glow.addColorStop(0.84, css(base, -0.04)); glow.addColorStop(1, css(tint(color, '#0a0808', 0.78)))
-  pen.fillStyle = glow; pen.fillRect(0, 0, w, w)
-  for (let i = 0; i < 150; i++) {
-    const a = random(0, 2 * Math.PI), from = random(46, 60), to = random(80, 112)
-    pen.strokeStyle = css(base, random(-0.1, 0.2)); pen.globalAlpha = 0.5; pen.lineWidth = random(1, 3)
-    pen.beginPath(); pen.moveTo(c + Math.cos(a) * from, c + Math.sin(a) * from); pen.lineTo(c + Math.cos(a + 0.05) * to, c + Math.sin(a + 0.05) * to); pen.stroke()
+/** Soft oval eyes, like in a cartoon: the colour of the eye, a pupil and two lights. */
+function addEye(group, person, side) {
+  const eye = new THREE.Group(), own = new THREE.Color(person.eyes ?? '#6b4228'), dark = new THREE.Color('#1d1412')
+  const wide = 0.128, high = 0.185, at = (a, size, out) => onFace(side * 0.36 + Math.sin(a) * wide * size, Math.cos(a) * high * size, out)
+  const middle = at(0, 0, 0), oval = new Pile()
+  oval.grid(48, 24, (u, v) => at(u * 2 * Math.PI, v, 0.03 * Math.sqrt(1 - v * v * 0.98)).sub(middle), (u, v) => {
+    const y = Math.cos(u * 2 * Math.PI) * v
+    // Darker at the top and at the edge, so that it looks soft.
+    const c = own.clone().multiplyScalar(1.15).lerp(dark, 0.75 * smooth(-0.55, 0.75, y))
+    return c.lerp(dark, Math.max(smooth(0.8, 0.95, v), smooth(0.56, 0.44, v)))
+  })
+  eye.add(oval.mesh(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide })))
+  const light = new THREE.MeshBasicMaterial({ color: '#ffffff' }), spot = (x, y, size) => {
+    const m = mesh(ball, light, onFace(side * 0.36 + x, y, 0.03).sub(middle), [size, size * 1.15, size * 0.3])
+    m.rotation.y = side * 0.36
+    eye.add(m)
   }
-  pen.globalAlpha = 1; pen.fillStyle = '#0b0908'
-  pen.beginPath(); pen.arc(c, c, 58, 0, 2 * Math.PI); pen.fill()
-})
-
-const EYE = 0.19
-
-/** Part of a ball around the eye: `angle` from the top or the bottom. */
-function lidShape(angle, top) {
-  const g = new THREE.SphereGeometry(EYE * 1.09, 40, 16, 0, 2 * Math.PI, 0, angle)
-  return top ? g : g.rotateX(Math.PI)
-}
-
-function addEye(group, person, side, skin) {
-  const eye = new THREE.Group(), lash = matte('#1d1411', 0.6)
-  eye.add(mesh(new THREE.SphereGeometry(EYE, 40, 30), new THREE.MeshPhysicalMaterial({ color: '#fbf8f5', roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 })))
-  // The coloured part lies on the ball, a little towards the nose.
-  const look = new THREE.Group(), cap = new THREE.SphereGeometry(EYE * 1.012, 40, 14, 0, 2 * Math.PI, 0, 0.8).rotateX(Math.PI / 2)
-  const at = cap.attributes.position, uv = cap.attributes.uv, wide = EYE * 1.012 * Math.sin(0.8)
-  for (let i = 0; i < at.count; i++) uv.setXY(i, 0.5 + at.getX(i) / wide / 2, 0.5 + at.getY(i) / wide / 2)
-  look.add(new THREE.Mesh(cap, new THREE.MeshPhysicalMaterial({ map: iris(person.eyes ?? '#5b3a24'), roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.03 })))
-  const light = new THREE.MeshBasicMaterial({ color: '#ffffff' })
-  look.add(mesh(ball, light, vec(0.05, 0.062, EYE * 0.925), [0.026, 0.03, 0.01]), mesh(ball, light, vec(-0.045, -0.05, EYE * 0.94), [0.012, 0.013, 0.006]))
-  look.rotation.y = -side * 0.27
-  eye.add(look)
-
-  // The lids. The viewer closes the upper one when the figure blinks.
-  const upper = new THREE.Group(), angle = 1.26, r = EYE * 1.09
-  const lidSkin = skinned({ color: tint(person.skin, '#8c3427', 0.06) })
-  upper.add(mesh(lidShape(angle, true), lidSkin))
-  const edge = (from, to, out = 1) => Array.from({ length: 15 }, (_, i) => { const a = mix(from, to, i / 14); return vec(Math.sin(a) * r * out * Math.sin(angle), r * out * Math.cos(angle), Math.cos(a) * r * out * Math.sin(angle)) })
-  upper.add(tube(edge(-1.5, 1.5), person.lashes ? 0.021 : 0.014, lash))
+  spot(0.038, 0.075, 0.037)
+  spot(-0.04, -0.075, 0.017)
+  // The upper edge, with lashes at the outside.
+  const lash = matte('#1d1411', 0.6), thick = person.lashes ? 0.02 : 0.013
+  eye.add(tube(Array.from({ length: 13 }, (_, i) => at(side * mix(-1.05, 1.35, i / 12), 1.02, 0.012).sub(middle)), thick, lash))
   if (person.lashes) {
-    const pile = new Pile(), black = new THREE.Color('#1d1411')
-    for (let i = 0; i < 9; i++) {
-      const a = side * mix(-0.5, 1.25, i / 8), long = mix(0.045, 0.1, i / 8)
-      const p = vec(Math.sin(a) * r * Math.sin(angle), r * Math.cos(angle), Math.cos(a) * r * Math.sin(angle)), d = vec(Math.sin(a), 0, Math.cos(a))
-      pile.lock([p, p.clone().addScaledVector(d, long * 0.6).add(vec(0, long * 0.15, 0)), p.clone().addScaledVector(d, long * 0.9).add(vec(side * long * 0.3, long * 0.75, 0))], 0.011, 0.011, black, { steps: 5, sides: 5, root: 1 })
-    }
-    upper.add(pile.mesh(hairy()))
+    const pile = new Pile()
+    for (const [a, long] of [[0.75, 0.05], [1.08, 0.065], [1.4, 0.07]]) pile.lock([at(side * a, 1, 0.014), at(side * a, 1 + long * 4, 0.03).add(vec(0, long * 0.25, 0)), at(side * (a - 0.06), 1 + long * 7, 0.045).add(vec(0, long * 0.7, 0))].map((p) => p.sub(middle)), 0.017, 0.014, dark, { steps: 6, sides: 6, root: 1 })
+    eye.add(pile.mesh(hairy()))
   }
-  upper.name = 'lid'
-  upper.userData.open = person.lashes ? -0.56 : -0.47
-  upper.rotation.x = upper.userData.open
-  const lower = mesh(lidShape(1.2, false), lidSkin)
-  lower.rotation.x = 0.62
-  lower.scale.setScalar(0.96)
-  eye.add(upper, lower)
-  eye.scale.set(1, 1.1, 1)
-  flat(eye, onHead(side * 0.355, 0.035, -0.112))
+  eye.position.copy(middle)
+  // The viewer makes it flat when the figure blinks.
+  eye.name = 'eye'
   group.add(eye)
 
-  // The brow, made of small hairs.
-  const color = new THREE.Color(person.brow ?? person.hair), thick = (person.brows ?? 0.03) * 1.5, lift = person.browLift ?? 0, brow = new Pile()
-  const line = (s) => [mix(0.16, 0.57, s), 0.325 + lift * Math.sin(Math.PI * s) + 0.055 * Math.sin(Math.PI * Math.min(1, s * 0.85 + 0.05)) - 0.035 * s]
-  brow.lock([0, 0.25, 0.5, 0.75, 1].map((s) => { const [az, el] = line(s); return onFace(side * az, el, 0.006) }), thick * 0.95, 0.018, color.clone().multiplyScalar(0.85), { root: 0.7, steps: 16 })
-  for (let i = 0; i < 24; i++) {
-    const s = i / 24, [az, el] = line(s), size = thick * mix(1, 0.5, s), y = el + random(-0.5, 0.35) * size
-    brow.lock([0, 0.5, 1].map((t) => onFace(side * (az + 0.085 * t), y + (mix(0.05, -0.02, s)) * t, 0.02)), 0.0125, 0.011, color.clone().multiplyScalar(random(0.85, 1.15)), { steps: 4, sides: 4 })
-  }
+  // One soft shape for the brow.
+  const color = new THREE.Color(person.brow ?? person.hair), size = (person.brows ?? 0.03) * 1.25, lift = person.browLift ?? 0, brow = new Pile()
+  brow.lock([0, 0.25, 0.5, 0.75, 1].map((s) => onFace(side * mix(0.17, 0.57, s), 0.335 + lift * Math.sin(Math.PI * s) + 0.06 * Math.sin(Math.PI * mix(0.12, 0.88, s)), 0.012)), size, 0.02, color.multiplyScalar(0.95), { root: 0.12, steps: 24, sides: 10, blunt: 5 })
   group.add(brow.mesh(hairy()))
 }
 
 function addMouth(group, person) {
-  const smile = person.smile ?? 0.5, wide = person.open ? 0.3 : 0.235
-  const color = new THREE.Color(person.lips ?? tint(person.skin, '#b5414a', 0.42))
-  const lips = new THREE.MeshPhysicalMaterial({ color, roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.4 })
-  const middle = (u) => -0.475 + (u * u - 0.35) * (person.open ? 0.09 : 0.14 * smile)
-  /** A lip between two lines: round in the middle and pointed at the corners. */
-  const lip = (from, to, out) => {
-    const pile = new Pile()
-    pile.grid(36, 12, (x, y) => {
-      const u = x * 2 - 1, full = Math.sqrt(Math.max(0, 1 - Math.abs(u) ** 2.4))
-      return onFace(u * wide, middle(u) + mix(from(u), to(u), y) * full, out * Math.sin(Math.PI * y) * full + 0.002)
-    }, () => color)
-    return pile.mesh(lips)
+  const smile = Math.max(0.5, person.smile ?? 0.6), wide = person.open ? 0.24 : 0.2
+  const color = new THREE.Color(person.lips ?? tint(person.skin, '#8f2f33', 0.6))
+  const middle = (u) => -0.475 + (u * u - 0.35) * (person.open ? 0.075 : 0.145 * smile)
+  const line = (at, thick) => {
+    const points = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].map((u) => onFace(u * wide, at(u), 0.006)), material = matte(color, 0.55)
+    group.add(tube(points, thick, material, false, 40), ...[points[0], points.at(-1)].map((p) => mesh(ball, material, p, [thick, thick, thick])))
   }
-  // The upper lip has a dip in the middle.
-  const bow = (u) => 0.055 - 0.016 * bump(u, 0, 0.16, 1) + 0.008 * bump(Math.abs(u) - 0.24, 0, 0.18, 1)
-  lips.side = THREE.DoubleSide
   if (person.open) {
-    const deep = (u) => -0.145 - 0.01 * u
-    const inside = (from, to, out, material) => {
-      const pile = new Pile()
-      pile.grid(36, 10, (x, y) => { const u = x * 2 - 1, full = Math.sqrt(Math.max(0, 1 - Math.abs(u) ** 2.4)); return onFace(u * wide * 0.97, middle(u) + mix(from, to, y) * full, out) }, () => new THREE.Color('#fff'))
-      const m = pile.mesh(material); material.side = THREE.DoubleSide
-      return m
+    // A wide laugh, with teeth and a tongue.
+    const inside = (from, to, out, color) => {
+      const pile = new Pile(), material = matte(color, 0.5)
+      material.side = THREE.DoubleSide
+      pile.grid(36, 10, (x, y) => { const u = x * 2 - 1, full = Math.sqrt(Math.max(0, 1 - Math.abs(u) ** 2.6)); return onFace(u * wide, middle(u) + mix(from, to, y) * full, out) }, () => new THREE.Color('#fff'))
+      group.add(pile.mesh(material))
     }
-    group.add(inside(0.004, -0.15, 0.003, matte('#5c1720', 0.6)), inside(-0.105, -0.15, 0.006, matte('#c9565c', 0.5)))
-    // Teeth with thin lines between them.
-    const teeth = inside(0.0, -0.075, 0.012, new THREE.MeshPhysicalMaterial({ color: '#fffdf8', roughness: 0.3, clearcoat: 0.6, map: picture(512, 64, (pen, w, h) => {
-      pen.fillStyle = '#fff'; pen.fillRect(0, 0, w, h); pen.strokeStyle = '#d5cdc6'; pen.lineWidth = 3
-      for (const x of [0.5, 0.39, 0.61, 0.3, 0.7, 0.22, 0.78, 0.15, 0.85]) { pen.beginPath(); pen.moveTo(x * w, 0); pen.lineTo(x * w, h); pen.stroke() }
-    }) }))
-    const uv = []
-    for (let r = 0; r <= 10; r++) for (let c = 0; c <= 36; c++) uv.push(c / 36, 1 - r / 10)
-    teeth.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
-    group.add(teeth, lip(bow, () => -0.004, 0.026), lip(deep, (u) => deep(u) - 0.058, 0.03))
-  } else {
-    group.add(lip((u) => bow(u) * 0.9, () => 0, 0.022), lip(() => 0, () => -0.066, 0.03))
-    group.add(tube([-1, -0.6, -0.2, 0.2, 0.6, 1].map((u) => onFace(u * wide * 1.03, middle(u), 0.006)), 0.0085, matte(color.clone().multiplyScalar(0.45))))
+    inside(0, -0.17, 0.004, '#6b1f2a')
+    inside(-0.115, -0.165, 0.007, '#e0727a')
+    inside(0, -0.06, 0.01, '#ffffff')
   }
-  // The corners of the mouth.
-  for (const side of [-1, 1]) group.add(mesh(ball, matte(tint(person.skin, '#7a2f26', 0.4)), onFace(side * wide * 1.03, middle(1), -0.004), [0.016, 0.016, 0.012]))
+  line(middle, person.lips ? 0.026 : 0.015)
 }
 
 function addGlasses(group, { glasses }) {
@@ -597,7 +533,7 @@ const denim = () => picture(256, 256, (pen, w, h) => {
 })
 
 // The shape of the shirt, from the hem to the neck.
-const SHIRT = [[0, -2.66, 0, 0.53, 0.41], [0, -2.63, 0, 0.59, 0.45], [0, -2.4, 0, 0.575, 0.44], [0, -2.05, 0, 0.565, 0.435], [0, -1.72, 0, 0.615, 0.465], [0, -1.48, 0, 0.62, 0.43], [0, -1.33, 0, 0.5, 0.36], [0, -1.22, 0, 0.35, 0.29], [0, -1.12, 0, 0.275, 0.25]]
+const SHIRT = [[0, -2.66, 0, 0.53, 0.41], [0, -2.63, 0, 0.59, 0.45], [0, -2.4, 0, 0.575, 0.44], [0, -2.05, 0, 0.565, 0.435], [0, -1.72, 0, 0.615, 0.465], [0, -1.48, 0, 0.62, 0.43], [0, -1.33, 0, 0.5, 0.36], [0, -1.24, 0, 0.36, 0.29], [0, -1.2, 0, 0.28, 0.24]]
 
 /** The shield of Industria, which is on the back of the praesidium's shirts. */
 function addShield(figure, folds) {
@@ -609,13 +545,10 @@ function addShield(figure, folds) {
     const depth = Math.cos(a) ** (2 / 2.25) * ring.z * (1 + folds(Math.PI - Math.sign(x) * a, y))
     return vec(x, y, -depth - 0.014)
   }, () => new THREE.Color('#fff'))
-  const uv = []
-  for (let r = 0; r <= 40; r++) for (let c = 0; c <= 24; c++) uv.push(c / 24, 1 - r / 40)
   const map = new THREE.TextureLoader().load(shield)
   map.colorSpace = THREE.SRGBColorSpace
   map.anisotropy = 8
-  const m = pile.mesh(new THREE.MeshStandardMaterial({ map, color: '#e3bd90', roughness: 0.7, transparent: true, depthWrite: false, side: THREE.DoubleSide }))
-  m.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  const m = pile.mesh(new THREE.MeshStandardMaterial({ map, color: '#f6f6f4', roughness: 0.7, transparent: true, depthWrite: false, side: THREE.DoubleSide }))
   m.name = 'name'
   figure.add(m)
 }
@@ -696,22 +629,32 @@ function arm(person, side, skin, shirt, trim) {
   }
   ;[[-0.086, 0.135, 0.15], [-0.03, 0.155, 0.05], [0.03, 0.15, -0.04], [0.084, 0.12, -0.14]].forEach(([x, length, lean]) => finger(side * x, -0.165, length, 0.032, -side * lean, 0.14))
   finger(-side * 0.095, -0.05, 0.14, 0.037, -side * 0.62, 0.1)
-  if (side === -1) { upper.name = 'arm'; lower.name = 'forearm'; hand.name = 'hand' }
+  const which = side === -1 ? '' : 'Left'
+  upper.name = 'arm' + which; lower.name = 'forearm' + which; hand.name = 'hand' + which
   lower.add(hand)
   upper.add(lower)
   return upper
 }
+
+const HIP = -2.75
 
 function addLegs(figure) {
   const jeans = new THREE.MeshStandardMaterial({ map: denim(), roughness: 0.95 }), stitch = matte('#8fa9cf', 0.9), cuff = matte('#6e8ab6', 0.95)
   const white = new THREE.MeshPhysicalMaterial({ color: '#f4f4f2', roughness: 0.55, clearcoat: 0.15 }), sole = matte('#d9dce2', 0.8), grey = matte('#c9ccd3', 0.7), lace = matte('#ffffff', 0.8)
   figure.add(loft([[0, -2.5, 0, 0.56, 0.41], [0, -2.72, 0, 0.55, 0.4], [0, -2.86, 0, 0.42, 0.33], [0, -2.9, 0, 0.2, 0.2]], jeans, { square: 2.3 }))
   for (const side of [-1, 1]) {
+    // A leg that turns at the hip.
+    const leg = new THREE.Group(), parts = new THREE.Group()
+    leg.name = side === -1 ? 'leg' : 'legLeft'
+    leg.position.y = HIP
+    parts.position.y = -HIP
+    leg.add(parts)
+    figure.add(leg)
     const x = side * 0.285, creases = (a, y) => 0.028 * Math.sin(y * 21 + Math.sin(a + side) * 2.2) * smooth(-2.95, -3.2, y)
-    figure.add(loft([[x * 0.95, -2.6, 0, 0.26, 0.34], [x * 0.97, -2.85, 0, 0.255, 0.29], [x, -3.05, 0, 0.225, 0.24], [x, -3.24, 0, 0.215, 0.225], [x, -3.3, 0, 0.212, 0.222]], jeans, { fold: creases, steps: 60 }))
-    figure.add(mesh(new THREE.CylinderGeometry(0.226, 0.23, 0.085, 48, 1, true), Object.assign(cuff, { side: THREE.DoubleSide }), vec(x, -3.275, 0), [1, 1, 1.05]))
+    parts.add(loft([[x * 0.95, -2.6, 0, 0.26, 0.34], [x * 0.97, -2.85, 0, 0.255, 0.29], [x, -3.05, 0, 0.225, 0.24], [x, -3.24, 0, 0.215, 0.225], [x, -3.3, 0, 0.212, 0.222]], jeans, { fold: creases, steps: 60 }))
+    parts.add(mesh(new THREE.CylinderGeometry(0.226, 0.23, 0.085, 48, 1, true), Object.assign(cuff, { side: THREE.DoubleSide }), vec(x, -3.275, 0), [1, 1, 1.05]))
     // The seam at the side, and the edge of a pocket.
-    figure.add(tube([[0.545, -2.68, 0], [0.545, -2.85, 0], [0.516, -3.05, 0], [0.505, -3.23, 0]].map(([sx, y, z]) => vec(side * sx, y, z)), 0.007, stitch))
+    parts.add(tube([[0.545, -2.68, 0], [0.545, -2.85, 0], [0.516, -3.05, 0], [0.505, -3.23, 0]].map(([sx, y, z]) => vec(side * sx, y, z)), 0.007, stitch))
 
     // A sneaker: the sole, the upper, the toe, the tongue and the laces.
     const shoe = new THREE.Group()
@@ -732,11 +675,12 @@ function addLegs(figure) {
     }
     shoe.position.set(side * 0.29, -3.58, 0)
     shoe.rotation.y = side * 0.14
-    figure.add(shoe)
+    parts.add(shoe)
   }
 }
 
-export function buildFigure(person) {
+export function buildFigure(person, { simple = false } = {}) {
+  coarse = simple ? 2 : 1
   seed = 7
   const figure = new THREE.Group(), head = new THREE.Group()
   head.name = 'head'
