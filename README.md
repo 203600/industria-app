@@ -37,7 +37,7 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 - Sing along with the songbook, also without internet. It has Industria's own song, and links to the songs of
   other student associations in Leuven.
 - Find information about course books, study help, the ski trip and more.
-- Are you in the praesidium? Then you see a 3D cartoon of yourself when you're logged in, and you can play Praesidium Run with it.
+- Are you in the praesidium? Then you see a 3D cartoon of yourself when you're logged in, and you can play Praesidium Run with it: up the spiral of Groep T, or through a street in Leuven.
 - Do you help run Industria's site? Then you also get a page to manage activities, shifts and members.
 
 **Games**
