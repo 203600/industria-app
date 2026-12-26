@@ -17,6 +17,9 @@ final class ScreensTests: XCTestCase {
         add(attachment)
     }
 
+    /// A button in a web page that can be on or off. An iPhone sees it as a switch.
+    private func toggle(_ name: String) -> XCUIElement { app.webViews.descendants(matching: .any)[name].firstMatch }
+
     func testEveryTab() {
         XCTAssertTrue(app.staticTexts["Tuesday 9 February"].waitForExistence(timeout: 20))
         shot("home")
@@ -452,13 +455,40 @@ final class ScreensTests: XCTestCase {
     func testSkiing() {
         app.buttons["tab games"].tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Les Sybelles'")).firstMatch.tap()
-        XCTAssertTrue(app.webViews.buttons["Ski"].waitForExistence(timeout: 30))
+        let game = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS 'Game'")).firstMatch
+        XCTAssertTrue(game.waitForExistence(timeout: 30))
+        shot("ski-choice")
+        // The navigator: a route to the first village in the list.
+        app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS 'Navigator'")).firstMatch.tap()
+        let goal = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS 'Choose where to go'")).firstMatch
+        XCTAssertTrue(goal.waitForExistence(timeout: 10))
+        goal.tap()
+        app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS 'La Toussuire'")).firstMatch.tap()
+        XCTAssertTrue(app.webViews.buttons["Guide me on the mountain"].waitForExistence(timeout: 10))
+        shot("ski-route")
+        let close = app.webViews.buttons["Close"]
+        for _ in 0..<12 where !close.isHittable { app.webViews.firstMatch.swipeUp() }
+        close.tap()
+        XCTAssertTrue(game.waitForExistence(timeout: 10))
+        game.tap()
+        let map = app.webViews.buttons["Ski map"].firstMatch
+        XCTAssertTrue(map.waitForExistence(timeout: 30))
+        toggle("Snowboard").tap()
+        shot("ski-hotel")
+        map.tap()
+        let begin = app.webViews.buttons["Start here"]
+        XCTAssertTrue(begin.waitForExistence(timeout: 10))
         shot("ski-map")
-        app.webViews.buttons["Ski"].tap()
-        XCTAssertTrue(app.webViews.buttons["Ski"].waitForNonExistence(timeout: 30))
+        begin.tap()
+        // The simulator draws 3D slowly, and then sometimes misses a tap.
+        if !begin.waitForNonExistence(timeout: 20) { begin.tap() }
+        XCTAssertTrue(begin.waitForNonExistence(timeout: 40))
+        XCTAssertTrue(toggle("Brake").waitForExistence(timeout: 10))
         // Long enough to be on the way.
-        _ = app.buttons["Never"].waitForExistence(timeout: 12)
+        toggle("Faster").press(forDuration: 8)
         shot("ski")
+        app.webViews.buttons["Pause"].tap()
+        XCTAssertTrue(app.webViews.buttons["Go on"].waitForExistence(timeout: 20))
     }
 
     func testCrewAndAdmin() {
@@ -473,8 +503,9 @@ final class ScreensTests: XCTestCase {
         // Starts on the figure, which has to leave scrolling to the page.
         app.swipeUp()
         app.buttons["Play Praesidium Run"].tap()
-        XCTAssertTrue(app.webViews.buttons["Play"].waitForExistence(timeout: 30))
+        let ready = app.webViews.buttons["Play"].waitForExistence(timeout: 60)
         shot("run-start")
+        XCTAssertTrue(ready)
         app.webViews.buttons["Play"].tap()
         XCTAssertTrue(app.webViews.buttons["Play"].waitForNonExistence(timeout: 10))
         shot("run")
