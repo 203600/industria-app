@@ -484,6 +484,8 @@ final class ScreensTests: XCTestCase {
         // Long enough to be on the way.
         app.webViews.buttons["Faster"].press(forDuration: 8)
         shot("ski")
+        app.webViews.buttons["Pause"].tap()
+        XCTAssertTrue(app.webViews.buttons["Go on"].waitForExistence(timeout: 20))
     }
 
     func testCrewAndAdmin() {
