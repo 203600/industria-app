@@ -19,9 +19,11 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,7 +55,7 @@ private const val WEEKS_BACK = 2
 private const val WEEKS = WEEKS_BACK + 30
 
 @Composable
-fun AgendaScreen(state: AppState, onEvent: (Int) -> Unit, onPersonal: (Long) -> Unit, onShift: () -> Unit, onRoom: (String) -> Unit, onAdd: (LocalDate) -> Unit, onConnect: () -> Unit, show: LocalDate? = null, onShown: () -> Unit = {}) {
+fun AgendaScreen(state: AppState, onEvent: (Int) -> Unit, onPersonal: (Long) -> Unit, onShift: () -> Unit, onRoom: (String) -> Unit, onAdd: (LocalDate) -> Unit, onConnect: () -> Unit, onSettings: () -> Unit, show: LocalDate? = null, onShown: () -> Unit = {}) {
     var selected by rememberSaveable { mutableStateOf(state.today) }
     var classes by rememberSaveable { mutableStateOf(true) }
     var activities by rememberSaveable { mutableStateOf(true) }
@@ -86,6 +88,7 @@ fun AgendaScreen(state: AppState, onEvent: (Int) -> Unit, onPersonal: (Long) -> 
             Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { ScreenTitle("Agenda") }
                 if (selected != state.today) TextButton({ go(state.today) }) { Text(t("Today", "Vandaag", "Aujourd'hui")) }
+                IconButton(onSettings) { Icon(Icons.Rounded.Settings, t("Agenda settings", "Instellingen agenda", "Réglages de l'agenda")) }
             }
             HorizontalPager(pager, Modifier.fillMaxWidth()) { week ->
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {

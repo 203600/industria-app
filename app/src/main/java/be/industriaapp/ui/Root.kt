@@ -260,6 +260,7 @@ fun IndustriaScaffold(
     var game by rememberSaveable { mutableStateOf<String?>(null) }
     val games = remember { GamesState() }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    var agendaSettings by rememberSaveable { mutableStateOf(false) }
     var industriaPath by rememberSaveable { mutableStateOf(emptyList<String>()) }
     // Home opened the page in the Industria tab, so going back returns there.
     var fromHome by rememberSaveable { mutableStateOf(false) }
@@ -320,6 +321,7 @@ fun IndustriaScaffold(
                                 settingsOpen = false
                                 searching = false
                             }
+                            if (it == Tab.AGENDA) agendaSettings = false
                             if (it == Tab.INDUSTRIA && tab == it) industriaPath = emptyList()
                             fromHome = false
                             tab = it
@@ -338,7 +340,7 @@ fun IndustriaScaffold(
                     val songs = remember { Songs.shipped(context) }
                     val all = findables(
                         state, toledo, songs, actions, onEvent = { openEvent = it }, onPersonal = { openPersonal = it }, onTab = { tab = it },
-                        onDay = { agendaDay = it; tab = Tab.AGENDA }, onToledo = { toledoPage = it; tab = Tab.TOLEDO }, onGame = { game = it; tab = Tab.GAMES },
+                        onDay = { agendaDay = it; agendaSettings = false; tab = Tab.AGENDA }, onToledo = { toledoPage = it; tab = Tab.TOLEDO }, onGame = { game = it; tab = Tab.GAMES },
                         onIndustria = { industriaPath = listOf(it); fromHome = true; tab = Tab.INDUSTRIA }, onSettings = { settingsOpen = true },
                     )
                     SearchScreen(all) { searching = false }
@@ -349,10 +351,10 @@ fun IndustriaScaffold(
                     onIndustria = { industriaPath = listOf(it); fromHome = true; tab = Tab.INDUSTRIA }, pages = industriaPages, recup = recup,
                 )
                 Tab.EVENTS -> EventsScreen(state, actions, onEvent = { openEvent = it })
-                Tab.AGENDA -> AgendaScreen(
+                Tab.AGENDA -> if (agendaSettings) SettingsScreen(state, actions, agendaOnly = true) { agendaSettings = false } else AgendaScreen(
                     state, onEvent = { openEvent = it }, onPersonal = { openPersonal = it },
                     onShift = { actions.open(Links.MY_SHIFTS) }, onRoom = actions.open, onAdd = { addOn = it },
-                    onConnect = { tab = Tab.TOLEDO }, show = agendaDay, onShown = { agendaDay = null },
+                    onConnect = { tab = Tab.TOLEDO }, onSettings = { agendaSettings = true }, show = agendaDay, onShown = { agendaDay = null },
                 )
                 Tab.TOLEDO -> {
                     val course = toledo.courses.find { it.id == toledoPage }
