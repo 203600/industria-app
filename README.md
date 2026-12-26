@@ -37,6 +37,7 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 - Sing along with the songbook, also without internet. It has Industria's own song, and links to the songs of
   other student associations in Leuven.
 - Find information about course books, study help, the ski trip and more.
+- Are you in the praesidium? Then you see a 3D cartoon of yourself when you're logged in.
 - Do you help run Industria's site? Then you also get a page to manage activities, shifts and members.
 
 **Games**
@@ -68,7 +69,7 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 | Widgets | agenda, Alma, next activity, Recup, libraries, T-magazine and shortcuts | Alma, next activity, Recup and T-magazine |
 | Reminders | update by themselves | open the app at least once a week to keep them up to date |
 | Four in a row, chess, the gear icon in Agenda, and seeing your membership | yes | in the next version |
-| What's new on Toledo with notifications, unread mail, free shifts, rewards and the admin page | yes | in a later version |
+| What's new on Toledo with notifications, unread mail, free shifts, rewards, the admin page and the 3D figures | yes | in a later version |
 | After installing | keeps working | has to be renewed every 7 days |
 
 # How to install it
@@ -337,10 +338,15 @@ GitHub account for that.
 - **Toledo and KU Loket:** once you're logged in, the app reads your courses, files, announcements, updates, deadlines,
   grades, timetable and exams, to show them to you. It also reads how many unread emails you have, but not the emails.
 - **Your Industria account:** the app reads your sign-ups, shifts, crew points and account page. From the account page, it
-  only keeps the year of your membership and whether you may open the site's admin pages. The iPhone app doesn't read the account page yet.
+  only keeps the year of your membership, whether you may open the site's admin pages and, for praesidium members, how
+  their 3D figure looks. It uses your name to find that figure, but doesn't keep or send your name. The iPhone app doesn't read the account page yet.
 - **Your phone's calendar:** the app only reads the calendars that you choose, and doesn't send them anywhere.
 - **Recup's shifts:** the app looks for free places in Recup's public list. That list also has names of volunteers. The
   app doesn't show or keep them.
+
+- **Praesidium figures:** the 45 members agreed to a 3D cartoon of themselves. The app only shows members their own. The
+  file with the figures is public and has no readable names, but someone technical who knows a member's name can open that
+  member's figure.
 
 **What stays on your phone**
 

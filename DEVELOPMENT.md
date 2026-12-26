@@ -59,6 +59,12 @@ update, so change it in the same commit as the files in `downloads/`.
 Keep the signing key private and backed up. It must not go in this repository, and without it the
 app can't be updated on phones that already have it.
 
+## 3D figures
+
+`avatars/` has the figures of the praesidium, drawn with [three.js](https://threejs.org) (MIT licence). Run `npm install` and
+`npm run build` there to make the page that the app shows. `seal.mjs` locks each figure with the name of its owner. The
+list with names and looks isn't in this repository.
+
 ## Logo
 
 The Industria logo belongs to Industria vzw and comes from app.industria.be.
