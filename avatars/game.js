@@ -35,9 +35,9 @@ canvas { position: fixed; inset: 0; touch-action: none }
 #top { position: fixed; top: 14px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: start; pointer-events: none; text-shadow: 0 1px 4px #000a }
 #score { font-size: 38px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums }
 #jetons { display: flex; align-items: center; gap: 6px; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums }
-#who { padding: 0 14px; border-radius: 19px; background: #0b1020b3; font-size: 20px; font-weight: 700; line-height: 38px }
+#who { margin-top: 8px; padding: 0 16px; border-radius: 22px; background: #0b1020cc; font-size: 26px; font-weight: 700; line-height: 44px; width: fit-content }
 #jetons::before { content: ''; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle, transparent 0 2.5px, #e3170d 3.5px 7px, #ff6a55 7.5px) }
-#news { position: fixed; top: 76px; left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: 80%; padding: 10px 20px; border-radius: 24px; background: #c62a3f; font-weight: 700; text-align: center; pointer-events: none; opacity: 0; transition: opacity .25s }
+#news { position: fixed; top: 116px; left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: 80%; padding: 10px 20px; border-radius: 24px; background: #c62a3f; font-weight: 700; text-align: center; pointer-events: none; opacity: 0; transition: opacity .25s }
 #news.on { opacity: 1 }
 #card { position: fixed; left: 16px; right: 16px; bottom: 16px; max-width: 420px; margin: 0 auto; box-sizing: border-box; padding: 18px 20px 20px; border-radius: 20px; background: #0b1020e6; text-align: center }
 #card h1 { margin: 0 0 6px; font-size: 26px } #card p { margin: 0 0 14px; line-height: 1.5 } #card ul { list-style: none; margin: 0 0 14px; padding: 0; line-height: 1.55; font-size: 14.5px }
@@ -195,7 +195,9 @@ window.play = ({ look, team = [], best = 0, bestLaps = 0, lang = 'en', night = f
   document.documentElement.lang = lang
   const page = (name, inside = {}) => Object.assign(document.createElement(name), inside)
   const canvas = renderer.domElement, top = page('div', { id: 'top', hidden: true }), points = page('div', { id: 'score' }), jetons = page('div', { id: 'jetons' }), who = page('div', { id: 'who' }), card = page('div', { id: 'card' }), news = page('div', { id: 'news', role: 'status' })
-  top.append(points, jetons, who)
+  const left = page('div')
+  left.append(points, who)
+  top.append(left, jetons)
   document.head.append(page('style', { textContent: STYLE }))
   document.body.append(canvas, top, news, card)
 
