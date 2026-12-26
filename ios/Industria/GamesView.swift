@@ -12,7 +12,7 @@ struct GamesView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(t("For Recup, your kot or a break between classes", "Voor in Recup, op kot of tussen de lessen", "Pour Recup, le kot ou entre deux cours")).foregroundStyle(.secondary)
                     NavigationLink(value: Game.ski) {
-                        card(skiName, t("Ski or snowboard down the real slopes of Les Sybelles as someone from the praesidium.", "Ski of snowboard van de echte pistes van Les Sybelles als iemand van het praesidium.", "Dévale les vraies pistes des Sybelles à ski ou en snowboard avec quelqu'un du praesidium."), "figure.skiing.downhill", .navyBright)
+                        card(skiName, t("Play on the real slopes, or let the navigator show you the way on the mountain.", "Speel op de echte pistes, of laat de navigator je de weg tonen op de berg.", "Joue sur les vraies pistes, ou laisse le navigateur te montrer le chemin en montagne."), "figure.skiing.downhill", .navyBright)
                     }
                     NavigationLink(value: Game.run) {
                         card(runName, t("Run up the spiral or in the 24-hour run as someone from the praesidium, and dodge everything.", "Ren de spiraal op of in de 24 urenloop als iemand van het praesidium, en ontwijk alles.", "Cours dans la spirale ou aux 24 heures avec quelqu'un du praesidium, et évite tout."), "figure.run", .logoRed)

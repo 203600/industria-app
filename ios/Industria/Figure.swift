@@ -1,4 +1,5 @@
 import CommonCrypto
+import CoreLocation
 import CryptoKit
 import SwiftSoup
 import SwiftUI
@@ -115,12 +116,13 @@ private struct FigureView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let settings = WKWebViewConfiguration()
-        for name in ["best", "laps", "ski", "who"] { settings.userContentController.add(context.coordinator, name: name) }
+        for name in ["best", "laps", "ski", "who", "locate", "web"] { settings.userContentController.add(context.coordinator, name: name) }
         let view = WKWebView(frame: .zero, configuration: settings)
         view.isOpaque = false
         view.backgroundColor = .clear
         view.scrollView.isScrollEnabled = false
         view.navigationDelegate = context.coordinator
+        context.coordinator.view = view
         if let file = Bundle.main.url(forResource: page, withExtension: "html", subdirectory: "figures") {
             view.loadFileURL(file, allowingReadAccessTo: file.deletingLastPathComponent())
         }
@@ -130,10 +132,15 @@ private struct FigureView: UIViewRepresentable {
     func updateUIView(_ view: WKWebView, context: Context) {}
 
     static func dismantleUIView(_ view: WKWebView, coordinator: Coordinator) {
+        coordinator.locate(false)
         view.configuration.userContentController.removeAllScriptMessageHandlers()
     }
 
-    final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler, CLLocationManagerDelegate {
+        weak var view: WKWebView?
+        /// Where this iPhone is, for the ski navigator. It only goes to the page in the app, and is never kept or sent.
+        private lazy var places = CLLocationManager()
+        private var locating = false
         private let start: String
         private let remember: (String, Any) -> Void
 
@@ -147,7 +154,44 @@ private struct FigureView: UIViewRepresentable {
         }
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-            remember(message.name, message.body)
+            switch (message.name, message.body) {
+            case ("locate", let want as String): locate(want == "on")
+            // The only site that a game may open: that of the ski resort.
+            case ("web", let address as String):
+                if address.hasPrefix("https://www.sybelles.ski/"), let url = URL(string: address) { UIApplication.shared.open(url) }
+            default: remember(message.name, message.body)
+            }
         }
+
+        func locate(_ want: Bool) {
+            guard want || locating else { return }
+            locating = want
+            UIApplication.shared.isIdleTimerDisabled = want
+            guard want else { return places.stopUpdatingLocation() }
+            places.delegate = self
+            places.desiredAccuracy = kCLLocationAccuracyBest
+            places.distanceFilter = 3
+            begin()
+        }
+
+        private func begin() {
+            switch places.authorizationStatus {
+            case .notDetermined: places.requestWhenInUseAuthorization()
+            case .authorizedWhenInUse, .authorizedAlways: places.startUpdatingLocation()
+            default: view?.evaluateJavaScript("located(null, 'no')")
+            }
+        }
+
+        func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+            if locating, manager.authorizationStatus != .notDetermined { begin() }
+        }
+
+        func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+            guard locating, let last = locations.last, last.horizontalAccuracy >= 0, last.timestamp.timeIntervalSinceNow > -60 else { return }
+            view?.evaluateJavaScript("located(\(last.coordinate.latitude), \(last.coordinate.longitude), \(last.horizontalAccuracy))")
+        }
+
+        // iOS keeps trying by itself when it doesn't know the place yet.
+        func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
     }
 }

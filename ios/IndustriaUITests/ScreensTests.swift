@@ -452,6 +452,22 @@ final class ScreensTests: XCTestCase {
     func testSkiing() {
         app.buttons["tab games"].tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Les Sybelles'")).firstMatch.tap()
+        let game = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS 'Game'")).firstMatch
+        XCTAssertTrue(game.waitForExistence(timeout: 30))
+        shot("ski-choice")
+        // The navigator: a route to the first village in the list.
+        app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS 'Navigator'")).firstMatch.tap()
+        let goal = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS 'Choose where to go'")).firstMatch
+        XCTAssertTrue(goal.waitForExistence(timeout: 10))
+        goal.tap()
+        app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS 'La Toussuire'")).firstMatch.tap()
+        XCTAssertTrue(app.webViews.buttons["Guide me on the mountain"].waitForExistence(timeout: 10))
+        shot("ski-route")
+        let close = app.webViews.buttons["Close"]
+        for _ in 0..<12 where !close.isHittable { app.webViews.firstMatch.swipeUp() }
+        close.tap()
+        XCTAssertTrue(game.waitForExistence(timeout: 10))
+        game.tap()
         let map = app.webViews.buttons["Ski map"].firstMatch
         XCTAssertTrue(map.waitForExistence(timeout: 30))
         app.webViews.buttons["Snowboard"].tap()
