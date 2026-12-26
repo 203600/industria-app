@@ -5,6 +5,7 @@ import { buildFigure } from './figure.js'
 import { JETON, KEG, LANE, jump, move, newRun, score, slide, step } from './run.js'
 import { Shapes, drawn } from './shapes.js'
 import { Spiral } from './spiral.js'
+import { COUNT, bubbles, student } from './students.js'
 
 const WORDS = {
   en: {
@@ -109,15 +110,6 @@ function models(night) {
     .box(0.34, 0.22, 0.26, '#8a6a45', [0.48, 0.92, 0]).box(0.3, 0.02, 0.22, '#5c452b', [0.48, 1.035, 0]).rod(0.09, 0.03, '#c9ccd3', [-0.06, 0.32, 0.03], [Math.PI / 2, 0, 0], 16)
     .box(0.13, 0.03, 0.08, dark, [-0.06, 0.18, 0.1]).add(new THREE.SphereGeometry(0.045, 10, 8), '#fff6c9', [0.36, 0.76, 0])
 
-  // A folded ping-pong table on wheels, like the ones inside Groep T.
-  const table = new Shapes()
-  for (const s of [-1, 1]) {
-    table.box(1.14, 1.2, 0.05, '#2f7a58', [0, 0.86, s * 0.13], [s * -0.07, 0, 0]).box(1.18, 0.05, 0.07, '#f3f5f4', [0, 1.46, s * 0.09]).box(1.18, 0.05, 0.07, '#f3f5f4', [0, 0.26, s * 0.17]).box(0.03, 1.2, 0.056, '#f3f5f4', [0, 0.86, s * 0.132], [s * -0.07, 0, 0])
-    for (const x of [-0.575, 0.575]) table.box(0.04, 1.2, 0.07, '#f3f5f4', [x, 0.86, s * 0.13], [s * -0.07, 0, 0])
-    for (const x of [-0.42, 0.42]) table.rod(0.07, 0.05, '#1b1d24', [x, 0.07, s * 0.28], [0, 0, Math.PI / 2], 14).link([x, 0.09, s * 0.28], [x, 0.34, 0], 0.02, '#3a3f4d')
-  }
-  table.rod(0.09, 0.02, '#c62a3f', [0.2, 0.95, 0.19], [Math.PI / 2 - 0.07, 0, 0], 20).box(0.03, 0.13, 0.02, '#8a6a45', [0.2, 0.83, 0.2])
-
   const gate = new Shapes()
   for (const x of [-0.6, 0.6]) gate.rod(0.045, 1.95, '#e9ebf0', [x, 0.97, 0]).box(0.24, 0.06, 0.5, '#3a3f4d', [x, 0.03, 0])
   gate.box(1.24, 0.06, 0.1, '#b3202f', [0, 1.93, 0]).box(1.24, 0.06, 0.1, '#b3202f', [0, 1.13, 0])
@@ -151,7 +143,7 @@ function models(night) {
   const coin = new THREE.Group()
   coin.add(jeton)
   const one = (shapes) => new THREE.Mesh(shapes.geometry(), solid)
-  return { crates: one(crates), books: one(books), bike: one(bike), table: one(table), keg: new THREE.Mesh(keg.geometry(), steel), gate: gates, coin }
+  return { crates: one(crates), books: one(books), bike: one(bike), keg: new THREE.Mesh(keg.geometry(), steel), gate: gates, coin }
 }
 
 // ---- The street ----
@@ -344,19 +336,56 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
   const below = shadow(1.1, 0.9)
   scene.add(below)
 
+  // Two students who stand talking, others each time. They're made one by one while the start card is open.
+  const students = [], said = [], pick = (list) => list[Math.floor(Math.random() * list.length)]
+  const meet = () => { if (students.length < COUNT) students.push(student(students.length)) }
+  const talk = () => {
+    const pair = new THREE.Group()
+    pair.places = [-1, 1].map((s) => {
+      const place = new THREE.Group()
+      place.position.set(s * 0.45, 3.6 * 0.38, s * 0.16)
+      place.rotation.y = -s * 0.95
+      place.scale.setScalar(0.38)
+      pair.add(place)
+      return place
+    })
+    pair.bubble = new THREE.Sprite()
+    pair.bubble.scale.set(1.35, 0.42, 1)
+    pair.add(pair.bubble, shadow(1.9, 1.6))
+    return pair
+  }
+  const chat = (pair) => {
+    while (students.length < 2) meet()
+    if (!said.length) said.push(...bubbles(lang))
+    const one = pick(students), two = pick(students.filter((other) => other !== one))
+    pair.places.forEach((place, i) => { place.clear(); place.add(...[one, two][i].children.map((mesh) => mesh.clone())) })
+    pair.bubble.material = pick(said)
+    pair.start = Math.random() * 9
+  }
+  /** Nodding, and a hand that goes along with the story. They take turns. */
+  const gesture = (pair) => pair.places.forEach((place, i) => {
+    const [, head, arm] = place.children, t = clock + pair.start, busy = Math.sin(t * 0.9 + i * Math.PI) > 0
+    head.rotation.x = Math.sin(t * (busy ? 7 : 3)) * 0.05
+    head.rotation.z = Math.sin(t * 1.3 + i) * 0.06
+    arm.rotation.x = busy ? Math.sin(t * 6) * 0.22 - 0.25 : 0
+    if (busy) pair.bubble.position.set(place.position.x, 2.2 + Math.sin(t * 3) * 0.02, place.position.z)
+  })
+
   // Things in the way are used again after they're gone.
   const spare = {}, shown = new Map()
   const place = (thing, kind) => {
     let object = shown.get(thing)
     if (!object) {
       object = spare[kind]?.pop()
-      if (!object) { object = new THREE.Group(); object.add(made[kind].clone()); if (kind !== 'coin') object.add(shadow(1.5, kind === 'gate' ? 0.6 : 1.3)); object.rotation.order = 'YXZ'; scene.add(object) }
+      if (!object) { object = kind === 'talk' ? talk() : new THREE.Group(); if (made[kind]) object.add(made[kind].clone()); if (made[kind] && kind !== 'coin') object.add(shadow(1.5, kind === 'gate' ? 0.6 : 1.3)); object.rotation.order = 'YXZ'; scene.add(object) }
       object.userData.kind = kind
+      if (kind === 'talk') chat(object)
       shown.set(thing, object)
     }
     const ahead = thing.z - run.z, spot = route.at(ahead, thing.lane * LANE, kind === 'coin' ? thing.y : 0)
     object.position.copy(spot)
     object.rotation.set(route.climb, spot.turn + (kind === 'coin' ? clock * 3 + thing.z * 0.4 : 0), 0)
+    if (kind === 'talk') gesture(object)
     // Out of the way of the camera.
     object.visible = ahead > -1.6
     return object
@@ -450,6 +479,7 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
   const near = (value, to, speed, time) => value + (to - value) * (1 - Math.exp(-speed * time))
   function draw(time) {
     clock += time
+    if (mode === 'ready' && route.looks.bike === 'talk' && clock > 0.6 + students.length * 0.5) meet()
     if (mode === 'run') {
       const before = run.z, events = step(run, time)
       route.go(run.z - before, run.z)
