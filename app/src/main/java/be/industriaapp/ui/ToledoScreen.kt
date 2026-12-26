@@ -186,7 +186,7 @@ fun AnnouncementCard(announcement: Announcement, showCourse: Boolean, actions: U
                 listOfNotNull(announcement.course.takeIf { showCourse }, announcement.posted?.day()).joinToString(" · "),
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
             )
-            if (open) Box(Modifier.padding(top = 8.dp)) { HtmlText(announcement.html, actions.openLink) }
+            if (open) Box(Modifier.padding(top = 8.dp)) { TeacherContent(announcement.html, actions.openLink) }
         }
     }
 }

@@ -1,14 +1,12 @@
 package be.industriaapp.data
 
 /**
- * The songs of the student associations in Leuven. Their writers still hold the rights, so the app
+ * The songs of the other student associations in Leuven. Their writers still hold the rights, so the app
  * opens the page with the text instead of shipping it.
  */
 class KringSong(val kring: String, val url: String)
 
-/** Industria first, then by name. */
 val kringSongs = listOf(
-    KringSong("Industria", "https://www.academia-studentica.eu/wiki/nl/index.php/Industria#Lied"),
     KringSong("Alfa", "https://www.academia-studentica.eu/wiki/nl/index.php/Alfa#Lied"),
     KringSong("Apolloon", "https://www.academia-studentica.eu/wiki/nl/index.php/Apolloon#Lied"),
     KringSong("Atlas", "https://www.atlasleuven.be/kringlied/"),

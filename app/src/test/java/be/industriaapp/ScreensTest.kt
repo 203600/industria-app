@@ -1,5 +1,14 @@
 package be.industriaapp
 
+import be.industriaapp.ui.TeacherContent
+import be.industriaapp.ui.teacherBlocks
+import be.industriaapp.ui.WordsKind
+import be.industriaapp.ui.TeacherBlock
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -231,12 +240,26 @@ class ScreensTest {
         )
     }
 
-    @Test fun videosOpenOnTheirPage() {
+    @Test fun cutsTeachersTextIntoBlocks() {
         val page = Toledo.pageUrl("_1_1", "_2_1")
+        val html = """
+            <h4>Week 1</h4><div><p><em>This material is for personal use only.</em></p></div><p> </p>
+            <div><a href="/bbcswebdav/a" data-bbfile='{"linkName":"slides.pdf"}'></a><br><a href="#" data-bbfile='{"resourceUrl":"/bbcswebdav/b"}'>notes.zip</a></div>
+            <p>Read <a href="https://example.org/">this</a> first.</p>
+            <p><a href="#" data-bbtype="embedded-app" data-bbfile='{"displayName":"Example clip"}'></a></p>"""
         assertEquals(
-            "<p><a href=\"$page\">Watch the video: Example clip</a></p>".replace("&", "&amp;"),
-            readableHtml("""<p><a href="#" data-bbtype="embedded-app" data-bbfile='{"displayName":"Example clip"}'></a></p>""", page),
+            listOf(
+                TeacherBlock.Words("Week 1", WordsKind.HEADING),
+                TeacherBlock.Words("<em>This material is for personal use only.</em>", WordsKind.NOTICE),
+                TeacherBlock.File("slides.pdf", Toledo.SITE + "/bbcswebdav/a", false),
+                TeacherBlock.File("notes.zip", Toledo.SITE + "/bbcswebdav/b", false),
+                TeacherBlock.Words("Read <a href=\"https://example.org/\">this</a> first.", WordsKind.TEXT),
+                TeacherBlock.File("Watch the video: Example clip", page, true),
+            ),
+            teacherBlocks(html, page),
         )
+        compose.setContent { IndustriaTheme { Surface { Box(Modifier.padding(24.dp)) { TeacherContent(html, {}, page) } } } }
+        shot("teacher")
     }
 
     @Test fun loginPages() {
@@ -483,10 +506,10 @@ class ScreensTest {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Songbook"))
         compose.onNodeWithText("Songbook").performClick()
         shot("songs")
-        compose.onNodeWithText("Song of Industria").performClick()
+        compose.onNodeWithText("Industrialied").assertIsDisplayed()
+        compose.onNodeWithText("Songs of other student associations").performClick()
+        compose.onNodeWithText("Song of Alfa").performClick()
         assertEquals(be.industriaapp.data.kringSongs.first().url, opened.last())
-        compose.onNodeWithText("Songs of all student associations").performClick()
-        compose.onNodeWithText("Song of Alfa").assertExists()
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Add your own song"))
         compose.onNodeWithText("Add your own song").performClick()
         compose.onNodeWithText("Title").performTextInput("Example song")

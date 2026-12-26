@@ -59,6 +59,11 @@ private val base = Typography()
 private val type = base.copy(
     headlineMedium = base.headlineMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
     titleLarge = base.titleLarge.copy(fontWeight = FontWeight.Bold),
+    // Material spaces letters widely, which makes long texts hard to read and labels too wide.
+    bodyLarge = base.bodyLarge.copy(letterSpacing = 0.1.sp),
+    bodyMedium = base.bodyMedium.copy(letterSpacing = 0.1.sp),
+    bodySmall = base.bodySmall.copy(letterSpacing = 0.1.sp),
+    labelMedium = base.labelMedium.copy(letterSpacing = 0.sp),
     titleMedium = base.titleMedium.copy(fontWeight = FontWeight.SemiBold),
 )
 
