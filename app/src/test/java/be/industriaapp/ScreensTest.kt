@@ -58,6 +58,8 @@ import be.industriaapp.data.PlanKind
 import be.industriaapp.data.Recup
 import be.industriaapp.data.RecupContact
 import be.industriaapp.data.RecupList
+import be.industriaapp.data.RecupPrice
+import be.industriaapp.data.RecupPriceGroup
 import be.industriaapp.data.Settings
 import be.industriaapp.data.Toledo
 import be.industriaapp.data.snapshotEvents
@@ -439,6 +441,23 @@ class ScreensTest {
         shot("recup-shifts")
         compose.onAllNodesWithText("Photographer, 23:00 – 01:00")[0].performClick()
         assertEquals(listOf("https://m.me/robin.example"), opened)
+    }
+
+    @Test fun recupPrices() {
+        val prices = listOf(
+            RecupPriceGroup("Van 't vat", listOf(RecupPrice("Bier 25cl", "€1.50"), RecupPrice("Bier 1 meter", "€15.00"))),
+            RecupPriceGroup("Sterke Drank", listOf(RecupPrice("Gin", null), RecupPrice("Bombay Sapphire", "€3.00"), RecupPrice("Rum", null), RecupPrice("Bacardi", "€3.00"))),
+        )
+        compose.setContent { IndustriaTheme { RecupScreen(fresh, actions, onAbout = {}, onBack = {}, prices = { prices }) { recup } } }
+        compose.onNodeWithText("Our prices").performClick()
+        compose.onNodeWithText("Bacardi").assertIsDisplayed()
+        shot("recup-prices")
+        compose.onAllNodesWithText("Van 't vat")[0].performClick()
+        compose.onNodeWithText("Bacardi").assertDoesNotExist()
+        compose.onNodeWithText("Open on Recup's site").performClick()
+        assertEquals(listOf(RecupList.PRICES), opened)
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Our prices").assertIsDisplayed()
     }
 
     @Test fun roomOfClass() {
