@@ -13,6 +13,12 @@ class Store(context: Context) {
     private val prefs = context.getSharedPreferences("industria", Context.MODE_PRIVATE)
     private val dir = context.filesDir
 
+    /** Forgets everything, also in the files. */
+    fun erase() {
+        prefs.edit(commit = true) { clear() }
+        dir.listFiles()?.forEach { it.deleteRecursively() }
+    }
+
     var darkMode: Boolean
         get() = prefs.getBoolean("dark", false)
         set(value) = prefs.edit { putBoolean("dark", value) }

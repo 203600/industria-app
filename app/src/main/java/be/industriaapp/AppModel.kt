@@ -1,5 +1,7 @@
 package be.industriaapp
 
+import android.app.NotificationManager
+import android.app.ActivityManager
 import android.app.Application
 import android.webkit.CookieManager
 import androidx.lifecycle.AndroidViewModel
@@ -211,6 +213,21 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         clearCookies(Web.ACCOUNT_SITE)
         setSignUps(null)
         setShifts(null)
+        setAccountYear(0)
+    }
+
+    /** Removes everything the app keeps on the phone, also the logins. Android closes the app when it's done. */
+    fun eraseEverything() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val app = getApplication<Application>()
+            // The widget on the home screen would otherwise keep showing the old agenda.
+            Store(app).erase()
+            PlanSync.updateQuietly(app)
+            app.getSystemService(NotificationManager::class.java).cancelAll()
+            if (!app.getSystemService(ActivityManager::class.java).clearApplicationUserData()) {
+                show(t("Couldn't erase everything. Remove the app to erase your data.", "Kon niet alles wissen. Verwijder de app om je gegevens te wissen.", "Impossible de tout effacer. Supprime l'appli pour effacer tes données."))
+            }
+        }
     }
 
     private suspend fun loadSignUps() {

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -224,6 +225,8 @@ fun SettingsScreen(state: AppState, actions: UiActions, agendaOnly: Boolean = fa
                 }
             }
         }
+        item { SectionTitle(t("Your data", "Je gegevens", "Tes données")) }
+        item { DataCard(actions) }
         item {
             val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName
             Text(t("You have version $version.", "Je hebt versie $version.", "Tu as la version $version."), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -232,6 +235,35 @@ fun SettingsScreen(state: AppState, actions: UiActions, agendaOnly: Boolean = fa
             }
         }
     }
+}
+
+@Composable
+private fun DataCard(actions: UiActions) {
+    var asking by remember { mutableStateOf(false) }
+    SettingsCard {
+        Text(t(
+            "Logging out of Toledo doesn't remove your timetable, exams and print credit from this phone. This button does.",
+            "Als je uitlogt bij Toledo, blijven je lessenrooster, examens en printkrediet op deze telefoon staan. Met deze knop wis je alles.",
+            "Quand tu te déconnectes de Toledo, ton horaire, tes examens et ton crédit d'impression restent sur ce téléphone. Ce bouton efface tout.",
+        ))
+        OutlinedButton({ asking = true }) { Text(t("Erase all my data", "Wis al mijn gegevens", "Effacer toutes mes données"), color = MaterialTheme.colorScheme.error) }
+        TextButton({ actions.openLink(AppUpdate.PRIVACY) }) { Text(t("How the app handles your data", "Hoe de app met je gegevens omgaat", "Comment l'appli traite tes données")) }
+    }
+    if (asking) AlertDialog(
+        onDismissRequest = { asking = false },
+        title = { Text(t("Erase everything?", "Alles wissen?", "Tout effacer ?")) },
+        text = {
+            Text(t(
+                "This removes your logins, timetable, exams, own agenda items, songs, scores and settings from this phone. You can't undo it. The app then closes. Nothing changes in Toledo or your Industria account.",
+                "Dit verwijdert je logins, lessenrooster, examens, eigen agenda-items, liederen, scores en instellingen van deze telefoon. Je kunt het niet ongedaan maken. De app sluit daarna. In Toledo en je Industria-account verandert er niets.",
+                "Cela supprime tes connexions, ton horaire, tes examens, tes propres éléments, chansons, scores et réglages de ce téléphone. C'est irréversible. L'appli se ferme ensuite. Rien ne change dans Toledo ni dans ton compte Industria.",
+            ))
+        },
+        confirmButton = {
+            TextButton({ asking = false; actions.eraseEverything() }) { Text(t("Erase", "Wissen", "Effacer"), color = MaterialTheme.colorScheme.error) }
+        },
+        dismissButton = { TextButton({ asking = false }) { Text(t("Cancel", "Annuleren", "Annuler")) } },
+    )
 }
 
 /** Lets the student choose which calendars on the phone the agenda also shows. */

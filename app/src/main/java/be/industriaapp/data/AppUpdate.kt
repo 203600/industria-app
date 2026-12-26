@@ -12,6 +12,7 @@ data class AppUpdate(val build: Int, val version: String) {
     companion object {
         /** Changes with each release, together with the files in downloads/. */
         private const val VERSIONS = "https://raw.githubusercontent.com/203600/industria-app/main/versions.json"
+        const val PRIVACY = "https://github.com/203600/industria-app#is-it-safe"
         const val DOWNLOAD = "https://github.com/203600/industria-app/raw/main/downloads/Industria-Android.apk"
 
         /** The newest version in [json], or null when [installed] is that one or newer. */
