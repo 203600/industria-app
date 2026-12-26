@@ -1,5 +1,6 @@
-// Made-up students who stand talking on the spiral. They don't look like anyone in particular.
+// Made-up students who stand talking on the spiral, or run along in the 24-hour run. They don't look like anyone in particular.
 import * as THREE from 'three'
+import { TEAMS } from './course.js'
 import { buildFigure } from './figure.js'
 import { drawn } from './shapes.js'
 
@@ -14,19 +15,27 @@ const LOOKS = [
 ]
 export const COUNT = LOOKS.length
 
+/** The next runners of Industria in the relay. Made up as well. */
+export const TEAM = [
+  { skin: '#f3c9ab', hair: '#d9b36a', brow: '#a5803f', lashes: true, open: true, style: { ...long, long: 1.3 } },
+  { skin: '#6f4630', hair: '#17130f', smile: 0.9, beard: 'stubble', style: { ...short, top: 0.12, sides: 0.05 } },
+  { skin: '#dba47a', hair: '#2a1c14', lashes: true, smile: 0.8, glasses: { shape: 'round', color: '#23262f', thick: 0.02 }, style: { ...long, long: 1, fringe: 0.25 } },
+  { skin: '#f7d5bf', hair: '#b5532a', brow: '#8a4526', open: true, style: { ...short, top: 0.28, sides: 0.16, curls: 0.1 } },
+]
+
 const solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide })
 
 /**
  * Everything in `parts` as one light mesh around `middle`, so that a group of students stays quick to draw.
  * Points in the same small cube of `size` become one point, and triangles that are gone or double then are left out. The face and the eyes stay finer.
  */
-function together(parts, middle, coarse) {
+function together(parts, middle, coarse, face = 0.045) {
   const at = [], colors = [], index = [], known = new Map(), seen = new Set(), p = new THREE.Vector3(), color = new THREE.Color(), jeans = new THREE.Color('#4a6796')
   let number = 0
   for (const part of parts) part.traverse((o) => {
-    if (!o.isMesh || o.name === 'glass') return
+    if (!o.isMesh || o.name === 'glass' || o.name === 'name') return
     number++
-    const size = o.parent.name === 'eye' ? 0.035 : o.parent.name === 'head' && o === o.parent.children[0] ? 0.045 : coarse
+    const size = o.parent.name === 'eye' ? 0.035 : o.parent.name === 'head' && o === o.parent.children[0] ? face : coarse
     const place = o.geometry.attributes.position, own = o.material.vertexColors && o.geometry.attributes.color, base = o.material.map ? jeans : o.material.color
     const order = o.geometry.index, count = order ? order.count : place.count, points = new Int32Array(place.count)
     for (let i = 0; i < place.count; i++) {
@@ -78,6 +87,21 @@ export function student(i) {
   const head = part('head'), arm = part('arm'), shoulder = arm.getWorldPosition(new THREE.Vector3()), body = figure.children.filter((o) => o !== head && o !== arm)
   const made = new THREE.Group()
   made.add(together(body, new THREE.Vector3(), 0.09), together([head], new THREE.Vector3(0, -1.1, 0), 0.085), together([arm], shoulder, 0.07))
+  return made
+}
+
+// Other teams, by their number.
+const RUNNING = [2, 4, 7, 1, 14, 9, 8, 5, 16, 12, 21, 17]
+export const RACERS = RUNNING.length
+
+/** Runner number `i` of another team: the body and the head, both arms, both legs, and the number on the shirt. */
+export function racer(i) {
+  const { top, bag, ...look } = LOOKS[(i * 5 + 1) % COUNT], number = RUNNING[i], [color, print] = TEAMS[number], figure = buildFigure({ ...look, run: { color, print, number } }, { rough: true }), part = (name) => figure.getObjectByName(name)
+  for (const name of ['forearm', 'forearmLeft']) part(name).rotation.x = -1.3
+  figure.updateMatrixWorld(true)
+  const moving = ['arm', 'armLeft', 'leg', 'legLeft'].map(part), names = figure.children.filter((o) => o.name === 'name')
+  const made = new THREE.Group()
+  made.add(together(figure.children.filter((o) => !moving.includes(o)), new THREE.Vector3(), 0.11, 0.1), ...moving.map((o) => together([o], o.getWorldPosition(new THREE.Vector3()), 0.09)), names[0])
   return made
 }
 

@@ -1,27 +1,31 @@
-// The running game with someone's own figure, on a street in Leuven or up the spiral of Campus Groep T. The rules are in run.js.
+// The running game with someone's own figure, in the 24-hour run or up the spiral of Campus Groep T. The rules are in run.js.
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { buildFigure } from './figure.js'
-import { JETON, KEG, LANE, jump, move, newRun, score, slide, step } from './run.js'
+import { Course, barrier } from './course.js'
+import { JETON, KEG, LANE, ahead, jump, move, newRun, score, slide, step } from './run.js'
 import { Shapes, drawn } from './shapes.js'
 import { Spiral } from './spiral.js'
-import { COUNT, bubbles, student } from './students.js'
+import { COUNT, RACERS, TEAM, bubbles, racer, student } from './students.js'
 
 const WORDS = {
   en: {
-    title: 'Praesidium Run', play: 'Play', again: 'Play again', best: 'Best', points: 'points', record: 'New record!', over: 'Ouch!', paused: 'Paused', on: 'Go on', street: 'Street', spiral: 'Spiral', route: 'Route', floor: 'Floor',
-    how: ['Swipe left or right to change lanes', 'Swipe up to jump over the books', 'Swipe down to slide under BLOK', `Each Recup jeton is worth ${JETON} points`, `${KEG} jetons give you a keg: an extra life`],
-    keg: 'A keg! You have an extra life', lost: 'Your keg is gone!',
+    title: 'Praesidium Run', play: 'Play', again: 'Play again', best: 'Best', points: 'points', record: 'New record!', over: 'Ouch!', paused: 'Paused', on: 'Go on', course: '24-hour run', spiral: 'Spiral', route: 'Route', floor: 'Floor',
+    side: { spiral: 'Swipe left or right to change lanes', course: 'Swipe left or right to pass the other runners' }, up: { spiral: 'Swipe up to jump over the books', course: 'Swipe up to jump over the barriers' }, down: { spiral: 'Swipe down to slide under the whiteboard', course: 'Swipe down to slide under the banner' },
+    how: { spiral: `${KEG} jetons give you a keg: an extra life`, course: 'Every lap, the next runner gets the baton' }, worth: `Each Recup jeton is worth ${JETON} points`,
+    lap: (n) => `Lap ${n}: the next runner!`, keg: 'A keg! You have an extra life', lost: 'Your keg is gone!',
   },
   nl: {
-    title: 'Praesidium Run', play: 'Spelen', again: 'Opnieuw', best: 'Record', points: 'punten', record: 'Nieuw record!', over: 'Au!', paused: 'Gepauzeerd', on: 'Verder', street: 'Straat', spiral: 'Spiraal', route: 'Route', floor: 'Verdieping',
-    how: ['Veeg naar links of rechts om opzij te gaan', 'Veeg omhoog om over de boeken te springen', 'Veeg omlaag om onder BLOK door te glijden', `Elke jeton van de Recup is ${JETON} punten waard`, `${KEG} jetons geven je een vat: een extra leven`],
-    keg: 'Een vat! Je hebt een extra leven', lost: 'Je vat is weg!',
+    title: 'Praesidium Run', play: 'Spelen', again: 'Opnieuw', best: 'Record', points: 'punten', record: 'Nieuw record!', over: 'Au!', paused: 'Gepauzeerd', on: 'Verder', course: '24 urenloop', spiral: 'Spiraal', route: 'Route', floor: 'Verdieping',
+    side: { spiral: 'Veeg opzij om van baan te wisselen', course: 'Veeg opzij om lopers in te halen' }, up: { spiral: 'Veeg omhoog om over boeken te springen', course: 'Veeg omhoog om over hekken te springen' }, down: { spiral: 'Veeg omlaag om onder het bord te glijden', course: 'Veeg omlaag om onder het doek te glijden' },
+    how: { spiral: `${KEG} jetons geven je een vat: een extra leven`, course: 'Elke ronde neemt iemand de stok over' }, worth: `Elke jeton van de Recup is ${JETON} punten waard`,
+    lap: (n) => `Ronde ${n}: de volgende loper!`, keg: 'Een vat! Je hebt een extra leven', lost: 'Je vat is weg!',
   },
   fr: {
-    title: 'Praesidium Run', play: 'Jouer', again: 'Rejouer', best: 'Record', points: 'points', record: 'Nouveau record !', over: 'Aïe !', paused: 'En pause', on: 'Continuer', street: 'Rue', spiral: 'Spirale', route: 'Parcours', floor: 'Étage',
-    how: ['Glisse à gauche ou à droite pour changer de voie', 'Glisse vers le haut pour sauter par-dessus les livres', 'Glisse vers le bas pour passer sous BLOK', `Chaque jeton du Recup vaut ${JETON} points`, `${KEG} jetons donnent un fût : une vie en plus`],
-    keg: 'Un fût ! Tu as une vie en plus', lost: 'Ton fût est parti !',
+    title: 'Praesidium Run', play: 'Jouer', again: 'Rejouer', best: 'Record', points: 'points', record: 'Nouveau record !', over: 'Aïe !', paused: 'En pause', on: 'Continuer', course: '24 heures', spiral: 'Spirale', route: 'Parcours', floor: 'Étage',
+    side: { spiral: 'Glisse de côté pour changer de voie', course: 'Glisse de côté pour dépasser les coureurs' }, up: { spiral: 'Glisse vers le haut pour sauter les livres', course: 'Glisse vers le haut pour les barrières' }, down: { spiral: 'Glisse vers le bas sous le tableau blanc', course: 'Glisse vers le bas sous la bannière' },
+    how: { spiral: `${KEG} jetons donnent un fût : une vie en plus`, course: 'À chaque tour, un autre prend le témoin' }, worth: `Chaque jeton du Recup vaut ${JETON} points`,
+    lap: (n) => `Tour ${n} : au coureur suivant !`, keg: 'Un fût ! Tu as une vie en plus', lost: 'Ton fût est parti !',
   },
 }
 
@@ -35,7 +39,7 @@ canvas { position: fixed; inset: 0; touch-action: none }
 #news { position: fixed; top: 76px; left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: 80%; padding: 10px 20px; border-radius: 24px; background: #c62a3f; font-weight: 700; text-align: center; pointer-events: none; opacity: 0; transition: opacity .25s }
 #news.on { opacity: 1 }
 #card { position: fixed; left: 16px; right: 16px; bottom: 16px; max-width: 420px; margin: 0 auto; box-sizing: border-box; padding: 18px 20px 20px; border-radius: 20px; background: #0b1020e6; text-align: center }
-#card h1 { margin: 0 0 6px; font-size: 26px } #card p { margin: 0 0 14px; line-height: 1.5 } #card ul { list-style: none; margin: 0 0 14px; padding: 0; line-height: 1.6; font-size: 15px }
+#card h1 { margin: 0 0 6px; font-size: 26px } #card p { margin: 0 0 14px; line-height: 1.5 } #card ul { list-style: none; margin: 0 0 14px; padding: 0; line-height: 1.55; font-size: 14.5px }
 #card strong { font-size: 44px; line-height: 1.1; display: block; font-variant-numeric: tabular-nums }
 #routes { display: flex; gap: 6px; margin: 0 0 12px; padding: 4px; border-radius: 26px; background: #ffffff1f }
 #card #routes button { min-height: 44px; font-size: 16px; border-radius: 22px; background: none }
@@ -44,6 +48,8 @@ canvas { position: fixed; inset: 0; touch-action: none }
 [hidden] { display: none !important }`
 
 const SCALE = 0.43, FAR = 70
+/** Industria's running shirt: grey, darker towards the hem, with number 11 and the logo in white. */
+const KIT = { color: '#646b6f', low: '#26282b', number: '11', logo: true }
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 
 // ---- Things in the way, and the jeton ----
@@ -81,12 +87,14 @@ function jetonFace(pen, w) {
 
 function models(night) {
   const solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 })
-  const crates = new Shapes()
-  for (const [y, color, x] of [[0.24, '#b3202f', 0], [0.72, '#1f3f94', 0.03], [1.2, '#b3202f', -0.02]]) {
-    crates.box(0.98, 0.42, 0.66, color, [x, y, 0]).box(1.02, 0.05, 0.7, color, [x, y + 0.2, 0]).box(1.02, 0.05, 0.7, color, [x, y - 0.2, 0])
-    crates.box(0.4, 0.11, 0.68, '#14161d', [x, y + 0.08, 0]).box(0.8, 0.02, 0.02, '#f3f3ef', [x, y - 0.09, 0.335])
+  // A big plant in a pot.
+  const plant = new Shapes(), leaf = new THREE.SphereGeometry(1, 7, 5), greens = ['#2f6b34', '#3f8443', '#377a3d', '#4b9450', '#5aa35a']
+  plant.add(new THREE.CylinderGeometry(0.34, 0.25, 0.5, 20), '#eceae4', [0, 0.25, 0]).rod(0.35, 0.05, '#d8d5cc', [0, 0.5, 0], [0, 0, 0], 20).rod(0.31, 0.02, '#4b3a2a', [0, 0.525, 0], [0, 0, 0], 16)
+  for (const [x, z, high] of [[0, 0, 1.25], [0.08, 0.05, 1], [-0.09, 0.03, 0.85]]) plant.link([x, 0.5, z], [x * 2.4, high, z * 2.4], 0.022, '#6b5a35', 6)
+  for (let i = 0; i < 34; i++) {
+    const a = i * 2.4, up = i / 34, out = 0.16 + 0.32 * Math.sin(Math.PI * (0.18 + up * 0.75)), y = 0.78 + up * 0.92
+    plant.add(leaf.clone().scale(0.075, 0.022, 0.24).translate(0, 0, 0.16), greens[i % 5], [Math.sin(a) * out * 0.55, y, Math.cos(a) * out * 0.55], [0.5 - up * 1.3, 0, 0].map((v, k) => k === 1 ? a : v))
   }
-  for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) crates.rod(0.05, 0.2, '#3f5a2c', [-0.36 + i * 0.24, 1.48, -0.2 + k * 0.2]).rod(0.054, 0.03, '#e8e4d2', [-0.36 + i * 0.24, 1.59, -0.2 + k * 0.2])
 
   const books = new Shapes()
   for (const [y, w, color, turn] of [[0.09, 1.04, '#1f3f94', 0.05], [0.27, 0.96, '#15803d', -0.08], [0.44, 0.9, '#b3202f', 0.12]]) {
@@ -98,30 +106,55 @@ function models(night) {
     books.box(w, 0.165, 0.025, color, [sx, y, sz], [0, turn, 0]).box(w * 0.5, 0.05, 0.03, '#f4efe0', [sx, y, sz], [0, turn, 0])
   }
 
-  const bike = new Shapes(), frame = '#2348b5', dark = '#1b1d24'
-  for (const x of [-0.42, 0.42]) {
-    bike.add(new THREE.TorusGeometry(0.31, 0.03, 8, 28), dark, [x, 0.34, 0]).add(new THREE.TorusGeometry(0.285, 0.012, 6, 28), '#c9ccd3', [x, 0.34, 0])
-    for (let i = 0; i < 5; i++) bike.rod(0.006, 0.57, '#c9ccd3', [x, 0.34, 0], [0, 0, i * Math.PI / 5], 5)
-    bike.add(new THREE.TorusGeometry(0.37, 0.018, 6, 20, Math.PI * 0.8), frame, [x, 0.34, 0], [0, 0, x < 0 ? 0.5 : 0.1])
+  // Things to slide under: the banner of the 24-hour run, and a whiteboard on wheels.
+  const over = (frame, map) => {
+    const group = new THREE.Group(), sign = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.75), new THREE.MeshStandardMaterial({ map, roughness: 0.6, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: night ? 0.35 : 0.1, side: THREE.DoubleSide }))
+    sign.position.set(0, 1.53, 0.02)
+    group.add(new THREE.Mesh(frame.geometry(), solid), sign)
+    return group
   }
-  bike.link([-0.42, 0.34, 0], [-0.16, 0.82, 0], 0.024, frame).link([-0.42, 0.34, 0], [-0.06, 0.32, 0], 0.024, frame).link([-0.06, 0.32, 0], [-0.17, 0.95, 0], 0.028, frame)
-    .link([-0.06, 0.32, 0], [0.29, 0.78, 0], 0.03, frame).link([-0.14, 0.72, 0], [0.28, 0.84, 0], 0.028, frame).link([0.42, 0.34, 0], [0.24, 1.02, 0], 0.028, frame)
-    .link([0.24, 1.02, -0.2], [0.24, 1.02, 0.2], 0.018, '#c9ccd3').box(0.26, 0.06, 0.15, dark, [-0.19, 0.98, 0]).box(0.4, 0.02, 0.16, dark, [-0.45, 0.76, 0])
-    .box(0.34, 0.22, 0.26, '#8a6a45', [0.48, 0.92, 0]).box(0.3, 0.02, 0.22, '#5c452b', [0.48, 1.035, 0]).rod(0.09, 0.03, '#c9ccd3', [-0.06, 0.32, 0.03], [Math.PI / 2, 0, 0], 16)
-    .box(0.13, 0.03, 0.08, dark, [-0.06, 0.18, 0.1]).add(new THREE.SphereGeometry(0.045, 10, 8), '#fff6c9', [0.36, 0.76, 0])
-
-  const gate = new Shapes()
-  for (const x of [-0.6, 0.6]) gate.rod(0.045, 1.95, '#e9ebf0', [x, 0.97, 0]).box(0.24, 0.06, 0.5, '#3a3f4d', [x, 0.03, 0])
-  gate.box(1.24, 0.06, 0.1, '#b3202f', [0, 1.93, 0]).box(1.24, 0.06, 0.1, '#b3202f', [0, 1.13, 0])
-  const board = drawn(512, 320, (pen, w, h) => {
+  const gate = new Shapes(), wheels = new Shapes(), grey = '#c3c8d0'
+  for (const x of [-0.6, 0.6]) {
+    gate.rod(0.045, 1.95, '#e9ebf0', [x, 0.97, 0]).box(0.24, 0.06, 0.5, '#3a3f4d', [x, 0.03, 0])
+    wheels.box(0.05, 1.9, 0.05, grey, [x, 1.03, 0]).box(0.06, 0.05, 0.62, grey, [x, 0.12, 0])
+    for (const z of [-0.27, 0.27]) wheels.rod(0.055, 0.05, '#23262f', [x, 0.055, z], [0, 0, Math.PI / 2], 14)
+  }
+  for (const y of [1.13, 1.93]) { gate.box(1.24, 0.06, 0.1, '#b3202f', [0, y, 0]); wheels.box(1.26, 0.045, 0.06, grey, [0, y, 0]) }
+  // The tray with pens and an eraser.
+  wheels.box(0.8, 0.025, 0.11, grey, [0, 1.13, 0.075]).box(0.16, 0.05, 0.06, '#23262f', [0.24, 1.165, 0.08])
+  for (const [x, color] of [[-0.25, '#c62a3f'], [-0.08, '#2348b5'], [0.07, '#15803d']]) wheels.rod(0.014, 0.13, color, [x, 1.155, 0.085], [0, 0, Math.PI / 2], 8)
+  const banner = drawn(512, 320, (pen, w, h) => {
     pen.fillStyle = '#f7f7f5'; pen.fillRect(0, 0, w, h)
-    pen.fillStyle = '#c62a3f'
+    pen.fillStyle = '#2348b5'
     for (const y of [0, h - 52]) for (let x = -60; x < w; x += 96) { pen.beginPath(); pen.moveTo(x, y + 52); pen.lineTo(x + 48, y + 52); pen.lineTo(x + 92, y); pen.lineTo(x + 44, y); pen.fill() }
-    pen.fillStyle = '#14161d'; pen.font = '900 170px system-ui, sans-serif'; pen.textAlign = 'center'; pen.textBaseline = 'middle'; pen.fillText('BLOK', w / 2, h / 2 + 8, w - 40)
+    pen.fillStyle = '#14161d'; pen.font = '900 170px system-ui, sans-serif'; pen.textAlign = 'center'; pen.textBaseline = 'middle'; pen.fillText('24 UREN', w / 2, h / 2 + 8, w - 40)
   })
-  const gates = new THREE.Group(), sign = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.75), new THREE.MeshStandardMaterial({ map: board, roughness: 0.7, emissive: '#ffffff', emissiveMap: board, emissiveIntensity: night ? 0.35 : 0.1, side: THREE.DoubleSide }))
-  sign.position.set(0, 1.53, 0.02)
-  gates.add(new THREE.Mesh(gate.geometry(), solid), sign)
+  // Written on by a student: a formula, a graph and a circuit.
+  const lesson = drawn(768, 480, (pen, w, h) => {
+    pen.fillStyle = '#fbfcfd'; pen.fillRect(0, 0, w, h)
+    pen.lineWidth = 7; pen.lineCap = pen.lineJoin = 'round'
+    const line = (color, ...points) => { pen.strokeStyle = color; pen.beginPath(); points.forEach(([x, y]) => pen.lineTo(x, y)); pen.stroke() }
+    pen.textBaseline = 'middle'; pen.fillStyle = '#2348b5'; pen.font = 'italic 700 82px Georgia, "Noto Serif", serif'
+    pen.save(); pen.translate(40, 88); pen.rotate(-0.03); pen.fillText('F = m · a', 0, 0); pen.restore()
+    pen.fillStyle = '#c62a3f'; pen.font = 'italic 700 66px Georgia, "Noto Serif", serif'
+    pen.save(); pen.translate(430, 96); pen.rotate(0.02); pen.fillText('U = R · I', 0, 0); pen.restore()
+    line('#14161d', [70, 190], [70, 420], [350, 420])
+    line('#c62a3f', ...Array.from({ length: 40 }, (_, i) => [74 + i * 6.8, 310 - Math.sin(i / 39 * Math.PI * 3) * 84 * Math.exp(-i / 34)]))
+    line('#14161d', [430, 230], [500, 230], [512, 204], [530, 256], [548, 204], [566, 256], [584, 204], [596, 230], [690, 230], [690, 300])
+    line('#14161d', [660, 300], [720, 300]); line('#14161d', [672, 324], [708, 324]); line('#14161d', [690, 324], [690, 410], [430, 410], [430, 230])
+    pen.fillStyle = '#15803d'; pen.font = '700 58px system-ui, sans-serif'; pen.textAlign = 'center'; pen.fillText('OK!', 560, 335)
+  })
+
+  // A crowd barrier that fell on its side, across the lane.
+  const fallen = new Shapes()
+  barrier(fallen, 1.1)
+  const flat = new THREE.Group(), fence = new THREE.Mesh(fallen.geometry(), solid)
+  fence.rotation.set(0, Math.PI / 2, 0)
+  flat.add(fence)
+  flat.rotation.x = 1.15
+  flat.position.set(0, 0.06, -0.45)
+  const barriers = new THREE.Group()
+  barriers.add(flat)
 
   // A steel keg on its side, with the colours of Industria around it. It rolls around x.
   const steel = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.55 }), keg = new Shapes(), outline = [[0, 0.33], [0.2, 0.33], [0.21, 0.37], [0.255, 0.37], [0.26, 0.31], [0.275, 0.27], [0.275, 0.14], [0.29, 0.12], [0.29, 0.08], [0.275, 0.06]]
@@ -143,144 +176,7 @@ function models(night) {
   const coin = new THREE.Group()
   coin.add(jeton)
   const one = (shapes) => new THREE.Mesh(shapes.geometry(), solid)
-  return { crates: one(crates), books: one(books), bike: one(bike), keg: new THREE.Mesh(keg.geometry(), steel), gate: gates, coin }
-}
-
-// ---- The street ----
-
-const WALLS = ['#8f3b34', '#e6dcc6', '#7b2f2f', '#cfd6df', '#a34b42', '#efe9da', '#5d6f86', '#d8c9a8']
-
-/** A house with a stepped or pointed gable, like in the old streets of Leuven. Faces +x. */
-function house(i, random, material, glass) {
-  const wide = 4.6 + random() * 1.6, high = 5 + random() * 2.4, wall = WALLS[i % WALLS.length], trim = '#f1ede2', body = new Shapes(), panes = new Shapes()
-  body.box(4, high, wide, wall, [-2, high / 2, 0]).box(0.12, 0.5, wide, '#6b7078', [0.02, 0.25, 0])
-  if (i % 2) for (let k = 0; k < 5; k++) body.box(0.5, 0.55, wide * (1 - k * 0.2), wall, [-0.25, high + 0.27 + k * 0.55, 0]).box(0.6, 0.09, wide * (1 - k * 0.2) + 0.1, trim, [-0.25, high + 0.55 + k * 0.55, 0])
-  else {
-    const gable = new THREE.Shape([new THREE.Vector2(-wide / 2, 0), new THREE.Vector2(wide / 2, 0), new THREE.Vector2(0, 2.6)])
-    body.add(new THREE.ExtrudeGeometry(gable, { depth: 0.5, bevelEnabled: false }), wall, [-0.5, high, 0], [0, Math.PI / 2, 0])
-    for (const s of [-1, 1]) body.link([-0.2, high, s * wide / 2], [-0.2, high + 2.7, 0], 0.11, trim)
-  }
-  for (const s of [-1, 1]) body.box(3.6, 0.12, Math.hypot(wide / 2, 2.4), '#3b4252', [-2.2, high + 1.2, s * wide / 4], [s * Math.atan2(2.4, wide / 2), 0, 0])
-  const floors = Math.floor((high - 0.4) / 2.1), across = 3
-  for (let f = 0; f < floors; f++) for (let k = 0; k < across; k++) {
-    const z = (k - 1) * wide * 0.3, y = 1.55 + f * 2.15
-    if (!f && k === i % 3) {
-      body.box(0.12, 2.1, 1.1, trim, [0.02, 1.05, z]).box(0.14, 1.95, 0.88, ['#14532d', '#1f3f94', '#7f1d2d', '#26303f'][i % 4], [0.04, 0.98, z]).box(0.4, 0.14, 1.2, '#8b9099', [0.15, 0.07, z])
-      continue
-    }
-    body.box(0.1, 1.5, 0.95, trim, [0.02, y, z]).box(0.22, 0.1, 1.1, trim, [0.06, y - 0.78, z])
-    ;(random() < 0.6 ? panes : body).box(0.12, 1.3, 0.75, '#6f8bad', [0.035, y, z])
-    body.box(0.14, 1.3, 0.05, trim, [0.04, y, z]).box(0.14, 0.05, 0.75, trim, [0.04, y + 0.2, z])
-    if (f && i % 3 === 0) body.box(0.26, 0.2, 0.8, '#5c452b', [0.16, y - 0.72, z]).box(0.24, 0.16, 0.76, '#3f7d3a', [0.16, y - 0.56, z]).box(0.1, 0.12, 0.6, '#d23850', [0.24, y - 0.47, z])
-  }
-  const group = new THREE.Group()
-  group.add(new THREE.Mesh(body.geometry(), material))
-  if (panes.parts.length) group.add(new THREE.Mesh(panes.geometry(), glass))
-  return { group, wide }
-}
-
-/** The street. Like the spiral, it says where something on the way is, and moves along with the runner. */
-class Street {
-  constructor(night) {
-    const scene = this.root = new THREE.Group()
-    this.sky = night ? '#141a33' : '#bcd3f2'
-    this.above = night ? '#070a18' : '#5b93e0'
-    this.fog = [28, FAR]
-    this.climb = 0
-    this.bounce = night ? '#2b2f45' : '#b8a99a'
-    this.turnIn = 1
-    this.follow = 0.62
-    this.stand = { x: null, side: 0, eye: 1.5, look: 0.25 }
-    this.looks = {}
-    this.parts = []
-    let seed = 11
-    const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
-    const solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 })
-    const glass = night ? new THREE.MeshBasicMaterial({ color: '#ffd98a' }) : new THREE.MeshStandardMaterial({ color: '#8fb0d4', roughness: 0.15, metalness: 0.3 })
-
-    // Cobbles, a little darker between the lanes.
-    this.stones = drawn(512, 512, (pen, w) => {
-      pen.fillStyle = '#6d7078'; pen.fillRect(0, 0, w, w)
-      for (let y = 0; y < 16; y++) for (let x = -1; x < 12; x++) {
-        const tone = 128 + random() * 38
-        pen.fillStyle = `rgb(${tone}, ${tone + 2}, ${tone + 9})`
-        pen.beginPath(); pen.roundRect(x * 46 + (y % 2) * 23 + 2, y * 32 + 2, 42, 28, 8); pen.fill()
-      }
-    })
-    this.stones.wrapS = this.stones.wrapT = THREE.RepeatWrapping
-    const long = 110, road = LANE * 3 + 0.5
-    this.stones.repeat.set(road / 2, long / 2)
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(road, long), new THREE.MeshStandardMaterial({ map: this.stones, roughness: 0.95 }))
-    ground.rotation.x = -Math.PI / 2
-    ground.position.z = -long / 2 + 12
-    scene.add(ground)
-    const sides = new Shapes()
-    for (const s of [-1, 1]) {
-      sides.box(2.6, 0.14, long, '#a9adb5', [s * (road / 2 + 1.3), 0.02, -long / 2 + 12]).box(0.16, 0.18, long, '#dfe1e6', [s * (road / 2 + 0.06), 0.02, -long / 2 + 12])
-      sides.box(0.05, 0.012, long, '#eceef2', [s * LANE / 2, 0.003, -long / 2 + 12])
-    }
-    scene.add(new THREE.Mesh(sides.geometry(), solid))
-
-    // Houses on both sides. A house that is behind the camera comes back at the end.
-    for (const s of [-1, 1]) {
-      let z = 10
-      const row = []
-      for (let i = 0; z > -88; i++) {
-        const { group, wide } = house(i + (s > 0 ? 3 : 0), random, solid, glass)
-        group.rotation.y = s > 0 ? Math.PI : 0
-        group.position.set(s * (road / 2 + 2.55), 0, z - wide / 2)
-        z -= wide + 0.06
-        row.push(group)
-      }
-      this.parts.push({ things: row, long: 10 - z })
-    }
-
-    const lamp = new Shapes(), bulb = new Shapes(), tree = new Shapes()
-    lamp.rod(0.055, 3.1, '#1d2330', [0, 1.6, 0]).rod(0.11, 0.35, '#1d2330', [0, 0.25, 0]).box(0.34, 0.05, 0.34, '#1d2330', [0, 3.55, 0]).add(new THREE.ConeGeometry(0.26, 0.22, 4), '#1d2330', [0, 3.68, 0], [0, Math.PI / 4, 0]).box(0.24, 0.04, 0.24, '#1d2330', [0, 3.15, 0])
-    bulb.box(0.22, 0.34, 0.22, '#ffffff', [0, 3.35, 0])
-    tree.rod(0.09, 1.7, '#5c452b', [0, 0.9, 0]).box(0.8, 0.16, 0.8, '#5b5f68', [0, 0.1, 0])
-    for (const [x, y, z, r] of [[0, 2.3, 0, 0.75], [0.35, 2.75, 0.2, 0.55], [-0.35, 2.7, -0.2, 0.6], [0, 3.15, 0, 0.5]]) tree.add(new THREE.IcosahedronGeometry(r, 1), ['#2f6b34', '#3f8443', '#377a3d', '#4b9450'][Math.round(y * 7) % 4], [x, y, z])
-    const lamps = lamp.geometry(), bulbs = bulb.geometry(), trees = tree.geometry(), light = new THREE.MeshBasicMaterial({ color: night ? '#ffe9b0' : '#f3f1e6' })
-    const side = []
-    for (let i = 0; i < 12; i++) {
-      const thing = new THREE.Group(), s = i % 2 ? 1 : -1
-      if (i % 4 < 2) thing.add(new THREE.Mesh(lamps, solid), new THREE.Mesh(bulbs, light))
-      else thing.add(new THREE.Mesh(trees, solid))
-      thing.position.set(s * (road / 2 + 0.55), 0.08, 6 - i * 7.5)
-      side.push(thing)
-    }
-    this.parts.push({ things: side, long: 90 })
-
-    // Little flags in the colours of Industria across the street.
-    const flags = new Shapes(), wide = road + 5
-    for (let k = 0; k < 17; k++) {
-      const u = k / 16, x = (u - 0.5) * wide, y = 5.4 - 0.9 * Math.sin(u * Math.PI), cloth = new THREE.Shape([new THREE.Vector2(-0.17, 0), new THREE.Vector2(0.17, 0), new THREE.Vector2(0, -0.42)])
-      flags.add(new THREE.ShapeGeometry(cloth), ['#d23850', '#f4f5f8', '#2348b5'][k % 3], [x, y, 0])
-      if (k) flags.link([x - wide / 16, 5.4 - 0.9 * Math.sin((u - 1 / 16) * Math.PI), 0], [x, y, 0], 0.012, '#e9ebf0')
-    }
-    const flying = flags.geometry(), both = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.9, emissive: '#ffffff', emissiveIntensity: 0.06 })
-    this.parts.push({ things: [0, 1, 2, 3].map((i) => { const m = new THREE.Mesh(flying, both); m.position.z = -8 - i * 22; return m }), long: 88 })
-    for (const { things } of this.parts) scene.add(...things)
-
-    // The tower of the university library, far away.
-    const tower = new Shapes(), brick = night ? '#262c42' : '#a9b4cc', edge = night ? '#39415e' : '#c6cede'
-    tower.box(5, 22, 5, brick, [0, 11, 0]).box(5.8, 0.6, 5.8, edge, [0, 22, 0]).box(3.8, 5, 3.8, brick, [0, 24.6, 0]).box(4.4, 0.4, 4.4, edge, [0, 27.2, 0]).add(new THREE.CylinderGeometry(0.4, 1.9, 4.5, 8), edge, [0, 29.6, 0]).rod(0.09, 3, edge, [0, 33, 0])
-    tower.box(30, 9, 5, brick, [0, 4.5, 0]).box(31, 0.6, 5.6, edge, [0, 9, 0])
-    for (const s of [-1, 1]) tower.rod(1.5, 0.2, night ? '#ffe9b0' : '#f4f5f8', [0, 18.6, 2.55], [Math.PI / 2, 0, 0], 24)
-    const far = new THREE.Mesh(tower.geometry(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }))
-    far.position.set(0, -1.5, -FAR - 14)
-    scene.add(far)
-  }
-
-  at(ahead, across, up) { return { x: across, y: up, z: -ahead, turn: 0 } }
-
-  go(metres) {
-    this.stones.offset.y += metres / 2
-    for (const { things, long } of this.parts) for (const thing of things) {
-      thing.position.z += metres
-      if (thing.position.z > 14) thing.position.z -= long
-    }
-  }
+  return { plant: one(plant), books: one(books), keg: new THREE.Mesh(keg.geometry(), steel), whiteboard: over(wheels, lesson), finish: over(gate, banner), barrier: barriers, coin }
 }
 
 // ---- The game ----
@@ -315,14 +211,73 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
   let route, name
 
   // The feet of the figure are on the ground of `runner`.
-  const runner = new THREE.Group(), figure = buildFigure(look, { simple: true }), part = (name) => figure.getObjectByName(name)
-  figure.traverse((o) => { o.castShadow = o.receiveShadow = false })
-  figure.scale.setScalar(SCALE)
-  figure.position.y = 3.6 * SCALE
-  runner.add(figure)
+  const runner = new THREE.Group(), dressed = {}
+  let parts
   scene.add(runner)
-  const [arm, armLeft, forearm, forearmLeft, hand, leg, legLeft, head] = ['arm', 'armLeft', 'forearm', 'forearmLeft', 'hand', 'leg', 'legLeft', 'head'].map(part), eyes = []
-  figure.traverse((o) => { if (o.name === 'eye') eyes.push(o) })
+  /** The figure in its own shirt, or in Industria's grey running shirt. */
+  const dress = (kit) => {
+    if (parts) runner.remove(parts.figure)
+    parts = dressed[kit] ??= fitted(kit ? { ...look, run: KIT } : look, { simple: true })
+    runner.add(parts.figure)
+  }
+  // The others of Industria in the relay. They're made while the start card is open, and wait in front of the stand.
+  const mates = [], join = () => { if (mates.length < TEAM.length) mates.push(fitted({ ...TEAM[mates.length], run: KIT }, { rough: true })) }
+  const waiting = new THREE.Group(), leaving = new THREE.Group()
+  scene.add(waiting, leaving)
+  let turnOf = 0, swapped = -99, beside = 0.8
+  const following = () => [dressed.true, ...mates][(turnOf + 1) % (mates.length + 1)]
+  /** The next runner has the baton and is the one to play with. */
+  const handOver = () => {
+    const next = following()
+    leaving.clear()
+    leaving.add(parts.figure)
+    runner.add(next.figure)
+    parts = next
+    turnOf++
+    swapped = run.z
+  }
+  const running = (one, swing, reach) => {
+    one.leg.rotation.x = swing * 0.95; one.legLeft.rotation.x = -swing * 0.95
+    one.arm.rotation.set(-swing * 0.9 * (1 - Math.abs(reach)) - reach * 1.5, 0, -0.1); one.armLeft.rotation.set(swing * 0.9, 0, 0.24)
+    one.forearm.rotation.set(-1.25 * (1 - Math.abs(reach)), 0, 0.12); one.forearmLeft.rotation.x = -1.25 * Math.min(1, Math.abs(swing) * 9)
+    one.head.rotation.set(0, 0, 0); one.hand.rotation.y = 0
+    one.figure.position.y = 3.6 * SCALE + Math.abs(swing) * 0.07
+  }
+  /** The one who waits starts to run and holds a hand out, and the one who's done slows down at the side. Gives how much of the way to its place the new runner still has to go. */
+  const relay = () => {
+    const live = mode === 'run' || mode === 'paused' || mode === 'fallen', laps = Math.max(1, Math.ceil((run.z - route.line) / route.lap)), left = route.line + laps * route.lap - run.z, next = following()
+    waiting.visible = !!route.kit && live && left < 75
+    if (waiting.visible) {
+      // Next to the lane of the other, where the baton can be seen.
+      if (left > 9) beside = run.lane > 0 ? -0.8 : 0.8
+      if (next.figure.parent !== waiting) { waiting.clear(); waiting.add(next.figure) }
+      // Stands still 6 metres before the line, and runs once the other is close.
+      const away = left > 10 ? left - 6 : 1 + 3 * left / 10, go = smooth(10, 7, left), side = 1.85 + (run.x + beside - 1.85) * smooth(9, 3, left), spot = route.at(away, side, 0)
+      waiting.position.copy(spot)
+      waiting.rotation.y = spot.turn + Math.PI
+      running(next, go * Math.sin(stride + 1), -smooth(6, 2, left))
+      next.baton.visible = false
+      parts.baton.visible = true
+    }
+    const gone = run.z - swapped
+    leaving.visible = !!route.kit && live && gone < 9
+    if (leaving.visible) {
+      const spot = route.at(-gone * 0.75, run.x + (-Math.sign(beside) * 2 - run.x) * smooth(0, 5, gone), 0), last = leaving.children[0]
+      leaving.position.copy(spot)
+      leaving.rotation.y = spot.turn + Math.PI
+      const one = [dressed.true, ...mates].find((some) => some.figure === last)
+      if (one) { running(one, Math.sin(stride) * 0.7, 0.8 * (1 - smooth(0, 3, gone))); one.baton.visible = false }
+      parts.baton.visible = true
+    }
+    return gone < 6 && live ? 1 - smooth(0, 6, gone) : 0
+  }
+  function fitted(look, detail) {
+    const figure = buildFigure(look, detail), eyes = []
+    figure.traverse((o) => { o.castShadow = o.receiveShadow = false; if (o.name === 'eye') eyes.push(o) })
+    figure.scale.setScalar(SCALE)
+    figure.position.y = 3.6 * SCALE
+    return { figure, eyes, ...Object.fromEntries(['arm', 'armLeft', 'forearm', 'forearmLeft', 'hand', 'leg', 'legLeft', 'head', 'baton'].map((name) => [name, figure.getObjectByName(name)])) }
+  }
   const dot = drawn(64, 64, (pen) => { const f = pen.createRadialGradient(32, 32, 4, 32, 32, 32); f.addColorStop(0, 'rgba(10,12,25,.6)'); f.addColorStop(1, 'rgba(10,12,25,0)'); pen.fillStyle = f; pen.fillRect(0, 0, 64, 64) })
   const shade = new THREE.MeshBasicMaterial({ map: dot, transparent: true, depthWrite: false }), shadow = (w, d) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), shade)
@@ -335,6 +290,34 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
   scene.add(keg)
   const below = shadow(1.1, 0.9)
   scene.add(below)
+
+  // The other runners in the 24-hour run, someone else each time.
+  const racers = [], enter = () => { if (racers.length < RACERS) racers.push(racer(racers.length)) }
+  const race = () => {
+    const one = new THREE.Group(), place = one.place = new THREE.Group()
+    place.scale.setScalar(0.4)
+    one.add(place, shadow(1, 0.85))
+    return one
+  }
+  const start = (one) => {
+    while (racers.length < 3) enter()
+    one.place.clear()
+    one.place.add(...pick(racers).children.map((mesh) => mesh.clone()))
+    one.start = Math.random() * 6
+  }
+  /** Runs along, jumps over a barrier and slides under the banner. After a fall the others run on. */
+  const jog = (one, thing, on) => {
+    const [, arm, armLeft, leg, legLeft] = one.place.children, t = (run.z * run.pace + on) * 1.9 + one.start, swing = Math.sin(t)
+    let hop = 0, low = 0
+    for (const other of run.things) if (!other.pace && other.lane === thing.lane) {
+      const near = Math.max(0, 1 - ((ahead(run, other) - ahead(run, thing) - on) / 1.7) ** 2)
+      if (other.kind === 'low') hop = Math.max(hop, near); else low = Math.max(low, Math.min(1, near * 2.5))
+    }
+    leg.rotation.x = swing * 0.95; legLeft.rotation.x = -swing * 0.95
+    arm.rotation.set(-swing * 0.9, 0, 0); armLeft.rotation.set(swing * 0.9, 0, 0)
+    one.place.rotation.set(low * 1.2, Math.PI + low * 0.7, 0)
+    one.place.position.y = 3.6 * 0.4 * Math.cos(low * 1.2) + low * 0.36 + hop * 0.95 + Math.abs(swing) * 0.07 * (1 - low)
+  }
 
   // Two students who stand talking, others each time. They're made one by one while the start card is open.
   const students = [], said = [], pick = (list) => list[Math.floor(Math.random() * list.length)]
@@ -371,23 +354,26 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
     if (busy) pair.bubble.position.set(place.position.x, 2.2 + Math.sin(t * 3) * 0.02, place.position.z)
   })
 
+  const alive = { talk: { make: talk, fill: chat }, racer: { make: race, fill: start } }
+
   // Things in the way are used again after they're gone.
   const spare = {}, shown = new Map()
   const place = (thing, kind) => {
     let object = shown.get(thing)
     if (!object) {
       object = spare[kind]?.pop()
-      if (!object) { object = kind === 'talk' ? talk() : new THREE.Group(); if (made[kind]) object.add(made[kind].clone()); if (made[kind] && kind !== 'coin') object.add(shadow(1.5, kind === 'gate' ? 0.6 : 1.3)); object.rotation.order = 'YXZ'; scene.add(object) }
+      if (!object) { object = alive[kind]?.make() ?? new THREE.Group(); if (made[kind]) object.add(made[kind].clone()); if (made[kind] && kind !== 'coin') object.add(shadow(1.5, kind === 'whiteboard' || kind === 'finish' ? 0.6 : 1.3)); object.rotation.order = 'YXZ'; scene.add(object) }
       object.userData.kind = kind
-      if (kind === 'talk') chat(object)
+      alive[kind]?.fill(object)
       shown.set(thing, object)
     }
-    const ahead = thing.z - run.z, spot = route.at(ahead, thing.lane * LANE, kind === 'coin' ? thing.y : 0)
+    const on = thing.pace && mode === 'fallen' ? since * 4 : 0, away = ahead(run, thing) + on, spot = route.at(away, thing.lane * LANE, kind === 'coin' ? thing.y : 0)
     object.position.copy(spot)
     object.rotation.set(route.climb, spot.turn + (kind === 'coin' ? clock * 3 + thing.z * 0.4 : 0), 0)
     if (kind === 'talk') gesture(object)
+    if (kind === 'racer') jog(object, thing, on)
     // Out of the way of the camera.
-    object.visible = ahead > -1.6
+    object.visible = away > -1.6
     return object
   }
 
@@ -398,11 +384,13 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
     card.replaceChildren(page('h1', { textContent: title }), ...inside, Object.assign(page('button', { textContent: button }), { onclick: go }))
     card.hidden = false
   }
-  const ready = () => show(words.title, [list(words.how), ...(best ? [page('p', { textContent: `${words.best}: ${best}` })] : []), choice()], words.play)
+  const ready = () => show(words.title, [list(how()), ...(best ? [page('p', { textContent: `${words.best}: ${best}` })] : []), choice()], words.play)
+  const how = () => [words.side[name], words.up[name], words.down[name], words.worth, words.how[name]]
   /** The two buttons to choose where to run. */
   const choice = () => {
-    const row = page('div', { id: 'routes', role: 'group', ariaLabel: words.route }), buttons = ['spiral', 'street'].map((to) => page('button', { textContent: words[to], ariaPressed: String(to === name), onclick: () => {
+    const row = page('div', { id: 'routes', role: 'group', ariaLabel: words.route }), buttons = ['spiral', 'course'].map((to) => page('button', { textContent: words[to], ariaPressed: String(to === name), onclick: () => {
       take(to)
+      card.querySelector('ul')?.replaceWith(list(how()))
       for (const b of buttons) b.ariaPressed = String(b.textContent === words[to])
     } }))
     row.append(...buttons)
@@ -412,8 +400,9 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
   function take(to) {
     if (route) scene.remove(route.root)
     name = to
-    route = routes[to] ??= to === 'street' ? new Street(night) : new Spiral(night, words.floor)
+    route = routes[to] ??= to === 'course' ? new Course(night) : new Spiral(night, words.floor)
     scene.add(route.root)
+    dress(!!route.kit)
     scene.background?.dispose()
     scene.background = drawn(4, 256, (pen, w, h) => {
       const fade = pen.createLinearGradient(0, 0, 0, h)
@@ -426,7 +415,7 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
   }
   const list = (lines) => { const l = page('ul'); l.append(...lines.map((textContent) => page('li', { textContent }))); return l }
   function go() {
-    if (mode !== 'paused') { run = newRun(); since = 0; route.go(0, 0) }
+    if (mode !== 'paused') { run = newRun(Math.random, { pace: route.pace, kegs: !route.kit, relay: route.kit ? { at: route.line, every: route.lap } : null }); turnOf = 0; swapped = -99; if (route.kit && !mates.length) join(); dress(!!route.kit); since = 0; route.go(0, 0) }
     mode = 'run'
     card.hidden = true
     top.hidden = false
@@ -479,11 +468,17 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
   const near = (value, to, speed, time) => value + (to - value) * (1 - Math.exp(-speed * time))
   function draw(time) {
     clock += time
-    if (mode === 'ready' && route.looks.bike === 'talk' && clock > 0.6 + students.length * 0.5) meet()
+    const crew = route.kit ? racers : students
+    if (mode === 'ready' && clock > 0.6 + (crew.length + mates.length) * 0.5) { if (route.kit && mates.length < racers.length / 2) join(); else if (route.kit) enter(); else meet() }
+    route.live?.(clock)
+    const lead = relay()
+    const { arm, armLeft, forearm, forearmLeft, hand, leg, legLeft, head, eyes } = parts
     if (mode === 'run') {
       const before = run.z, events = step(run, time)
       route.go(run.z - before, run.z)
       stride += (run.z - before) * 1.75
+      const laps = (z) => Math.floor((z - route.line) / route.lap) + 1
+      if (route.kit && laps(run.z) > laps(before) && laps(before) > 0) { handOver(); tell(words.lap(laps(run.z))) }
       if (events.includes('keg')) { tell(words.keg); flying = 0 }
       if (events.includes('lost')) { tell(words.lost); flying = 0.001; shake = 1 }
       if (events.includes('hit')) { mode = 'fallen'; since = 0; shake = 1 }
@@ -500,8 +495,9 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
     const cheer = mode === 'record' ? Math.abs(Math.sin(since * 5)) * 0.35 : 0, step2 = running && run.y === 0 && !sliding ? Math.abs(Math.sin(stride)) * 0.07 : 0
     // Where the figure is seen: in its lane, or before and after the game at its own spot.
     standing = near(standing, still ? 1 : 0, still ? 4 : 9, time)
-    const x = run.x + ((route.stand.x ?? run.x) - run.x) * standing
-    runner.position.set(x, run.y + lift + step2 + cheer + Math.sin(Math.min(lie, 1.57)) * 0.36, sliding || mode === 'fallen' ? -0.35 * lie : 0)
+    const x = run.x + ((route.stand.x ?? run.x) - run.x) * standing + lead * beside
+    runner.position.set(x, run.y + lift + step2 + cheer + Math.sin(Math.min(lie, 1.57)) * 0.36, (sliding || mode === 'fallen' ? -0.35 * lie : 0) - lead)
+    parts.figure.position.y = 3.6 * SCALE
     // A little sideways while sliding, so that more than the hair shows.
     aside = near(aside, sliding ? 0.75 : 0, 14, time)
     runner.rotation.set(lie, facing + aside, 0)
@@ -522,8 +518,11 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
     head.rotation.y = mode === 'over' ? Math.sin(since * 7) * 0.3 * Math.max(0, 1 - since / 1.6) : 0
     const blink = Math.max(0, 1 - Math.abs((clock * 1000 % 3700) - 110) / 90)
     for (const eye of eyes) eye.scale.y = mode === 'fallen' ? 0.12 : 1 - blink * 0.88
-    below.position.x = x
-    // Low enough to pass under BLOK.
+    below.position.set(x, below.position.y, -lead)
+    // Holds the baton out to the next runner.
+    const reach = route.kit && mode === 'run' ? smooth(5, 1.5, (route.line - run.z) % route.lap + (run.z > route.line ? route.lap : 1e3)) : 0
+    if (reach && !sliding) { arm.rotation.x += (-1.5 - arm.rotation.x) * reach; forearm.rotation.x *= 1 - reach }
+    // Low enough to pass under the whiteboard.
     lift = near(lift, run.keg && !still ? (sliding ? 0.3 : 0.55) : 0, 14, time)
     if (flying) flying += time
     if (flying > 1.2 || still) flying = 0
@@ -543,7 +542,7 @@ window.play = ({ look, best = 0, lang = 'en', night = false }) => {
     shake = Math.max(0, shake - time * 2.5)
     // Close by to look at the figure, and from behind and above to run. The card covers the lower part of the page.
     const [y, z, ahead] = still ? [route.stand.eye, 4.6, route.stand.look] : [3.05, 5.3, 1.25], quick = still ? 3 : 5
-    eye2.set(near(eye2.x, x * (still ? 1 : route.follow), 9, time), near(eye2.y, y + lift * 0.5, quick, time), near(eye2.z, z, quick, time))
+    eye2.set(near(eye2.x, (x - lead * beside) * (still ? 1 : route.follow), 9, time), near(eye2.y, y + lift * 0.5, quick, time), near(eye2.z, z, quick, time))
     look2.y = near(look2.y, ahead, quick, time)
     look2.z = near(look2.z, still ? 0 : -3.2, quick, time)
     // On the spiral the camera follows the bend. Standing still, it looks straight at the figure.

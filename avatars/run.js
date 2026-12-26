@@ -2,21 +2,31 @@
 
 export const LANE = 1.3
 /** What each thing in the way needs: another lane, a jump or a slide. */
-export const NEEDS = { crates: 'dodge', bike: 'dodge', books: 'jump', gate: 'slide' }
-const DEEP = { crates: 0.42, bike: 0.3, books: 0.4, gate: 0.12 }
+export const NEEDS = { block: 'dodge', other: 'dodge', low: 'jump', high: 'slide' }
+const DEEP = { block: 0.42, other: 0.3, low: 0.4, high: 0.12 }
 const JUMP = 7, GRAVITY = 21, SLIDE = 0.75
 /** Points for one jeton. A metre is one point. */
 export const JETON = 5
-/** This many jetons in one run give a keg to walk on. It takes one hit. */
+/** A keg to walk on costs this many jetons. It takes one hit. The points of the jetons stay. */
 export const KEG = 200
+
+/** So many metres before and after the place where the next runner takes over are free. */
+const CLEAR = 16
 
 const speedAt = (z) => 7.5 + 8.5 * (1 - Math.exp(-z / 650))
 
-export function newRun(random = Math.random) {
-  return { random, z: 0, lane: 0, x: 0, y: 0, fall: 0, slide: 0, jetons: 0, keg: false, safe: 0, over: false, things: [], coins: [], planned: 16, open: 0 }
+/**
+ * With `pace`, whoever is in the way runs along, at that part of the speed of the player. `kegs` says if jetons give kegs.
+ * With `relay` { at, every } nothing is in the way around those places, where the next runner takes over.
+ */
+export function newRun(random = Math.random, { pace = 0, kegs = true, relay = null } = {}) {
+  return { random, pace, kegs, relay, z: 0, lane: 0, x: 0, y: 0, fall: 0, slide: 0, jetons: 0, found: 0, keg: false, safe: 0, over: false, things: [], coins: [], planned: 16, open: 0 }
 }
 
-export const score = (run) => Math.floor(run.z) + run.jetons * JETON
+export const score = (run) => Math.floor(run.z) + run.found * JETON
+
+/** How far away something is. Someone who runs along is closer than where the player will meet them. */
+export const ahead = (run, thing) => (thing.z - run.z) * (1 - (thing.pace ?? 0))
 
 export function move(run, side) {
   run.lane = Math.max(-1, Math.min(1, run.lane + side))
@@ -39,21 +49,25 @@ function plan(run, until) {
   const { random } = run, pick = (list) => list[Math.floor(random() * list.length)]
   while (run.planned < until) {
     const z = run.planned, hard = Math.min(1, z / 900)
+    if (run.relay && z > run.relay.at + run.relay.every / 2) {
+      const { at, every } = run.relay, past = (z - at + CLEAR) % every
+      if (past < 2 * CLEAR) { run.planned = z + 2 * CLEAR - past; continue }
+    }
     // One lane that can be passed, and mostly close to the last one.
     const open = pick([-1, 0, 1].filter((lane) => Math.abs(lane - run.open) <= 1 || random() < hard))
     const count = random() < 0.35 + 0.5 * hard ? 2 : 1, others = [-1, 0, 1].filter((lane) => lane !== open).sort(() => random() - 0.5).slice(0, count)
-    const row = others.map((lane) => ({ lane, kind: random() < 0.6 ? pick(['crates', 'bike']) : pick(['books', 'gate']) }))
+    const row = others.map((lane) => ({ lane, kind: random() < 0.6 ? pick(['block', 'other']) : pick(['low', 'high']) }))
     // Later on, the open lane needs a jump or a slide too.
-    const way = random() < 0.25 + 0.4 * hard ? pick(['books', 'gate']) : null
+    const way = random() < 0.25 + 0.4 * hard ? pick(['low', 'high']) : null
     if (way) row.push({ lane: open, kind: way })
-    for (const thing of row) run.things.push({ ...thing, z })
+    for (const thing of row) run.things.push({ ...thing, z, pace: NEEDS[thing.kind] === 'dodge' ? run.pace : 0 })
     const gap = speedAt(z) * (1.5 - 0.45 * hard)
     if (random() < 0.75) {
       // Jetons lead to the open lane, and over the books.
       const apart = 1.25, first = z - 2 * apart
       for (let i = 0; i < 5; i++) {
         const off = i * apart - 2 * apart
-        if (way !== 'gate') run.coins.push({ lane: open, z: first + i * apart, y: way === 'books' ? 0.75 + Math.max(0, 0.95 - off * off * 0.17) : 0.75 })
+        if (way !== 'high') run.coins.push({ lane: open, z: first + i * apart, y: way === 'low' ? 0.75 + Math.max(0, 0.95 - off * off * 0.17) : 0.75 })
         else if (off < -1) run.coins.push({ lane: open, z: first + i * apart, y: 0.75 })
       }
     }
@@ -83,13 +97,14 @@ export function step(run, time) {
       if (coin.taken || Math.abs(coin.z - run.z) > 0.45 || Math.abs(coin.lane * LANE - run.x) > 0.6 || Math.abs(run.y + 0.8 - coin.y) > 0.8) continue
       coin.taken = true
       run.jetons++
+      run.found++
       events.push('jeton')
-      if (run.jetons % KEG === 0 && !run.keg) { run.keg = true; events.push('keg') }
+      if (run.kegs && run.jetons >= KEG && !run.keg) { run.jetons -= KEG; run.keg = true; events.push('keg') }
     }
     run.safe = Math.max(0, run.safe - t)
     for (const thing of run.things) {
       if (run.safe) break
-      if (Math.abs(thing.z - run.z) > DEEP[thing.kind] || Math.abs(thing.lane * LANE - run.x) > 0.72) continue
+      if (Math.abs(ahead(run, thing)) > DEEP[thing.kind] || Math.abs(thing.lane * LANE - run.x) > 0.72) continue
       const need = NEEDS[thing.kind]
       if (need === 'jump' ? run.y > 0.4 : need === 'slide' && run.slide > 0 && run.y < 0.2) continue
       if (run.keg) {
