@@ -329,6 +329,8 @@ final class ScreensTests: XCTestCase {
         for _ in 0..<8 where !(erase.exists && erase.isHittable) { app.swipeUp() }
         shot("erase")
         erase.tap()
+        // A tap while the page still scrolls only stops the scrolling.
+        if !app.alerts.buttons["Cancel"].waitForExistence(timeout: 5) { erase.tap() }
         XCTAssertTrue(app.alerts.buttons["Cancel"].waitForExistence(timeout: 5))
         app.alerts.buttons["Cancel"].tap()
         erase.tap()
@@ -445,6 +447,18 @@ final class ScreensTests: XCTestCase {
         shot("toledo-portal")
         app.buttons["Show all 6"].tap()
         XCTAssertTrue(app.staticTexts["Reading list"].waitForExistence(timeout: 5))
+    }
+
+    func testSkiing() {
+        app.buttons["tab games"].tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Les Sybelles'")).firstMatch.tap()
+        XCTAssertTrue(app.webViews.buttons["Ski"].waitForExistence(timeout: 30))
+        shot("ski-map")
+        app.webViews.buttons["Ski"].tap()
+        XCTAssertTrue(app.webViews.buttons["Ski"].waitForNonExistence(timeout: 30))
+        // Long enough to be on the way.
+        _ = app.buttons["Never"].waitForExistence(timeout: 12)
+        shot("ski")
     }
 
     func testCrewAndAdmin() {
