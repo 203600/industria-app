@@ -55,6 +55,7 @@ import be.industriaapp.data.PersonalItem
 import be.industriaapp.data.Recup
 import be.industriaapp.data.RecupList
 import be.industriaapp.data.Settings
+import be.industriaapp.data.Figure
 import be.industriaapp.data.Findable
 import be.industriaapp.data.PoepenGame
 import be.industriaapp.data.Song
@@ -64,6 +65,7 @@ import be.industriaapp.t
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 
 enum class Tab(private val text: () -> String, val icon: ImageVector) {
     HOME({ "Home" }, Icons.Rounded.Home),
@@ -93,8 +95,7 @@ class UiActions(
     val deletePersonal: (Long) -> Unit,
     val setWiezen: (WiezenGame) -> Unit,
     val setPoepen: (PoepenGame) -> Unit,
-    val setRunBest: (Int) -> Unit,
-    val setRunLaps: (Int) -> Unit,
+    val rememberGame: (event: String, value: String) -> Unit,
     val setSongs: (List<Song>) -> Unit,
     val refresh: () -> Unit,
     val connect: (CalendarSource, String) -> Unit,
@@ -160,8 +161,7 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
             deletePersonal = model::deletePersonal,
             setWiezen = model::setWiezen,
             setPoepen = model::setPoepen,
-            setRunBest = model::setRunBest,
-            setRunLaps = model::setRunLaps,
+            rememberGame = model::remember,
             setSongs = model::setSongs,
             refresh = { model.refresh() },
             connect = model::connect,
@@ -375,7 +375,7 @@ fun IndustriaScaffold(
                         else -> ToledoScreen(state, toledo, actions, onCourse = { toledoPage = it }, onAlma = { toledoPage = ALMA }, onLibraries = { toledoPage = LIBRARIES }, onPrint = { toledoPage = PRINT }, onExams = { toledoPage = EXAMS })
                     }
                 }
-                Tab.GAMES -> GamesScreen(state.wiezen, actions.setWiezen, state.poepen, actions.setPoepen, game, games, state.run(actions)) { game = it }
+                Tab.GAMES -> GamesScreen(state.wiezen, actions.setWiezen, state.poepen, actions.setPoepen, game, games, state.figureGames(actions)) { game = it }
                 Tab.INDUSTRIA -> AssociationScreen(
                     state, actions, industriaPages, crew, industriaPath, onEvent = { openEvent = it }, onRun = { game = RUN; tab = Tab.GAMES },
                     onPath = {
@@ -397,8 +397,14 @@ fun IndustriaScaffold(
     }
 }
 
-/** The running game, for praesidium members who are logged in. */
-private fun AppState.run(actions: UiActions) = figure?.takeIf { loggedIn }?.let { RunGame(it, runBest, runLaps, darkMode, actions.setRunBest, actions.setRunLaps) }
+/** The games with the figures. A praesidium member who is logged in plays with their own one, unless they choose another. */
+internal fun AppState.figureGames(actions: UiActions): Map<String, FigureGame> {
+    val look = figure?.takeIf { loggedIn }
+    return mapOf(
+        RUN to FigureGame(RUN_NAME, Figure.VIEWER, "play", look, mapOf("who" to character, "best" to runBest, "bestLaps" to runLaps), darkMode, actions.rememberGame),
+        SKI to FigureGame(SKI_NAME, Figure.SKI, "ski", look, mapOf("who" to character, "times" to JSONObject(skiTimes)), darkMode, actions.rememberGame),
+    )
+}
 
 /** Everything that the search on Home can find. */
 private fun findables(
@@ -422,8 +428,8 @@ private fun findables(
     val games = listOf(
         PICKER to t("Finger picker", "Vingerkiezer", "Doigt au hasard"), WIEZEN to "Wiezen", POEPEN to t("Oh Hell", "Boerenbridge", "L'ascenseur"), MEXICO to "Mexico",
         BOMB to t("Ticking bomb", "Tikkende bom", "Bombe à retardement"), UNDERCOVER to "Undercover",
-        FOUR to t("Four in a row", "Vier op een rij", "Puissance 4"), CHESS to t("Chess", "Schaken", "Échecs"), RUN to RUN_NAME,
-    ).filter { (page) -> page != RUN || (state.loggedIn && state.figure != null) }.map { (page, name) -> Findable(name, Tab.GAMES.label, "spelletjes games jeux dobbelstenen kaarten bordspel 4 op een rij schaak" + if (page == POEPEN) " poepen" else "") { onGame(page) } }
+        FOUR to t("Four in a row", "Vier op een rij", "Puissance 4"), CHESS to t("Chess", "Schaken", "Échecs"), RUN to RUN_NAME, SKI to SKI_NAME,
+    ).map { (page, name) -> Findable(name, Tab.GAMES.label, "spelletjes games jeux dobbelstenen kaarten bordspel 4 op een rij schaak" + when (page) { POEPEN -> " poepen"; SKI -> " ski skiën skier pistes sneeuw"; else -> "" }) { onGame(page) } }
     val exams = state.exams.map { Findable(it.title, t("Exam", "Examen", "Examen") + ", " + it.day.relative(state.today), it.location.orEmpty()) { onDay(it.day) } }
     val events = state.upcoming.map { Findable(it.title, listOfNotNull(it.dateText(), it.location).joinToString(", "), "$industria ${it.description}") { onEvent(it.id) } }
     val courses = toledo.courses.map { Findable(it.name, "Toledo", it.code) { onToledo(it.id) } }

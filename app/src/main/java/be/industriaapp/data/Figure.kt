@@ -11,13 +11,14 @@ import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * The 3D cartoon figures of the praesidium. Each one is locked with the name of its owner, so the app only opens
- * the figure of the person who is logged in, and its files hold no readable names. Each figure also has the key of all
- * figures together, for the relay in the game. This is no strong protection: whoever knows a name can open them. avatars/seal.mjs makes the file; the iPhone app has the same in Figure.swift.
+ * The 3D cartoon figures of the praesidium. Everyone can play with them, with only their first names. Each one is also
+ * locked with the full name of its owner, so the app finds the figure of the person who is logged in without a readable
+ * list of names. avatars/seal.mjs makes the file; the iPhone app has the same in Figure.swift.
  */
 object Figure {
     const val FILE = "figures/figures.json"
     const val VIEWER = "file:///android_asset/figures/index.html"
+    const val SKI = "file:///android_asset/figures/ski.html"
 
     /** How the figure of the person on this account [page] looks, for the viewer. Null for anyone without a figure. */
     fun of(page: Document, figures: String): String? {
@@ -36,13 +37,8 @@ object Figure {
         return JSONObject(unlock(sealed.optString(id).ifEmpty { return null }, secret.copyOfRange(16, 48))).toString()
     }
 
-    /** How everyone in the praesidium looks, as a list for the viewer. Only for a member, whose own [look] has the key. */
-    fun team(look: String, figures: String): String? {
-        val key = JSONObject(look).optString("team").ifEmpty { return null }
-        val all = JSONObject(figures).optString("team").ifEmpty { return null }
-        // After an update of the app, the look can still have the key of the older file.
-        return runCatching { unlock(all, Base64.getDecoder().decode(key)) }.getOrNull()
-    }
+    /** How everyone in the praesidium looks, as a list for the games. */
+    fun team(figures: String) = JSONObject(figures).optJSONArray("team")?.toString() ?: "[]"
 
     private fun unlock(sealed: String, key: ByteArray): String {
         val bytes = Base64.getDecoder().decode(sealed)

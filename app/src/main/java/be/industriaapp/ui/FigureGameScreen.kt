@@ -22,34 +22,37 @@ import be.industriaapp.t
 import org.json.JSONObject
 
 const val RUN_NAME = "Praesidium Run"
+const val SKI_NAME = "Les Sybelles"
 
-/** The running game of a praesidium member, whose own figure looks like [look]. [best] is the record in points so far, and [laps] the one of the 24-hour run in tenths of a lap. */
-class RunGame(private val look: String, private val best: Int, private val laps: Int, private val dark: Boolean, val onBest: (Int) -> Unit, val onLaps: (Int) -> Unit) {
-    /** [figures] is what is in [Figure.FILE], for the others in the relay. */
-    fun start(figures: String) = "play({ look: $look, team: ${Figure.team(look, figures) ?: "[]"}, ${JSONObject(mapOf("best" to best, "bestLaps" to laps, "lang" to Lang.code, "night" to dark)).toString().drop(1)})"
+/**
+ * A game with the figures of the praesidium, on a page from avatars/ that is the same for Android and iPhone. The [function] there starts it.
+ * [look] is the own figure of a praesidium member, [records] is what the game remembers, and [tell] hears what to remember next time.
+ */
+class FigureGame(val name: String, val page: String, private val function: String, private val look: String?, private val records: Map<String, Any>, private val dark: Boolean, val tell: (event: String, value: String) -> Unit) {
+    /** [figures] is what is in [Figure.FILE]. */
+    fun start(figures: String) = "$function({ look: ${look ?: "null"}, team: ${Figure.team(figures)}, ${JSONObject(records + mapOf("lang" to Lang.code, "night" to dark)).toString().drop(1)})"
 }
 
-/** The game itself is in avatars/game.js, the same for Android and iPhone. */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun RunScreen(game: RunGame, onBack: () -> Unit) {
+fun FigureGameScreen(game: FigureGame, onBack: () -> Unit) {
     // Very old phones can't show 3D.
     var works by remember { mutableStateOf(true) }
     Column(Modifier.fillMaxSize()) {
-        ReaderBar(RUN_NAME, null, onBack)
+        ReaderBar(game.name, null, onBack)
         if (works) AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = {
                 WebView(it).apply {
                     layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                     settings.javaScriptEnabled = true
-                    addJavascriptInterface(Record({ points -> post { game.onBest(points) } }, { laps -> post { game.onLaps(laps) } }), "app")
+                    addJavascriptInterface(GamePage { event, value -> post { game.tell(event, value) } }, "app")
                     webViewClient = object : WebViewClient() {
                         override fun onPageFinished(view: WebView, url: String) {
                             view.evaluateJavascript(game.start(view.context.assets.open(Figure.FILE).bufferedReader().use { file -> file.readText() })) { shown -> works = shown == "true" }
                         }
                     }
-                    loadUrl(Figure.VIEWER)
+                    loadUrl(game.page)
                 }
             },
             onRelease = { it.destroy() },
@@ -57,11 +60,21 @@ fun RunScreen(game: RunGame, onBack: () -> Unit) {
     }
 }
 
-/** What the page of the game can call. */
-private class Record(private val onBest: (Int) -> Unit, private val onLaps: (Int) -> Unit) {
+/** What the page of a game can call. */
+private class GamePage(private val tell: (String, String) -> Unit) {
+    /** A new record in points. */
     @JavascriptInterface
-    fun best(points: Int) = onBest(points)
+    fun best(points: Int) = tell("best", points.toString())
 
+    /** A new record in the 24-hour run, in tenths of a lap. */
     @JavascriptInterface
-    fun laps(tenths: Int) = onLaps(tenths)
+    fun laps(tenths: Int) = tell("laps", tenths.toString())
+
+    /** The best time on each ski slope. */
+    @JavascriptInterface
+    fun ski(times: String) = tell("ski", times)
+
+    /** Who was chosen to play with. */
+    @JavascriptInterface
+    fun who(id: Int) = tell("who", id.toString())
 }
