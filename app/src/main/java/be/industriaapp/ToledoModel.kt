@@ -12,6 +12,8 @@ import be.industriaapp.data.Portal
 import be.industriaapp.data.Store
 import be.industriaapp.data.Toledo
 import be.industriaapp.data.ToledoRefused
+import be.industriaapp.data.ToledoUpdate
+import be.industriaapp.data.UpdateKind
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -36,10 +38,21 @@ data class ToledoState(
     val failed: Boolean = false,
     /** It failed because Toledo itself has a problem. */
     val down: Boolean = false,
-    /** From Toledo's start page, only while [down]. */
+    /** From Toledo's start page, which has its own login. */
     val portal: Portal? = null,
+    /** The app should try to log in to the start page out of sight, see PortalImport. */
+    val portalLogin: Boolean = false,
 ) {
     val signedIn get() = userId != null
+
+    /** Without the announcements that [news] already has, with their text. */
+    val updates: List<ToledoUpdate> get() {
+        val titles = news.map { it.title }.toSet()
+        return portal?.updates.orEmpty().filter { it.kind != UpdateKind.ANNOUNCEMENT || it.title !in titles }
+    }
+
+    /** The course that [update] is about, when Blackboard gave the courses. */
+    fun course(update: ToledoUpdate) = courses.find { it.code == update.courseCode } ?: courses.find { it.name == update.course }
 }
 
 /** The student's Toledo data. It stays in memory, except for deadlines and for course files the student opens. */
@@ -58,15 +71,44 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
         if (prefs.getBoolean("used", false)) refresh()
     }
 
+    private var triedPortalLogin = false
+
+    private fun loadPortal() {
+        viewModelScope.launch {
+            try {
+                val portal = api.portal()
+                prefs.edit().putBoolean("used", true).apply()
+                // What is on screen here needs no notification.
+                store.toledoKnown = portal.updates.map { it.id }.toSet()
+                store.toledoLoginAsked = false
+                mutable.update { it.copy(portal = portal, portalLogin = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: NotSignedIn) {
+                mutable.update { it.copy(portal = null, portalLogin = !triedPortalLogin) }
+            } catch (_: Exception) {
+                // The last version stays.
+            }
+        }
+    }
+
+    /** The app tried to log in to the start page. */
+    fun portalLoginDone(worked: Boolean) {
+        triedPortalLogin = true
+        mutable.update { it.copy(portalLogin = false) }
+        if (worked) loadPortal()
+    }
+
     fun refresh() {
         if (state.value.loading) return
+        loadPortal()
         mutable.update { it.copy(loading = true, failed = false, down = false) }
         viewModelScope.launch {
             try {
                 val userId = api.userId()
                 prefs.edit().putBoolean("used", true).apply()
                 val courses = api.courses(userId)
-                mutable.update { it.copy(userId = userId, courses = courses, expired = false, portal = null) }
+                mutable.update { it.copy(userId = userId, courses = courses, expired = false) }
                 coroutineScope {
                     val calendar = async { quietly { api.calendar(Instant.now().minus(1, ChronoUnit.DAYS)) } }
                     val news = courses.take(NEWS_COURSES).map { async { quietly { api.announcements(it, 5) } } }
@@ -77,12 +119,9 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
             } catch (e: CancellationException) {
                 throw e
             } catch (_: NotSignedIn) {
-                mutable.value = ToledoState(expired = prefs.getBoolean("used", false))
+                mutable.update { ToledoState(expired = prefs.getBoolean("used", false), portal = it.portal) }
             } catch (e: Exception) {
-                val down = (e as? ToledoRefused)?.down == true
-                val portal = if (down) quietly { api.portal() } else null
-                if (portal != null) prefs.edit().putBoolean("used", true).apply()
-                mutable.update { it.copy(failed = true, down = down, portal = portal) }
+                mutable.update { it.copy(failed = true, down = (e as? ToledoRefused)?.down == true) }
             }
             mutable.update { it.copy(loading = false) }
         }
@@ -95,6 +134,8 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
         prefs.edit().clear().apply()
         folder.deleteRecursively()
         store.deadlines = emptyList()
+        store.toledoKnown = null
+        triedPortalLogin = false
         mutable.value = ToledoState()
     }
 

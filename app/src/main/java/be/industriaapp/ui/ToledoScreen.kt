@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -22,6 +23,8 @@ import androidx.compose.material.icons.rounded.MeetingRoom
 import androidx.compose.material.icons.rounded.ManageAccounts
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.Restaurant
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -45,6 +48,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import be.industriaapp.AppState
@@ -55,6 +60,8 @@ import be.industriaapp.data.CalendarSource
 import be.industriaapp.data.Course
 import be.industriaapp.data.KuLoket
 import be.industriaapp.data.Toledo
+import be.industriaapp.data.ToledoUpdate
+import be.industriaapp.data.UpdateKind
 import be.industriaapp.t
 import java.time.Instant
 import java.time.ZoneId
@@ -64,6 +71,7 @@ fun Instant.day(): String = atZone(ZoneId.systemDefault()).toLocalDate().short()
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ToledoScreen(state: AppState, toledo: ToledoState, actions: UiActions, onCourse: (String) -> Unit, onAlma: () -> Unit, onLibraries: () -> Unit, onPrint: () -> Unit, onExams: () -> Unit) {
+    var all by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var findRoom by rememberSaveable { mutableStateOf(false) }
     if (findRoom) RoomDialog(actions) { findRoom = false }
@@ -76,15 +84,15 @@ fun ToledoScreen(state: AppState, toledo: ToledoState, actions: UiActions, onCou
             if (!toledo.signedIn) item { LoginCard(toledo, actions) }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ToledoTile(t("Alma menu", "Alma-menu", "Menu Alma"), Icons.Rounded.Restaurant, Modifier.weight(1f), onAlma)
-                    ToledoTile("Mail", Icons.Rounded.Mail, Modifier.weight(1f)) { actions.open(Links.MAIL) }
+                    ToledoTile(t("Alma menu", "Alma-menu", "Menu Alma"), Icons.Rounded.Restaurant, Modifier.weight(1f), onClick = onAlma)
+                    ToledoTile("Mail", Icons.Rounded.Mail, Modifier.weight(1f), toledo.portal?.unreadMail ?: 0) { actions.open(Links.MAIL) }
                     ToledoTile("KU Loket", Icons.Rounded.ManageAccounts, Modifier.weight(1f)) { actions.open(Links.KU_LOKET) }
                 }
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ToledoTile(t("Libraries", "Bibliotheken", "Bibliothèques"), Icons.Rounded.LocalLibrary, Modifier.weight(1f), onLibraries)
-                    ToledoTile(t("Print", "Printen", "Imprimer"), Icons.Rounded.Print, Modifier.weight(1f), onPrint)
+                    ToledoTile(t("Libraries", "Bibliotheken", "Bibliothèques"), Icons.Rounded.LocalLibrary, Modifier.weight(1f), onClick = onLibraries)
+                    ToledoTile(t("Print", "Printen", "Imprimer"), Icons.Rounded.Print, Modifier.weight(1f), onClick = onPrint)
                     ToledoTile(t("Find a room", "Lokaal zoeken", "Trouver un local"), Icons.Rounded.MeetingRoom, Modifier.weight(1f)) { findRoom = true }
                 }
             }
@@ -102,6 +110,7 @@ fun ToledoScreen(state: AppState, toledo: ToledoState, actions: UiActions, onCou
             }
             if (toledo.signedIn) {
                 if (toledo.failed) item { EmptyNote(if (toledo.down) t("Your courses can't be reached right now", "Je vakken zijn even niet bereikbaar", "Tes cours sont inaccessibles pour le moment") + ". " + t("The part of Toledo with your courses isn't answering. Its start page, with your updates, may still work.", "Het deel van Toledo met je vakken antwoordt niet. De startpagina met je updates werkt misschien nog wel.", "La partie de Toledo avec tes cours ne répond pas. Sa page d'accueil, avec tes nouveautés, fonctionne peut-être encore.") else t("Couldn't refresh Toledo. Pull down to try again.", "Kon Toledo niet vernieuwen. Trek omlaag om opnieuw te proberen.", "Impossible d'actualiser Toledo. Tire vers le bas pour réessayer.")) }
+                updates(toledo, all, { all = true }, onCourse)
                 item { SectionTitle("Deadlines") }
                 if (deadlines.isEmpty()) item { EmptyNote(t("Nothing due in the coming weeks.", "De komende weken hoef je niets in te dienen.", "Rien à remettre dans les prochaines semaines.")) }
                 deadlines.groupBy { it.start.toLocalDate() }.forEach { (day, entries) ->
@@ -122,11 +131,9 @@ fun ToledoScreen(state: AppState, toledo: ToledoState, actions: UiActions, onCou
                     items(toledo.news) { AnnouncementCard(it, true, actions) }
                 }
             }
-            toledo.portal?.let { portal ->
-                item { SectionTitle(t("What's new on Toledo", "Nieuw op Toledo", "Nouveautés sur Toledo")) }
-                if (portal.updates.isEmpty()) item { EmptyNote(t("No updates right now.", "Geen updates op dit moment.", "Aucune nouveauté pour le moment.")) }
-                items(portal.updates, key = { "update ${it.id}" }) { UpdateRow(it) }
-                if (!toledo.signedIn) {
+            if (!toledo.signedIn) {
+                updates(toledo, all, { all = true }, onCourse)
+                toledo.portal?.let { portal ->
                     item { SectionTitle(t("Courses", "Vakken", "Cours")) }
                     items(portal.courses, key = { "portal ${it.id}" }) { CourseRow(it, onClick = null) }
                 }
@@ -145,7 +152,7 @@ private fun LoginCard(toledo: ToledoState, actions: UiActions) {
         Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(8.dp)) {
             Text(if (toledo.down) t("Your courses can't be reached right now", "Je vakken zijn even niet bereikbaar", "Tes cours sont inaccessibles pour le moment") else if (toledo.expired) t("Log in to Toledo again", "Log opnieuw in bij Toledo", "Reconnecte-toi à Toledo") else t("Log in to Toledo", "Log in bij Toledo", "Connecte-toi à Toledo"), style = MaterialTheme.typography.titleMedium)
             Text(
-                if (toledo.portal != null) t("Below are your courses and what's new, from Toledo's start page. You can open courses and files again when Toledo is back.", "Hieronder staan je vakken en wat er nieuw is, van de startpagina van Toledo. Vakken en bestanden kun je weer openen als Toledo terug is.", "Voici tes cours et les nouveautés, depuis la page d'accueil de Toledo. Tu pourras rouvrir les cours et fichiers quand Toledo sera de retour.")
+                if (toledo.down && toledo.portal != null) t("Below are your courses and what's new, from Toledo's start page. You can open courses and files again when Toledo is back.", "Hieronder staan je vakken en wat er nieuw is, van de startpagina van Toledo. Vakken en bestanden kun je weer openen als Toledo terug is.", "Voici tes cours et les nouveautés, depuis la page d'accueil de Toledo. Tu pourras rouvrir les cours et fichiers quand Toledo sera de retour.")
                 else if (toledo.down) t("The part of Toledo with your courses isn't answering. Its start page, with your updates, may still work.", "Het deel van Toledo met je vakken antwoordt niet. De startpagina met je updates werkt misschien nog wel.", "La partie de Toledo avec tes cours ne répond pas. Sa page d'accueil, avec tes nouveautés, fonctionne peut-être encore.")
                 else if (toledo.failed) t("Couldn't reach Toledo. Check your connection and try again.", "Kon Toledo niet bereiken. Controleer je verbinding en probeer opnieuw.", "Impossible de joindre Toledo. Vérifie ta connexion et réessaie.")
                 else t("See your courses, files, announcements, grades and deadlines here. You log in on KU Leuven's own page.", "Zie hier je vakken, bestanden, aankondigingen, punten en deadlines. Je logt in op de pagina van KU Leuven zelf.", "Vois ici tes cours, fichiers, annonces, notes et échéances. Tu te connectes sur la page de KU Leuven même."),
@@ -163,13 +170,18 @@ private fun LoginCard(toledo: ToledoState, actions: UiActions) {
 }
 
 @Composable
-private fun ToledoTile(label: String, icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {
+private fun ToledoTile(label: String, icon: ImageVector, modifier: Modifier, unread: Int = 0, onClick: () -> Unit) {
     Card(onClick, modifier, colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(
             Modifier.fillMaxWidth().padding(vertical = 16.dp, horizontal = 4.dp),
             Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally,
         ) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            BadgedBox({
+                if (unread > 0) {
+                    val description = t("$unread unread", "$unread ongelezen", "$unread non lus")
+                    Badge(Modifier.semantics { contentDescription = description }) { Text(if (unread > 99) "99+" else "$unread") }
+                }
+            }) { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
             Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
         }
     }
@@ -192,15 +204,42 @@ private fun CourseRow(course: Course, onClick: (() -> Unit)?) {
     }
 }
 
+/** What is new on Toledo. Just the first few, unless the student asked for [all]. */
+private fun LazyListScope.updates(toledo: ToledoState, all: Boolean, onAll: () -> Unit, onCourse: (String) -> Unit) {
+    if (toledo.portal == null) return
+    val updates = toledo.updates
+    item { SectionTitle(t("What's new on Toledo", "Nieuw op Toledo", "Nouveautés sur Toledo")) }
+    if (updates.isEmpty()) item { EmptyNote(t("No updates right now.", "Geen updates op dit moment.", "Aucune nouveauté pour le moment.")) }
+    items(if (all) updates else updates.take(FIRST_UPDATES), key = { "update ${it.id}" }) { update ->
+        UpdateRow(update, toledo.course(update)?.let { { onCourse(it.id) } })
+    }
+    if (!all && updates.size > FIRST_UPDATES) item { TextButton(onAll) { Text(t("Show all ${updates.size}", "Alle ${updates.size} tonen", "Tout afficher (${updates.size})")) } }
+}
+
+private const val FIRST_UPDATES = 5
+
+private val UpdateKind.label
+    get() = when (this) {
+        UpdateKind.ANNOUNCEMENT -> t("Announcement", "Aankondiging", "Annonce")
+        UpdateKind.CONTENT -> t("New in the course", "Nieuw in het vak", "Nouveau dans le cours")
+        UpdateKind.DEADLINE -> t("Deadline", "Deadline", "Échéance")
+        UpdateKind.GRADE -> t("Grade", "Punten", "Note")
+        UpdateKind.TEST -> t("Test", "Test", "Test")
+        UpdateKind.MESSAGE -> t("Message", "Bericht", "Message")
+        UpdateKind.OTHER -> null
+    }
+
 /** Something new according to the start page, which only gives a title. */
 @Composable
-private fun UpdateRow(update: Announcement) {
-    Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
+private fun UpdateRow(update: ToledoUpdate, onClick: (() -> Unit)?) {
+    val card = MaterialTheme.colorScheme.surfaceContainerLow
+    val text = MaterialTheme.colorScheme.onSurface
+    Card(onClick ?: {}, enabled = onClick != null, colors = CardDefaults.cardColors(card, text, card, text)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(4.dp)) {
             Text(update.title, style = MaterialTheme.typography.titleMedium)
             LocalCourseColors.current[update.course]?.let { Box(Modifier.size(width = 32.dp, height = 4.dp).clip(CircleShape).background(it)) }
             Text(
-                listOfNotNull(update.course.ifBlank { null }, update.posted?.day()).joinToString(" · "),
+                listOfNotNull(update.kind.label, update.course.ifBlank { null }, update.posted?.day()).joinToString(" · "),
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
             )
         }

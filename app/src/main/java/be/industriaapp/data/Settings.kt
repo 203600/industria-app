@@ -24,6 +24,8 @@ data class Settings(
     val toured: Boolean = true,
     /** The build of the last update that the student didn't want to hear about any more. */
     val skippedUpdate: Int = 0,
+    /** Notifications for what is new on Toledo. */
+    val toledoNews: Boolean = false,
 ) {
     fun isFavourite(dish: Dish) = key(dish) in favouriteDishes
 
@@ -44,6 +46,7 @@ data class Settings(
         .putOpt("favouriteLibrary", favouriteLibrary)
         .put("toured", toured)
         .put("skippedUpdate", skippedUpdate)
+        .put("toledoNews", toledoNews)
         .put("phoneCalendars", JSONArray(phoneCalendars))
         .put("almaRestaurant", almaRestaurant).put("favouriteDishes", JSONArray(favouriteDishes))
         .toString()
@@ -69,6 +72,7 @@ data class Settings(
                 phoneCalendars = o.optJSONArray("phoneCalendars")?.let { a -> List(a.length()) { a.getLong(it) } }.orEmpty().toSet(),
                 toured = o.optBoolean("toured"),
                 skippedUpdate = o.optInt("skippedUpdate"),
+                toledoNews = o.optBoolean("toledoNews"),
             )
         }.getOrDefault(Settings(toured = false))
     }

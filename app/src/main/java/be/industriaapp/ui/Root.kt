@@ -192,11 +192,11 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
     val combined = remember(state, toledoState.calendar) {
         state.copy(calendar = (state.calendar.filter { it.source != CalendarSource.TOLEDO } + toledoState.calendar).sortedBy { it.start })
     }
-    val colors = remember(toledoState.courses, state.calendar) {
+    val colors = remember(toledoState.courses, toledoState.portal, state.calendar) {
         CourseColors(toledoState.courses.ifEmpty { toledoState.portal?.courses.orEmpty() }.sortedBy { it.id }.map { it.name }, state.calendar.filter { !it.allDay }.map { it.title })
     }
     CompositionLocalProvider(LocalCourseColors provides colors) {
-        IndustriaScaffold(combined, toledoState, source, actions, model.pages::page, RecupList::recent, model::messageShown, start = start, onStarted = { model.start.value = null })
+        IndustriaScaffold(combined, toledoState, source, actions, model.pages::page, RecupList::recent, model::messageShown, start = start, crew = model.crew, onStarted = { model.start.value = null })
     }
 
     LaunchedEffect(toledoState.calendar) { model.syncPlan() }
@@ -208,6 +208,7 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
     }
     if (state.timetableImport == TimetableImportState.LOADING) TimetableImport(model::timetableFound)
     else if (state.examImport) ExamImport(model::examsFound)
+    else if (toledoState.portalLogin && page == null && (toledoState.signedIn || toledoState.down)) PortalImport(toledo::portalLoginDone)
     page?.let { url ->
         // A dialog, so that it also covers an open activity sheet.
         Dialog(
@@ -244,6 +245,7 @@ fun IndustriaScaffold(
     startTab: Tab = Tab.HOME,
     start: String? = null,
     onStarted: () -> Unit = {},
+    crew: CrewSource = CrewSource({ emptyList() }, { emptyList() }),
 ) {
     if (!state.settings.toured) {
         TourScreen(state, toledo.signedIn, actions)
@@ -371,7 +373,7 @@ fun IndustriaScaffold(
                 }
                 Tab.GAMES -> GamesScreen(state.wiezen, actions.setWiezen, state.poepen, actions.setPoepen, game, games) { game = it }
                 Tab.INDUSTRIA -> AssociationScreen(
-                    state, actions, industriaPages, industriaPath, onEvent = { openEvent = it },
+                    state, actions, industriaPages, crew, industriaPath, onEvent = { openEvent = it },
                     onPath = {
                         if (it.isEmpty() && fromHome) tab = Tab.HOME
                         industriaPath = it
@@ -404,6 +406,8 @@ private fun findables(
         Findable(t("Exams", "Examens", "Examens"), "Toledo", "ku loket") { onToledo(EXAMS) },
         Findable("Agenda", t("Classes, activities and your own items", "Lessen, activiteiten en je eigen items", "Cours, activités et tes éléments"), "lessenrooster timetable horaire kalender calendar") { onTab(Tab.AGENDA) },
         Findable("Events", industria, "activiteiten activités activities") { onTab(Tab.EVENTS) },
+        Findable(t("Free shifts", "Vrije shiften", "Shifts libres"), industria, "crew shift helpen vrijwilliger volunteer bénévole punten points") { onIndustria(SHIFTS) },
+        Findable(t("Rewards", "Beloningen", "Récompenses"), industria, "crewpunten crew points jeton") { onIndustria(REWARDS) },
         Findable(t("Settings", "Instellingen", "Réglages"), t("Language, reminders and Home", "Taal, herinneringen en startscherm", "Langue, rappels et accueil"), "widget melding notification google") { onSettings() },
         Findable("Mail", "KU Leuven", "outlook e-mail") { actions.open(Links.MAIL) },
         Findable("KU Loket", "KU Leuven") { actions.open(Links.KU_LOKET) },
@@ -417,6 +421,7 @@ private fun findables(
     val events = state.upcoming.map { Findable(it.title, listOfNotNull(it.dateText(), it.location).joinToString(", "), "$industria ${it.description}") { onEvent(it.id) } }
     val courses = toledo.courses.map { Findable(it.name, "Toledo", it.code) { onToledo(it.id) } }
     val news = toledo.news.map { item -> Findable(item.title, item.course) { toledo.courses.find { it.name == item.course }?.let { onToledo(it.id) } ?: onTab(Tab.TOLEDO) } }
+    val updates = toledo.updates.map { Findable(it.title, it.course) { toledo.course(it)?.let { course -> onToledo(course.id) } ?: onTab(Tab.TOLEDO) } }
     // Every class once, on its next day.
     val entries = (state.calendar + state.phone).filter { it.end > state.now }.sortedBy { it.start }.distinctBy { it.title to it.source }
         .map { Findable(it.title, listOfNotNull(it.start.toLocalDate().relative(state.today), it.location).joinToString(", ")) { onDay(it.start.toLocalDate()) } }
@@ -424,7 +429,7 @@ private fun findables(
         .map { Findable(it.title, t("Your shift", "Jouw shift", "Ton shift") + ", " + it.start.toLocalDate().relative(state.today)) { onDay(it.start.toLocalDate()) } }
     val personal = state.personal.filter { !it.exam }.map { Findable(it.title, t("Personal", "Persoonlijk", "Personnel"), it.location.orEmpty()) { onPersonal(it.id) } }
     val lyrics = (songs + state.songs).map { Findable(it.title, t("Songbook", "Liederboek", "Chansonnier"), it.text) { onIndustria(SONG + it.title) } }
-    return screens + games + exams + courses + events + shifts + entries + personal + associationPages(onIndustria, actions.open) + news + lyrics
+    return screens + games + exams + courses + events + shifts + entries + personal + associationPages(onIndustria, actions.open) + news + updates + lyrics
 }
 
 private const val ALMA = "alma"

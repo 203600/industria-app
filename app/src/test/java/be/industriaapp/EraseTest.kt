@@ -21,6 +21,8 @@ class EraseTest {
         store.setFeed(CalendarSource.TIMETABLE, "BEGIN:VCALENDAR")
         store.printCredit = PrintCredit("€1.00", LocalDateTime.of(2027, 2, 9, 8, 0))
         store.accountYear = 2026
+        store.admin = true
+        store.toledoKnown = setOf("1")
         store.signUps = setOf(1)
         store.erase()
         val again = Store(context)
@@ -29,6 +31,8 @@ class EraseTest {
         assertNull(again.printCredit)
         assertNull(again.signUps)
         assertEquals(0, again.accountYear)
+        assertEquals(false, again.admin)
+        assertNull(again.toledoKnown)
         assertEquals(0, context.filesDir.listFiles().orEmpty().size)
     }
 }

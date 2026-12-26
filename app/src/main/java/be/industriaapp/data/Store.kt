@@ -66,6 +66,16 @@ class Store(context: Context) {
             putString("deadlines", JSONArray(list).toString())
         }
 
+    /** The numbers of Toledo's updates that the student saw or was told about. Null before the first time. */
+    var toledoKnown: Set<String>?
+        get() = prefs.getStringSet("toledoKnown", null)?.toSet()
+        set(value) = prefs.edit { putStringSet("toledoKnown", value) }
+
+    /** The app already asked to log in to Toledo again. */
+    var toledoLoginAsked: Boolean
+        get() = prefs.getBoolean("toledoLoginAsked", false)
+        set(value) = prefs.edit { putBoolean("toledoLoginAsked", value) }
+
     /** Null when not logged in to Industria. */
     var signUps: Set<Int>?
         get() = prefs.getStringSet("signUps", null)?.mapNotNull { it.toIntOrNull() }?.toSet()
@@ -75,6 +85,11 @@ class Store(context: Context) {
     var accountYear: Int
         get() = prefs.getInt("accountYear", 0)
         set(value) = prefs.edit { putInt("accountYear", value) }
+
+    /** The student may open the administration of Industria's site. */
+    var admin: Boolean
+        get() = prefs.getBoolean("admin", false)
+        set(value) = prefs.edit { putBoolean("admin", value) }
 
     /** Null when not logged in to Industria, or when the shifts were never read. */
     var shifts: MyShifts?

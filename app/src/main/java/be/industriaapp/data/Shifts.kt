@@ -74,7 +74,9 @@ object ShiftParser {
         return MyShifts(found, shifts.distinct())
     }
 
-    private fun card(card: Element): Shift? {
+    fun hasCardTime(text: String) = cardTime.containsMatchIn(text)
+
+    fun card(card: Element): Shift? {
         val n = cardTime.find(card.text())?.groupValues?.map { it.toIntOrNull() } ?: return null
         return runCatching {
             val start = LocalDateTime.of(n[3]!!, n[2]!!, n[1]!!, n[4]!!, n[5]!!)

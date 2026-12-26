@@ -61,7 +61,13 @@ import be.industriaapp.data.RecupList
 import be.industriaapp.data.RecupPrice
 import be.industriaapp.data.RecupPriceGroup
 import be.industriaapp.data.Settings
+import be.industriaapp.data.OpenShift
+import be.industriaapp.data.Reward
+import be.industriaapp.data.Shift
 import be.industriaapp.data.Toledo
+import be.industriaapp.data.ToledoUpdate
+import be.industriaapp.data.UpdateKind
+import be.industriaapp.ui.CrewSource
 import be.industriaapp.data.snapshotEvents
 import be.industriaapp.ui.AlbumScreen
 import be.industriaapp.ui.AlmaScreen
@@ -136,7 +142,7 @@ class ScreensTest {
     private fun show(state: AppState, tab: Tab = Tab.HOME, toledo: ToledoState = ToledoState()) =
         compose.setContent { IndustriaTheme(state.darkMode) {
             val colors = CourseColors(toledo.courses.map { it.name }, state.calendar.map { it.title })
-            CompositionLocalProvider(LocalCourseColors provides colors) { IndustriaScaffold(state.copy(poepen = poepen, songs = songs), toledo, source, actions, { if ("magazine" in it) IndustriaPages.parse(MAGAZINE_PAGE)!! else if ("media" in it) IndustriaPages.parse(MEDIA_PAGE)!! else industriaPage }, { recup }, startTab = tab) }
+            CompositionLocalProvider(LocalCourseColors provides colors) { IndustriaScaffold(state.copy(poepen = poepen, songs = songs), toledo, source, actions, { if ("magazine" in it) IndustriaPages.parse(MAGAZINE_PAGE)!! else if ("media" in it) IndustriaPages.parse(MEDIA_PAGE)!! else industriaPage }, { recup }, startTab = tab, crew = crew) }
         } }
 
     private fun shot(name: String) {
@@ -229,7 +235,7 @@ class ScreensTest {
 
     @Test fun toledoPortal() {
         val courses = listOf(Course("A", "Example course A", "", false, null), Course("B", "Example community", "", true, null))
-        val updates = listOf(Announcement("1", "Example course A", "New slides", "", java.time.Instant.parse("2027-02-08T10:00:00Z")))
+        val updates = listOf(ToledoUpdate("1", "New slides", "Example course A", "A", UpdateKind.CONTENT, Instant.parse("2027-02-08T10:00:00Z")))
         show(fresh, Tab.TOLEDO, ToledoState(failed = true, down = true, portal = be.industriaapp.data.Portal(courses, updates)))
         compose.onNodeWithText("Show my courses and updates").assertDoesNotExist()
         shot("toledo-portal")
@@ -520,8 +526,69 @@ class ScreensTest {
         compose.onNodeWithText("Your crew points").assertIsDisplayed()
         compose.onNodeWithText("11").assertIsDisplayed()
         shot("crew-points")
-        compose.onNodeWithText("My rewards").performClick()
-        assertEquals(listOf("https://app.industria.be/shifts/rewards/"), opened)
+        compose.onNodeWithText("Rewards").performClick()
+        compose.onNodeWithText("You have 11 points.").assertExists()
+        compose.onNodeWithText("You have enough points").assertExists()
+        compose.onNodeWithText("9 points to go").assertExists()
+        shot("rewards")
+        compose.onNodeWithText("Ask for a reward").performClick()
+        compose.onNodeWithText("Earn more points with a shift").performClick()
+        compose.onNodeWithText("Set up").assertExists()
+        // Full, or already over.
+        compose.onNodeWithText("Bar").assertDoesNotExist()
+        compose.onNodeWithText("Clean up").assertDoesNotExist()
+        shot("open-shifts")
+        compose.onNodeWithText("Sign up").performClick()
+        assertEquals(listOf("https://app.industria.be/shifts/rewards/", "https://app.industria.be/shifts/?a=76"), opened)
+    }
+
+    private val crew = CrewSource(
+        {
+            fun shift(title: String, day: Int, taken: Int) = OpenShift(
+                Shift(title, LocalDateTime.of(2027, 2, day, 10, 0), LocalDateTime.of(2027, 2, day, 11, 0), null), "Example activity", 76, "Put everything ready", taken, 2, 1,
+            )
+            listOf(shift("Set up", 12, 0), shift("Bar", 12, 2), shift("Clean up", 8, 0))
+        },
+        { listOf(Reward("Example token", "A free drink", 1), Reward("Example shirt", null, 20)) },
+    )
+
+    @Test fun admin() {
+        val account = connectedState.copy(signUps = emptySet(), shifts = be.industriaapp.data.MyShifts(11, emptyList()))
+        show(account.copy(admin = true), Tab.INDUSTRIA)
+        compose.onNodeWithText("Activities, shifts and members").performClick()
+        shot("admin")
+        compose.onNodeWithText("Shifts and rewards").performClick()
+        // The shift that is over doesn't count.
+        compose.onNodeWithText("2 of 4 places taken").performScrollTo().assertIsDisplayed()
+        assertEquals(listOf("https://app.industria.be/admin/shifts/"), opened)
+    }
+
+    @Test fun noAdmin() {
+        show(connectedState.copy(signUps = emptySet()), Tab.INDUSTRIA)
+        compose.onNodeWithText("Activities, shifts and members").assertDoesNotExist()
+    }
+
+    @Test fun toledoNews() {
+        val updates = (1..7).map { ToledoUpdate("$it", "Update $it", "Example course A", "A", UpdateKind.GRADE, Instant.parse("2027-02-08T10:00:00Z")) }
+        show(fresh, Tab.TOLEDO, signedIn.copy(portal = be.industriaapp.data.Portal(emptyList(), updates, 12)))
+        compose.onNodeWithText("12").assertExists()
+        shot("toledo-news")
+        val list = compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction())
+        list.performScrollToNode(hasText("Show all 7"))
+        compose.onNodeWithText("Show all 7").performClick()
+        list.performScrollToNode(hasText("Update 7"))
+        compose.onNodeWithText("Update 7").performClick()
+        compose.onNodeWithText("What's new on Toledo").assertDoesNotExist()
+    }
+
+    @Test fun toledoNotificationsSetting() {
+        show(fresh)
+        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(androidx.compose.ui.test.hasContentDescription("Notifications for new updates"))
+        compose.onNodeWithContentDescription("Notifications for new updates").performClick()
+        assertEquals(true, settings.toledoNews)
+        assertEquals(true, Settings.read(settings.write()).toledoNews)
+        shot("toledo-notifications")
     }
 
     @Test fun games() {

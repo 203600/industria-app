@@ -2,6 +2,9 @@ package be.industriaapp.data
 
 import org.jsoup.nodes.Document
 
+/** [year] is the academic year of the membership, or null when the page doesn't clearly show one. */
+data class Account(val year: Int?, val admin: Boolean)
+
 /**
  * Reads from the student's own account page on app.industria.be whether they are a member.
  * The iPhone app has the same parser in Membership.swift; change both together.
@@ -9,6 +12,9 @@ import org.jsoup.nodes.Document
  * It only says yes when the page clearly does. Any sign of the opposite, such as an offer to buy a membership, means unknown.
  */
 object MembershipParser {
+    /** The site only shows this link to people who may open its administration. The site itself checks that again. */
+    fun isAdmin(page: Document) = page.selectFirst("a[href=/admin/]") != null
+
     private fun words(pattern: String) = Regex("""(?<![\p{L}\d])(?:$pattern)(?![\p{L}\d])""", RegexOption.IGNORE_CASE)
     private val member = words("lid|lidmaatschap|lidmaatschapsstatus|lidmaatschapsjaar|member|membership")
     private val against = words("geen|niet|nee|not|no|none|verlopen|vervallen|expired|inactief|inactive|koop|kopen|buy|word|worden|become|verleng|verlengen|renew")

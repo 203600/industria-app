@@ -7,6 +7,7 @@ import android.webkit.CookieManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import be.industriaapp.data.AppUpdate
+import be.industriaapp.data.Account
 import be.industriaapp.data.CalendarEntry
 import be.industriaapp.data.CalendarParser
 import be.industriaapp.data.CalendarSource
@@ -18,6 +19,7 @@ import be.industriaapp.data.PrintCredit
 import be.industriaapp.data.Settings
 import be.industriaapp.data.Store
 import be.industriaapp.data.Web
+import be.industriaapp.ui.CrewSource
 import be.industriaapp.data.Exam
 import be.industriaapp.data.PhoneCalendars
 import be.industriaapp.data.PoepenGame
@@ -56,6 +58,8 @@ data class AppState(
     val memberYear: Int = 0,
     /** The academic year of the membership on their Industria account, or 0 when unknown. */
     val accountYear: Int = 0,
+    /** The student may open the administration of Industria's site. */
+    val admin: Boolean = false,
     val calendar: List<CalendarEntry> = emptyList(),
     val personal: List<PersonalItem> = emptyList(),
     val linked: Set<CalendarSource> = emptySet(),
@@ -107,6 +111,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
             shifts = store.shifts,
             memberYear = store.memberYear,
             accountYear = store.accountYear,
+            admin = store.admin,
             personal = store.personal,
             darkMode = store.darkMode,
             settings = store.settings,
@@ -130,6 +135,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     init {
         viewModelScope.launch { loadCalendars() }
         PlanSync.scheduleRefresh(application)
+        ToledoNews.schedule(application, store.settings.toledoNews)
         viewModelScope.launch {
             // Everything that the widget and the reminders show.
             state.map { listOf(it.events, it.calendar, it.shifts, it.personal, it.savedIds, it.signUps, it.settings, it.darkMode, it.loketExams) }
@@ -213,7 +219,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         clearCookies(Web.ACCOUNT_SITE)
         setSignUps(null)
         setShifts(null)
-        setAccountYear(0)
+        setAccount(null)
     }
 
     /** Removes everything the app keeps on the phone, also the logins. Android closes the app when it's done. */
@@ -230,6 +236,10 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    val crew = CrewSource({ web.openShifts(accountCookie()) }, { web.rewards(accountCookie()) })
+
+    private fun accountCookie() = CookieManager.getInstance().getCookie(Web.ACCOUNT_SITE).orEmpty()
+
     private suspend fun loadSignUps() {
         val cookie = CookieManager.getInstance().getCookie(Web.ACCOUNT_SITE)
         setSignUps(if (cookie.isNullOrEmpty()) null else web.signUps(cookie))
@@ -239,12 +249,13 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         val cookie = CookieManager.getInstance().getCookie(Web.ACCOUNT_SITE)
         setShifts(if (cookie.isNullOrEmpty()) null else web.shifts(cookie))
         // Not worth a warning: without this, students can still say it themselves.
-        attempt { setAccountYear(if (cookie.isNullOrEmpty()) 0 else web.membership(cookie, academicYear(LocalDate.now())) ?: 0) }
+        attempt { setAccount(if (cookie.isNullOrEmpty()) null else web.account(cookie, academicYear(LocalDate.now()))) }
     }
 
-    private fun setAccountYear(year: Int) {
-        store.accountYear = year
-        mutable.update { it.copy(accountYear = year) }
+    private fun setAccount(account: Account?) {
+        store.accountYear = account?.year ?: 0
+        store.admin = account?.admin == true
+        mutable.update { it.copy(accountYear = store.accountYear, admin = store.admin) }
     }
 
     private fun setShifts(shifts: MyShifts?) {
@@ -337,6 +348,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         Lang.use(settings.language)
         mutable.update { it.copy(settings = settings) }
         if (calendars) loadPhone()
+        ToledoNews.schedule(getApplication(), settings.toledoNews)
         // The restaurant, the library or the language can be another one.
         WidgetJob.schedule(getApplication(), all = true)
     }

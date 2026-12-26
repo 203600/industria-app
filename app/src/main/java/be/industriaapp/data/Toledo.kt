@@ -19,8 +19,15 @@ data class Course(val id: String, val name: String, val code: String, val commun
 
 data class Announcement(val id: String, val course: String, val title: String, val html: String, val posted: Instant?)
 
-/** What KU Leuven's own start page for Toledo knows: the names of the courses, and what is new in them. */
-data class Portal(val courses: List<Course>, val updates: List<Announcement>)
+enum class UpdateKind { ANNOUNCEMENT, CONTENT, DEADLINE, GRADE, TEST, MESSAGE, OTHER }
+
+/** Something new in a course. [courseCode] is the same as [Course.code]. */
+data class ToledoUpdate(
+    val id: String, val title: String, val course: String, val courseCode: String?, val kind: UpdateKind, val posted: Instant?, val read: Boolean = false,
+)
+
+/** What KU Leuven's own start page for Toledo knows. [unreadMail] is null when it doesn't say. */
+data class Portal(val courses: List<Course>, val updates: List<ToledoUpdate>, val unreadMail: Int? = null)
 
 enum class ContentKind { FOLDER, DOCUMENT, FILE, LINK, TASK, OTHER }
 
@@ -190,13 +197,34 @@ class Toledo(private val cookies: (String) -> String?, private val base: String 
         val year = enrolled.maxOfOrNull { it.optInt("academicYear") } ?: 0
         val courses = enrolled.filter { it.optInt("academicYear") in setOf(0, year) }.sortedByDescending { it.optBoolean("favorite") }.mapNotNull {
             val name = it.text("title") ?: return@mapNotNull null
-            Course(it.text("learningUnitId") ?: name, name, "", community = it.text("type") == "community", lastOpened = null)
+            Course(it.text("learningUnitId") ?: name, name, it.text("learningUnitId").orEmpty(), community = it.text("type") == "community", lastOpened = null)
         }.distinctBy { it.id }
         val updates = portalList("events").filter { !it.optBoolean("dismissed") }.mapNotNull {
             val title = it.text("title") ?: return@mapNotNull null
-            Announcement(it.text("id") ?: title, it.text("source").orEmpty(), title, "", it.optLong("date").takeIf { ms -> ms > 0 }?.let(Instant::ofEpochMilli))
-        }.distinctBy { it.id }.sortedByDescending { it.posted ?: Instant.EPOCH }.take(20)
-        return Portal(courses, updates)
+            ToledoUpdate(
+                it.text("id") ?: title, title, it.text("source").orEmpty(), it.text("sourceId"), updateKind(it),
+                it.optLong("date").takeIf { ms -> ms > 0 }?.let(Instant::ofEpochMilli), it.optBoolean("read"),
+            )
+        }.distinctBy { it.id }.sortedByDescending { it.posted ?: Instant.EPOCH }.take(MAX_UPDATES)
+        // Without this number, the rest is still useful.
+        val mail = try {
+            JSONObject(getText("$portalBase/portal/api/emails/unread")).number("value")?.toInt()
+        } catch (_: IOException) {
+            null
+        } catch (_: JSONException) {
+            null
+        }
+        return Portal(courses, updates, mail)
+    }
+
+    private fun updateKind(event: JSONObject) = when (event.text("subType")) {
+        "announcement" -> UpdateKind.ANNOUNCEMENT
+        "content" -> UpdateKind.CONTENT
+        "due" -> UpdateKind.DEADLINE
+        "gradebook" -> UpdateKind.GRADE
+        "test" -> UpdateKind.TEST
+        "course_message" -> UpdateKind.MESSAGE
+        else -> if (event.text("eventType") == "message") UpdateKind.MESSAGE else UpdateKind.OTHER
     }
 
     private suspend fun portalList(name: String): List<JSONObject> {
@@ -258,6 +286,7 @@ class Toledo(private val cookies: (String) -> String?, private val base: String 
         const val PORTAL_SIGNED_IN_SCRIPT = "(function(){try{var r=new XMLHttpRequest();r.open('GET','/portal/api/enrollments',false);r.send();return r.status==200&&r.responseText.trim().charAt(0)=='['?200:0}catch(e){return 0}})()"
         private const val MAX_REDIRECTS = 6
         private const val MAX_PAGES = 10
+        private const val MAX_UPDATES = 50
 
         fun safeName(name: String) = name.replace(Regex("""[\\/:*?"<>|\p{Cntrl}]"""), "_").takeLast(120).ifBlank { "file" }
 

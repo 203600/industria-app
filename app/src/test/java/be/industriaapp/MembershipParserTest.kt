@@ -37,4 +37,10 @@ class MembershipParserTest {
         assertEquals(null, year("<p>Lid 2026-2031</p>"))
         assertEquals(null, year("<p>Lidmaatschap</p>"))
     }
+
+    @Test fun `only sees an admin when the site links to its administration`() {
+        fun admin(menu: String) = MembershipParser.isAdmin(org.jsoup.Jsoup.parse("<nav><a href='/'>Home</a>$menu</nav><main>admin</main>"))
+        assertEquals(true, admin("<a href='/admin/'>Admin</a>"))
+        assertEquals(false, admin("<a href='/activities/'>Admin</a>"))
+    }
 }

@@ -7,6 +7,8 @@ import be.industriaapp.data.KuLoket
 import be.industriaapp.data.NotSignedIn
 import be.industriaapp.data.Toledo
 import be.industriaapp.data.ToledoRefused
+import be.industriaapp.data.ToledoUpdate
+import be.industriaapp.data.UpdateKind
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
@@ -66,13 +68,16 @@ class ToledoTest {
         answer(
             "/portal/api/events",
             """[{"id":1,"title":"Old","source":"Dynamics","date":1700000000000,"dismissed":false},
-              {"id":2,"title":"New slides","source":"Dynamics","date":1800000000000,"dismissed":false},
+              {"id":2,"title":"New slides","source":"Dynamics","sourceId":"U1","subType":"gradebook","read":true,"date":1800000000000,"dismissed":false},
               {"id":3,"title":"Gone","source":"Dynamics","date":1800000000001,"dismissed":true}]""",
         )
+        assertEquals(null, toledo.portal().unreadMail)
+        answer("/portal/api/emails/unread", """{"origin":"x","value":7}""")
         val portal = toledo.portal()
+        assertEquals(7, portal.unreadMail)
         assertEquals(listOf("Students" to true, "Dynamics" to false), portal.courses.map { it.name to it.community })
         assertEquals(listOf("New slides", "Old"), portal.updates.map { it.title })
-        assertEquals(Instant.ofEpochMilli(1800000000000), portal.updates[0].posted)
+        assertEquals(ToledoUpdate("2", "New slides", "Dynamics", "U1", UpdateKind.GRADE, Instant.ofEpochMilli(1800000000000), true), portal.updates[0])
     }
 
     @Test fun `a login page instead of the start page's data means not logged in`() {
