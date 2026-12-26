@@ -243,6 +243,10 @@ fun IndustriaScaffold(
     start: String? = null,
     onStarted: () -> Unit = {},
 ) {
+    if (!state.settings.toured) {
+        TourScreen(state, toledo.signedIn, actions)
+        return
+    }
     var tab by rememberSaveable { mutableStateOf(startTab) }
     var openEvent by rememberSaveable { mutableStateOf<Int?>(null) }
     // The own agenda item that is being changed, or the day to add one on.

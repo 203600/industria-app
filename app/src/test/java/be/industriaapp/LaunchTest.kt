@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import be.industriaapp.data.CalendarSource
@@ -43,7 +44,10 @@ class LaunchTest {
                 "DTSTART:${start.format(format)}\r\nDTEND:${start.plusHours(1).format(format)}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
         )
         ActivityScenario.launch(MainActivity::class.java).use {
+            // A new student sees the walkthrough first, and only once.
+            compose.onNodeWithText("Skip").performClick()
             compose.onNodeWithText("Agenda").assertExists()
+            assertTrue(store.settings.toured)
         }
     }
 }

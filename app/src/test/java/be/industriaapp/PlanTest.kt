@@ -67,7 +67,7 @@ class PlanTest {
         val settings = Settings("nl", mapOf(PlanKind.CLASS to 30), hidden = setOf(HomeSection.ALMA), favouriteDishes = setOf("a \"b\""))
             .move(HomeSection.TODAY, -1)
         assertEquals(settings, Settings.read(settings.write()))
-        assertEquals(Settings(), Settings.read(null))
+        assertEquals(Settings(toured = false), Settings.read(null))
     }
 
     @Test fun `draws the widget`() {
