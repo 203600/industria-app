@@ -198,12 +198,30 @@ class ScreensTest {
         override suspend fun grades(courseId: String) = listOf(Grade("1", "Lab report", "14.5 / 20", null), Grade("2", "Exam", null, null))
     }
     private val news = listOf(Announcement("1", "Example course A", "Room change", "<p>We meet in <i>03.14</i>.</p>", Instant.parse("2027-02-08T10:00:00Z")))
+    @Test fun update() {
+        val newer = be.industriaapp.data.AppUpdate(99, "9.9")
+        show(fresh.copy(update = newer))
+        compose.onNodeWithText("Version 9.9 is out").assertExists()
+        shot("update")
+        compose.onNodeWithText("Download").performClick()
+        assertEquals(listOf(be.industriaapp.data.AppUpdate.DOWNLOAD), opened)
+        compose.onNodeWithText("Not now").performClick()
+        assertEquals(99, settings.skippedUpdate)
+    }
+
+    @Test fun skippedUpdate() {
+        show(fresh.copy(update = be.industriaapp.data.AppUpdate(99, "9.9"), settings = Settings(skippedUpdate = 99)))
+        compose.onNodeWithText("Version 9.9 is out").assertDoesNotExist()
+    }
+
     @Test fun toledoDown() {
         show(fresh, Tab.TOLEDO, ToledoState(failed = true, down = true))
-        compose.onNodeWithText("Toledo is down right now").assertExists()
+        compose.onNodeWithText("Your courses can't be reached right now").assertExists()
         compose.onNodeWithText("Try again").assertExists()
-        compose.onNodeWithText("Log in with KU Leuven").assertDoesNotExist()
         shot("toledo-down")
+        compose.onNodeWithText("Open Toledo's start page").performClick()
+        compose.onNodeWithText("Log in with KU Leuven").performClick()
+        assertEquals(listOf(Toledo.PORTAL, Toledo.LOGIN), opened)
     }
 
     private val signedIn = ToledoState(

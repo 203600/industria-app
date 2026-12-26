@@ -4,6 +4,7 @@ import android.app.Application
 import android.webkit.CookieManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import be.industriaapp.data.AppUpdate
 import be.industriaapp.data.CalendarEntry
 import be.industriaapp.data.CalendarParser
 import be.industriaapp.data.CalendarSource
@@ -70,6 +71,8 @@ data class AppState(
     val phone: List<CalendarEntry> = emptyList(),
     /** Added by the student. */
     val songs: List<Song> = emptyList(),
+    /** A newer version of the app, or null when this is the newest. */
+    val update: AppUpdate? = null,
 ) {
     /** The exams to come, soonest first. */
     val exams get() = (loketExams + personal.filter { it.exam }.map(Exam::of)).filter { it.over > now }.sortedBy { it.start }
@@ -114,6 +117,8 @@ class AppModel(application: Application) : AndroidViewModel(application) {
 
     val pages = IndustriaPages(application.cacheDir)
 
+    private var updateChecked: Instant? = null
+
     init {
         viewModelScope.launch { loadCalendars() }
         PlanSync.scheduleRefresh(application)
@@ -133,6 +138,20 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         val updated = store.eventsUpdated
         if (updated == null || Duration.between(updated, Instant.now()) > Duration.ofHours(6)) {
             refresh(quiet = true)
+        }
+        checkForUpdate()
+    }
+
+    /** Older versions keep working, so nothing happens when this fails. */
+    private fun checkForUpdate() {
+        if (updateChecked?.let { Duration.between(it, Instant.now()) < Duration.ofHours(6) } == true) return
+        viewModelScope.launch {
+            attempt {
+                val app = getApplication<Application>()
+                val update = AppUpdate.check(app.packageManager.getPackageInfo(app.packageName, 0).longVersionCode.toInt())
+                updateChecked = Instant.now()
+                mutable.update { it.copy(update = update) }
+            }
         }
     }
 
