@@ -6,7 +6,7 @@ import { Course, barrier } from './course.js'
 import { JETON, KEG, LANE, ahead, jump, laps, move, newRun, score, slide, step } from './run.js'
 import { Shapes, drawn } from './shapes.js'
 import { Spiral } from './spiral.js'
-import { COUNT, RACERS, bubbles, characters, chooser, firstOf, racer, student, tellApp } from './students.js'
+import { COUNT, PICKER, RACERS, bubbles, characters, firstOf, picker, racer, student, tellApp } from './students.js'
 
 const WORDS = {
   en: {
@@ -29,7 +29,7 @@ const WORDS = {
   },
 }
 
-const STYLE = `
+const STYLE = `${PICKER}
 body { background: none; font: 16px system-ui, -apple-system, Roboto, sans-serif; color: #fff; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent }
 canvas { position: fixed; inset: 0; touch-action: none }
 #top { position: fixed; top: 14px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: start; pointer-events: none; text-shadow: 0 1px 4px #000a }
@@ -45,8 +45,6 @@ canvas { position: fixed; inset: 0; touch-action: none }
 #routes { display: flex; gap: 6px; margin: 0 0 12px; padding: 4px; border-radius: 26px; background: #ffffff1f }
 #card #routes button { min-height: 44px; font-size: 16px; border-radius: 22px; background: none }
 #card #routes button[aria-pressed=true] { background: #fff; color: #0b1020 }
-#card label { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; margin: 0 0 12px }
-#card select { font: inherit; width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; border-radius: 22px; border: 0; padding: 0 14px; background: #fff; color: #0b1020 }
 #card button { font: inherit; font-weight: 700; font-size: 18px; width: 100%; min-height: 52px; border: 0; border-radius: 26px; background: #d23850; color: #fff }
 [hidden] { display: none !important }`
 
@@ -218,13 +216,21 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
   let route, name
 
   // The feet of the figure are on the ground of `runner`.
-  const runner = new THREE.Group(), dressed = {}
+  const runner = new THREE.Group(), closet = new Map()
   let parts
   scene.add(runner)
+  /** A figure in its own shirt or in the running shirt. Keeps the last ones, so swiping back and forth is smooth. */
+  const suited = (one, kit) => {
+    const key = `${one.id} ${kit}`, found = closet.get(key) ?? fitted(kit ? { ...one.look, run: KIT } : one.look, one.name, { simple: true })
+    closet.delete(key)
+    closet.set(key, found)
+    if (closet.size > 6) closet.delete(closet.keys().next().value)
+    return found
+  }
   /** The figure in its own shirt, or in Industria's grey running shirt. */
   const dress = (kit) => {
     if (parts) runner.remove(parts.figure)
-    parts = dressed[kit] ??= fitted(kit ? { ...me.look, run: KIT } : me.look, me.name, { simple: true })
+    parts = suited(me, kit)
     runner.add(parts.figure)
   }
   // The others of Industria in the relay, in another order each time. They're made while the start card is open, and wait in front of the stand.
@@ -234,21 +240,21 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
   const join = () => { if (mates.length < others.length) { const one = others[mates.length]; mates.push(fitted({ ...one.look, run: KIT }, one.name, { rough: true })) } }
   invite()
   /** Someone else runs. */
-  const become = (one) => {
+  const become = (one, by) => {
     me = one
     tellApp('who', one.id)
-    for (const kit of Object.keys(dressed)) { if (parts === dressed[kit]) { runner.remove(parts.figure); parts = null } delete dressed[kit] }
     waiting.clear(); leaving.clear()
-    if (parts) runner.remove(parts.figure)
-    parts = null
     mates.length = 0
+    // The next one comes in from the side.
+    drag = by * 2.2
+    latest = clock
     invite()
     dress(!!route.kit)
   }
   const waiting = new THREE.Group(), leaving = new THREE.Group()
   scene.add(waiting, leaving)
   let turnOf = 0, swapped = -99, beside = 0.8
-  const following = () => [dressed.true, ...mates][(turnOf + 1) % (mates.length + 1)]
+  const following = () => [suited(me, true), ...mates][(turnOf + 1) % (mates.length + 1)]
   /** The next runner has the baton and is the one to play with. */
   const handOver = () => {
     const next = following()
@@ -290,7 +296,7 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
       const spot = route.at(-gone * 0.75, run.x + (-Math.sign(beside) * 2 - run.x) * smooth(0, 5, gone), 0), last = leaving.children[0]
       leaving.position.copy(spot)
       leaving.rotation.y = spot.turn + Math.PI
-      const one = [dressed.true, ...mates].find((some) => some.figure === last)
+      const one = [suited(me, true), ...mates].find((some) => some.figure === last)
       if (one) { running(one, Math.sin(stride) * 0.7, 0.8 * (1 - smooth(0, 3, gone))); one.baton.visible = false }
       parts.baton.visible = true
     }
@@ -406,14 +412,19 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
     return object
   }
 
-  let lift = 0, rolled = 0, flying = 0, told = 0
+  const choosing = () => mode === 'ready' || mode === 'over' || mode === 'record'
+  /** How many pixels are free above the card. */
+  const measure = () => { free = Math.max(120, (innerHeight || 300) - (card.hidden ? 0 : card.offsetHeight + 16 + 74)) }
+  let free = 300, swiping, drag = 0, lift = 0, rolled = 0, flying = 0, told = 0
   const tell = (text) => { news.textContent = text; news.classList.add('on'); told = 2.2 }
   let run = newRun(), mode = 'ready', since = 0, clock = 0, stride = 0, facing = 0, lie = 0, shake = 0, bent = 0, aside = 0, slow = 0, latest = 0, seen = ''
   const show = (title, inside, button) => {
     card.replaceChildren(page('h1', { textContent: title }), ...inside, Object.assign(page('button', { textContent: button }), { onclick: go }))
     card.hidden = false
+    measure()
   }
-  const ready = () => show(words.title, [list(how()), ...(record() ? [page('p', { textContent: `${words.best}: ${result(record())}` })] : []), choice()], words.play)
+  // Once you know the route, there's more room for the figure.
+  const ready = () => show(words.title, [...(record() ? [] : [list(how())]), ...(record() ? [page('p', { textContent: `${words.best}: ${result(record())}` })] : []), choice()], words.play)
   const how = () => [words.side[name], words.up[name], words.down[name], ...(route.kit ? [] : [words.worth]), words.how[name]]
   /** The record of this route. The 24-hour run counts laps, in tenths. */
   const record = () => route.kit ? bestLaps : best
@@ -427,7 +438,8 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
     } }))
     row.append(...buttons)
     const both = page('div')
-    both.append(row, chooser(all, me, lang, become))
+    swiping = picker(all, me, lang, become)
+    both.append(row, swiping.element)
     return both
   }
   /** Goes to a route. Each one is made the first time it's needed. */
@@ -476,16 +488,18 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
   const act = { ArrowLeft: () => move(run, -1), ArrowRight: () => move(run, 1), ArrowUp: () => jump(run), ArrowDown: () => slide(run) }
   addEventListener('keydown', (e) => { if (mode === 'run' && act[e.key]) { act[e.key](); e.preventDefault() } })
   // A swipe counts as soon as it's clear where it goes, and only once until the finger is lifted.
-  let from = null
+  let from = null, held = 0
   canvas.addEventListener('pointerdown', (e) => { from = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId) })
   canvas.addEventListener('pointermove', (e) => {
-    if (!from || mode !== 'run') return
+    if (!from) return
     const x = e.clientX - from[0], y = e.clientY - from[1]
+    if (choosing()) { held = x; drag = x / 80; return }
+    if (mode !== 'run') return
     if (Math.max(Math.abs(x), Math.abs(y)) < 26) return
     act[Math.abs(x) > Math.abs(y) ? (x < 0 ? 'ArrowLeft' : 'ArrowRight') : y < 0 ? 'ArrowUp' : 'ArrowDown']()
     from = null
   })
-  for (const name of ['pointerup', 'pointercancel']) canvas.addEventListener(name, () => { from = null })
+  for (const name of ['pointerup', 'pointercancel']) canvas.addEventListener(name, () => { if (from && choosing() && Math.abs(held) > 40) swiping.turn(held < 0 ? 1 : -1); from = null; held = 0 })
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause() })
 
   function fit() {
@@ -494,6 +508,7 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
     // All three lanes fit on a narrow phone.
     camera.fov = Math.max(52, Math.min(80, 2 * Math.atan(0.37 / camera.aspect) * 180 / Math.PI))
     camera.updateProjectionMatrix()
+    measure()
   }
   addEventListener('resize', fit)
   fit()
@@ -503,7 +518,7 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
     clock += time
     const crew = route.kit ? racers : students
     // The others are made one by one while a card is open, so the page stays smooth.
-    if (mode !== 'run' && mode !== 'fallen' && clock > 0.6 && clock - latest > 0.4) { latest = clock; if (route.kit && mates.length < Math.min(others.length, racers.length / 2)) join(); else if (route.kit) enter(); else meet() }
+    if (mode !== 'run' && mode !== 'fallen' && clock > 0.6 && clock - latest > 0.4) { latest = clock; const next = [1, -1].map((by) => all[(all.indexOf(me) + by + all.length) % all.length]).find((one) => !closet.has(`${one.id} ${!!route.kit}`)); if (next) suited(next, !!route.kit); else if (route.kit && mates.length < Math.min(others.length, racers.length / 2)) join(); else if (route.kit) enter(); else meet() }
     route.live?.(clock)
     const lead = relay()
     const { arm, armLeft, forearm, forearmLeft, hand, leg, legLeft, head, eyes } = parts
@@ -526,7 +541,7 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
     } else since += time
     if (mode === 'fallen' && since > 0.9) finish()
 
-    const running = mode === 'run' || mode === 'paused', still = mode === 'ready' || mode === 'over' || mode === 'record'
+    const running = mode === 'run' || mode === 'paused', still = choosing()
     // Turns to the player before and after the game.
     facing = near(facing, still ? route.stand.side * 0.9 + 0.25 * Math.sin(clock * 0.6) : Math.PI, 9, time)
     const sliding = running && run.slide > 0 && run.y < 0.3
@@ -534,8 +549,9 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
     const cheer = mode === 'record' ? Math.abs(Math.sin(since * 5)) * 0.35 : 0, step2 = running && run.y === 0 && !sliding ? Math.abs(Math.sin(stride)) * 0.07 : 0
     // Where the figure is seen: in its lane, or before and after the game at its own spot.
     standing = near(standing, still ? 1 : 0, still ? 4 : 9, time)
+    if (!from || !still) drag = near(drag, 0, 9, time)
     const x = run.x + ((route.stand.x ?? run.x) - run.x) * standing + lead * beside
-    runner.position.set(x, run.y + lift + step2 + cheer + Math.sin(Math.min(lie, 1.57)) * 0.42, (sliding || mode === 'fallen' ? -0.35 * lie : 0) - lead)
+    runner.position.set(x + (still ? drag : 0), run.y + lift + step2 + cheer + Math.sin(Math.min(lie, 1.57)) * 0.42, (sliding || mode === 'fallen' ? -0.35 * lie : 0) - lead)
     parts.figure.position.y = 3.6 * SCALE
     // A little sideways while sliding, so that more than the hair shows.
     aside = near(aside, sliding ? 0.75 : 0, 14, time)
@@ -557,7 +573,7 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
     head.rotation.y = mode === 'over' ? Math.sin(since * 7) * 0.3 * Math.max(0, 1 - since / 1.6) : 0
     const blink = Math.max(0, 1 - Math.abs((clock * 1000 % 3700) - 110) / 90)
     for (const eye of eyes) eye.scale.y = mode === 'fallen' ? 0.12 : 1 - blink * 0.88
-    below.position.set(x, below.position.y, -lead)
+    below.position.set(x + (still ? drag : 0), below.position.y, -lead)
     // Holds the baton out to the next runner.
     const reach = route.kit && mates.length && mode === 'run' ? smooth(5, 1.5, (route.line - run.z) % route.lap + (run.z > route.line ? route.lap : 1e3)) : 0
     if (reach && !sliding) { arm.rotation.x += (-1.5 - arm.rotation.x) * reach; forearm.rotation.x *= 1 - reach }
@@ -581,7 +597,7 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
 
     shake = Math.max(0, shake - time * 2.5)
     // Close by to look at the figure, and from behind and above to run. The card covers the lower part of the page.
-    const [y, z, ahead] = still ? [route.stand.eye, 4.6, route.stand.look] : [3.05, 5.3, 1.25], quick = still ? 3 : 5
+    const [y, z, ahead] = still ? [route.stand.eye, Math.max(4.4, 2.35 * innerHeight / free), 1.25] : [3.05, 5.3, 1.25], quick = still ? 3 : 5
     eye2.set(near(eye2.x, (x - lead * beside) * (still ? 1 : route.follow), 9, time), near(eye2.y, y + lift * 0.5, quick, time), near(eye2.z, z, quick, time))
     look2.y = near(look2.y, ahead, quick, time)
     look2.z = near(look2.z, still ? 0 : -3.2, quick, time)
@@ -593,10 +609,13 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
     }
     camera.position.copy(on(-eye2.z, eye2.x, eye2.y)).add(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, 0).multiplyScalar(shake * 0.12))
     camera.lookAt(on(-look2.z * route.turnIn, eye2.x, look2.y - (route.turnIn - 1) * turned * 0.75))
+    // The figure stands in the middle of the room above the card.
+    up2 = near(up2, still ? (innerHeight - free) / 2 : 0, quick, time)
+    if (Math.abs(up2) > 0.5) camera.setViewOffset(innerWidth, innerHeight, 0, up2, innerWidth, innerHeight); else camera.clearViewOffset()
     renderer.render(scene, camera)
   }
   const eye2 = new THREE.Vector3(0, 1.5, 4.6), look2 = new THREE.Vector3(0, 0.25, 0)
-  let turned = 0, standing = 1
+  let turned = 0, standing = 1, up2 = 0
 
   let before = performance.now()
   if (!window.still) renderer.setAnimationLoop((now) => {

@@ -125,7 +125,7 @@ const SUITS = [['#c62a3f', '#1f2430', '#f1f2f4'], ['#2348b5', '#23262f', '#c62a3
 
 // ---- Who you can play with ----
 
-const YOU = { en: 'you', nl: 'jij', fr: 'toi' }, CHARACTER = { en: 'Player', nl: 'Speler', fr: 'Joueur' }
+const SWIPE = { en: { you: 'you', last: 'Previous player', next: 'Next player' }, nl: { you: 'jij', last: 'Vorige speler', next: 'Volgende speler' }, fr: { you: 'toi', last: 'Joueur précédent', next: 'Joueur suivant' } }
 
 /** The praesidium, to choose from. Someone's own figure comes first. */
 export function characters(look, team) {
@@ -134,22 +134,27 @@ export function characters(look, team) {
     const [name, does = ''] = one.shirt.split('\n').map((line) => line.toLowerCase().replace(/^./, (letter) => letter.toUpperCase()))
     return { id: one.id, own: one === look, name, does, look: one }
   })
-  // Two people with the same name are told apart by what they do.
-  for (const one of all) one.label = all.some((other) => other !== one && other.name === one.name) ? `${one.name} (${one.does})` : one.name
-  return all.sort((a, b) => b.own - a.own || a.label.localeCompare(b.label))
+  return all.sort((a, b) => b.own - a.own || a.name.localeCompare(b.name) || a.does.localeCompare(b.does))
 }
 
 /** Who to start with: the last one that was chosen, your own figure, or anyone. */
 export const firstOf = (all, last) => all.find(({ id }) => id === last) ?? all.find(({ own }) => own) ?? all[Math.floor(Math.random() * all.length)]
 
-/** The list on the card to choose one. */
-export function chooser(all, chosen, lang, onChange) {
-  const label = document.createElement('label'), list = document.createElement('select')
-  for (const { id, own, name, label: text } of all) list.add(new Option(own ? `${name} (${YOU[lang] ?? YOU.en})` : text, id, false, id === chosen.id))
-  list.onchange = () => onChange(all[list.selectedIndex])
-  label.append(CHARACTER[lang] ?? CHARACTER.en, list)
-  return label
+/** The name with an arrow on each side, above the card. A game puts the figure behind it, and calls `turn` when someone swipes. */
+export function picker(all, chosen, lang, onChange) {
+  const make = (tag, inside, ...children) => { const e = Object.assign(document.createElement(tag), inside); e.append(...children); return e }
+  const name = make('b'), does = make('small'), words = SWIPE[lang] ?? SWIPE.en
+  let at = all.indexOf(chosen)
+  const write = () => { const { own, name: called, does: job } = all[at]; name.textContent = own ? `${called} (${words.you})` : called; does.textContent = job }
+  const turn = (by) => { at = (at + by + all.length) % all.length; write(); onChange(all[at], by) }
+  write()
+  const arrow = (textContent, ariaLabel, by) => make('button', { textContent, ariaLabel, onclick: () => turn(by) })
+  return { element: make('div', { id: 'pick' }, arrow('‹', words.last, -1), make('span', { role: 'status' }, name, does), arrow('›', words.next, 1)), turn }
 }
+export const PICKER = `
+#pick { position: absolute; left: 0; right: 0; bottom: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 10px }
+#pick span { min-width: 0; padding: 6px 20px; border-radius: 24px; background: #0b1020cc; text-align: center } #pick b { display: block; font-size: 21px; line-height: 1.2 } #pick small { display: block; font-size: 13px; color: #d5dbea }
+#card #pick button { flex: none; width: 54px; min-height: 54px; padding: 0 0 5px; border-radius: 50%; background: #0b1020cc; color: #fff; font-size: 34px; font-weight: 600; line-height: 1 }`
 
 /** Tells the app something to remember. */
 export const tellApp = (event, value) => { if (window.app) window.app[event](value); else window.webkit?.messageHandlers?.[event]?.postMessage(value) }
@@ -158,16 +163,4 @@ export const tellApp = (event, value) => { if (window.app) window.app[event](val
 export function inSuit({ cap, bag, run, hijab, ...look }, i = 1) {
   const [jacket, pants, helmet] = SUITS[i % SUITS.length]
   return { ...look, hair: hijab ?? look.hair, style: { ...look.style, top: 0.07, sides: 0.07, quiff: 0, curls: undefined, wavy: 0, messy: 0, tucked: true }, ski: { jacket, pants, helmet } }
-}
-
-/** How made-up skier number `i` looks. */
-const skierLook = (i) => inSuit(LOOKS[(i * 3 + 1) % LOOKS.length], i)
-
-/** Someone else on the slopes, light to draw. */
-export function skier(i) {
-  const figure = buildFigure(skierLook(i), { rough: true }), part = (name) => figure.getObjectByName(name)
-  for (const [name, s] of [['arm', 1], ['armLeft', -1]]) part(name).rotation.set(-0.55, 0, -s * 0.5)
-  for (const name of ['forearm', 'forearmLeft']) part(name).rotation.x = -0.75
-  figure.updateMatrixWorld(true)
-  return together(figure.children, new THREE.Vector3(), 0.09)
 }

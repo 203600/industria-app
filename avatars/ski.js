@@ -1,60 +1,69 @@
-// The ski game on the real slopes of Les Sybelles: first the map, then down the slope that was chosen. The rules are in slope.js, the mountain in resort.js.
+// The ski area of Les Sybelles, to get to know it: you start at the hotel, ski down the real slopes, choose where to go where they part, and take the real lifts up.
+// The rules are in slope.js, the mountain in resort.js and the map in skimap.js.
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { buildFigure } from './figure.js'
-import { COLORS, Mountain, Way, height, lifts, load, pairs, runs, smooth } from './resort.js'
+import { COLORS, GAPS, Mountain, chalets, height, hotel, lifts, load, runs } from './resort.js'
 import { Shapes, drawn } from './shapes.js'
 import { SkiMap } from './skimap.js'
 import { newRide, step } from './slope.js'
-import { characters, chooser, firstOf, inSuit, skier, tellApp } from './students.js'
+import { PICKER, characters, firstOf, inSuit, picker, tellApp } from './students.js'
 
 const WORDS = {
   en: {
-    ski: 'Ski', slope: 'Slope', colors: { green: 'Green slopes', blue: 'Blue slopes', red: 'Red slopes', black: 'Black slopes' },
-    record: 'Record', done: (n, all) => `${n} of ${all} slopes skied`, how: 'Hold left or right to turn. Straight down is the fastest.', gates: 'gates', top: 'top speed', best: 'New record!', finish: 'You made it!', on: 'Ski on from here', lift: 'Take the lift', again: 'Again', map: 'Ski map', paused: 'Paused', go: 'Go on', fall: 'Ouch!', loading: 'The snow is falling…',
-    credit: 'Slopes and lifts: © OpenStreetMap contributors. Heights: Copernicus EU-DEM.', open: 'This map doesn’t show which slopes are open.',
+    hotel: 'Résidence Les Fermes', here: (y) => `Your hotel in Saint-Sorlin-d’Arves, at ${y} m. Where do you go?`, look: 'Ski map', slope: 'Slope', begin: 'Start here', back: 'Go back', home: 'To the hotel', homeward: 'Hotel',
+    colors: { green: 'Green slopes', blue: 'Blue slopes', red: 'Red slopes', black: 'Black slopes' }, done: (n, all) => `${n} of ${all} slopes skied`,
+    how: 'Hold left or right to turn. Where slopes part, tap where you want to go.', in: (m) => `In ${m} m`, end: (name) => `At the end of ${name}`, top: (name) => `At the top of ${name}`, where: (y) => `${y} m high. Where do you go?`, down: 'Ski', up: 'Lifts', min: 'min', skip: 'Skip', to: 'to', link: 'Connection',
+    paused: 'Paused', go: 'Go on', loading: 'The snow is falling…', high: 'm high', nowhere: 'No slope or lift close by. Choose one on the map.',
+    open: 'The game doesn’t show what’s open or closed. On the mountain, always follow the signs and the resort’s own map.', credit: 'Slopes, lifts and buildings: © OpenStreetMap contributors. Heights: Copernicus EU-DEM.',
   },
   nl: {
-    ski: 'Skiën', slope: 'Piste', colors: { green: 'Groene pistes', blue: 'Blauwe pistes', red: 'Rode pistes', black: 'Zwarte pistes' },
-    record: 'Record', done: (n, all) => `${n} van ${all} pistes geskied`, how: 'Houd links of rechts vast om te draaien. Rechtdoor gaat het snelst.', gates: 'poortjes', top: 'topsnelheid', best: 'Nieuw record!', finish: 'Je bent beneden!', on: 'Ski verder vanaf hier', lift: 'Neem de lift', again: 'Opnieuw', map: 'Pistekaart', paused: 'Gepauzeerd', go: 'Verder', fall: 'Au!', loading: 'De sneeuw valt…',
-    credit: 'Pistes en liften: © OpenStreetMap-bijdragers. Hoogtes: Copernicus EU-DEM.', open: 'Deze kaart toont niet welke pistes open zijn.',
+    hotel: 'Résidence Les Fermes', here: (y) => `Jullie hotel in Saint-Sorlin-d’Arves, op ${y} m. Waar ga je heen?`, look: 'Pistekaart', slope: 'Piste', begin: 'Begin hier', back: 'Terug', home: 'Naar het hotel', homeward: 'Hotel',
+    colors: { green: 'Groene pistes', blue: 'Blauwe pistes', red: 'Rode pistes', black: 'Zwarte pistes' }, done: (n, all) => `${n} van ${all} pistes geskied`,
+    how: 'Houd links of rechts vast om te draaien. Tik bij een splitsing op waar je heen wilt.', in: (m) => `Over ${m} m`, end: (name) => `Aan het einde van ${name}`, top: (name) => `Boven aan ${name}`, where: (y) => `Op ${y} m. Waar ga je heen?`, down: 'Skiën', up: 'Liften', min: 'min', skip: 'Overslaan', to: 'naar', link: 'Verbinding',
+    paused: 'Gepauzeerd', go: 'Verder', loading: 'De sneeuw valt…', high: 'm hoog', nowhere: 'Geen piste of lift dichtbij. Kies er een op de kaart.',
+    open: 'Het spel toont niet wat open of dicht is. Volg op de berg altijd de borden en de kaart van het skigebied zelf.', credit: 'Pistes, liften en gebouwen: © OpenStreetMap-bijdragers. Hoogtes: Copernicus EU-DEM.',
   },
   fr: {
-    ski: 'Skier', slope: 'Piste', colors: { green: 'Pistes vertes', blue: 'Pistes bleues', red: 'Pistes rouges', black: 'Pistes noires' },
-    record: 'Record', done: (n, all) => `${n} pistes skiées sur ${all}`, how: 'Appuie à gauche ou à droite pour tourner. Tout droit, c’est le plus rapide.', gates: 'portes', top: 'vitesse max', best: 'Nouveau record !', finish: 'Arrivée !', on: 'Continuer d’ici', lift: 'Prendre la remontée', again: 'Encore', map: 'Plan des pistes', paused: 'En pause', go: 'Continuer', fall: 'Aïe !', loading: 'La neige tombe…',
-    credit: 'Pistes et remontées : © contributeurs OpenStreetMap. Altitudes : Copernicus EU-DEM.', open: 'Ce plan ne montre pas quelles pistes sont ouvertes.',
+    hotel: 'Résidence Les Fermes', here: (y) => `Votre hôtel à Saint-Sorlin-d’Arves, à ${y} m. Où vas-tu ?`, look: 'Plan des pistes', slope: 'Piste', begin: 'Commencer ici', back: 'Retour', home: 'À l’hôtel', homeward: 'Hôtel',
+    colors: { green: 'Pistes vertes', blue: 'Pistes bleues', red: 'Pistes rouges', black: 'Pistes noires' }, done: (n, all) => `${n} pistes skiées sur ${all}`,
+    how: 'Appuie à gauche ou à droite pour tourner. Aux croisements, touche où tu veux aller.', in: (m) => `Dans ${m} m`, end: (name) => `Au bout de ${name}`, top: (name) => `En haut de ${name}`, where: (y) => `À ${y} m. Où vas-tu ?`, down: 'Skier', up: 'Remontées', min: 'min', skip: 'Passer', to: 'vers', link: 'Liaison',
+    paused: 'En pause', go: 'Continuer', loading: 'La neige tombe…', high: 'm d’altitude', nowhere: 'Ni piste ni remontée tout près. Choisis sur le plan.',
+    open: 'Le jeu ne montre pas ce qui est ouvert ou fermé. En montagne, suis toujours les panneaux et le plan de la station.', credit: 'Pistes, remontées et bâtiments : © contributeurs OpenStreetMap. Altitudes : Copernicus EU-DEM.',
   },
 }
 
-const STYLE = `
+const STYLE = `${PICKER}
 body { background: #dfe8f6; font: 16px system-ui, -apple-system, Roboto, sans-serif; color: #fff; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent }
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none }
-#top { position: fixed; top: 14px; left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: start; pointer-events: none; font-variant-numeric: tabular-nums }
-#top > div { padding: 8px 16px; border-radius: 18px; background: #0b1020cc }
-#time { font-size: 30px; font-weight: 800; line-height: 1.1 }
-#name { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px }
-.dot { flex: none; width: 13px; height: 13px; border-radius: 50%; border: 2px solid #fff; box-sizing: border-box }
-#speed { text-align: right; font-size: 30px; font-weight: 800; line-height: 1.1 } #speed small { font-size: 14px } #left { font-size: 15px; font-weight: 700 }
-#news { position: fixed; top: 120px; left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: 74%; box-sizing: border-box; padding: 10px 22px; border-radius: 24px; background: #c62a3f; font-weight: 800; font-size: 20px; line-height: 1.3; text-align: center; pointer-events: none; opacity: 0; transition: opacity .2s }
-#news.on { opacity: 1 } #news.low { top: auto; bottom: 34px; font-size: 17px }
-#card { position: fixed; left: 12px; right: 12px; bottom: 12px; max-width: 440px; max-height: 66%; overflow-y: auto; margin: 0 auto; box-sizing: border-box; padding: 14px 16px 16px; border-radius: 20px; background: #0b1020f0 }
-#card h1 { display: flex; align-items: center; gap: 9px; margin: 0 0 4px; font-size: 23px } #card h2 { margin: 14px 0 8px; font-size: 15px }
-#card p { margin: 0 0 10px; line-height: 1.45; font-size: 15px } #card p.small { margin: 10px 0 0; font-size: 12px; color: #c3cadb }
-#card strong { display: block; font-size: 42px; line-height: 1.15; font-variant-numeric: tabular-nums }
-#card label { display: grid; grid-template-columns: 62px 1fr; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 15px }
+#top { position: fixed; top: 14px; left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: start; gap: 10px; pointer-events: none; font-variant-numeric: tabular-nums }
+#top > div { padding: 8px 16px; border-radius: 18px; background: #0b1020cc; font-size: 15px; font-weight: 700 }
+#name { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; line-height: 1.25 }
+#top button { flex: none; position: relative; width: 122px; height: 122px; padding: 0; border: 3px solid #fff; border-radius: 22px; overflow: hidden; background: #dfe8f6; pointer-events: auto } #top button canvas { position: absolute }
+.dot { flex: none; width: 13px; height: 13px; border-radius: 50%; border: 2px solid #fff; box-sizing: border-box } .dot.lift { width: 20px; height: 20px; border: 0; background: #fff; color: #23262f; font-size: 14px; font-weight: 800; line-height: 20px; text-align: center }
+#news { position: fixed; top: 150px; left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: 78%; box-sizing: border-box; padding: 10px 20px; border-radius: 22px; background: #c62a3f; font-weight: 700; font-size: 16px; line-height: 1.35; text-align: center; pointer-events: none; opacity: 0; transition: opacity .2s } #news.on { opacity: 1 }
+#ways { position: fixed; left: 12px; right: 12px; bottom: 20px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; pointer-events: none }
+#ways small { flex-basis: 100%; text-align: center; font-size: 15px; font-weight: 700; text-shadow: 0 1px 5px #0b1020 }
+.chip { font: inherit; font-weight: 700; font-size: 16px; min-height: 48px; display: flex; align-items: center; gap: 8px; padding: 4px 16px; border: 0; border-radius: 24px; background: #ffffff26; color: #fff; text-align: left } .chip small { font-size: 13px; font-weight: 500; color: #d5dbea }
+#ways .chip { background: #0b1020d9; pointer-events: auto } #ways .chip[aria-pressed=true] { background: #fff; color: #14161d; } #ways .chip[aria-pressed=true] .dot { border-color: #0003 }
+#card { position: fixed; left: 12px; right: 12px; bottom: 12px; max-width: 440px; margin: 0 auto; border-radius: 20px; background: #0b1020f0 }
+#inside { max-height: 56vh; overflow-y: auto; box-sizing: border-box; padding: 14px 16px 16px }
+#card h1 { display: flex; align-items: center; gap: 9px; margin: 0 0 4px; font-size: 22px } #card h2 { margin: 12px 0 8px; font-size: 15px }
+#card p { margin: 0 0 10px; line-height: 1.4; font-size: 15px } #card p.small { margin: 10px 0 0; font-size: 12px; color: #c3cadb }
+#card label { display: grid; grid-template-columns: 62px 1fr; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 15px }
 #card select { font: inherit; min-height: 46px; width: 100%; border-radius: 14px; border: 0; padding: 0 12px; background: #fff; color: #14161d }
-#card button { font: inherit; font-weight: 700; font-size: 18px; width: 100%; min-height: 52px; border: 0; border-radius: 26px; background: #d23850; color: #fff }
-#card .row { display: flex; gap: 8px } #card .row button, #card .list button { font-size: 16px; min-height: 48px } #card .plain, #card .list button { background: #ffffff26 }
-#card .list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px } #card .list button { display: flex; align-items: center; gap: 8px; width: auto; padding: 0 16px; border-radius: 24px; text-align: left }
+.big { font: inherit; font-weight: 700; font-size: 17px; width: 100%; min-height: 50px; border: 0; border-radius: 25px; background: #d23850; color: #fff } .plain { background: #ffffff26 }
+.row { display: flex; gap: 8px; margin-top: 8px } .list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px }
 [hidden] { display: none !important }`
 
 const SCALE = 0.46, FEET = 3.6 * SCALE
 const near = (value, to, speed, time) => value + (to - value) * (1 - Math.exp(-speed * time))
-const clockText = (ms, lang) => `${Math.floor(ms / 60000)}:${((ms % 60000) / 1000).toLocaleString(lang, { minimumIntegerDigits: 2, minimumFractionDigits: 1, maximumFractionDigits: 1 })}`
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
+const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 
-// Slopes with the same name get a number, so each has its own record.
-const seen = {}, keys = runs.map(({ name }) => { seen[name] = (seen[name] ?? 0) + 1; return seen[name] > 1 ? `${name} ${seen[name]}` : name })
-const longOf = ({ line }) => { const p = pairs(line); let sum = 0; for (let i = 1; i < p.length; i++) sum += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return sum }
+// Slopes with the same name get a number.
+const seen = {}, keys = runs.map(({ name }) => { seen[name] = (seen[name] ?? 0) + 1; return seen[name] > 1 ? `${name} ${seen[name]}` : name }), named = new Set(runs.map(({ name }) => name).filter(Boolean)).size
+const rideOn = (way, start) => newRide({ long: way.long, half: way.half, slope: (s) => way.slope(s), bend: (s) => way.bend(s) }, start)
 
 /** Skis, in the size of the figure. */
 function skis(color) {
@@ -66,44 +75,7 @@ function skis(color) {
   return one.geometry()
 }
 
-function models() {
-  const snowman = new Shapes()
-  for (const [y, r] of [[0.5, 0.62], [1.32, 0.44], [1.95, 0.3]]) snowman.add(new THREE.SphereGeometry(r, 18, 12), '#fbfdff', [0, y, 0])
-  snowman.add(new THREE.ConeGeometry(0.06, 0.34, 8), '#e8762e', [0, 1.95, 0.42], [Math.PI / 2, 0, 0]).rod(0.3, 0.05, '#1c1f27', [0, 2.2, 0], [0, 0, 0], 16).rod(0.2, 0.34, '#1c1f27', [0, 2.38, 0], [0, 0, 0], 16).add(new THREE.TorusGeometry(0.33, 0.075, 8, 20), '#c62a3f', [0, 1.68, 0], [Math.PI / 2, 0, 0])
-  for (const s of [-1, 1]) snowman.add(new THREE.SphereGeometry(0.045, 8, 6), '#14161d', [s * 0.11, 2.03, 0.27]).link([s * 0.4, 1.4, 0], [s * 0.95, 1.75, 0.1], 0.03, '#5b4632', 5)
-  for (const y of [1.2, 1.42]) snowman.add(new THREE.SphereGeometry(0.04, 8, 6), '#14161d', [0, y, 0.43])
-
-  // A ramp of snow with blue lines, which goes up in the direction of the slope.
-  const ramp = new Shapes(), side = new THREE.Shape([[-3.4, -0.6], [0, -0.6], [0, 1.05], [-0.9, 0.66], [-1.9, 0.27], [-2.8, 0.05], [-3.4, 0]].map((p) => new THREE.Vector2(...p)))
-  ramp.add(new THREE.ExtrudeGeometry(side, { depth: 4.4, bevelEnabled: false }).translate(0, 0, -2.2), '#eaf1ff', [0, 0, 0], [0, -Math.PI / 2, 0])
-  for (const x of [-1.9, 1.9]) ramp.link([x, 1.07, -0.02], [x, 0.69, -0.9], 0.05, '#2563c9', 5).link([x, 0.69, -0.9], [x, 0.09, -2.7], 0.05, '#2563c9', 5)
-  ramp.box(4.4, 0.1, 0.06, '#c62a3f', [0, 1.02, 0.02])
-
-  const gate = (color) => {
-    const one = new Shapes()
-    for (const x of [-2.4, 2.4]) one.rod(0.045, 2.1, color, [x, 1.05, 0], [0, 0, 0], 8)
-    for (const x of [-2.4, 2.4]) one.box(0.75, 0.55, 0.02, color, [x + Math.sign(x) * 0.38, 1.45, 0])
-    return one.geometry()
-  }
-  return { snowman: snowman.geometry(), jump: ramp.geometry(), red: gate('#d8232f'), blue: gate('#2563c9') }
-}
-
-/** The arch at the end. */
-function arch() {
-  const group = new THREE.Group(), frame = new Shapes()
-  for (const x of [-7, 7]) frame.rod(0.35, 5.4, '#c62a3f', [x, 2.4, 0], [0, 0, 0], 14)
-  const sign = drawn(1024, 160, (pen, w, h) => {
-    pen.fillStyle = '#c62a3f'; pen.fillRect(0, 0, w, h)
-    for (const x of [0, w - 140]) for (let i = 0; i < 7; i++) for (let j = 0; j < 8; j++) { pen.fillStyle = (i + j) % 2 ? '#14161d' : '#fff'; pen.fillRect(x + i * 20, j * 20, 20, 20) }
-    pen.fillStyle = '#fff'; pen.font = '900 118px system-ui, sans-serif'; pen.textAlign = 'center'; pen.textBaseline = 'middle'; pen.fillText('INDUSTRIA', w / 2, h / 2 + 6, w - 330)
-  })
-  const board = new THREE.Mesh(new THREE.BoxGeometry(14.4, 2.1, 0.3), new THREE.MeshStandardMaterial({ map: sign, roughness: 0.7 }))
-  board.position.y = 5.2
-  group.add(new THREE.Mesh(frame.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })), board)
-  return group
-}
-
-/** The round sign with the name of the slope. */
+/** The sign with the name of the slope. */
 function plate({ name, color }) {
   const group = new THREE.Group(), map = drawn(512, 256, (pen, w, h) => {
     pen.fillStyle = '#fff'; pen.fillRect(0, 0, w, h)
@@ -121,7 +93,7 @@ function plate({ name, color }) {
   return group
 }
 
-/** Shows the game. `look` is the own figure of a praesidium member, and `team` are the figures of everyone else. `times` are the records in milliseconds for each slope; the app hears about a new one. False when this phone can't show 3D. */
+/** Shows the game. `look` is the own figure of a praesidium member, and `team` are the figures of everyone else. `times` has the slopes that were skied; the app hears about a new one. False when this phone can't show 3D. */
 window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night = false }) => {
   const words = WORDS[lang] ?? WORDS.en
   let renderer
@@ -131,10 +103,10 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
   renderer.toneMapping = THREE.NeutralToneMapping
   document.documentElement.lang = lang
   const page = (name, inside = {}, ...children) => { const e = Object.assign(document.createElement(name), inside); e.append(...children); return e }
-  const canvas = renderer.domElement, chart = page('canvas'), clock = page('div', { id: 'time' }), title = page('div', { id: 'name' }), speed = page('div', { id: 'speed' }), rest = page('div', { id: 'left' }), news = page('div', { id: 'news', role: 'status' }), card = page('div', { id: 'card' }, page('p', { textContent: words.loading }))
-  const top = page('div', { id: 'top', hidden: true }, page('div', {}, clock, title), page('div', {}, speed, rest))
+  const canvas = renderer.domElement, chart = page('canvas'), title = page('div', { id: 'name' }), facts = page('div'), mini = page('canvas'), news = page('div', { id: 'news', role: 'status' }), ways = page('div', { id: 'ways' }), inside = page('div', { id: 'inside' }, page('p', { textContent: words.loading })), card = page('div', { id: 'card' }, inside)
+  const top = page('div', { id: 'top', hidden: true }, page('div', {}, title, facts), page('button', { ariaLabel: words.look, onclick: () => openMap() }, mini))
   document.head.append(page('style', { textContent: STYLE }))
-  document.body.append(canvas, chart, top, news, card)
+  document.body.append(canvas, chart, top, ways, news, card)
   const dot = (color) => { const d = page('span', { className: 'dot' }); d.style.background = COLORS[color]; return d }
 
   const scene = new THREE.Scene(), sky = night ? '#3a4a78' : '#cfe0f5', camera = new THREE.PerspectiveCamera(62, 1, 0.4, 14000)
@@ -203,98 +175,218 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
     track.geometry.setDrawRange(0, Math.max(0, prints.length - 1) * 12)
   }
 
-  const made = models(), finishing = arch(), others = []
-  scene.add(finishing)
-  let mountain, map, way, ride, mode = 'loading', pick = 0, objects = new Map(), board, clocks = 0, since = 0, steer = 0, wanted = 0, slow = 0, told = 0, lie = 0, lean = 0, dip = 0, text = ''
-  const from = new THREE.Vector3(), to = new THREE.Vector3()
+  // `spot` is where the figure is: its place, the direction it looks in, and how fast it goes.
+  let mountain, map, net, way, ride, rope, along = 0, mode = 'loading', at = -1, skied = 0, target = null, offered = '', clocks = 0, since = 0, steer = 0, wanted = 0, slow = 0, told = 0, lean = 0, drag = 0, swiping, free = 300, up2 = 0, text = '', back = null, drawnAt = 0
+  const spot = { x: hotel[0], z: hotel[1], turn: 0, v: 0 }, from = new THREE.Vector3(0, 1e9, 0), to = new THREE.Vector3(), plates = new Map()
+  let door = null
+
+  // ---- Where you can go ----
+  const done = (i) => times[keys[i]] !== undefined
+  /** Slopes and lifts close to a place: which one, how far away, and how far down that slope. */
+  function around(x, z, far, not = -1) {
+    const slopes = net.ways.map((one, i) => ({ run: i, ...one.project(x, z) })).filter(({ run, far: d, s }) => run !== not && d < far && net.ways[run].long - s > 45), ups = lifts.map(({ line }, i) => ({ lift: i, far: Math.hypot(line[0] - x, line[1] - z), s: 0 })).filter(({ far: d }) => d < far + 40)
+    return [...slopes, ...ups].sort((a, b) => a.far - b.far)
+  }
+  /** What a slope is called. A short connection is called after where it goes. */
+  const called = (i) => {
+    if (runs[i].name) return runs[i].name
+    const end = net.ways[i].at(net.ways[i].long), next = around(end.x, end.z, 60, i).find(({ run, lift }) => lift !== undefined || runs[run].name)
+    return next ? `${words.link} ${words.to} ${next.lift !== undefined ? lifts[next.lift].name : runs[next.run].name}` : words.link
+  }
+  const names = new Map(), nameOf = (i) => names.get(i) ?? names.set(i, called(i)).get(i)
+  const metres = (far) => far > 60 ? `${Math.round(far / 10) * 10} m` : ''
+  const chip = (icon, label, detail, onclick) => page('button', { className: 'chip', onclick }, icon, page('span', {}, label, ...(detail ? [' ', page('small', { textContent: detail })] : [])))
+  const goal = ({ run, lift, far = 0, s }, act) => run !== undefined ? chip(dot(runs[run].color), nameOf(run), metres(far), act ?? (() => begin(run, s))) : chip(page('span', { className: 'dot lift', textContent: '↑' }), lifts[lift].name, [metres(far), lifts[lift].minutes ? `${lifts[lift].minutes} ${words.min}` : ''].filter(Boolean).join(' · '), act ?? (() => board(lift)))
+  /** The buttons for a list of slopes and lifts. Each name once, and the ones with a name first. */
+  function offers(list, most = 5, heads = true) {
+    const once = (all) => all.filter((one, i) => all.findIndex((other) => (other.run !== undefined ? nameOf(other.run) : lifts[other.lift].name) === (one.run !== undefined ? nameOf(one.run) : lifts[one.lift].name)) === i)
+    const slopes = once(list.filter(({ run }) => run !== undefined)).sort((a, b) => !runs[a.run].name - !runs[b.run].name).slice(0, most), ups = once(list.filter(({ lift }) => lift !== undefined)).slice(0, 4)
+    return [...(ups.length ? [...(heads ? [page('h2', { textContent: words.up })] : []), page('div', { className: 'list' }, ...ups.map((one) => goal(one)))] : []), ...(slopes.length ? [...(heads ? [page('h2', { textContent: words.down })] : []), page('div', { className: 'list' }, ...slopes.map((one) => goal(one)))] : [])]
+  }
 
   // ---- The cards ----
-  const say = (message) => { news.textContent = message; news.className = 'on'; told = 1.4 }
-  const done = (i) => times[keys[i]] !== undefined
-  const facts = (i) => { const p = pairs(runs[i].line), long = longOf(runs[i]), [a, b] = [p[0], p.at(-1)].map(([x, z]) => Math.round(height(x, z))); return `${(long / 1000).toLocaleString(lang, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} km · ${a} m → ${b} m${done(i) ? ` · ${words.record} ${clockText(times[keys[i]], lang)}` : ''}` }
-  const heading = (i) => page('h1', {}, dot(runs[i].color), runs[i].name)
-  const button = (textContent, onclick, className = '') => page('button', { textContent, onclick, className })
-  const slopes = page('select')
-  for (const color of ['green', 'blue', 'red', 'black']) slopes.append(page('optgroup', { label: words.colors[color] }, ...runs.map((run, i) => [run, i]).filter(([run]) => run.color === color).map(([, i]) => page('option', { textContent: keys[i], value: i }))))
-  slopes.onchange = () => choose(+slopes.value)
-  function choose(i) { pick = i; look2map(); map.show(i) }
-  function look2map() {
-    mode = 'map'
-    top.hidden = true
-    chart.hidden = false
-    slopes.value = pick
-    card.replaceChildren(heading(pick), page('p', { textContent: facts(pick) }), page('label', {}, words.slope, slopes), chooser(choices, chosen, lang, (one) => { chosen = one; tellApp('who', one.id) }), button(words.ski, () => begin(pick)), page('p', { className: 'small', textContent: `${words.done(runs.filter((_, k) => done(k)).length, runs.length)}. ${words.open} ${words.credit}` }))
+  const say = (message, time) => { news.textContent = message; news.className = 'on'; told = time }
+  const button = (textContent, onclick, className = 'big') => page('button', { textContent, onclick, className })
+  const small = () => page('p', { className: 'small', textContent: `${words.done(new Set(runs.filter((run, k) => run.name && done(k)).map(({ name }) => name)).size, named)}. ${words.open} ${words.credit}` })
+  function show(...children) {
+    inside.replaceChildren(...children)
+    inside.scrollTop = 0
+    for (const old of card.querySelectorAll('#pick')) old.remove()
     card.hidden = false
+    ways.replaceChildren()
+    offered = ''
+    news.className = ''
+    measure()
   }
-  /** Where you can go from a place: slopes that start there, not higher than you are. */
-  const starts = (x, z, far) => runs.map((run, i) => [i, Math.hypot(run.line[0] - x, run.line[1] - z), height(run.line[0], run.line[1])]).filter(([, d, y]) => d < far && y < height(x, z) + 14).sort((a, b) => a[1] - b[1]).map(([i]) => i)
-  const chips = (list) => page('div', { className: 'list' }, ...list.map((i) => { const b = page('button', { onclick: () => begin(i) }, dot(runs[i].color), runs[i].name); return b }))
-  function finish() {
-    const ms = Math.round(ride.time * 1000), key = keys[pick], better = !done(pick) || ms < times[key], first = !done(pick)
-    if (better) { times[key] = ms; tellApp('ski', JSON.stringify(times)) }
-    mode = 'over'
-    since = 0
-    top.hidden = true
-    const [x, z] = pairs(runs[pick].line).at(-1), next = starts(x, z, 160).filter((i) => i !== pick).slice(0, 4), up = lifts.map((lift) => ({ ...lift, off: Math.hypot(lift.line[0] - x, lift.line[1] - z) })).filter(({ off }) => off < 260).sort((a, b) => a.off - b.off)
-    const rides = []
-    for (const lift of up) { const from = starts(lift.line[2], lift.line[3], 160).slice(0, 4); if (from.length && rides.length < 3 && !rides.some(([name]) => name === lift.name)) rides.push([lift.name, from]) }
-    card.replaceChildren(page('h1', { textContent: better && !first ? words.best : words.finish }), page('strong', { textContent: clockText(ms, lang) }),
-      page('p', { textContent: [`${words.top} ${Math.round(ride.top * 3.6)} km/h`, ...(ride.all ? [`${ride.gates}/${ride.all} ${words.gates}`] : []), ...(better ? [] : [`${words.record.toLowerCase()} ${clockText(times[key], lang)}`])].join(' · ') }),
-      ...(next.length ? [page('h2', { textContent: words.on }), chips(next)] : []), ...rides.flatMap(([name, from]) => [page('h2', { textContent: `${words.lift} ${name}` }), chips(from)]),
-      page('div', { className: 'row' }, button(words.again, () => begin(pick)), button(words.map, () => choose(pick), 'plain')))
-    card.hidden = false
-    card.scrollTop = 0
+  const measure = () => { free = Math.max(120, (innerHeight || 300) - (card.hidden ? 0 : card.offsetHeight + 84)) }
+  /** At the hotel, where every ski day starts. */
+  function start() {
+    mountain ??= new Mountain(scene, night)
+    net = mountain.net
+    dress()
+    if (!door) {
+      // The first free place between the hotel and the closest slope.
+      const close = around(...hotel, 600).find(({ run }) => run !== undefined), there = net.ways[close.run].at(close.s), dx = (there.x - hotel[0]) / close.far, dz = (there.z - hotel[1]) / close.far
+      let d = 76
+      while (d < close.far - 20 && chalets.some(([x, z, a, b]) => Math.hypot(hotel[0] + dx * d - x, hotel[1] + dz * d - z) < Math.max(a, b) / 2 + 7)) d += 3
+      door = { x: hotel[0] + dx * d, z: hotel[1] + dz * d, turn: Math.atan2(dx, dz) }
+    }
+    Object.assign(spot, door, { v: 0 })
+    mountain.follow(spot.x, spot.z, true)
+    mode = 'start'
+    since = steer = wanted = 0
+    at = -1
+    back = null
+    from.y = 1e9
+    prints.length = 0
+    chart.hidden = top.hidden = true
+    const close = around(...hotel, 750)
+    show(page('h1', { textContent: words.hotel }), page('p', { textContent: words.here(Math.round(height(...hotel))) }),
+      ...offers([...close.filter(({ run, s }) => run !== undefined && runs[run].name && net.ways[run].long - s > 120).slice(0, 2), ...close.filter(({ lift }) => lift !== undefined && lifts[lift].kind !== 'carpet').slice(0, 2)], 5, false), button(words.look, () => openMap(), 'big plain'), small())
+    swiping = picker(choices, chosen, lang, (one, by) => { chosen = one; tellApp('who', one.id); dress(); drag = by * 2.4 })
+    card.append(swiping.element)
+    measure()
+  }
+  const slopes = page('select')
+  slopes.onchange = () => pickSlope(+slopes.value)
+  for (const color of ['green', 'blue', 'red', 'black']) slopes.append(page('optgroup', { label: words.colors[color] }, ...runs.map((run, i) => [run, i]).filter(([run]) => run.name && run.color === color).map(([, i]) => page('option', { textContent: keys[i], value: i }))))
+  /** The map with all slopes. You can go back to where you were. */
+  function openMap() {
+    if (mode !== 'map') back = { mode, card: mode === 'start' ? start : null }
+    pickSlope(at >= 0 && runs[at].name ? at : runs.findIndex(({ name }) => name === 'Pierre Aiguë'), false)
+    map.focus(spot.x, spot.z, 0.09)
+  }
+  function atlas() { mode = 'map'; top.hidden = true; ways.replaceChildren(); offered = ''; chart.hidden = false; map.here = spot }
+  const again = () => { if (back?.card) back.card(); else { mode = back.mode; chart.hidden = card.hidden = true; top.hidden = false; steer = wanted = 0; text = '' } }
+  function pickSlope(i, move = true) {
+    atlas()
+    slopes.value = i
+    const { long } = net.ways[i], [high, low] = [0, long].map((s) => net.ways[i].at(s)).map(({ x, z }) => Math.round(height(x, z)))
+    show(page('h1', {}, dot(runs[i].color), nameOf(i) + (done(i) ? ' ✓' : '')), page('p', { textContent: `${(long / 1000).toLocaleString(lang, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} km · ${high} m → ${low} m` }), page('label', {}, words.slope, slopes), button(words.begin, () => begin(i, 4)),
+      page('div', { className: 'row' }, ...(back ? [button(words.back, again, 'big plain')] : []), ...(back?.card === start ? [] : [button(words.home, start, 'big plain')])), small())
+    map.chosen = i
+    if (move) map.show(i); else map.draw()
+  }
+  /** The end of a slope or the top of a lift: the map shows where you are, and the card where you can go. */
+  function stop(heading, not = -1) {
+    let list = around(spot.x, spot.z, 130, not)
+    if (!list.length) list = around(spot.x, spot.z, 500, not).slice(0, 4)
+    const home = Math.hypot(spot.x - hotel[0], spot.z - hotel[1])
+    atlas()
+    back = { mode: 'map', card: () => stop(heading, not) }
+    show(page('h1', { textContent: heading }), page('p', { textContent: words.where(Math.round(height(spot.x, spot.z))) }), ...(list.length ? offers(list) : [page('p', { textContent: words.nowhere })]), page('div', { className: 'row' }, button(home < 450 ? `${words.home} (${metres(home) || '50 m'})` : words.home, start, 'big plain')), page('p', { className: 'small', textContent: words.open }))
+    map.chosen = -1
+    map.focus(spot.x, spot.z, 0.16)
   }
   function pause() {
-    if (mode !== 'ski') return
+    if (mode !== 'ski' && mode !== 'lift') return
+    const was = mode
     mode = 'paused'
-    card.replaceChildren(page('h1', { textContent: words.paused }), page('div', { className: 'row' }, button(words.go, () => { mode = 'ski'; card.hidden = true; steer = wanted = 0 }), button(words.map, () => choose(pick), 'plain')))
-    card.hidden = false
+    show(page('h1', { textContent: words.paused }), page('div', { className: 'row' }, button(words.go, () => { mode = was; card.hidden = true; steer = wanted = 0 }), button(words.home, start, 'big plain')))
   }
 
-  // ---- On the slope ----
-  function begin(i) {
-    pick = i
-    const run = runs[i]
-    dress()
-    mountain ??= new Mountain(scene, night)
-    for (const object of objects.values()) scene.remove(object)
-    objects = new Map()
-    way = new Way(run)
-    mountain.open(way, run.color)
-    ride = newRide({ long: way.long, slope: (s) => way.slope(s), bend: (s) => way.bend(s), half: way.half, seed: i })
-    const start = way.at(ride.s)
-    mountain.follow(start.x, start.z, true)
-    if (board) scene.remove(board)
-    board = plate(run)
-    stand(board, 26, way.half + 3, Math.PI)
-    scene.add(board)
-    stand(finishing, way.long - 1, 0, Math.PI)
-    prints.length = 0
-    mode = 'ski'
-    since = steer = wanted = lie = lean = dip = 0
+  // ---- On the way ----
+  function moving(next) {
+    mode = next
+    since = 0
+    target = null
+    back = null
     chart.hidden = card.hidden = true
     top.hidden = false
-    title.replaceChildren(dot(run.color), run.name)
+    news.className = ''
     text = ''
-    from.y = 1e9
-    draw(0)
-    if (!Object.keys(times).length) { say(words.how); told = 5; news.className = 'on low' } else news.className = ''
   }
-  /** Puts something on the snow. */
-  function stand(object, s, side, turn = 0) {
-    const at = way.at(s, side)
-    object.position.set(at.x, mountain.ground(at.x, at.z, true), at.z)
-    object.rotation.set(0, at.turn + turn, 0)
-    return at
+  function begin(i, s = 4) {
+    way = net.ways[i]
+    at = i
+    skied = 0
+    ride = rideOn(way, { s: Math.max(4, s) })
+    const here = way.at(ride.s)
+    if (Math.hypot(here.x - spot.x, here.z - spot.z) > 60 || from.y > 1e8) { from.y = 1e9; prints.length = 0; mountain.follow(here.x, here.z, true) }
+    steer = wanted = 0
+    moving('ski')
+    title.replaceChildren(dot(runs[i].color), nameOf(i))
+    draw(0)
+    if (!Object.keys(times).length) say(words.how, 6)
+  }
+  /** Goes on to another slope without stopping. */
+  function turnTo(i, s) {
+    const here = way.at(ride.s, ride.x), go = here.turn - ride.turn, next = net.ways[i]
+    let place = next.project(here.x, here.z)
+    if (s !== undefined && Math.abs(place.s - s) > 60) place = { s, x: 0 }
+    ride = rideOn(next, { s: place.s, x: place.x, v: ride.v, turn: Math.max(-1.4, Math.min(1.4, angle(next.at(place.s).turn - go))) })
+    way = next
+    at = i
+    skied = 0
+    target = null
+    title.replaceChildren(dot(runs[i].color), nameOf(i))
+  }
+  function board(i) {
+    rope = mountain.ropes[i]
+    along = 0
+    at = -1
+    const foot = rope.top[0]
+    if (Math.hypot(foot[0] - spot.x, foot[2] - spot.z) > 60) { from.y = 1e9; mountain.follow(foot[0], foot[2], true) }
+    Object.assign(spot, { x: foot[0], z: foot[2], turn: rope.turn, v: 0 })
+    mountain.live(0, spot.x, spot.z)
+    // On a chair that's just leaving.
+    if (GAPS[rope.kind]) along = mountain.gone % GAPS[rope.kind]
+    rope.name = lifts[i].name
+    prints.length = 0
+    moving('lift')
+    title.replaceChildren(page('span', { className: 'dot lift', textContent: '↑' }), lifts[i].name)
+    ways.replaceChildren(page('button', { className: 'chip', textContent: words.skip, onclick: arrive }))
+    draw(0)
+  }
+  function arrive() {
+    const [x, , z] = rope.top.at(-1)
+    Object.assign(spot, { x, z, v: 0 })
+    stop(words.top(rope.name))
+  }
+  /** The end of a slope. Where the next one simply goes on, so do you. */
+  function finish() {
+    const end = way.at(way.long), list = around(end.x, end.z, 70, at), next = list.filter(({ run, far, s }) => run !== undefined && far < 30 && net.ways[run].long - s > 60 && Math.abs(angle(net.ways[run].at(s + 10).turn - end.turn)) < 1.7)
+    mark()
+    if (next.length && !list.some(({ lift }) => lift !== undefined)) return turnTo(next.sort((a, b) => !runs[a.run].name - !runs[b.run].name || a.far - b.far)[0].run)
+    stop(words.end(nameOf(at)), at)
+  }
+  /** A slope counts when you did more than half of it. */
+  function mark() { if (runs[at].name && !done(at) && skied > way.long * 0.5) { times[keys[at]] = 1; tellApp('ski', JSON.stringify(times)) } }
+  /** What comes soon: slopes that part from this one, lifts and the hotel. */
+  function ahead() {
+    const list = [...runs[at].to.map(([s, run, on]) => ({ s, run, on })), ...runs[at].lifts.map(([s, lift]) => ({ s, lift }))]
+    const home = way.home ??= way.project(...hotel)
+    if (home.far < 240 && home.s < way.long - 5) list.push({ s: home.s, home: home.far })
+    const seen = new Set(), soon = list.filter(({ s }) => s > ride.s + 4 && s < ride.s + 190).sort((a, b) => a.s - b.s).filter((one) => { const id = one.home ? words.homeward : one.run !== undefined ? nameOf(one.run) : `↑${lifts[one.lift].name}`; one.id = id; return id !== nameOf(at) && !seen.has(id) && seen.add(id) })
+    return [...soon.filter(({ run }) => run === undefined || runs[run].name), ...soon.filter(({ run }) => run !== undefined && !runs[run].name)].slice(0, 4).sort((a, b) => a.s - b.s)
+  }
+  function signs() {
+    const soon = ahead()
+    if (target && !soon.some(({ id }) => id === target.id) && target.s < ride.s) target = null
+    const label = soon.length ? `${soon.map(({ id }) => id).join('|')}|${target?.id}` : ''
+    if (label !== offered) {
+      offered = label
+      ways.replaceChildren(...(soon.length ? [page('small')] : []), ...soon.map((one) => {
+        const press = () => { target = target?.id === one.id ? null : one; signs() }
+        let sign
+        if (one.home) sign = chip(page('span', { className: 'dot lift', textContent: '⌂' }), words.homeward, metres(one.home), press)
+        else {
+          sign = goal({ ...one, far: 0 }, press)
+          if (one.run !== undefined) { const turn = angle(net.ways[one.run].at(one.on + 45).turn - way.at(one.s + 45).turn); sign.prepend(turn > 0.12 ? '↰' : turn < -0.12 ? '↱' : '↑') }
+        }
+        sign.ariaPressed = String(target?.id === one.id)
+        return sign
+      }))
+    }
+    if (soon.length) { const far = words.in(Math.max(10, Math.round((soon[0].s - ride.s) / 10) * 10)); if (ways.firstChild.textContent !== far) ways.firstChild.textContent = far }
   }
 
   // Hold a finger left or right. The further from the middle, the sharper the turn.
   const hold = (e) => { const x = (e.clientX - innerWidth / 2) / Math.min(170, innerWidth * 0.36); wanted = Math.max(-1, Math.min(1, Math.sign(x) * Math.max(0.35, Math.abs(x)))) }
-  let finger = null
-  canvas.addEventListener('pointerdown', (e) => { finger = e.pointerId; canvas.setPointerCapture(e.pointerId); hold(e) })
-  canvas.addEventListener('pointermove', (e) => { if (e.pointerId === finger) hold(e) })
-  for (const name of ['pointerup', 'pointercancel']) canvas.addEventListener(name, (e) => { if (e.pointerId === finger) { finger = null; wanted = 0 } })
+  let finger = null, first = 0
+  canvas.addEventListener('pointerdown', (e) => { finger = e.pointerId; first = e.clientX; canvas.setPointerCapture(e.pointerId); if (mode === 'ski') hold(e) })
+  canvas.addEventListener('pointermove', (e) => { if (e.pointerId !== finger) return; if (mode === 'ski') hold(e); else if (mode === 'start') drag = (e.clientX - first) / 80 })
+  for (const name of ['pointerup', 'pointercancel']) canvas.addEventListener(name, (e) => { if (e.pointerId !== finger) return; if (mode === 'start' && Math.abs(e.clientX - first) > 40) swiping.turn(e.clientX < first ? 1 : -1); finger = null; wanted = 0 })
   const keysDown = { ArrowLeft: -1, ArrowRight: 1 }
   addEventListener('keydown', (e) => { if (keysDown[e.key] && mode === 'ski') { wanted = keysDown[e.key]; e.preventDefault() } })
   addEventListener('keyup', (e) => { if (keysDown[e.key] === wanted) wanted = 0 })
@@ -304,115 +396,130 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
     camera.aspect = (innerWidth || 300) / (innerHeight || 300)
     camera.fov = Math.max(55, Math.min(78, 2 * Math.atan(0.36 / camera.aspect) * 180 / Math.PI))
     camera.updateProjectionMatrix()
+    measure()
     if (map && !chart.hidden) map.draw()
   }
   addEventListener('resize', fit)
   fit()
 
-  const thingMesh = (thing) => {
-    const group = new THREE.Group()
-    group.rotation.order = 'YXZ'
-    if (thing.kind === 'skier') {
-      const k = thing.who % 6
-      others[k] ??= skier(k)
-      const one = others[k].clone(), on = new THREE.Mesh(skis('#4b5365'), solid)
-      one.scale.setScalar(SCALE); on.scale.setScalar(SCALE)
-      one.position.y = on.position.y = FEET
-      one.rotation.x = 0.22
-      group.add(one, on, shadow(1.4, 2.4))
-    } else {
-      group.add(new THREE.Mesh(made[thing.kind === 'gate' ? thing.color : thing.kind], solid))
-      if (thing.kind === 'snowman') group.add(shadow(2.2, 2.2))
+
+  /** The signs with the names, where the slopes begin. */
+  function boards() {
+    for (let i = 0; i < runs.length; i++) {
+      const { name, line } = runs[i], close = name && Math.hypot(line[0] - spot.x, line[1] - spot.z) < 230
+      if (close && !plates.has(i)) {
+        const sign = plate(runs[i]), { x, z, turn } = net.ways[i].at(14, net.ways[i].half + 2.5)
+        sign.position.set(x, mountain.ground(x, z, true), z)
+        sign.rotation.y = turn + Math.PI
+        scene.add(sign)
+        plates.set(i, sign)
+      } else if (!close && plates.has(i)) { const sign = plates.get(i); scene.remove(sign); sign.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose() }); plates.delete(i) }
     }
-    scene.add(group)
-    return group
   }
 
   function draw(time) {
-    if (mode !== 'ski' && mode !== 'paused' && mode !== 'over') return
+    if (mode === 'loading' || mode === 'map') return
     clocks += time
     since += time
-    if (mode === 'ski' && time) {
-      // Three seconds to look around would be too long; a short look at the skier is enough.
-      if (since > 1.3) {
-        steer = near(steer, wanted, 9, time)
-        for (const event of step(ride, time, steer)) {
-          if (event === 'fall') say(words.fall)
-          if (event === 'gate') say(`${ride.gates}/${ride.all}`), told = 0.7
-          if (event === 'land') dip = 1
-          if (event === 'finish') { finish(); break }
-        }
+    let roll = 0, speed = 4.5 * time
+    if (mode === 'ski' && time && since > 0.7) {
+      steer = near(steer, wanted, 9, time)
+      const before = ride.s
+      step(ride, time, steer)
+      skied += Math.max(0, ride.s - before)
+      if (skied > way.long * 0.5) mark()
+      if (target && ride.s >= target.s) {
+        const { run, lift, on, home } = target
+        if (home) return start()
+        if (lift !== undefined) return board(lift)
+        turnTo(run, on)
+      } else if (Math.abs(ride.x) > ride.half) {
+        // Steered onto the slope next to this one.
+        const { x, z } = way.at(ride.s, ride.x), other = net.snow(x, z, net.around(Math.floor(x / 64), Math.floor(z / 64)))
+        if (other.on >= 0 && other.on !== at && other.inside > 1.5 && net.ways[other.on].long - net.ways[other.on].project(x, z).s > 60) turnTo(other.on)
       }
-    } else if (mode === 'over') { ride.v = near(ride.v, 0, 0.9, time); ride.turn = near(ride.turn, 0, 2, time); ride.s = Math.min(ride.long + 24, ride.s + ride.v * Math.cos(ride.turn) * time) }
-    const at = way.at(ride.s, ride.x), ground = mountain.ground(at.x, at.z), go = at.turn - ride.turn
-    mountain.follow(at.x, at.z)
-    mountain.live(clocks, at.x, at.z)
-    const label = `${clockText(ride.time * 1000, lang)}|${Math.round((mode === 'over' ? 0 : ride.v) * 3.6)}|${Math.max(0, Math.round((ride.long - ride.s) / 10) * 10)}`
-    if (label !== text) { text = label; const [a, b, c] = label.split('|'); clock.textContent = a; speed.replaceChildren(b, page('small', { textContent: ' km/h' })); rest.textContent = `${c} m` }
+      if (ride.over) finish()
+      if (mode !== 'ski') return
+      signs()
+    }
+    if (mode === 'ski' || mode === 'paused' && at >= 0) { const here = way.at(ride.s, ride.x); Object.assign(spot, { x: here.x, z: here.z, turn: here.turn - ride.turn, v: ride.v }) }
+    if (mode === 'lift') {
+      // Much faster than the real lift, and gently at the start and the end.
+      speed = Math.min(Math.max(12, rope.long / 13), 6 + since * 25, 6 + (rope.long - along) * 0.7) * time
+      along += speed
+      if (along >= rope.long - 2) return arrive()
+    }
+    const riding = mode === 'lift' || mode === 'paused' && at < 0, hanging = riding && (rope.kind === 'chair' || rope.kind === 'cabin'), seat = riding ? mountain.up(rope, along, rope.kind === 'carpet' ? 0 : -2.4) : null
+    if (seat) Object.assign(spot, { x: seat.x, z: seat.z, turn: rope.turn })
+    const x = spot.x, z = spot.z, go = spot.turn, ground = mountain.ground(x, z)
+    mountain.follow(x, z)
+    mountain.live(speed, x, z)
+    if (!plates.size || clocks - drawnAt > 0.12 || !time) {
+      drawnAt = clocks
+      boards()
+      if (mode !== 'start') map.small(mini, x, z, go)
+    }
+    const label = `${riding ? '' : `${Math.round(spot.v * 3.6)} km/h · `}${Math.round(seat && hanging ? seat.y - 9 : ground)} ${words.high}`
+    if (label !== text) facts.textContent = text = label
 
     // The skier lies along the snow, and leans into the turn.
-    const e = 0.9, fx = Math.sin(go), fz = Math.cos(go), front = mountain.ground(at.x + fx * e, at.z + fz * e), back = mountain.ground(at.x - fx * e, at.z - fz * e), right = mountain.ground(at.x - fz * e, at.z + fx * e), left = mountain.ground(at.x + fz * e, at.z - fx * e)
-    const pitch = Math.atan2(back - front, 2 * e), roll = Math.atan2(left - right, 2 * e), fallen = ride.down > 0 && mode === 'ski'
-    lie = near(lie, fallen ? Math.min(1, ride.down * 2) : 0, 10, time)
-    lean = near(lean, mode === 'ski' ? ride.turn : 0, 8, time)
-    dip = near(dip, 0, 5, time)
-    const carve = Math.abs(lean), air = ride.up > 0
-    player.position.set(at.x, Math.max(ground, (front + back) / 2) + ride.up, at.z)
-    player.rotation.set(air ? pitch * 0.6 : pitch, go, air ? 0 : roll * 0.7)
-    body.rotation.z = lean * 0.42 + lie * 1.35
-    body.position.y = lie * 0.35
-    const crouch = mode === 'over' ? 0.05 : Math.min(0.5, 0.18 + ride.v * 0.011) + dip * 0.25, { figure, arm, armLeft, forearm, forearmLeft, leg, legLeft, head, eyes, skis: on } = parts
+    const e = 0.9, fx = Math.sin(go), fz = Math.cos(go), front = mountain.ground(x + fx * e, z + fz * e), behind = mountain.ground(x - fx * e, z - fz * e), right = mountain.ground(x - fz * e, z + fx * e), left = mountain.ground(x + fz * e, z - fx * e)
+    const pitch = Math.atan2(behind - front, 2 * e), carving = mode === 'ski'
+    roll = Math.atan2(left - right, 2 * e)
+    lean = near(lean, carving ? ride.turn : 0, 8, time)
+    if (finger === null || mode !== 'start') drag = near(drag, 0, 9, time)
+    const carve = Math.abs(lean), still = mode === 'start', { figure, arm, armLeft, forearm, forearmLeft, leg, legLeft, head, eyes, skis: on } = parts
+    // At the hotel you see the figure from the front, with the hotel behind it.
+    const aside = still ? drag : 0
+    player.position.set(x - Math.cos(go) * aside, hanging ? seat.y - 2.55 - FEET - leg.position.y * SCALE : still ? ground : Math.max(ground, (front + behind) / 2) + (riding && rope.kind === 'carpet' ? 0.25 : 0), z + Math.sin(go) * aside)
+    player.rotation.set(hanging || still ? 0 : pitch, go, hanging || still ? 0 : roll * 0.7)
+    body.rotation.z = lean * 0.42
+    const crouch = still || riding ? 0.05 : Math.min(0.5, 0.18 + ride.v * 0.011), sit = hanging ? 0.95 : 0, foot = (FEET + leg.position.y * SCALE)
     // The body leans to the front over the feet, which stay flat on the skis.
     figure.rotation.x = crouch * 0.75
-    figure.position.set(0, FEET * Math.cos(crouch * 0.75) - dip * 0.1, -FEET * Math.sin(crouch * 0.75) * 0.55)
-    leg.rotation.x = legLeft.rotation.x = -crouch * 0.75
-    on.position.y = FEET
+    figure.position.set(0, FEET * Math.cos(crouch * 0.75), -FEET * Math.sin(crouch * 0.75) * 0.55)
+    leg.rotation.x = legLeft.rotation.x = -crouch * 0.75 - sit
+    on.rotation.x = -sit * 0.35
+    on.position.set(0, sit ? foot * (1 - Math.cos(sit)) + FEET * Math.cos(sit * 0.35) : FEET, sit ? foot * Math.sin(sit) - FEET * Math.sin(sit * 0.35) : 0)
     head.rotation.set(-crouch * 0.55, lean * -0.3, 0)
-    const push = mode === 'ski' && ride.v < 7 && !fallen && since > 1.3 ? Math.sin(clocks * 7) * 0.5 : 0, joy = mode === 'over' && since > 0.5 ? 1 : 0, up = air ? 0.9 : 0
-    arm.rotation.set(-0.5 - crouch * 0.6 + push - joy * 1.9, 0, -0.5 - carve * 0.3 - up - lie); armLeft.rotation.set(-0.5 - crouch * 0.6 + push - joy * 1.9, 0, 0.5 + carve * 0.3 + up + lie)
-    forearm.rotation.x = forearmLeft.rotation.x = -0.85 - push * 0.5 + joy * 0.6
+    const push = carving && ride.v < 7 ? Math.sin(clocks * 7) * 0.5 : 0, wave = still ? smooth(0.4, 0.8, clocks % 5) * smooth(2.4, 2, clocks % 5) : 0
+    arm.rotation.set(-0.5 - crouch * 0.6 + push - wave * 1.6, 0, -0.5 - carve * 0.3 - wave * 0.5); armLeft.rotation.set(-0.5 - crouch * 0.6 + push, 0, 0.5 + carve * 0.3)
+    forearm.rotation.x = -0.85 - push * 0.5 + wave * (0.5 + 0.3 * Math.sin(clocks * 11)); forearmLeft.rotation.x = -0.85 - push * 0.5
     const blink = Math.max(0, 1 - Math.abs((clocks * 1000 % 3700) - 110) / 90)
-    for (const eye of eyes) eye.scale.y = fallen ? 0.12 : 1 - blink * 0.88
-    player.visible = !ride.safe || mode !== 'ski' || Math.sin(clocks * 36) > -0.4
-    below.position.set(at.x, ground, at.z)
-    below.rotation.set(pitch, go, 0)
-    below.scale.setScalar(Math.max(0.4, 1 - ride.up * 0.2))
-    if (mode === 'ski' && time) {
+    for (const eye of eyes) eye.scale.y = 1 - blink * 0.88
+    player.visible = !(riding && rope.kind === 'cabin')
+    below.visible = !hanging
+    below.position.set(player.position.x, ground, player.position.z)
+    below.rotation.set(still ? 0 : pitch, go, 0)
+    if (carving && time) {
       const deep = Math.abs(ride.x) > ride.half
-      if (!air && ride.v > 5) spray(Math.random() < (deep ? 1 : carve * 1.8) ? (deep ? 4 : 2) : 0, at.x - fx * 0.5, ground, at.z - fz * 0.5, fx * ride.v * 0.45 + fz * lean * 5, fz * ride.v * 0.45 - fx * lean * 5, 2.2)
-      if (fallen && ride.down > 1.1) spray(5, at.x, ground, at.z, fx * 4, fz * 4, 5)
+      if (ride.v > 5) spray(Math.random() < (deep ? 1 : carve * 1.8) ? (deep ? 4 : 2) : 0, x - fx * 0.5, ground, z - fz * 0.5, fx * ride.v * 0.45 + fz * lean * 5, fz * ride.v * 0.45 - fx * lean * 5, 2.2)
       const last = prints[0]
-      if (!last || Math.hypot(last[0] - at.x, last[2] - at.z) > 0.55) print(at.x, ground, at.z, go, air)
+      if (!last || Math.hypot(last[0] - x, last[2] - z) > 0.55) print(x, ground, z, go, false)
     }
     const dots = cloud.geometry.attributes.position
     flakes.forEach((f, i) => { if (f.life > 0) { f.life -= time; f.go.y -= 7 * time; f.at.addScaledVector(f.go, time) } else f.at.y = -1e4; dots.setXYZ(i, f.at.x, f.at.y, f.at.z) })
     dots.needsUpdate = true
 
-    // What's on the slope in front of the skier.
-    for (const thing of ride.things) {
-      const seen = thing.s > ride.s - 14 && thing.s < Math.min(ride.long - 3, ride.s + 190)
-      let object = objects.get(thing)
-      if (!seen) { if (object) { scene.remove(object); objects.delete(thing) } continue }
-      if (!object) { objects.set(thing, object = thingMesh(thing)); stand(object, thing.s, thing.x); object.rotation.x = Math.atan(way.slope(thing.s)) }
-      if (thing.kind === 'skier') {
-        const swing = Math.cos(thing.phase) * thing.wide * 1.1 / thing.pace
-        stand(object, thing.s, thing.x, -swing)
-        object.rotation.x = Math.atan(way.slope(thing.s))
-        object.children[0].rotation.z = swing * 0.8
-        object.visible = thing.s > ride.s - 2.5
-      } else if (thing.kind === 'gate' && thing.passed) object.children[0].scale.y = near(object.children[0].scale.y, 0.55, 9, time)
+    let cx, cy, cz
+    if (still) {
+      const off = Math.max(5.2, 3.1 * innerHeight / free), turn = go + 0.35 + Math.sin(clocks * 0.25) * 0.12
+      cx = x + Math.sin(turn) * off; cz = z + Math.cos(turn) * off; cy = Math.max(mountain.ground(cx, cz) + 0.9, ground + 0.2)
+      to.set(x, ground + 1.3, z)
+    } else {
+      const next = carving || !riding ? way.at(Math.min(ride.long + 25, ride.s + 13), ride.x * 0.55) : { x: x + fx * 30, z: z + fz * 30 }, line = Math.atan2(next.x - x, next.z - z), off = riding ? 9 : 7.4
+      cx = x - Math.sin(line) * off; cz = z - Math.cos(line) * off
+      const floor = mountain.ground(cx, cz)
+      cy = Math.max(floor + 1.5, player.position.y + (riding ? 4.6 : 4.3 + (floor - ground) * 0.55))
+      to.set(next.x, riding ? player.position.y + 1.5 + (rope.top.at(-1)[1] - rope.top[0][1]) / rope.long * 22 : mountain.ground(next.x, next.z) + 0.6, next.z)
     }
-
-    // The camera follows from above, and swings around the skier at the start and the end.
-    const show = mode === 'over' ? smooth(0.6, 2.4, since) : 1 - smooth(0.5, 1.7, since), ahead = way.at(Math.min(ride.long + 25, ride.s + 13), ride.x * 0.55), line = Math.atan2(ahead.x - at.x, ahead.z - at.z), turn = line + show * 2.7, off = 7.4 - show * (mode === 'over' ? 1.6 : 2.8)
-    const cx = at.x - Math.sin(turn) * off, cz = at.z - Math.cos(turn) * off, floor = mountain.ground(cx, cz), cy = Math.max(floor + 1.5, player.position.y + 4.3 - show * 2.8 + (floor - ground) * 0.55)
     if (from.y > 1e8) from.set(cx, cy, cz)
-    const quick = show > 0 && show < 1 ? 14 : 9
+    const quick = riding ? 14 : 9
     from.set(near(from.x, cx, quick, time), near(from.y, cy, quick, time), near(from.z, cz, quick, time))
-    const aim = mountain.ground(ahead.x, ahead.z)
-    to.set(at.x + (ahead.x - at.x) * (1 - show), (player.position.y + (mode === 'over' ? -0.75 : 0.75)) * show + (aim + 0.6) * (1 - show), at.z + (ahead.z - at.z) * (1 - show))
     camera.position.copy(from)
     camera.lookAt(to)
+    up2 = still ? (innerHeight - free) / 2 : near(up2, 0, 5, time)
+    if (Math.abs(up2) > 0.5) camera.setViewOffset(innerWidth, innerHeight, 0, up2, innerWidth, innerHeight); else camera.clearViewOffset()
     if (told && (told -= time) <= 0) { told = 0; news.classList.remove('on') }
     renderer.render(scene, camera)
   }
@@ -427,15 +534,10 @@ window.ski = ({ look = null, team = [], times = {}, who = -1, lang = 'en', night
     draw(Math.min(0.05, time))
   }
   load().then(() => {
-    map = new SkiMap(chart, { onPick: choose, done, bottom: () => card.offsetHeight + 12 })
-    pick = Math.max(0, runs.findIndex(({ name }) => name === 'Vallons'))
-    look2map()
-    map.chosen = pick
-    map.whole()
-    // The other skiers are made one by one while the map is open, so the slope stays smooth.
-    const making = setInterval(() => { const k = others.length; if (k < 6 && mode !== 'ski') others.push(skier(k)); if (k >= 5) clearInterval(making) }, 350)
+    map = new SkiMap(chart, { onPick: pickSlope, done, bottom: () => card.offsetHeight + 12 })
+    start()
     if (!window.still) renderer.setAnimationLoop(frame)
-    else window.game = { draw, begin, choose, finish, pause, map, runs, keys, steer: (v) => { wanted = v }, get ride() { return ride }, get mode() { return mode }, get mountain() { return mountain }, get way() { return way }, renderer }
+    else window.game = { draw, begin, board, start, openMap, pickSlope, stop, pause, map, runs, lifts, keys, steer: (v) => { wanted = v }, take: (id) => { [...ways.querySelectorAll('.chip')].find((one) => one.textContent.includes(id))?.click() }, get ride() { return ride }, get mode() { return mode }, get at() { return at }, get spot() { return spot }, get mountain() { return mountain }, renderer }
   })
   return true
 }
