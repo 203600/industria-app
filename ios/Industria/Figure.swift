@@ -48,11 +48,13 @@ enum Figure {
 struct FigureCard: View {
     let look: String
     let run: () -> Void
+    @Environment(\.tabShown) private var shown
 
     var body: some View {
         VStack(spacing: 4) {
             Text(t("That's you!", "Dat ben jij!", "C'est toi !")).font(.title2.bold())
-            FigureView(start: "show(\(look))")
+            // Behind another tab the figure would keep drawing, so it's only there when you can see it.
+            Group { if shown { FigureView(start: "show(\(look))") } else { Color.clear } }
                 .frame(height: 320)
                 .accessibilityElement()
                 .accessibilityLabel(t("Your 3D figure", "Jouw 3D-figuur", "Ta figurine 3D"))
