@@ -7,6 +7,7 @@ a newer version. You can dismiss that.
 
 | Version | Date | What's new | Android | iPhone |
 | --- | --- | --- | --- | --- |
+| 0.54.2 | 27 December 2026 | Courses without lesson recordings open from Toledo's temporary archive. | [Download](https://github.com/203600/industria-app/raw/67ecdf2457e2/downloads/Industria-Android.apk) |  |
 | 0.54.1 | 27 December 2026 | Saving a course no longer hangs while Toledo's temporary archive is busy. | [Download](https://github.com/203600/industria-app/raw/9cb46671fdb2/downloads/Industria-Android.apk) | [Download](https://github.com/203600/industria-app/raw/a4cc19fede00/downloads/Industria-iPhone.ipa) |
 | 0.54.0 | 27 December 2026 | The app can save the videos of your Toledo courses too. You turn that on in the settings, and they only download by themselves on Wi-Fi. | [Download](https://github.com/203600/industria-app/raw/76c43f6a77f1/downloads/Industria-Android.apk) | [Download](https://github.com/203600/industria-app/raw/6872dfc4ac6d/downloads/Industria-iPhone.ipa) |
 | 0.53.0 | 27 December 2026 | The app saves the files of all your Toledo courses by itself, with as much space as you choose. Videos in your courses play without downloading them first. | [Download](https://github.com/203600/industria-app/raw/f5406ddf057b/downloads/Industria-Android.apk) |  |
