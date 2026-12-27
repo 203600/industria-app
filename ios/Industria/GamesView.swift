@@ -12,7 +12,7 @@ struct GamesView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     Text(t("For Recup, your kot or a break between classes", "Voor in Recup, op kot of tussen de lessen", "Pour Recup, le kot ou entre deux cours")).foregroundStyle(.secondary)
                     // One colour for each kind of game.
-                    group(t("With the praesidium", "Met het praesidium", "Avec le praesidium"), .logoRed, [
+                    group(t("With the praesidium and Recup", "Met het praesidium en Recup", "Avec le praesidium et Recup"), .logoRed, [
                         (.ski, skiName, "figure.skiing.downhill"),
                         (.run, runName, "figure.run"),
                     ])

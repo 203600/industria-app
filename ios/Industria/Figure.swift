@@ -5,7 +5,7 @@ import SwiftSoup
 import SwiftUI
 import WebKit
 
-/// The 3D cartoon figures of the praesidium. Everyone can play with them, with only their first names. Each one is also
+/// The 3D cartoon figures of the praesidium and the team of Fakbar Recup. Everyone can play with them, with only their first names. Each one is also
 /// locked with the full name of its owner, so the app finds the figure of the person who is logged in without a readable
 /// list of names. avatars/seal.mjs makes the file; the Android app has the same in Figure.kt.
 enum Figure {
@@ -48,11 +48,13 @@ enum Figure {
 struct FigureCard: View {
     let look: String
     let run: () -> Void
+    @Environment(\.tabShown) private var shown
 
     var body: some View {
         VStack(spacing: 4) {
             Text(t("That's you!", "Dat ben jij!", "C'est toi !")).font(.title2.bold())
-            FigureView(start: "show(\(look))")
+            // Behind another tab the figure would keep drawing, so it's only there when you can see it.
+            Group { if shown { FigureView(start: "show(\(look))") } else { Color.clear } }
                 .frame(height: 320)
                 .accessibilityElement()
                 .accessibilityLabel(t("Your 3D figure", "Jouw 3D-figuur", "Ta figurine 3D"))

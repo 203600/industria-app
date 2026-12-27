@@ -73,6 +73,11 @@ private struct BottomBar: View {
     }
 }
 
+extension EnvironmentValues {
+    /// False for a tab that stays alive behind the current one.
+    @Entry var tabShown = true
+}
+
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var phase
@@ -94,7 +99,7 @@ struct RootView: View {
             ZStack {
                 // The tabs that were opened stay alive behind the current one, so each keeps its place.
                 ForEach(AppTab.allCases.filter { $0 == tab || ($0 != .games && opened.contains($0)) }, id: \.self) { shown in
-                    screen(shown).opacity(shown == tab ? 1 : 0).allowsHitTesting(shown == tab).accessibilityHidden(shown != tab)
+                    screen(shown).environment(\.tabShown, shown == tab).opacity(shown == tab ? 1 : 0).allowsHitTesting(shown == tab).accessibilityHidden(shown != tab)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
