@@ -7,6 +7,7 @@ a newer version. You can dismiss that.
 
 | Version | Date | What's new | Android | iPhone |
 | --- | --- | --- | --- | --- |
+| 0.53.0 | 27 December 2026 | The app saves the files of all your Toledo courses by itself, with as much space as you choose. Videos in your courses play without downloading them first. | [Download](https://github.com/203600/industria-app/raw/f5406ddf057b/downloads/Industria-Android.apk) |  |
 | 0.52.1 | 27 December 2026 | A button to log in to Toledo's temporary archive again. | [Download](https://github.com/203600/industria-app/raw/36f3ea082e65/downloads/Industria-Android.apk) |  |
 | 0.52.0 | 27 December 2026 | Your files and lesson recordings from Toledo's temporary archive while Toledo is down. What you opened in Toledo also opens without internet, except videos. | [Download](https://github.com/203600/industria-app/raw/ea3f9a42e962/downloads/Industria-Android.apk) |  |
 | 0.51.2 | 27 December 2026 | The 24-hour run: over a few games everyone gets a turn in the relay, and the other runners go around what's in the way. | [Download](https://github.com/203600/industria-app/raw/f99f9de5d558/downloads/Industria-Android.apk) | [Download](https://github.com/203600/industria-app/raw/03fea315e3c5/downloads/Industria-iPhone.ipa) |
