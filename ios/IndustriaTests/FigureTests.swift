@@ -31,7 +31,7 @@ final class FigureTests: XCTestCase {
     func testTheAppHasTheFigures() throws {
         let all = try XCTUnwrap(JSONSerialization.jsonObject(with: Figure.shipped) as? [String: Any])
         XCTAssertEqual(all.count, 46)
-        XCTAssertEqual((all["team"] as? [Any])?.count, 45)
+        XCTAssertEqual((all["team"] as? [Any])?.count, 50)
         for page in ["index", "ski"] { XCTAssertNotNil(Bundle.main.url(forResource: page, withExtension: "html", subdirectory: "figures")) }
     }
 }
