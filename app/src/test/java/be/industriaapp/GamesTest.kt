@@ -180,5 +180,8 @@ class GamesTest {
         assertEquals(listOf(2, 3), PickMode.TEAMS_2.pick(five).values.groupingBy { it }.eachCount().values.sorted())
         assertEquals(five, PickMode.ORDER.pick(five).values.sorted())
         assertEquals(five.toSet(), List(300) { PickMode.ONE.pick(five).keys.single() }.toSet())
+        // Everyone has the same chance, also whoever came first or last.
+        val wins = List(50_000) { PickMode.ONE.pick(five).keys.single() }.groupingBy { it }.eachCount()
+        assertTrue("$wins", wins.values.all { it in 9_300..10_700 })
     }
 }
