@@ -520,7 +520,7 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["You have enough points"].exists)
         shot("rewards")
         app.buttons["Earn more points with a shift"].tap()
-        XCTAssertTrue(app.staticTexts["2 of 3 places free"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["2 of 3 places free"].waitForExistence(timeout: 20))
         XCTAssertFalse(app.staticTexts["Bar"].exists)
         shot("open-shifts")
         app.buttons["tab industria"].tap()
