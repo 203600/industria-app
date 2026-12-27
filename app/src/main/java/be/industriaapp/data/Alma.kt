@@ -40,7 +40,7 @@ object Alma {
     suspend fun day(restaurant: String, day: LocalDate): AlmaDay = loaded[restaurant to day] ?: withContext(Dispatchers.IO) {
         val url = "https://www.alma.be/nl/restaurants/$restaurant?date=$day"
         suspend fun page(waits: List<Int>): Document = try {
-            Jsoup.connect(url).timeout(20_000).get()
+            Jsoup.parse(Kept.page(url) { Jsoup.connect(url).timeout(20_000).get().outerHtml() }, url)
         } catch (e: HttpStatusException) {
             if (e.statusCode != 429) throw e
             delay((waits.firstOrNull() ?: throw SiteBusy()).seconds)

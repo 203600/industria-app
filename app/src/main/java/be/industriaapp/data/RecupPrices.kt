@@ -19,7 +19,7 @@ object RecupPrices {
     private val price = Regex("""€\s*(\d+(?:[.,]\d{1,2})?)""")
 
     suspend fun load(): List<RecupPriceGroup> = withContext(Dispatchers.IO) {
-        parse(Jsoup.connect(RecupList.PRICES).timeout(20_000).get()).ifEmpty { throw IOException("The price list could not be read") }
+        parse(Jsoup.parse(Kept.page(RecupList.PRICES) { Jsoup.connect(RecupList.PRICES).timeout(20_000).get().outerHtml() }, RecupList.PRICES)).ifEmpty { throw IOException("The price list could not be read") }
     }
 
     fun parse(page: Document): List<RecupPriceGroup> {

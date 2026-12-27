@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
+import be.industriaapp.data.Archive
 import be.industriaapp.data.Exam
 import be.industriaapp.data.KuLoket
 import be.industriaapp.data.PrintCredit
@@ -65,6 +66,7 @@ fun opensInApp(url: String): Boolean {
 fun loginFinished(loginUrl: String, address: String) = when (loginUrl) {
     Toledo.LOGIN -> address.startsWith("${Toledo.SITE}/ultra")
     Toledo.PORTAL_LOGIN -> address.startsWith("${Toledo.PORTAL}/portal")
+    Archive.LOGIN -> address.startsWith(Archive.SITE)
     Links.ACCOUNT_LOGIN -> address.startsWith(Links.MY_SIGN_UPS)
     else -> false
 }
@@ -149,6 +151,7 @@ fun InAppWeb(
                                     val check = when (url) {
                                         Toledo.LOGIN -> Toledo.SIGNED_IN_SCRIPT
                                         Toledo.PORTAL_LOGIN -> Toledo.PORTAL_SIGNED_IN_SCRIPT
+                                        Archive.LOGIN -> Archive.SIGNED_IN_SCRIPT
                                         else -> null
                                     }
                                     if (check == null) onClose() else view.evaluateJavascript(check) { if (it == "200") onClose() }

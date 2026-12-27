@@ -229,10 +229,11 @@ class ScreensTest {
         compose.onNodeWithText("Your courses can't be reached right now").assertExists()
         compose.onNodeWithText("Try again").assertExists()
         shot("toledo-down")
+        compose.onNodeWithText("Open my files in the Toledo archive").performClick()
         compose.onNodeWithText("Show my courses and updates").performClick()
         compose.onNodeWithText("Open Toledo's start page").performClick()
         compose.onNodeWithText("Log in with KU Leuven").performClick()
-        assertEquals(listOf(Toledo.PORTAL_LOGIN, Toledo.PORTAL, Toledo.LOGIN), opened)
+        assertEquals(listOf(be.industriaapp.data.Archive.LOGIN, Toledo.PORTAL_LOGIN, Toledo.PORTAL, Toledo.LOGIN), opened)
     }
 
     @Test fun toledoPortal() {
@@ -244,6 +245,30 @@ class ScreensTest {
         compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(hasText("New slides"))
         compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(hasText("Example community"))
         shot("toledo-portal-courses")
+    }
+
+    @Test fun toledoArchive() {
+        val courses = listOf(Course("archive A", "Example course A", "A", false, null), Course("archive B", "Example community", "B", true, null))
+        show(fresh, Tab.TOLEDO, ToledoState(failed = true, down = true, archive = courses))
+        compose.onNodeWithText("Open my files in the Toledo archive").assertDoesNotExist()
+        compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(hasText("Example community"))
+        shot("toledo-archive")
+        compose.onNodeWithText("Example course A").performClick()
+        compose.onNodeWithText("From Toledo's temporary archive", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Grades").assertDoesNotExist()
+        shot("toledo-archive-course")
+    }
+
+    /** What the student opened before is still there without internet. */
+    @Test fun toledoKept() {
+        show(connectedState, Tab.TOLEDO, signedIn.copy(signedIn = false, failed = true, keptAt = Instant.parse("2027-02-08T10:00:00Z")))
+        compose.onNodeWithText("What you opened before is still here", substring = true).assertExists()
+        compose.onNodeWithText("Try again").assertExists()
+        shot("toledo-kept")
+        compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(hasText("Example course A") and hasClickAction())
+        compose.onNode(hasText("Example course A") and hasClickAction()).performClick()
+        compose.onNodeWithText("Kept on your phone", substring = true).assertIsDisplayed()
+        shot("toledo-kept-course")
     }
 
     private val signedIn = ToledoState(

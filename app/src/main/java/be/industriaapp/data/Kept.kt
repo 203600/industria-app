@@ -1,0 +1,95 @@
+package be.industriaapp.data
+
+import java.io.File
+import java.io.IOException
+import java.security.MessageDigest
+import java.time.Instant
+
+/**
+ * What the student opened, kept in the app's own storage so that it also opens without internet or while a site
+ * is down. Videos are too large for this.
+ */
+class Kept(private val folder: File, private val limit: Long = LIMIT) {
+    private val texts = File(folder, "texts")
+    private val files = File(folder, "files")
+
+    fun text(url: String): String? = File(texts, name(url)).takeIf { it.exists() }?.readText()
+
+    /** When the text of [url] was last read from the site. */
+    fun date(url: String): Instant? = File(texts, name(url)).takeIf { it.exists() }?.let { Instant.ofEpochMilli(it.lastModified()) }
+
+    /** Without room on the phone, the app works on without keeping it. */
+    fun keep(url: String, text: String) {
+        texts.mkdirs()
+        // A file that's only half written would replace a good one.
+        val part = try {
+            File.createTempFile("text", ".part", texts)
+        } catch (_: IOException) {
+            return
+        }
+        val written = try {
+            part.writeText(text)
+            true
+        } catch (_: IOException) {
+            false
+        }
+        if (!written || !part.renameTo(File(texts, name(url)))) part.delete()
+    }
+
+    /** The file that was downloaded from [url]. */
+    fun file(url: String): File? = File(files, name(url)).listFiles()?.firstOrNull { !it.name.endsWith(".part") }?.also { it.parentFile?.setLastModified(System.currentTimeMillis()) }
+
+    /** Moves a downloaded [file] here. Videos stay where they are. */
+    fun keep(url: String, file: File): File {
+        if (isVideo(file.name) || file.length() > limit / 4) return file
+        val place = File(files, name(url))
+        place.mkdirs()
+        val part = File(place, "${file.name}.part")
+        try {
+            file.copyTo(part, overwrite = true)
+        } catch (_: IOException) {
+            part.delete()
+            return file
+        }
+        place.listFiles()?.filter { it != part }?.forEach { it.delete() }
+        val target = File(place, file.name)
+        if (!part.renameTo(target)) return file
+        file.delete()
+        place.setLastModified(System.currentTimeMillis())
+        makeRoom(place)
+        return target
+    }
+
+    /** The files that weren't opened for the longest time go first. */
+    private fun makeRoom(newest: File) {
+        var size = size()
+        for (old in files.listFiles().orEmpty().filter { it != newest }.sortedBy { it.lastModified() }) {
+            if (size <= limit) return
+            size -= old.walk().filter { it.isFile }.sumOf { it.length() }
+            old.deleteRecursively()
+        }
+    }
+
+    fun size(): Long = folder.walk().filter { it.isFile }.sumOf { it.length() }
+
+    fun clear() = folder.deleteRecursively()
+
+    companion object {
+        private const val LIMIT = 2_000_000_000L
+        private val videos = setOf("mp4", "m4v", "mov", "avi", "mkv", "webm", "wmv", "flv", "mpg", "mpeg", "3gp", "ogv")
+
+        /** For pages that anyone can read. Set when the app starts. */
+        @Volatile var public: Kept? = null
+
+        fun isVideo(name: String) = name.substringAfterLast('.', "").lowercase() in videos
+
+        private fun name(url: String) = MessageDigest.getInstance("SHA-256").digest(url.toByteArray()).joinToString("") { "%02x".format(it) }.take(40)
+
+        /** The page at [url] as [load] reads it, or as it was the last time when that fails. */
+        inline fun page(url: String, load: () -> String): String = try {
+            load().also { public?.keep(url, it) }
+        } catch (e: IOException) {
+            public?.text(url) ?: throw e
+        }
+    }
+}

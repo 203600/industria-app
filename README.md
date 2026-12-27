@@ -18,7 +18,9 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 
 **Your studies**
 
-- Open your Toledo courses, files, announcements, deadlines and grades.
+- Open your Toledo courses, files, announcements, deadlines and grades. What you opened before also opens without
+  internet or while Toledo is down, except videos (Android for now).
+- While Blackboard is down, open your files and lesson recordings from KU Leuven's temporary Toledo archive (Android for now).
 - See what's new in all your courses in one list, and get a notification when something is added.
 - See your classes, deadlines, exams, shifts and activities in one agenda, and add your own plans.
 - Count down to your next exam. The app gets your exams from KU Loket, or you add them yourself.
@@ -320,7 +322,9 @@ A short tour shows you around the first time. You can skip it.
 
 **My courses can't be reached.** Sometimes the part of Toledo with the courses is down, while its start page still works.
 You then still see the names of your courses and what's new. If not, tap **Show my courses and updates** in
-the **Toledo** tab and log in. Opening a course or file works again when Toledo is back.
+the **Toledo** tab and log in. On Android, you can also tap **Open my files in the Toledo archive**. KU Leuven made that
+archive for as long as Blackboard is down. It has the files and lesson recordings of your courses, up to 4 weeks old. It's slow
+when many students use it, so only open what you need now.
 
 **My courses or timetable are gone.** KU Leuven logs you out after a while. Log in again in the **Toledo** tab.
 
@@ -360,7 +364,11 @@ GitHub account for that.
 **What stays on your phone**
 
 - The app keeps your logins, timetable, exams, deadlines, sign-ups, shifts, membership, print credit, own agenda items,
-  songs, game scores, chosen game figure and settings on your phone. It doesn't keep your grades.
+  songs, game scores, chosen game figure and settings on your phone.
+- **On Android**, the app also keeps what you open in Toledo: courses, announcements, grades and files, but not videos. They
+  open again without internet. It keeps at most 2 GB and removes the files you haven't opened for the longest time first.
+  Logging out of Toledo deletes all of this.
+- **On iPhone**, the app doesn't keep your grades, and removes Toledo files after a day.
 - For notifications about Toledo, the app keeps the numbers of the updates you already had, not their text. If you turn
   these notifications on, the app also checks Toledo about once an hour while it's closed.
 - There is no server behind the app, and there are no ads or trackers. The makers don't receive any of this.
@@ -371,7 +379,7 @@ GitHub account for that.
 **Erasing your data**
 
 - **Everything:** tap the gear icon on **Home**, scroll down to **Your data** and tap **Erase all my data**.
-- Logging out of Toledo leaves your timetable, exams and print credit on your phone.
+- Logging out of Toledo deletes your courses, grades and Toledo files, but leaves your timetable, exams and print credit on your phone.
 - Removing the app also removes its data. On iPhone, delete old backups too if you want everything gone. The app's own
   settings can't reach those.
 

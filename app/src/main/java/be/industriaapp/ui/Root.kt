@@ -44,6 +44,7 @@ import be.industriaapp.StartPage
 import be.industriaapp.TimetableImportState
 import be.industriaapp.ToledoModel
 import be.industriaapp.ToledoState
+import be.industriaapp.data.Archive
 import be.industriaapp.data.Attachment
 import be.industriaapp.data.CalendarSource
 import be.industriaapp.data.Course
@@ -61,6 +62,7 @@ import be.industriaapp.data.PoepenGame
 import be.industriaapp.data.Song
 import be.industriaapp.data.Songs
 import be.industriaapp.data.WiezenGame
+import be.industriaapp.data.Toledo
 import be.industriaapp.t
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
@@ -126,6 +128,10 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
                 Actions.file(context, toledo.download(url, name))
             } catch (e: CancellationException) {
                 throw e
+            } catch (_: NotSignedIn) {
+                tell(t("Log in and open the file again", "Log in en open het bestand opnieuw", "Connecte-toi et rouvre le fichier"))
+                page = if (Archive.isFile(url)) Archive.LOGIN else Toledo.LOGIN
+                true
             } catch (_: Exception) {
                 tell(t("Couldn't download ${name ?: "this file"}", "Kon ${name ?: "dit bestand"} niet downloaden", "Impossible de télécharger ${name ?: "this file"}"))
                 true
@@ -179,16 +185,16 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
                     url.startsWith("tel:") -> check(Actions.dial(context, url.removePrefix("tel:")))
                 }
             },
-            openFile = { course, content, file -> download(toledo.api.attachmentUrl(course, content, file.id), file.name) },
+            openFile = { course, content, file -> download(if (Archive.has(course)) file.id else toledo.api.attachmentUrl(course, content, file.id), file.name) },
         )
     }
     val source = remember(toledo) {
         object : CourseSource {
-            override suspend fun contents(courseId: String, folder: String?) = toledo.api.contents(courseId, folder)
-            override suspend fun attachments(courseId: String, contentId: String) = toledo.api.attachments(courseId, contentId)
-            override suspend fun announcements(course: Course) = toledo.api.announcements(course)
+            override suspend fun contents(courseId: String, folder: String?) = if (Archive.has(courseId)) toledo.archive.contents(courseId, folder) else toledo.read { contents(courseId, folder) }
+            override suspend fun attachments(courseId: String, contentId: String) = if (Archive.has(courseId)) toledo.archive.attachments(courseId, contentId) else toledo.read { attachments(courseId, contentId) }
+            override suspend fun announcements(course: Course) = toledo.read { announcements(course) }
             override suspend fun grades(courseId: String) =
-                toledo.api.grades(courseId, toledo.state.value.userId ?: throw NotSignedIn())
+                (toledo.state.value.userId ?: throw NotSignedIn()).let { toledo.read { grades(courseId, it) } }
         }
     }
 
@@ -197,14 +203,14 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
         state.copy(calendar = (state.calendar.filter { it.source != CalendarSource.TOLEDO } + toledoState.calendar).sortedBy { it.start })
     }
     val colors = remember(toledoState.courses, toledoState.portal, state.calendar) {
-        CourseColors(toledoState.courses.ifEmpty { toledoState.portal?.courses.orEmpty() }.sortedBy { it.id }.map { it.name }, state.calendar.filter { !it.allDay }.map { it.title })
+        CourseColors(toledoState.courses.ifEmpty { toledoState.archived }.ifEmpty { toledoState.portal?.courses.orEmpty() }.sortedBy { it.id }.map { it.name }, state.calendar.filter { !it.allDay }.map { it.title })
     }
     CompositionLocalProvider(LocalCourseColors provides colors) {
         IndustriaScaffold(combined, toledoState, source, actions, model.pages::page, RecupList::recent, model::messageShown, start = start, crew = model.crew, onStarted = { model.start.value = null })
     }
 
     LaunchedEffect(toledoState.calendar) { model.syncPlan() }
-    LaunchedEffect(toledoState.userId) {
+    LaunchedEffect(toledoState.signedIn) {
         if (toledoState.signedIn) {
             model.importTimetable()
             model.importExams()
@@ -365,13 +371,13 @@ fun IndustriaScaffold(
                     onConnect = { tab = Tab.TOLEDO }, onSettings = { agendaSettings = true }, show = agendaDay, onShown = { agendaDay = null },
                 )
                 Tab.TOLEDO -> {
-                    val course = toledo.courses.find { it.id == toledoPage }
+                    val course = (toledo.courses + toledo.archive.orEmpty()).find { it.id == toledoPage }
                     when {
                         toledoPage == ALMA -> AlmaScreen(state.today, state.settings, actions.changeSettings, onBack = { toledoPage = null })
                         toledoPage == LIBRARIES -> LibrariesScreen(state, actions, onBack = { toledoPage = null })
                         toledoPage == PRINT -> PrintScreen(state, actions, onBack = { toledoPage = null })
                         toledoPage == EXAMS -> ExamsScreen(state, actions, onPersonal = { openPersonal = it }, onAdd = { addExam = true }, onBack = { toledoPage = null })
-                        course != null -> key(course.id) { CourseScreen(course, source, actions, onBack = { toledoPage = null }) }
+                        course != null -> key(course.id) { CourseScreen(course, source, actions, toledo.keptAt.takeIf { toledo.offline }, onBack = { toledoPage = null }) }
                         else -> ToledoScreen(state, toledo, actions, onCourse = { toledoPage = it }, onAlma = { toledoPage = ALMA }, onLibraries = { toledoPage = LIBRARIES }, onPrint = { toledoPage = PRINT }, onExams = { toledoPage = EXAMS })
                     }
                 }
@@ -432,7 +438,7 @@ private fun findables(
     ).map { (page, name) -> Findable(name, Tab.GAMES.label, "spelletjes games jeux dobbelstenen kaarten bordspel 4 op een rij schaak" + when (page) { POEPEN -> " poepen"; SKI -> " ski skiën skier pistes sneeuw"; else -> "" }) { onGame(page) } }
     val exams = state.exams.map { Findable(it.title, t("Exam", "Examen", "Examen") + ", " + it.day.relative(state.today), it.location.orEmpty()) { onDay(it.day) } }
     val events = state.upcoming.map { Findable(it.title, listOfNotNull(it.dateText(), it.location).joinToString(", "), "$industria ${it.description}") { onEvent(it.id) } }
-    val courses = toledo.courses.map { Findable(it.name, "Toledo", it.code) { onToledo(it.id) } }
+    val courses = toledo.courses.ifEmpty { toledo.archived }.map { Findable(it.name, "Toledo", it.code) { onToledo(it.id) } }
     val news = toledo.news.map { item -> Findable(item.title, item.course) { toledo.courses.find { it.name == item.course }?.let { onToledo(it.id) } ?: onTab(Tab.TOLEDO) } }
     val updates = toledo.updates.map { Findable(it.title, it.course) { toledo.course(it)?.let { course -> onToledo(course.id) } ?: onTab(Tab.TOLEDO) } }
     // Every class once, on its next day.

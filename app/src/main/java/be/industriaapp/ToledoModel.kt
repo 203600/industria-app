@@ -5,8 +5,10 @@ import android.webkit.CookieManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import be.industriaapp.data.Announcement
+import be.industriaapp.data.Archive
 import be.industriaapp.data.CalendarEntry
 import be.industriaapp.data.Course
+import be.industriaapp.data.Kept
 import be.industriaapp.data.NotSignedIn
 import be.industriaapp.data.Portal
 import be.industriaapp.data.Store
@@ -23,11 +25,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
+import java.io.IOException
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
 data class ToledoState(
-    /** Null until the student has logged in on this phone. */
+    /** Null until the student has logged in on this phone. Without a login now, the rest is what was kept. */
     val userId: String? = null,
     val courses: List<Course> = emptyList(),
     val news: List<Announcement> = emptyList(),
@@ -42,8 +45,21 @@ data class ToledoState(
     val portal: Portal? = null,
     /** The app should try to log in to the start page out of sight, see PortalImport. */
     val portalLogin: Boolean = false,
+    /** Toledo accepted the login since the app started. */
+    val signedIn: Boolean = userId != null,
+    /** When Toledo last answered, for what was kept. */
+    val keptAt: Instant? = null,
+    /** From KU Leuven's temporary archive. Null when the student isn't logged in there. */
+    val archive: List<Course>? = null,
 ) {
-    val signedIn get() = userId != null
+    /** There are courses to show, maybe from an earlier time. */
+    val known get() = userId != null
+
+    /** Toledo can't be read now, so this shows what was kept on the phone. */
+    val offline get() = known && (!signedIn || failed)
+
+    /** The archive has older files, so it's only for when Toledo can't be read. */
+    val archived get() = if (signedIn && !failed) emptyList() else archive.orEmpty()
 
     /** Without the announcements that [news] already has, with their text. */
     val updates: List<ToledoUpdate> get() {
@@ -52,23 +68,69 @@ data class ToledoState(
     }
 
     /** The course that [update] is about, when Blackboard gave the courses. */
-    fun course(update: ToledoUpdate) = courses.find { it.code == update.courseCode } ?: courses.find { it.name == update.course }
+    fun course(update: ToledoUpdate) = courses.find { it.code == update.courseCode } ?: courses.find { it.name == update.course } ?: archived.find { it.code == update.courseCode || it.name == update.course }
 }
 
-/** The student's Toledo data. It stays in memory, except for deadlines and for course files the student opens. */
+/** The student's Toledo data. What Toledo answered and the files the student opened stay on the phone until they log out, except videos. */
 class ToledoModel(application: Application) : AndroidViewModel(application) {
     private val cookies get() = CookieManager.getInstance()
     private val prefs = application.getSharedPreferences("toledo", 0)
     private val store = Store(application)
     private val folder = File(application.cacheDir, "downloads")
-    val api = Toledo({ cookies.getCookie(it) })
+    private val kept = Kept(File(application.filesDir, "toledo"))
+    val api = Toledo({ cookies.getCookie(it) }, kept = kept)
+    val archive = Archive({ cookies.getCookie(it) }, kept)
+    private val saved = Toledo({ null }, kept = kept, offline = true)
 
     private val mutable = MutableStateFlow(ToledoState())
     val state = mutable.asStateFlow()
 
     init {
         folder.listFiles()?.filter { it.lastModified() < System.currentTimeMillis() - 24 * 3600_000 }?.forEach { it.delete() }
-        if (prefs.getBoolean("used", false)) refresh()
+        if (prefs.getBoolean("used", false)) viewModelScope.launch {
+            showSaved()
+            refresh()
+        }
+    }
+
+    private suspend fun loadArchive() {
+        val courses = try {
+            archive.courses()
+        } catch (_: NotSignedIn) {
+            null
+        } catch (_: IOException) {
+            return
+        }
+        if (courses != null) prefs.edit().putBoolean("used", true).apply()
+        mutable.update { it.copy(archive = courses) }
+    }
+
+    /** What was kept, until Toledo answers. */
+    private suspend fun showSaved() {
+        val portal = quietly { saved.portal() }
+        val userId = quietly { saved.userId() }
+        val courses = userId?.let { quietly { saved.courses(it) } }
+        val news = courses.orEmpty().take(NEWS_COURSES).mapNotNull { quietly { saved.announcements(it, NEWS_EACH) } }
+        mutable.update {
+            it.copy(
+                // The number of unread emails changes all the time.
+                portal = portal?.copy(unreadMail = null), userId = userId.takeIf { courses != null }, courses = courses.orEmpty(),
+                news = latest(news), calendar = store.deadlines, signedIn = false, keptAt = saved.keptAt,
+            )
+        }
+    }
+
+    private fun latest(news: List<List<Announcement>>) = news.flatten().sortedByDescending { it.posted ?: Instant.EPOCH }.take(20)
+
+    /** Reads Toledo, or what was kept when that isn't possible. While Toledo is down, what was kept comes first, because it can take long to fail. */
+    suspend fun <T> read(block: suspend Toledo.() -> T): T {
+        if (!state.value.offline) return try {
+            api.block()
+        } catch (e: IOException) {
+            if (e is NotSignedIn) mutable.update { it.copy(signedIn = false, expired = true) }
+            quietly { saved.block() } ?: throw e
+        }
+        return quietly { saved.block() } ?: api.block()
     }
 
     private var triedPortalLogin = false
@@ -107,32 +169,36 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
             try {
                 val userId = api.userId()
                 prefs.edit().putBoolean("used", true).apply()
+                // Someone else logged in on this phone.
+                if (state.value.userId.let { it != null && it != userId }) kept.clear()
                 val courses = api.courses(userId)
-                mutable.update { it.copy(userId = userId, courses = courses, expired = false) }
+                mutable.update { it.copy(userId = userId, courses = courses, expired = false, signedIn = true, keptAt = Instant.now()) }
                 coroutineScope {
                     val calendar = async { quietly { api.calendar(Instant.now().minus(1, ChronoUnit.DAYS)) } }
-                    val news = courses.take(NEWS_COURSES).map { async { quietly { api.announcements(it, 5) } } }
-                    val allNews = news.awaitAll().filterNotNull().flatten().sortedByDescending { it.posted ?: Instant.EPOCH }
+                    val news = courses.take(NEWS_COURSES).map { async { quietly { api.announcements(it, NEWS_EACH) } } }
+                    val allNews = latest(news.awaitAll().filterNotNull())
                     calendar.await()?.let { store.deadlines = it }
-                    mutable.update { it.copy(news = allNews.take(20), calendar = calendar.await() ?: it.calendar) }
+                    mutable.update { it.copy(news = allNews, calendar = calendar.await() ?: it.calendar) }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: NotSignedIn) {
-                mutable.update { ToledoState(expired = prefs.getBoolean("used", false), portal = it.portal) }
+                mutable.update { it.copy(expired = prefs.getBoolean("used", false), signedIn = false) }
             } catch (e: Exception) {
                 mutable.update { it.copy(failed = true, down = (e as? ToledoRefused)?.down == true) }
+                loadArchive()
             }
             mutable.update { it.copy(loading = false) }
         }
     }
 
-    suspend fun download(url: String, name: String?): File = api.download(url, folder, name)
+    suspend fun download(url: String, name: String?): File = read { download(url, folder, name) }
 
     fun logOut() {
-        clearCookies(Toledo.SITE, Toledo.PORTAL, Toledo.PORTAL_LOGIN, "https://www.kuleuven.be", "https://idp.kuleuven.be/idp/")
+        clearCookies(Toledo.SITE, Archive.SITE, Toledo.PORTAL, Toledo.PORTAL_LOGIN, "https://www.kuleuven.be", "https://idp.kuleuven.be/idp/")
         prefs.edit().clear().apply()
         folder.deleteRecursively()
+        kept.clear()
         store.deadlines = emptyList()
         store.toledoKnown = null
         triedPortalLogin = false
@@ -150,6 +216,7 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
 
     private companion object {
         const val NEWS_COURSES = 8
+        const val NEWS_EACH = 5
     }
 }
 

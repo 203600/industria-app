@@ -1,0 +1,127 @@
+package be.industriaapp.data
+
+import be.industriaapp.t
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
+import org.jsoup.nodes.Element
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLDecoder
+import java.time.Duration
+import java.time.Instant
+
+/**
+ * KU Leuven's temporary archive with the files of all courses, for as long as Blackboard is offline. It's a site
+ * without an API, so this reads its pages, with the login that the student did there. [cookies] gives the login
+ * cookies. Archive.swift reads the pages the same way.
+ */
+class Archive(private val cookies: (String) -> String?, private val kept: Kept, private val base: String = SITE) {
+    suspend fun courses(): List<Course> = courses(page("$base/"))
+
+    suspend fun contents(courseId: String, folder: String?): List<ContentItem> = contents(coursePage(courseId), folder)
+
+    suspend fun attachments(courseId: String, contentId: String): List<Attachment> = attachments(coursePage(courseId), contentId)
+
+    private suspend fun coursePage(courseId: String) = page(url(courseId, base))
+
+    /** The site has a hard time, so a page is only read again after an hour. */
+    private suspend fun page(url: String): Document = withContext(Dispatchers.IO) {
+        val recent = kept.date(url)?.let { Duration.between(it, Instant.now()) < Duration.ofHours(1) } == true
+        val html = kept.text(url).takeIf { recent } ?: try {
+            load(url).also { kept.keep(url, it) }
+        } catch (e: IOException) {
+            kept.text(url) ?: throw e
+        }
+        Jsoup.parse(html, url)
+    }
+
+    private fun load(url: String): String {
+        val connection = URL(url).openConnection() as HttpURLConnection
+        connection.connectTimeout = 30_000
+        connection.readTimeout = 90_000
+        connection.instanceFollowRedirects = false
+        cookies(url)?.let { connection.setRequestProperty("Cookie", it) }
+        try {
+            when (val code = connection.responseCode) {
+                200 -> Unit
+                // On to the login.
+                in 300..399, 401, 403 -> throw NotSignedIn()
+                429, in 500..599 -> throw SiteBusy()
+                else -> throw IOException("The archive answered $code")
+            }
+            val html = connection.inputStream.bufferedReader().use { it.readText() }
+            val page = Jsoup.parse(html)
+            if (page.selectFirst(".portal-course-list") == null) throw NotSignedIn()
+            // It's still collecting the files of this course.
+            if (url != "$base/" && page.selectFirst(".portal-tabpanel") == null) throw SiteBusy()
+            return html
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    companion object {
+        const val SITE = "https://lms-backup.icts.kuleuven.be"
+        /** Sends the student to KU Leuven's login page if needed, and back here afterwards. */
+        const val LOGIN = "$SITE/"
+        /** Gives 200 when the page in the app shows the student's courses. */
+        const val SIGNED_IN_SCRIPT = "(function(){return document.querySelector('.portal-course-list')?200:0})()"
+        private const val ID = "archive "
+        private const val RECORDINGS = "recordings"
+
+        /** The courses in the archive have other numbers than in Toledo itself, so that both can be in the app. */
+        fun has(courseId: String) = courseId.startsWith(ID)
+
+        fun url(courseId: String, base: String = SITE) = "$base/courses/${courseId.removePrefix(ID)}"
+
+        fun isFile(url: String) = url.startsWith("$SITE/courses/") && "/files/" in url
+
+        fun courses(page: Document): List<Course> = page.select(".portal-course").mapNotNull { row ->
+            val code = row.selectFirst(".portal-course-id")?.text() ?: return@mapNotNull null
+            // Communities have a K where courses have a B.
+            Course(ID + code, row.selectFirst(".portal-course-name a")?.text() ?: return@mapNotNull null, code, community = code.split('-').contains("K"), lastOpened = null)
+        }.sortedBy { it.community }
+
+        private fun Element.sections() = select("> details.portal-section, > li > details.portal-section")
+        /** The folder or item at the place [id], starting from the top of the course. */
+        private fun Element.inside(id: String): Element? = id.split('.').fold(this as Element?) { section, i ->
+            section?.let { if (it === this) it else it.selectFirst("> ul.portal-tree") }?.sections()?.getOrNull(i.toInt())
+        }
+        private fun Element.files() = select("> ul.portal-file-list > li.portal-file")
+        private fun Element.title() = selectFirst("> summary")?.children()?.firstOrNull { it.tagName().matches(Regex("h\\d")) }?.text() ?: "Untitled"
+
+        private fun materials(page: Document) = page.selectFirst("#panel-course-materials > .portal-tree")
+
+        /** The id of an item is its place, such as "0.2" for the third item in the first folder. */
+        fun contents(page: Document, folder: String?): List<ContentItem> {
+            if (folder == RECORDINGS) return recordings(page)
+            val root = materials(page)
+            val place = if (folder == null) root else root?.inside(folder)
+            val sections = (if (folder == null) root?.sections() else place?.select("> ul.portal-tree")?.first()?.sections()).orEmpty()
+            val items = sections.mapIndexed { i, section ->
+                val hasMore = section.selectFirst("> ul.portal-tree > li") != null
+                ContentItem(listOfNotNull(folder, i).joinToString("."), section.title(), "", if (hasMore) ContentKind.FOLDER else ContentKind.DOCUMENT, null)
+            }
+            // A folder with files of its own next to other folders.
+            val own = if (folder != null && place?.files()?.isNotEmpty() == true) listOf(ContentItem(folder, place.title(), "", ContentKind.FILE, null)) else emptyList()
+            val videos = if (folder == null && recordings(page).isNotEmpty()) listOf(ContentItem(RECORDINGS, t("Lesson recordings", "Lesopnames", "Enregistrements des cours"), "", ContentKind.FOLDER, null)) else emptyList()
+            return own + items + videos
+        }
+
+        fun attachments(page: Document, contentId: String): List<Attachment> =
+            materials(page)?.inside(contentId)?.files().orEmpty().mapNotNull { file ->
+                val link = file.selectFirst("a[href*=/files/]:not([href$=/view])") ?: return@mapNotNull null
+                Attachment(link.absUrl("href"), file.selectFirst("> span")?.ownText()?.trim()?.ifEmpty { null } ?: "File", null)
+            }
+
+        private fun recordings(page: Document) = page.select("#panel-kaltura .portal-section").flatMap { section ->
+            section.select("a[href^=https://]").map { link ->
+                val name = runCatching { URLDecoder.decode(link.text(), "UTF-8") }.getOrDefault(link.text())
+                ContentItem(link.attr("href"), name, "<p>${org.jsoup.nodes.Entities.escape(section.title())}</p>", ContentKind.LINK, link.attr("href"))
+            }
+        }
+    }
+}

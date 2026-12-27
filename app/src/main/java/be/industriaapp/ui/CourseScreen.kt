@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import be.industriaapp.data.Announcement
+import be.industriaapp.data.Archive
 import be.industriaapp.data.Attachment
 import be.industriaapp.data.ContentItem
 import be.industriaapp.data.ContentKind
@@ -102,7 +103,7 @@ fun <T> Loaded(vararg keys: Any?, load: suspend () -> T, content: @Composable (T
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CourseScreen(course: Course, source: CourseSource, actions: UiActions, onBack: () -> Unit) {
+fun CourseScreen(course: Course, source: CourseSource, actions: UiActions, keptAt: java.time.Instant? = null, onBack: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     // Ids and names of the open folders, outermost first.
     var path by rememberSaveable { mutableStateOf(emptyList<List<String>>()) }
@@ -129,11 +130,20 @@ fun CourseScreen(course: Course, source: CourseSource, actions: UiActions, onBac
             }
         }
         }
-        PrimaryTabRow(tab, containerColor = MaterialTheme.colorScheme.background) {
+        // The archive only has files.
+        val archive = Archive.has(course.id)
+        if (archive) Text(
+            t("From Toledo's temporary archive. The files can be up to 4 weeks old.", "Uit het tijdelijke archief van Toledo. De bestanden kunnen tot 4 weken oud zijn.", "Des archives temporaires de Toledo. Les fichiers peuvent dater de 4 semaines."),
+            Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+        ) else PrimaryTabRow(tab, containerColor = MaterialTheme.colorScheme.background) {
             listOf(t("Content", "Inhoud", "Contenu"), t("News", "Nieuws", "Annonces"), t("Grades", "Punten", "Notes")).forEachIndexed { i, label ->
                 Tab(tab == i, { tab = i }, text = { Text(label) })
             }
         }
+        if (keptAt != null && !archive) Text(
+            t("Kept on your phone on ${keptAt.day()}", "Op je telefoon bewaard op ${keptAt.day()}", "Gardé sur ton téléphone le ${keptAt.day()}"),
+            Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+        )
         when (tab) {
             0 -> Loaded(course.id, path, load = { source.contents(course.id, path.lastOrNull()?.first()) }) { items ->
                 CourseList(items, t("This folder is empty.", "Deze map is leeg.", "Ce dossier est vide.")) { item ->
@@ -169,7 +179,7 @@ private fun ContentCard(course: Course, item: ContentItem, folder: String?, sour
     val hasBody = item.html.isNotBlank()
     // The text of an Ultra page is stored inside the page.
     val isBody = item.title == PAGE_BODY
-    val page = Toledo.pageUrl(course.id, folder?.takeIf { isBody } ?: item.id)
+    val page = if (Archive.has(course.id)) Archive.url(course.id) else Toledo.pageUrl(course.id, folder?.takeIf { isBody } ?: item.id)
     val expands = item.kind == ContentKind.DOCUMENT || item.kind == ContentKind.FILE
     var open by rememberSaveable(item.id) { mutableStateOf(isBody) }
     val onClick = {
