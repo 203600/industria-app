@@ -7,6 +7,7 @@ a newer version. You can dismiss that.
 
 | Version | Date | What's new | Android | iPhone |
 | --- | --- | --- | --- | --- |
+| 0.51.2 | 27 December 2026 | The 24-hour run: over a few games everyone gets a turn in the relay, and the other runners go around what's in the way. | [Download](https://github.com/203600/industria-app/raw/f99f9de5d558/downloads/Industria-Android.apk) |  |
 | 0.51.1 | 27 December 2026 | The Fakbar Recup team wears the shirt of Recup. | [Download](https://github.com/203600/industria-app/raw/2896ead5575e/downloads/Industria-Android.apk) | [Download](https://github.com/203600/industria-app/raw/bc0f97b1a87f/downloads/Industria-iPhone.ipa) |
 | 0.51.0 | 27 December 2026 | The rest of the Fakbar Recup team has a 3D figure too, to play with in Praesidium Run and Les Sybelles. | [Download](https://github.com/203600/industria-app/raw/c4d55d53f631/downloads/Industria-Android.apk) |  |
 | 0.50.2 | 27 December 2026 | The games are small icons now, with one colour for each kind of game. | [Download](https://github.com/203600/industria-app/raw/09201e7b1eed/downloads/Industria-Android.apk) | [Download](https://github.com/203600/industria-app/raw/e800baffd108/downloads/Industria-iPhone.ipa) |
