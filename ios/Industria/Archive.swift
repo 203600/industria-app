@@ -16,6 +16,7 @@ struct Archive {
     static let login = site + "/"
     /// Gives 200 when the page in the app shows the student's courses.
     static let signedInScript = "(function(){return document.querySelector('.portal-course-list')?200:0})()"
+    private static let playerPage = "https://cdnapisec.kaltura.com/p/2375821/embedPlaykitJs/uiconf_id/50977782?iframeembed=true&entry_id="
     private static let prefix = "archive "
     private static let recordingsId = "recordings"
 
@@ -145,11 +146,18 @@ struct Archive {
         try recordings(page).isEmpty ? [] : [ContentItem(id: recordingsId, title: t("Lesson recordings", "Lesopnames", "Enregistrements des cours"), html: "", kind: .folder, url: nil)]
     }
 
+    /// The links to recordings go to a site that doesn't exist. The archive itself shows this player instead.
+    private static func player(_ link: Element) throws -> String {
+        let href = try link.attr("href"), entry = try link.attr("data-kaltura-entry-id")
+        let id = entry.isEmpty ? href.components(separatedBy: "/media/t/").dropFirst().first ?? "" : entry
+        return id.range(of: #"^\w+$"#, options: .regularExpression) == nil ? href : playerPage + id
+    }
+
     private static func recordings(_ page: Document) throws -> [ContentItem] {
         try (recordingTree(page)?.select(".portal-section").array() ?? []).flatMap { section -> [ContentItem] in
             try section.select("a").array().compactMap { link -> ContentItem? in
-                let url = try link.attr("href"), name = try link.text()
-                guard url.hasPrefix("https://") else { return nil }
+                guard try link.attr("href").hasPrefix("https://") else { return nil }
+                let url = try player(link), name = try link.text()
                 return ContentItem(id: url, title: name.replacingOccurrences(of: "+", with: " ").removingPercentEncoding ?? name,
                                    html: "<p>\(section.heading.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;"))</p>", kind: .link, url: url)
             }

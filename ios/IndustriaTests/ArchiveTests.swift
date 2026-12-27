@@ -50,7 +50,7 @@ final class ArchiveTests: XCTestCase {
         XCTAssertEqual(try Archive.attachments(html, top[1].id), [])
         let recording = try XCTUnwrap(Archive.contents(html, folder: top[2].id).first)
         XCTAssertEqual(recording.title, "First lecture (07:49)")
-        XCTAssertEqual(recording.url, "https://kaltura.kuleuven.be/media/t/1_example")
+        XCTAssertEqual(recording.url, "https://cdnapisec.kaltura.com/p/2375821/embedPlaykitJs/uiconf_id/50977782?iframeembed=true&entry_id=1_example")
         XCTAssertTrue(recording.html.contains("Lectures / Week 1"))
     }
 
