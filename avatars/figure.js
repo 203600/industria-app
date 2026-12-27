@@ -318,6 +318,20 @@ function addLongHair(group, pile, hair, base) {
   }
 }
 
+/** A ponytail from the back of the head, forward over the shoulder on `tail.side`. */
+function addPonytail(group, hair, color) {
+  const { side = 1, ends = color, long = 1.75 } = hair.tail, pile = new Pile(), base = new THREE.Color(color).multiplyScalar(0.84)
+  const middle = new THREE.CatmullRomCurve3([[0.12, 0.3, -0.98], [0.5, 0.2, -1.22], [0.92, -0.35, -0.86], [1.0, -0.85, -0.2], [0.86, -1.2, 0.28], [0.7, -long, 0.5]].map(([x, y, z]) => vec(side * x, y, z)))
+  for (let i = 0; i < 46; i++) {
+    const a = random(0, 6.28), far = Math.sqrt(random()) * 0.2, phase = random(0, 6), last = random(0.8, 1), tone = random(0.84, 1.16)
+    pile.lock(Array.from({ length: 22 }, (_, k) => {
+      const v = k / 21 * last, r = far * smooth(0, 0.2, v) * (1.1 - 0.5 * smooth(0.7, 1, v)), turn = phase + v * 26, curl = 0.05 * smooth(0.1, 0.35, v)
+      return middle.getPoint(v).add(vec(Math.cos(a) * r + Math.cos(turn) * curl, Math.sin(turn) * curl * 0.4, Math.sin(a) * r + Math.sin(turn) * curl))
+    }), 0.075, 0.05, base.clone().multiplyScalar(tone), { steps: 44, tipColor: new THREE.Color(ends).multiplyScalar(tone), root: 0.6, blunt: 7 })
+  }
+  group.add(pile.mesh(hairy()), mesh(new THREE.TorusGeometry(0.12, 0.04, 10, 28), matte('#1d1a1c'), vec(side * 0.2, 0.29, -1.04)).rotateY(side * 0.5))
+}
+
 // ---- Beard ----
 
 /** The top of a beard, from the ears past the cheeks to under the lips. */
@@ -472,11 +486,10 @@ function addMouth(group, person) {
   line(middle, person.lips ? 0.026 : 0.015)
 }
 
-function addGlasses(group, { glasses }) {
-  if (!glasses) return
-  const { shape = 'round', color = '#1b1b1d', thick = 0.02, top } = glasses
+function addGlasses(group, glasses) {
+  const { shape = 'round', color = '#1b1b1d', thick = 0.02, top, dark } = glasses
   const material = new THREE.MeshPhysicalMaterial({ color, roughness: 0.3, metalness: thick < 0.018 ? 0.6 : 0, clearcoat: 0.8 })
-  const glass = new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: 0.1, roughness: 0.03, side: THREE.DoubleSide, depthWrite: false })
+  const glass = new THREE.MeshPhysicalMaterial({ color: dark ?? '#ffffff', transparent: true, opacity: dark ? 0.8 : 0.1, roughness: 0.03, side: THREE.DoubleSide, depthWrite: false })
   const [w, h, power] = shape === 'round' ? [0.25, 0.24, 2] : [0.275, 0.21, 3.6]
   for (const side of [-1, 1]) {
     const rim = (a, size = 1) => {
@@ -588,6 +601,27 @@ function onShirt(figure, folds, material, { wide, high, top, front = false }) {
   figure.add(m)
 }
 
+/** The team of Fakbar Recup has the name of the bar on the back. */
+const addBar = (figure, folds) => onShirt(figure, folds, new THREE.MeshStandardMaterial({ map: picture(512, 256, (pen, w) => {
+  pen.fillStyle = '#f3f4f4'; pen.textAlign = 'center'; pen.textBaseline = 'middle'
+  pen.font = '700 62px sans-serif'; pen.fillText('FAKBAR', w / 2, 56)
+  pen.font = '800 140px sans-serif'; pen.fillText('RECUP', w / 2, 160, w - 16)
+}), roughness: 0.7 }), { wide: 0.8, high: 0.4, top: -1.55 })
+
+/** A top with leopard spots, under an open shirt. */
+function addLeopard(figure, folds) {
+  const map = picture(170, 768, (pen, w, h) => {
+    pen.fillStyle = '#b98650'; pen.fillRect(0, 0, w, h)
+    for (let y = 0; y < h; y += 44) for (let x = 0; x < w + 40; x += 46) {
+      const at = [x + (y / 44 % 2) * 23 + random(-7, 7), y + random(-7, 7)], turn = random(0, 6)
+      pen.fillStyle = '#8f5c30'; pen.beginPath(); pen.ellipse(...at, 13, 10, turn, 0, 7); pen.fill()
+      pen.strokeStyle = '#20140e'; pen.lineWidth = 8
+      for (const from of [0, 2.3, 4.4]) { pen.beginPath(); pen.ellipse(...at, 15, 12, turn, from, from + 1.4); pen.stroke() }
+    }
+  })
+  onShirt(figure, folds, new THREE.MeshStandardMaterial({ map, roughness: 0.8 }), { wide: 0.25, high: 1.13, top: -1.36, front: true })
+}
+
 /** The shield of Industria, which is on the back of the praesidium's shirts. */
 function addShield(figure, folds) {
   const map = new THREE.TextureLoader().load(shield)
@@ -648,7 +682,8 @@ function addBody(figure, person) {
     return 0.02 * low * Math.sin(a * 7 + y * 6) + 0.014 * side * Math.sin(y * 17 + Math.cos(a) * 3) * smooth(-1.5, -1.8, y)
   }
   figure.add(loft(SHIRT, fading, { fold: folds, square: 2.25, around: 80, steps: 80 }))
-  if (own) addShield(figure, folds)
+  if (own) (person.bar ? addBar : addShield)(figure, folds)
+  if (own && person.leopard) addLeopard(figure, folds)
   if (kit) addNumber(figure, folds, kit)
   const hem = (y, out) => Array.from({ length: 60 }, (_, i) => { const a = i / 60 * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), k = 1 + folds(a, y); return vec(Math.sign(s) * Math.abs(s) ** 0.889 * (0.583 + out) * k, y, Math.sign(c) * Math.abs(c) ** 0.889 * (0.446 + out) * k) })
   figure.add(tube(hem(-2.55, 0.001), 0.007, kit?.low ? cloth(kit.low) : trim, true, 120))
@@ -657,8 +692,8 @@ function addBody(figure, person) {
     // The strip with buttons, and the collar.
     const strip = new Pile(), chest = (x, y) => vec(x, y, 0.29 + 0.18 * smooth(-1.18, -1.62, y) + 0.012 - x * x * 0.5)
     strip.grid(8, 20, (u, v) => { const p = chest(mix(-0.055, 0.055, u), mix(-1.2, -1.78, v)); p.z += 0.012 * Math.min(1, 6 * Math.min(u, 1 - u)); return p }, () => new THREE.Color('#fff'))
-    figure.add(strip.mesh(trim))
-    for (const y of [-1.42, -1.56, -1.7]) figure.add(mesh(ball, matte('#8b8f99', 0.35), chest(0, y).add(vec(0, 0, 0.014)), [0.02, 0.02, 0.01]))
+    if (!person.leopard) figure.add(strip.mesh(trim))
+    if (!person.leopard) for (const y of [-1.42, -1.56, -1.7]) figure.add(mesh(ball, matte('#8b8f99', 0.35), chest(0, y).add(vec(0, 0, 0.014)), [0.02, 0.02, 0.01]))
     const collar = new Pile(), sheet = cloth(own ? '#2f323b' : new THREE.Color(plain).multiplyScalar(0.72))
     sheet.side = THREE.DoubleSide
     for (const side of [-1, 1]) for (const under of [0, 1]) collar.grid(30, 10, (u, v) => {
@@ -679,10 +714,14 @@ function addBody(figure, person) {
     figure.add(tube(hem(-1.86, 0.03), 0.045, matte('#eef0f4', 0.7), true, 120))
   }
   if (person.scarf) addScarf(figure, person.scarf)
-  if (own && !person.hijab) addName(figure, person.shirt)
+  if (own && !person.hijab) addName(figure, person.bar ? person.shirt.split('\n')[0] : person.shirt)
   if (person.necklace) {
     const gold = new THREE.MeshStandardMaterial({ color: person.necklace, roughness: 0.25, metalness: 0.7 })
     figure.add(tube([[-0.27, -1.12, 0.2], [-0.17, -1.24, 0.34], [0, -1.33, 0.4], [0.17, -1.24, 0.34], [0.27, -1.12, 0.2]].map((p) => vec(...p)), 0.011, gold), mesh(ball, gold, vec(0, -1.365, 0.425), [0.032, 0.04, 0.018]))
+  }
+  if (person.beads && !suit) for (let i = -8; i <= 8; i++) {
+    const a = i * 0.13
+    figure.add(mesh(ball, matte(i % 2 ? '#1c1a1b' : '#ece7dc', 0.4), vec(Math.sin(a) * 0.34, -1.2 - 0.1 * Math.cos(a), Math.cos(a) * 0.4 - 0.01), [0.025, 0.025, 0.025]))
   }
   for (const side of [-1, 1]) figure.add(arm(person, side, suit ? cloth('#1c1f27') : skin, shirt, trim))
   addLegs(figure, person)
@@ -797,11 +836,20 @@ export function buildFigure(person, { simple = false, rough = false } = {}) {
   if (person.hijab) addHijab(head, person.hijab)
   else {
     addHair(head, person.style, person.hair, !!(person.cap || person.ski))
+    if (person.style.tail) addPonytail(head, person.style, person.hair)
     if (person.cap) addCap(head, person.cap)
   }
   if (person.ski) addHelmet(head, person.ski.helmet)
   addBeard(head, person)
-  addGlasses(head, person)
+  if (person.glasses) addGlasses(head, person.glasses)
+  if (person.shades) {
+    // Sunglasses, pushed up into the hair.
+    const up = new THREE.Group()
+    addGlasses(up, person.shades)
+    up.rotation.x = -0.98
+    up.scale.set(1.02, 1.16, 1.16)
+    head.add(up)
+  }
   if (person.earrings) for (const side of [-1, 1]) head.add(mesh(new THREE.TorusGeometry(0.07, 0.014, 8, 24), new THREE.MeshStandardMaterial({ color: person.earrings, roughness: 0.25, metalness: 0.7 }), vec(side * 0.96, -0.3, 0.05)))
   figure.add(head)
   addBody(figure, person)

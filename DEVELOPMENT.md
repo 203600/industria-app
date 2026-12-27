@@ -61,8 +61,8 @@ app can't be updated on phones that already have it.
 
 ## 3D figures
 
-`avatars/` has the figures of the praesidium, drawn with [three.js](https://threejs.org) (MIT licence). Run `npm install` and
-`npm run build` there to make the two pages that the app shows. `seal.mjs` makes `figures.json`: the 45 figures with first
+`avatars/` has the figures of the praesidium and Recup, drawn with [three.js](https://threejs.org) (MIT licence). Run `npm install` and
+`npm run build` there to make the two pages that the app shows. `seal.mjs` makes `figures.json`: the 50 figures with first
 names, for the games, and each figure once more, locked with the full name of its owner, so the app can show members their
 own. The list with full names isn't in this repository.
 

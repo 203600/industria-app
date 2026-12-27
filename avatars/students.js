@@ -137,7 +137,7 @@ const SWIPE = { en: { you: 'you', last: 'Previous player', next: 'Next player' }
 export function characters(look, team) {
   const all = [...(look ? [look] : []), ...team.filter(({ id }) => id !== look?.id)].map((one) => {
     // The first lines on the shirt are the first name and the function.
-    const [name, does = ''] = one.shirt.split('\n').map((line) => line.toLowerCase().replace(/^./, (letter) => letter.toUpperCase()))
+    const [name, does = ''] = one.shirt.split('\n').map((line) => line === line.toUpperCase() ? line[0] + line.slice(1).toLowerCase() : line)
     return { id: one.id, own: one === look, name, does, look: one }
   })
   return all.sort((a, b) => b.own - a.own || a.name.localeCompare(b.name) || a.does.localeCompare(b.does))
@@ -166,7 +166,7 @@ export const PICKER = `
 export const tellApp = (event, value) => { if (window.app) window.app[event](value); else window.webkit?.messageHandlers?.[event]?.postMessage(value) }
 
 /** A look in ski clothes. The hair lies flat under the helmet. */
-export function inSuit({ cap, bag, run, hijab, ...look }, i = 1) {
+export function inSuit({ cap, bag, run, hijab, shades, ...look }, i = 1) {
   const [jacket, pants, helmet] = SUITS[i % SUITS.length]
   return { ...look, hair: hijab ?? look.hair, style: { ...look.style, top: 0.07, sides: 0.07, quiff: 0, curls: undefined, wavy: 0, messy: 0, tucked: true }, ski: { jacket, pants, helmet } }
 }

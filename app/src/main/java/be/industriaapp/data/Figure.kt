@@ -11,7 +11,7 @@ import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * The 3D cartoon figures of the praesidium. Everyone can play with them, with only their first names. Each one is also
+ * The 3D cartoon figures of the praesidium and the team of Fakbar Recup. Everyone can play with them, with only their first names. Each one is also
  * locked with the full name of its owner, so the app finds the figure of the person who is logged in without a readable
  * list of names. avatars/seal.mjs makes the file; the iPhone app has the same in Figure.swift.
  */

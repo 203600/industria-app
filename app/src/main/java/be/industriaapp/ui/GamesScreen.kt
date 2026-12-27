@@ -128,7 +128,7 @@ fun GamesScreen(
             item { ScreenTitle(t("Games", "Spelletjes", "Jeux"), t("For Recup, your kot or a break between classes", "Voor in Recup, op kot of tussen de lessen", "Pour Recup, le kot ou entre deux cours")) }
             // One colour for each kind of game.
             item {
-                GameGroup(t("With the praesidium", "Met het praesidium", "Avec le praesidium"), LogoRed, onPage, listOf(
+                GameGroup(t("With the praesidium and Recup", "Met het praesidium en Recup", "Avec le praesidium et Recup"), LogoRed, onPage, listOf(
                     GameApp(SKI, SKI_NAME, Icons.Rounded.DownhillSkiing),
                     GameApp(RUN, RUN_NAME, Icons.AutoMirrored.Rounded.DirectionsRun),
                 ))
