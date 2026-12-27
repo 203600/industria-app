@@ -79,6 +79,9 @@ struct NotSignedIn: Error {}
 /// The file is a video, which plays without downloading it first.
 struct IsVideo: Error { let name: String }
 
+/// The space that the student gave Toledo files is used up.
+struct NoRoom: Error {}
+
 struct ToledoRefused: Error {
     let code: Int?
     /// The problem is at Toledo itself, such as during maintenance.
@@ -212,8 +215,8 @@ struct Toledo {
     }
 
     /// Saves the file at `url` in `folder`. Follows redirects itself, so cookies only go to their own site.
-    /// Without `videos`, it stops with `IsVideo` before downloading one.
-    func download(_ url: URL, to folder: URL, name: String? = nil, videos: Bool = true) async throws -> URL {
+    /// Before downloading, it stops with `IsVideo` without `videos`, and with `NoRoom` when the file is larger than `room`.
+    func download(_ url: URL, to folder: URL, name: String? = nil, videos: Bool = true, room: Int? = nil) async throws -> URL {
         let link = url.absoluteString
         if offline {
             guard let file = kept?.file(link) else { throw Web.Failure() }
@@ -222,9 +225,10 @@ struct Toledo {
         if !videos, let name, Kept.isVideo(name) { throw IsVideo(name: name) }
         do {
             // The text of a link doesn't always say that it's a video.
-            if !videos, name == nil {
+            if !videos && name == nil || room != nil {
                 let found = try await find(url)
-                if found.video { throw IsVideo(name: found.name) }
+                if !videos && found.video { throw IsVideo(name: found.name) }
+                if let room, found.size > room { throw NoRoom() }
             }
             let file = try await load(url, to: folder, name: name)
             // The student can have logged out in the meantime.
@@ -232,6 +236,8 @@ struct Toledo {
             return kept?.keep(link, file: file) ?? file
         } catch let video as IsVideo {
             throw video
+        } catch let full as NoRoom {
+            throw full
         } catch {
             guard let file = kept?.file(link) else { throw error }
             return file
@@ -239,7 +245,7 @@ struct Toledo {
     }
 
     /// The last address of a file, such as for a player, and what it is.
-    func find(_ url: URL) async throws -> (url: URL, name: String, video: Bool) {
+    func find(_ url: URL) async throws -> (url: URL, name: String, video: Bool, size: Int64) {
         var address = url
         let session = session
         defer { session.invalidateAndCancel() }
@@ -249,7 +255,7 @@ struct Toledo {
             guard let response = response as? HTTPURLResponse else { throw Web.Failure() }
             if response.statusCode == 200 {
                 let name = Self.safeName(response.suggestedFilename ?? "file")
-                return (address, name, Kept.isVideo(name) || response.mimeType?.hasPrefix("video/") == true)
+                return (address, name, Kept.isVideo(name) || response.mimeType?.hasPrefix("video/") == true, response.expectedContentLength)
             }
             address = try next(after: address, response)
         }

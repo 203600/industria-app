@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// The student's Toledo data. What Toledo answered and the files the student opened stay on the phone until they
-/// log out, except videos.
+/// log out.
 @MainActor
 @Observable
 final class ToledoModel {
@@ -69,7 +69,7 @@ final class ToledoModel {
 
     init(demo: Bool) {
         self.demo = demo
-        let kept = Kept(folder: URL.applicationSupportDirectory.appending(path: "toledo")) {
+        let kept = Kept(folder: URL.applicationSupportDirectory.appending(path: "toledo"), videos: { Settings.saved.toledoSaveVideos }) {
             let space = Settings.saved.toledoSpace
             return space == 0 ? .max : space * 1_000_000_000
         }
@@ -254,14 +254,20 @@ final class ToledoModel {
         }
         let before = savingAll
         before?.cancel()
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.allowsExpensiveNetworkAccess = settings.toledoSaveMobile
-        let toledo = Toledo(cookies: { await InAppWeb.cookieHeader(for: $0) }, configuration: configuration, kept: kept)
-        let saver = ToledoSaver(toledo: toledo, archive: archiveSite, kept: kept, folder: folder.appending(path: "saving"))
+        func saver(mobile: Bool) -> ToledoSaver {
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.allowsExpensiveNetworkAccess = mobile
+            let toledo = Toledo(cookies: { await InAppWeb.cookieHeader(for: $0) }, configuration: configuration, kept: kept)
+            return ToledoSaver(toledo: toledo, archive: archiveSite, kept: kept, folder: folder.appending(path: "saving"))
+        }
+        let files = saver(mobile: settings.toledoSaveMobile), videos = settings.toledoSaveVideos ? saver(mobile: false) : nil
         savingAll = Task {
             await before?.value
             // It goes on from here the next time the app opens Toledo.
-            try? await saver.saveAll()
+            do {
+                try await files.saveAll()
+                try await videos?.saveAll(videos: true)
+            } catch {}
         }
     }
 
@@ -274,7 +280,13 @@ final class ToledoModel {
             await self?.saved(files, of: course)
         }
         let userId = self.userId, demo = self.demo
-        let task = Task { if !demo { try await saver.save(course, userId: userId) } }
+        let task = Task {
+            guard !demo else { return }
+            let fits = try await saver.save(course, userId: userId)
+            var videosFit = true
+            if Settings.saved.toledoSaveVideos { videosFit = try await saver.save(course, userId: userId, videos: true) }
+            if !fits || !videosFit { throw NoRoom() }
+        }
         savingOne = task
         do {
             try await task.value
@@ -296,6 +308,7 @@ final class ToledoModel {
     func spaceChanged() async -> Int {
         let kept = self.kept
         return await Task.detached {
+            if !Settings.saved.toledoSaveVideos { kept.removeVideos() }
             kept.makeRoom()
             return kept.size()
         }.value
@@ -364,13 +377,19 @@ final class ToledoModel {
 
     /// Stops with `IsVideo` when it's a video, unless the student asks for the whole one with `videos`.
     func download(_ url: URL, name: String? = nil, videos: Bool = false) async throws -> URL {
-        try await read { try await $0.download(url, to: folder, name: name, videos: videos) }
+        let file = try await read { try await $0.download(url, to: folder, name: name, videos: videos) }
+        // One that was kept, without internet.
+        if !videos && Kept.isVideo(file.lastPathComponent) { throw IsVideo(name: file.lastPathComponent) }
+        return file
     }
 
     func link(_ file: Attachment, _ course: Course, _ item: ContentItem) -> URL? {
         Archive.has(course.id) ? URL(string: file.id) : api.attachmentURL(course.id, item.id, file.id)
     }
 
-    /// The address that a video plays from.
-    func stream(_ url: URL) async throws -> URL { try await api.find(url).url }
+    /// Where a video plays from: the phone when it was kept, or else Toledo.
+    func stream(_ url: URL) async throws -> URL {
+        if let file = kept.file(url.absoluteString), Kept.isVideo(file.lastPathComponent) { return file }
+        return try await api.find(url).url
+    }
 }

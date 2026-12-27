@@ -235,10 +235,10 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
     if (state.timetableImport == TimetableImportState.LOADING) TimetableImport(model::timetableFound)
     else if (state.examImport) ExamImport(model::examsFound)
     else if (toledoState.portalLogin && page == null && (toledoState.signedIn || toledoState.down)) PortalImport(toledo::portalLoginDone)
-    LaunchedEffect(state.settings.toledoSave, state.settings.toledoSaveMobile, state.settings.toledoSpace) { toledo.saveSettingsChanged() }
+    LaunchedEffect(state.settings.toledoSave, state.settings.toledoSaveMobile, state.settings.toledoSaveVideos, state.settings.toledoSpace) { toledo.saveSettingsChanged() }
     video?.let { (url, name) ->
         Dialog(onDismissRequest = { video = null }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-            VideoScreen(name, load = { toledo.api.stream(url) }, onDownload = { video = null; download(url, name, whole = true) }, onClose = { video = null })
+            VideoScreen(name, load = { toledo.stream(url) }, onDownload = { video = null; download(url, name, whole = true) }, onClose = { video = null })
         }
     }
     page?.let { url ->

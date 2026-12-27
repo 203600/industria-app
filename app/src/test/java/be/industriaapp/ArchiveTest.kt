@@ -4,6 +4,7 @@ import be.industriaapp.data.Archive
 import be.industriaapp.data.ContentKind
 import be.industriaapp.data.IsVideo
 import be.industriaapp.data.Kept
+import be.industriaapp.data.NoRoom
 import be.industriaapp.data.NotSignedIn
 import be.industriaapp.data.SiteBusy
 import be.industriaapp.data.Toledo
@@ -150,6 +151,7 @@ class ArchiveTest {
         val asked = mutableListOf<String>()
         val modified = "2026-01-01T10:00:00.000Z"
         var broken = false
+        var large = false
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val path = request.path!!.substringBefore('?').removePrefix("/learn/api/public")
@@ -163,6 +165,7 @@ class ArchiveTest {
                     "/v1/courses/_1_1/contents/f/children" -> items(item("d", "x-bb-document", "<a href='https://example.org/x.pdf'>x</a>"))
                     "/v1/courses/_1_1/contents/d/attachments" -> items("""{"id":"1","fileName":"week 1.pdf"}""", """{"id":"2","fileName":"film.mp4"}""")
                     "/v1/courses/_1_1/contents/d/attachments/1/download" -> if (broken) MockResponse().setResponseCode(503) else MockResponse().setBody("file")
+                    "/v1/courses/_1_1/contents/d/attachments/2/download" -> MockResponse().setBody("film").apply { if (large) setHeader("Content-Length", 60_000_000) }
                     "/v1/courses/_1_1/announcements" -> items()
                     else -> MockResponse().setResponseCode(403)
                 }
@@ -170,7 +173,7 @@ class ArchiveTest {
         }
         val context = ApplicationProvider.getApplicationContext<android.app.Application>()
         val toledo = Toledo({ "session=1" }, base, base, kept)
-        suspend fun all(now: Instant) = ToledoSaver.saveAll(context, toledo, Archive({ null }, kept, base), kept, now, pause = 0)
+        suspend fun all(now: Instant) = ToledoSaver.saveAll(context, toledo, Archive({ null }, kept, base), kept, now = now, pause = 0)
         val now = Instant.now()
         broken = true
         assertThrows(IOException::class.java) { runBlocking { all(now) } }
@@ -187,6 +190,25 @@ class ArchiveTest {
         all(now.plusSeconds(25 * 3600))
         assertTrue(asked.any { "contents" in it })
         assertFalse(asked.any { it.endsWith("/download") })
+
+        // The student wants the videos too.
+        val withVideos = Kept(folder.newFolder("videos"), spare = 0, videos = { true })
+        val site = Toledo({ "session=1" }, base, base, withVideos)
+        ToledoSaver.saveAll(context, site, Archive({ null }, withVideos, base), withVideos, videos = true, now, pause = 0)
+        val film = site.attachmentUrl("_1_1", "d", "2")
+        assertEquals("film.mp4", withVideos.file(film)?.name)
+        // The rest is the work of the other job.
+        assertNull(withVideos.file(site.attachmentUrl("_1_1", "d", "1")))
+        withVideos.removeVideos()
+        assertNull(withVideos.file(film))
+        // This one is too large, and doesn't stop the rest.
+        val small = Kept(folder.newFolder("small"), spare = 0, videos = { true }) { 200_000_000 }
+        val saver = ToledoSaver(Toledo({ "session=1" }, base, base, small), Archive({ null }, small, base), small, folder.newFolder("saving"), pause = 0)
+        large = true
+        val course = site.courses("_9_1").first()
+        assertFalse(saver.save(course, null, videos = true))
+        assertNull(small.file(film))
+        assertTrue(saver.save(course, null))
     }
 
     @Test fun `saves a course from the archive and stops without room`() = runBlocking {

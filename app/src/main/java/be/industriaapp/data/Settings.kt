@@ -26,9 +26,11 @@ data class Settings(
     val skippedUpdate: Int = 0,
     /** Notifications for what is new on Toledo. */
     val toledoNews: Boolean = false,
-    /** Saves the files of all courses by itself, except videos. */
+    /** Saves the files of all courses by itself. */
     val toledoSave: Boolean = true,
     val toledoSaveMobile: Boolean = true,
+    /** Keeps videos too. They only download by themselves on Wi-Fi. */
+    val toledoSaveVideos: Boolean = false,
     /** The space for files from Toledo in GB, or 0 for no limit. */
     val toledoSpace: Int = 10,
 ) {
@@ -52,7 +54,7 @@ data class Settings(
         .put("toured", toured)
         .put("skippedUpdate", skippedUpdate)
         .put("toledoNews", toledoNews)
-        .put("toledoSave", toledoSave).put("toledoSaveMobile", toledoSaveMobile).put("toledoSpace", toledoSpace)
+        .put("toledoSave", toledoSave).put("toledoSaveMobile", toledoSaveMobile).put("toledoSaveVideos", toledoSaveVideos).put("toledoSpace", toledoSpace)
         .put("phoneCalendars", JSONArray(phoneCalendars))
         .put("almaRestaurant", almaRestaurant).put("favouriteDishes", JSONArray(favouriteDishes))
         .toString()
@@ -79,7 +81,7 @@ data class Settings(
                 toured = o.optBoolean("toured"),
                 skippedUpdate = o.optInt("skippedUpdate"),
                 toledoNews = o.optBoolean("toledoNews"),
-                toledoSave = o.optBoolean("toledoSave", true), toledoSaveMobile = o.optBoolean("toledoSaveMobile", true), toledoSpace = o.optInt("toledoSpace", 10),
+                toledoSave = o.optBoolean("toledoSave", true), toledoSaveMobile = o.optBoolean("toledoSaveMobile", true), toledoSaveVideos = o.optBoolean("toledoSaveVideos"), toledoSpace = o.optInt("toledoSpace", 10),
             )
         }.getOrDefault(Settings(toured = false))
     }

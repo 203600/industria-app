@@ -42,6 +42,9 @@ data class Grade(val id: String, val title: String, val score: String?, val due:
 /** The file is a video, which plays without downloading it first. */
 class IsVideo(val name: String) : IOException()
 
+/** The space that the student gave Toledo files is used up. */
+class NoRoom : IOException()
+
 /** Where a video plays from, with the login cookies for that address. */
 data class VideoStream(val url: String, val cookie: String?)
 
@@ -177,13 +180,17 @@ class Toledo(
         address.toString(), connection.getHeaderField("Content-Disposition"), connection.contentType?.substringBefore(';'),
     )
 
-    /** Saves the file at [url] in [folder]. Without [videos], it stops with [IsVideo] before downloading one. */
-    suspend fun download(url: String, folder: File, name: String? = null, videos: Boolean = true): File = withContext(Dispatchers.IO) {
+    /**
+     * Saves the file at [url] in [folder]. Before downloading, it stops with
+     * [IsVideo] without [videos], and with [NoRoom] when the file is larger than [room].
+     */
+    suspend fun download(url: String, folder: File, name: String? = null, videos: Boolean = true, room: Long = Long.MAX_VALUE): File = withContext(Dispatchers.IO) {
         if (offline) return@withContext kept?.file(url) ?: throw IOException("Not kept on this phone")
         val file = try {
             follow(url) { address, connection ->
                 val target = File(folder, safeName(name ?: guessName(address, connection)))
                 if (!videos && (Kept.isVideo(target.name) || connection.contentType.orEmpty().startsWith("video/"))) throw IsVideo(target.name)
+                if (connection.contentLengthLong > room) throw NoRoom()
                 folder.mkdirs()
                 connection.inputStream.use { input -> target.outputStream().use { input.copyTo(it) } }
                 target

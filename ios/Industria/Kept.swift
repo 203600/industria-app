@@ -2,22 +2,23 @@ import CryptoKit
 import Foundation
 
 /// What the student opened, kept in the app's own storage so that it also opens without internet or while a site
-/// is down. Videos are too large for this. The Android app has the same in Kept.kt.
+/// is down. Videos are large, so they only stay when the student wants `videos`. The Android app has the same in Kept.kt.
 struct Kept: Sendable {
     /// For pages that anyone can read.
     static let pages = Kept(folder: URL.cachesDirectory.appending(path: "pages"))
-    private static let videos: Set = ["mp4", "m4v", "mov", "avi", "mkv", "webm", "wmv", "flv", "mpg", "mpeg", "3gp", "ogv"]
+    private static let videoTypes: Set = ["mp4", "m4v", "mov", "avi", "mkv", "webm", "wmv", "flv", "mpg", "mpeg", "3gp", "ogv"]
 
     let folder: URL
     /// What has to stay free on the iPhone.
     var spare = 1_000_000_000
+    var videos: @Sendable () -> Bool = { false }
     /// How many bytes this may take.
     var limit: @Sendable () -> Int = { 100_000_000 }
 
     private var texts: URL { folder.appending(path: "texts") }
     private var files: URL { folder.appending(path: "files") }
 
-    static func isVideo(_ name: String) -> Bool { videos.contains((name as NSString).pathExtension.lowercased()) }
+    static func isVideo(_ name: String) -> Bool { videoTypes.contains((name as NSString).pathExtension.lowercased()) }
 
     private static func name(_ link: String) -> String {
         String(SHA256.hash(data: Data(link.utf8)).map { String(format: "%02x", $0) }.joined().prefix(40))
@@ -51,9 +52,9 @@ struct Kept: Sendable {
         return file
     }
 
-    /// Moves a downloaded `file` here. Videos stay where they are.
+    /// Moves a downloaded `file` here, or leaves it where it is when it doesn't belong here.
     func keep(_ link: String, file: URL) -> URL {
-        if Self.isVideo(file.lastPathComponent) || Self.size(file) > limit() / 4 { return file }
+        if Self.isVideo(file.lastPathComponent) && !videos() || Self.size(file) > limit() / 4 { return file }
         let place = files.appending(path: Self.name(link))
         let target = place.appending(path: file.lastPathComponent)
         do {
@@ -81,6 +82,15 @@ struct Kept: Sendable {
     func room() -> Int {
         let free = (try? FileManager.default.attributesOfFileSystem(forPath: NSHomeDirectory())[.systemFreeSize] as? NSNumber)?.intValue ?? 0
         return min(limit() - size(), free - spare)
+    }
+
+    /// The size of the largest file that fits now.
+    func largest() -> Int { min(room(), limit() / 4) }
+
+    func removeVideos() {
+        for place in Self.inside(files) where Self.inside(place).contains(where: { Self.isVideo($0.lastPathComponent) }) {
+            try? FileManager.default.removeItem(at: place)
+        }
     }
 
     /// Keeps to the space that the student chose. The files that weren't opened for the longest time go first.

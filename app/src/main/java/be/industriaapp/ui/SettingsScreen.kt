@@ -269,7 +269,7 @@ fun SettingsScreen(state: AppState, actions: UiActions, agendaOnly: Boolean = fa
 @Composable
 private fun SpaceCard(settings: Settings, actions: UiActions) {
     var used by remember { mutableStateOf<Long?>(null) }
-    LaunchedEffect(settings.toledoSpace) { used = actions.usedSpace() }
+    LaunchedEffect(settings.toledoSpace, settings.toledoSaveVideos) { used = actions.usedSpace() }
     @Composable
     fun choice(name: String, on: Boolean, enabled: Boolean = true, change: (Boolean) -> Settings) = Row(verticalAlignment = Alignment.CenterVertically) {
         Text(name, Modifier.weight(1f))
@@ -278,11 +278,12 @@ private fun SpaceCard(settings: Settings, actions: UiActions) {
     SettingsCard {
         choice(t("Save all my courses", "Al mijn vakken bewaren", "Enregistrer tous mes cours"), settings.toledoSave) { settings.copy(toledoSave = it) }
         choice(t("Also on mobile data", "Ook met mobiele data", "Aussi avec les données mobiles"), settings.toledoSaveMobile, settings.toledoSave) { settings.copy(toledoSaveMobile = it) }
+        choice(t("Save videos too", "Ook video's bewaren", "Enregistrer aussi les vidéos"), settings.toledoSaveVideos) { settings.copy(toledoSaveVideos = it) }
         Text(
             t(
-                "The app saves the files of your courses once a day, except videos. While Toledo is down, you save a course yourself from the Toledo archive.",
-                "De app bewaart een keer per dag de bestanden van je vakken, behalve video's. Als Toledo plat ligt, bewaar je zelf een vak uit het Toledo-archief.",
-                "L'appli enregistre une fois par jour les fichiers de tes cours, sauf les vidéos. Quand Toledo est en panne, tu enregistres toi-même un cours depuis les archives de Toledo.",
+                "The app saves the files of your courses once a day. Videos can take many GB, so they only download by themselves on Wi-Fi. While Toledo is down, you save a course yourself from the Toledo archive.",
+                "De app bewaart een keer per dag de bestanden van je vakken. Video's kunnen veel GB innemen, dus die downloaden alleen vanzelf met wifi. Als Toledo plat ligt, bewaar je zelf een vak uit het Toledo-archief.",
+                "L'appli enregistre une fois par jour les fichiers de tes cours. Les vidéos peuvent prendre beaucoup de Go, donc elles ne se téléchargent seules qu'en Wi-Fi. Quand Toledo est en panne, tu enregistres toi-même un cours depuis les archives de Toledo.",
             ),
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
         )

@@ -19,8 +19,8 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 **Your studies**
 
 - Open your Toledo courses, files, announcements, deadlines and grades. What you opened before also opens without
-  internet or while Toledo is down, except videos. The app saves the files of all your courses by itself.
-- Play the videos in your courses without downloading them first.
+  internet or while Toledo is down. The app saves the files of all your courses by itself.
+- Play the videos in your courses without downloading them first, or save them for later.
 - While Blackboard is down, open your files and lesson recordings from KU Leuven's temporary Toledo archive.
 - See what's new in all your courses in one list, and get a notification when something is added.
 - See your classes, deadlines, exams, shifts and activities in one agenda, and add your own plans.
@@ -366,12 +366,13 @@ GitHub account for that.
 
 - The app keeps your logins, timetable, exams, deadlines, sign-ups, shifts, membership, print credit, own agenda items,
   songs, game scores, chosen game figure and settings on your phone.
-- The app also keeps what you open in Toledo: courses, announcements, grades and files, but not videos. They
+- The app also keeps what you open in Toledo: courses, announcements, grades and files. Videos only stay if you turn on
+  **Save videos too** under the gear icon on **Home**. They
   open again without internet. Logging out of Toledo deletes all of this.
 - The app also saves the files of all your courses by itself, once a day and also on mobile data. On iPhone, this only happens
   while the app is open. You can turn this
   off, or use Wi-Fi only, under the gear icon on **Home**. You also choose there how much space the files may take: 10 GB,
-  unless you change it. When that is full, the files you haven't opened for the longest time go first.
+  unless you change it. If you save videos too, they only download by themselves on Wi-Fi. When the space is full, the files you haven't opened for the longest time go first.
 - For notifications about Toledo, the app keeps the numbers of the updates you already had, not their text. If you turn
   these notifications on, the app also checks Toledo about once an hour while it's closed.
 - There is no server behind the app, and there are no ads or trackers. The makers don't receive any of this.

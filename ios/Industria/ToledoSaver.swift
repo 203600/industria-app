@@ -1,11 +1,9 @@
 import Foundation
 
-/// The space that the student gave Toledo files is used up.
-struct NoRoom: Error {}
-
-/// Opens everything in a course, so that `kept` has it for later. Videos stay out. It goes one file at a time with
-/// a `pause` in between, and skips the files that didn't change. ToledoSaver.kt does the same.
-struct ToledoSaver {
+/// Opens everything in a course, so that `kept` has it for later. It goes one file at a time with a `pause` in
+/// between, and skips the files that didn't change. Videos are apart, so that they never take the place of the rest.
+/// ToledoSaver.kt does the same.
+final class ToledoSaver {
     private static let maxDepth = 12
     private static let minRoom = 100_000_000
 
@@ -19,69 +17,84 @@ struct ToledoSaver {
     let archive: Archive
     let kept: Kept
     let folder: URL
-    var pause = Duration.milliseconds(300)
-    var onFile: (Int) async -> Void = { _ in }
+    let pause: Duration
+    let onFile: (Int) async -> Void
+    private var saved: Set<String> = []
+    private var videos = false
+    private var fits = true
+
+    init(toledo: Toledo, archive: Archive, kept: Kept, folder: URL, pause: Duration = .milliseconds(300), onFile: @escaping (Int) async -> Void = { _ in }) {
+        (self.toledo, self.archive, self.kept, self.folder, self.pause, self.onFile) = (toledo, archive, kept, folder, pause, onFile)
+    }
 
     /// Saves the courses that weren't saved in the last day. The archive isn't part of this, because KU Leuven asks to spare it.
-    func saveAll(now: Date = .now) async throws {
+    func saveAll(videos: Bool = false, now: Date = .now) async throws {
         let userId = try await toledo.userId()
         let courses = try await toledo.courses(userId)
         for course in courses.filter({ !$0.community }) + courses.filter(\.community) {
-            if let last = Self.times[course.id], now.timeIntervalSince(last) < 86_400 { continue }
-            try await save(course, userId: userId)
-            Self.times[course.id] = now
+            let time = videos ? course.id + " videos" : course.id
+            if let last = Self.times[time], now.timeIntervalSince(last) < 86_400 { continue }
+            _ = try await save(course, userId: userId, videos: videos)
+            Self.times[time] = now
         }
     }
 
-    func save(_ course: Course, userId: String?) async throws {
-        if !Archive.has(course.id) {
+    /// Saves the videos of a course, or everything else. False when some files were too large.
+    func save(_ course: Course, userId: String?, videos: Bool = false) async throws -> Bool {
+        self.videos = videos
+        fits = true
+        if !videos && !Archive.has(course.id) {
             _ = try await skipRefused { try await toledo.announcements(course) }
             if let userId { _ = try await skipRefused { try await toledo.grades(course.id, userId) } }
         }
-        var files = 0
-        try await save(course.id, folder: nil, depth: 0, files: &files)
+        try await save(course.id, folder: nil, depth: 0)
+        return fits
     }
 
-    private func save(_ course: String, folder: String?, depth: Int, files: inout Int) async throws {
+    private func save(_ course: String, folder: String?, depth: Int) async throws {
         guard depth <= Self.maxDepth else { return }
         let inArchive = Archive.has(course)
         let items = try await skipRefused {
             try await inArchive ? archive.contents(course, folder: folder) : toledo.contents(course, folder: folder)
         } ?? []
         for item in items {
-            for link in teacherLinks(item.html) where Toledo.isFile(link.url) && !Kept.isVideo(link.name) {
-                guard try await save(link.url, name: nil, modified: item.modified) else { continue }
-                files += 1
-                await onFile(files)
+            for link in teacherLinks(item.html) where Toledo.isFile(link.url) && (videos || !Kept.isVideo(link.name)) {
+                try await save(link.url, name: nil, modified: item.modified)
             }
             if item.kind == .folder {
-                try await save(course, folder: item.id, depth: depth + 1, files: &files)
+                try await save(course, folder: item.id, depth: depth + 1)
             } else if item.kind == .document || item.kind == .file {
                 let attachments = try await skipRefused {
                     try await inArchive ? archive.attachments(course, item.id) : toledo.attachments(course, item.id)
                 } ?? []
                 for attachment in attachments {
-                    guard let url = inArchive ? URL(string: attachment.id) : toledo.attachmentURL(course, item.id, attachment.id),
-                          try await save(url, name: attachment.name, modified: item.modified) else { continue }
-                    files += 1
-                    await onFile(files)
+                    guard let url = inArchive ? URL(string: attachment.id) : toledo.attachmentURL(course, item.id, attachment.id) else { continue }
+                    try await save(url, name: attachment.name, modified: item.modified)
                 }
             }
         }
     }
 
-    /// True when the file is on the phone.
-    private func save(_ url: URL, name: String?, modified: Date?) async throws -> Bool {
-        if let name, Kept.isVideo(name) { return false }
+    private func save(_ url: URL, name: String?, modified: Date?) async throws {
+        if let name, Kept.isVideo(name) != videos { return }
         let link = url.absoluteString
-        if let saved = kept.fileDate(link), saved >= modified ?? .distantPast { return true }
-        // Otherwise it would push out the files that the student opened.
-        if kept.room() < Self.minRoom { throw NoRoom() }
-        guard let file = try await skipRefused({ try await toledo.download(url, to: folder, name: name, videos: false) }) else { return false }
-        // It was too large to keep.
-        if file.deletingLastPathComponent().lastPathComponent == folder.lastPathComponent { try? FileManager.default.removeItem(at: file) }
-        try await Task.sleep(for: pause)
-        return true
+        let date = kept.fileDate(link)
+        if date.map({ $0 < modified ?? .distantPast }) ?? true {
+            // Otherwise it would push out the files that the student opened.
+            if kept.room() < Self.minRoom { throw NoRoom() }
+            do {
+                // Asking for the size takes an extra request, so only for videos.
+                let room = videos ? kept.largest() : nil
+                guard let file = try await skipRefused({ try await toledo.download(url, to: folder, name: name, videos: videos, room: room) }) else { return }
+                // It was too large to keep.
+                if file.deletingLastPathComponent().lastPathComponent == folder.lastPathComponent { try? FileManager.default.removeItem(at: file) }
+            } catch is NoRoom {
+                fits = false
+                return
+            }
+            try await Task.sleep(for: pause)
+        }
+        if saved.insert(link).inserted { await onFile(saved.count) }
     }
 
     /// One item that Toledo doesn't give must not stop the rest.

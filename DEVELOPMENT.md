@@ -14,7 +14,7 @@ To install the app, see the [README](README.md).
   reads or stores passwords. The login cookies stay in the app's private storage.
 - Toledo data comes from the Blackboard Learn REST API, with the student's own login
   (`data/Toledo.kt`). `data/Kept.kt` (`Kept.swift`) keeps every answer and opened file in the app's private storage, except
-  videos, until the student logs out of Toledo. `ToledoSaver.kt` and `ToledoSaver.swift` go through all courses once a day, one file at a time. On iPhone, this only runs while the app is open. They leave out the archive, because KU Leuven asks students to only open what they need there. Videos play in `ui/VideoScreen.kt` and `VideoView.swift`. Pages with other people's data, such as Recup's shifts and the admin page, are never kept.
+  videos, until the student logs out of Toledo. `ToledoSaver.kt` and `ToledoSaver.swift` go through all courses once a day, one file at a time. On iPhone, this only runs while the app is open. They leave out the archive, because KU Leuven asks students to only open what they need there. Videos are apart, because they are large: only when the student wants them, after the rest, and by themselves only on Wi-Fi. A video that is cut off starts again the next time. They play in `ui/VideoScreen.kt` and `VideoView.swift`. Pages with other people's data, such as Recup's shifts and the admin page, are never kept.
 - While Blackboard is down, `data/Archive.kt` (`Archive.swift`) reads the pages of KU Leuven's temporary archive (lms-backup.icts.kuleuven.be)
   with the student's own login, at most once an hour per page. Tested only with made-up pages.
 - The Alma menu is read from alma.be (`data/Alma.kt`).

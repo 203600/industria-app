@@ -40,9 +40,11 @@ struct Settings: Codable, Equatable {
     var skippedUpdate = 0
     /// Notifications for what is new on Toledo.
     var toledoNews = false
-    /// Saves the files of all courses by itself, except videos.
+    /// Saves the files of all courses by itself.
     var toledoSave = true
     var toledoSaveMobile = true
+    /// Keeps videos too. They only download by themselves on Wi-Fi.
+    var toledoSaveVideos = false
     /// The space for files from Toledo in GB, or 0 for no limit.
     var toledoSpace = 10
 
@@ -86,6 +88,7 @@ extension Settings {
         toledoNews = read(.toledoNews, false)
         toledoSave = read(.toledoSave, true)
         toledoSaveMobile = read(.toledoSaveMobile, true)
+        toledoSaveVideos = read(.toledoSaveVideos, false)
         toledoSpace = read(.toledoSpace, 10)
         phoneCalendars = read(.phoneCalendars, [])
         favouriteLibrary = try? saved.decodeIfPresent(String.self, forKey: .favouriteLibrary)
@@ -111,6 +114,11 @@ private struct ToledoSpaceSection: View {
             Toggle(t("Also on mobile data", "Ook met mobiele data", "Aussi avec les données mobiles"), isOn: $model.settings.toledoSaveMobile)
                 .disabled(!model.settings.toledoSave)
                 .onChange(of: model.settings.toledoSaveMobile) { model.toledo.saveAll() }
+            Toggle(t("Save videos too", "Ook video's bewaren", "Enregistrer aussi les vidéos"), isOn: $model.settings.toledoSaveVideos)
+                .onChange(of: model.settings.toledoSaveVideos) {
+                    Task { used = await model.toledo.spaceChanged() }
+                    model.toledo.saveAll()
+                }
             Picker(t("Space for Toledo files", "Ruimte voor Toledo-bestanden", "Espace pour les fichiers Toledo"), selection: $model.settings.toledoSpace) {
                 ForEach([2, 5, 10, 25, 50, 0], id: \.self) { Text($0 == 0 ? t("No limit", "Geen limiet", "Sans limite") : "\($0) GB").tag($0) }
             }
@@ -122,9 +130,9 @@ private struct ToledoSpaceSection: View {
         } header: {
             Text(t("Toledo without internet", "Toledo zonder internet", "Toledo sans internet"))
         } footer: {
-            Text(t("While the app is open, it saves the files of your courses once a day, except videos. While Toledo is down, you save a course yourself from the Toledo archive.",
-                   "Terwijl de app open is, bewaart die een keer per dag de bestanden van je vakken, behalve video's. Als Toledo plat ligt, bewaar je zelf een vak uit het Toledo-archief.",
-                   "Quand l'appli est ouverte, elle enregistre une fois par jour les fichiers de tes cours, sauf les vidéos. Quand Toledo est en panne, tu enregistres toi-même un cours depuis les archives de Toledo."))
+            Text(t("While the app is open, it saves the files of your courses once a day. Videos can take many GB, so they only download by themselves on Wi-Fi. While Toledo is down, you save a course yourself from the Toledo archive.",
+                   "Terwijl de app open is, bewaart die een keer per dag de bestanden van je vakken. Video's kunnen veel GB innemen, dus die downloaden alleen vanzelf met wifi. Als Toledo plat ligt, bewaar je zelf een vak uit het Toledo-archief.",
+                   "Quand l'appli est ouverte, elle enregistre une fois par jour les fichiers de tes cours. Les vidéos peuvent prendre beaucoup de Go, donc elles ne se téléchargent seules qu'en Wi-Fi. Quand Toledo est en panne, tu enregistres toi-même un cours depuis les archives de Toledo."))
         }
     }
 }

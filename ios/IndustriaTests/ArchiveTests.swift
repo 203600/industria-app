@@ -4,7 +4,7 @@ import XCTest
 /// The made-up pages have the structure of KU Leuven's archive. The same tests as in ArchiveTest.kt.
 final class ArchiveTests: XCTestCase {
     private var folder: URL!
-    private var kept: Kept { Kept(folder: folder.appending(path: "kept"), spare: 0) }
+    private var kept: Kept { Kept(folder: folder.appending(path: "kept"), spare: 0) { 1_000_000_000 } }
     private let api = "/learn/api/public"
 
     private var configuration: URLSessionConfiguration {
@@ -173,6 +173,35 @@ final class ArchiveTests: XCTestCase {
         try await saver.saveAll(now: now.addingTimeInterval(25 * 3600))
         XCTAssertTrue(Stub.asked.contains { $0.contains("contents") })
         XCTAssertFalse(Stub.asked.contains { $0.contains("/download") })
+
+        // The student wants the videos too.
+        let film = "\(course)/contents/d/attachments/2/download"
+        Stub.answers[film] = .json("film")
+        func videoSaver(_ kept: Kept) -> ToledoSaver {
+            ToledoSaver(toledo: Toledo(cookies: { _ in "session=1" }, configuration: configuration, kept: kept),
+                        archive: Archive(cookies: { _ in nil }, kept: kept, configuration: configuration), kept: kept,
+                        folder: folder.appending(path: "saving"), pause: .zero)
+        }
+        let withVideos = Kept(folder: folder.appending(path: "videos"), spare: 0, videos: { true })
+        // The test files are small, but it wants more room than this has.
+        do {
+            try await videoSaver(withVideos).saveAll(videos: true)
+            XCTFail("There's no room")
+        } catch { XCTAssertTrue(error is NoRoom, "\(error)") }
+        let large = Kept(folder: folder.appending(path: "videos"), spare: 0, videos: { true }) { 200_000_000 }
+        try await videoSaver(large).saveAll(videos: true)
+        XCTAssertEqual(large.file(Toledo.site + film)?.lastPathComponent, "film.mp4")
+        // The rest is saved apart.
+        XCTAssertNil(large.file(Toledo.site + file))
+        large.removeVideos()
+        XCTAssertNil(large.file(Toledo.site + film))
+        // This one is too large, and doesn't stop the rest.
+        Stub.answers[film] = Stub.Answer(headers: ["Content-Length": "60000000"], body: "film")
+        let first = try await toledo.courses("_9_1")[0]
+        var fits = try await videoSaver(large).save(first, userId: nil, videos: true)
+        XCTAssertFalse(fits)
+        fits = try await videoSaver(large).save(first, userId: nil)
+        XCTAssertTrue(fits)
     }
 
     func testSavesACourseFromTheArchiveAndStopsWithoutRoom() async throws {
@@ -184,10 +213,11 @@ final class ArchiveTests: XCTestCase {
                         archive: Archive(cookies: { _ in "session=1" }, kept: kept, configuration: configuration),
                         kept: kept, folder: folder.appending(path: "saving"), pause: .zero)
         }
-        try await saver(kept).save(course, userId: nil)
+        let fits = try await saver(kept).save(course, userId: nil)
+        XCTAssertTrue(fits)
         XCTAssertEqual(kept.file(Archive.site + "/courses/ULTRA-C100-B-2627/files/xid-1_1")?.lastPathComponent, "overview.pdf")
         do {
-            try await saver(Kept(folder: folder.appending(path: "full"), spare: 0) { 1000 }).save(course, userId: nil)
+            _ = try await saver(Kept(folder: folder.appending(path: "full"), spare: 0) { 1000 }).save(course, userId: nil)
             XCTFail("There's no room")
         } catch { XCTAssertTrue(error is NoRoom, "\(error)") }
     }

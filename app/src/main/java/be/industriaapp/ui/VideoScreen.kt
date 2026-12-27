@@ -35,6 +35,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -72,7 +73,7 @@ fun VideoScreen(name: String, load: suspend () -> VideoStream, onDownload: () ->
             val player = remember(source) {
                 val http = DefaultHttpDataSource.Factory().setReadTimeoutMs(60_000)
                 source.cookie?.let { http.setDefaultRequestProperties(mapOf("Cookie" to it)) }
-                ExoPlayer.Builder(context).setMediaSourceFactory(DefaultMediaSourceFactory(http)).setHandleAudioBecomingNoisy(true).build().apply {
+                ExoPlayer.Builder(context).setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(context, http))).setHandleAudioBecomingNoisy(true).build().apply {
                     addListener(object : Player.Listener {
                         override fun onPlayerError(error: PlaybackException) {
                             failed = true
