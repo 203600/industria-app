@@ -51,6 +51,8 @@ import be.industriaapp.data.Course
 import be.industriaapp.data.IndustriaEvent
 import be.industriaapp.data.IndustriaPage
 import be.industriaapp.data.KuLoket
+import be.industriaapp.data.IsVideo
+import be.industriaapp.data.Kept
 import be.industriaapp.data.NotSignedIn
 import be.industriaapp.data.PersonalItem
 import be.industriaapp.data.Recup
@@ -108,6 +110,9 @@ class UiActions(
     /** A link in a text: a Toledo file is downloaded, anything else is opened. */
     val openLink: (String) -> Unit,
     val openFile: (courseId: String, contentId: String, file: Attachment) -> Unit,
+    val saveCourse: (Course) -> Unit,
+    /** How many bytes the files from Toledo take. */
+    val usedSpace: suspend () -> Long,
 )
 
 @Composable
@@ -121,13 +126,22 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
 
     // The page inside the app covers the message bar, so these messages use the system's own.
     fun tell(message: String) = Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-    val download: (String, String?) -> Unit = { url, name ->
+    // The address and name of a video.
+    var video by rememberSaveable { mutableStateOf<List<String>?>(null) }
+    fun download(url: String, name: String?, whole: Boolean = false) {
+        if (!whole && name != null && Kept.isVideo(name)) {
+            video = listOf(url, name)
+            return
+        }
         tell(t("Opening ${name ?: "file"}…", "${name ?: "Bestand"} openen…", "Ouverture de ${name ?: "file"}…"))
         scope.launch {
             val opened = try {
-                Actions.file(context, toledo.download(url, name))
+                Actions.file(context, toledo.download(url, name, whole))
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: IsVideo) {
+                video = listOf(url, e.name)
+                true
             } catch (_: NotSignedIn) {
                 tell(t("Log in and open the file again", "Log in en open het bestand opnieuw", "Connecte-toi et rouvre le fichier"))
                 page = if (Archive.isFile(url)) Archive.LOGIN else Toledo.LOGIN
@@ -186,6 +200,8 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
                 }
             },
             openFile = { course, content, file -> download(if (Archive.has(course)) file.id else toledo.api.attachmentUrl(course, content, file.id), file.name) },
+            saveCourse = { course -> toledo.save(course) { model.show(it) } },
+            usedSpace = toledo::usedSpace,
         )
     }
     val source = remember(toledo) {
@@ -219,6 +235,12 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
     if (state.timetableImport == TimetableImportState.LOADING) TimetableImport(model::timetableFound)
     else if (state.examImport) ExamImport(model::examsFound)
     else if (toledoState.portalLogin && page == null && (toledoState.signedIn || toledoState.down)) PortalImport(toledo::portalLoginDone)
+    LaunchedEffect(state.settings.toledoSave, state.settings.toledoSaveMobile, state.settings.toledoSpace) { toledo.saveSettingsChanged() }
+    video?.let { (url, name) ->
+        Dialog(onDismissRequest = { video = null }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+            VideoScreen(name, load = { toledo.api.stream(url) }, onDownload = { video = null; download(url, name, whole = true) }, onClose = { video = null })
+        }
+    }
     page?.let { url ->
         // A dialog, so that it also covers an open activity sheet.
         Dialog(
@@ -226,7 +248,7 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
             properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
         ) {
             InAppWeb(
-                url, onDownload = download,
+                url, onDownload = { address, name -> download(address, name) },
                 onTimetable = { page = null; model.timetableFound(it) },
                 onPrintCredit = model::printCreditFound,
                 onExams = {
@@ -377,7 +399,7 @@ fun IndustriaScaffold(
                         toledoPage == LIBRARIES -> LibrariesScreen(state, actions, onBack = { toledoPage = null })
                         toledoPage == PRINT -> PrintScreen(state, actions, onBack = { toledoPage = null })
                         toledoPage == EXAMS -> ExamsScreen(state, actions, onPersonal = { openPersonal = it }, onAdd = { addExam = true }, onBack = { toledoPage = null })
-                        course != null -> key(course.id) { CourseScreen(course, source, actions, toledo.keptAt.takeIf { toledo.offline }, onBack = { toledoPage = null }) }
+                        course != null -> key(course.id) { CourseScreen(course, source, actions, toledo.keptAt.takeIf { toledo.offline }, toledo.saving, onBack = { toledoPage = null }) }
                         else -> ToledoScreen(state, toledo, actions, onCourse = { toledoPage = it }, onAlma = { toledoPage = ALMA }, onLibraries = { toledoPage = LIBRARIES }, onPrint = { toledoPage = PRINT }, onExams = { toledoPage = EXAMS })
                     }
                 }

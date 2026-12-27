@@ -120,6 +120,7 @@ class ScreensTest {
         open = { opened += it }, email = {}, dial = {}, map = {}, share = {}, addToCalendar = {},
         toggleSaved = { saved += it }, toggleDarkMode = { opened += "dark" }, changeSettings = { settings = it }, savePersonal = { personal += it }, setWiezen = { wiezen = it }, setPoepen = { poepen = it }, rememberGame = { event, value -> opened += "$event $value" }, setSongs = { songs = it }, deletePersonal = { opened += "delete $it" }, setMember = { opened += "member $it" }, eraseEverything = { opened += "erase" }, refresh = {}, connect = { _, link -> connected += link }, disconnect = {}, logOut = {}, refreshToledo = {}, logOutToledo = {},
         openLink = { opened += it }, openFile = { _, _, file -> opened += file.name },
+        saveCourse = { opened += "save ${it.name}" }, usedSpace = { 1_200_000_000 },
     )
 
     private fun lesson(title: String, day: Int, from: Int, to: Int) = CalendarEntry(
@@ -257,6 +258,8 @@ class ScreensTest {
         compose.onNodeWithText("From Toledo's temporary archive", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Grades").assertDoesNotExist()
         shot("toledo-archive-course")
+        compose.onNodeWithText("Save all files of this course").performClick()
+        assertEquals(listOf("save Example course A"), opened)
     }
 
     /** What the student opened before is still there without internet. */
@@ -629,6 +632,17 @@ class ScreensTest {
     @Test fun noAdmin() {
         show(connectedState.copy(signUps = emptySet()), Tab.INDUSTRIA)
         compose.onNodeWithText("Activities, shifts and members").assertDoesNotExist()
+    }
+
+    @Test fun toledoSpace() {
+        show(connectedState)
+        compose.onNodeWithContentDescription("Settings").performClick()
+        val list = compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction())
+        list.performScrollToNode(hasText("Now in use", substring = true))
+        shot("settings-space")
+        compose.onNodeWithText("No limit").performClick()
+        assertEquals(0, settings.toledoSpace)
+        assertEquals(0, Settings.read(settings.write()).toledoSpace)
     }
 
     @Test fun toledoNews() {

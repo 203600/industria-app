@@ -103,7 +103,7 @@ fun <T> Loaded(vararg keys: Any?, load: suspend () -> T, content: @Composable (T
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CourseScreen(course: Course, source: CourseSource, actions: UiActions, keptAt: java.time.Instant? = null, onBack: () -> Unit) {
+fun CourseScreen(course: Course, source: CourseSource, actions: UiActions, keptAt: java.time.Instant? = null, saving: Pair<String, Int>? = null, onBack: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     // Ids and names of the open folders, outermost first.
     var path by rememberSaveable { mutableStateOf(emptyList<List<String>>()) }
@@ -135,7 +135,14 @@ fun CourseScreen(course: Course, source: CourseSource, actions: UiActions, keptA
         if (archive) Text(
             t("From Toledo's temporary archive. The files can be up to 4 weeks old.", "Uit het tijdelijke archief van Toledo. De bestanden kunnen tot 4 weken oud zijn.", "Des archives temporaires de Toledo. Les fichiers peuvent dater de 4 semaines."),
             Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
-        ) else PrimaryTabRow(tab, containerColor = MaterialTheme.colorScheme.background) {
+        )
+        if (archive && path.isEmpty()) TextButton({ actions.saveCourse(course) }, Modifier.padding(horizontal = 8.dp), enabled = saving == null) {
+            Text(
+                if (saving?.first == course.id) t("Saving files: ${saving.second}", "Bestanden bewaren: ${saving.second}", "Fichiers enregistrés : ${saving.second}")
+                else t("Save all files of this course", "Alle bestanden van dit vak bewaren", "Enregistrer tous les fichiers de ce cours"),
+            )
+        }
+        if (!archive) PrimaryTabRow(tab, containerColor = MaterialTheme.colorScheme.background) {
             listOf(t("Content", "Inhoud", "Contenu"), t("News", "Nieuws", "Annonces"), t("Grades", "Punten", "Notes")).forEachIndexed { i, label ->
                 Tab(tab == i, { tab = i }, text = { Text(label) })
             }

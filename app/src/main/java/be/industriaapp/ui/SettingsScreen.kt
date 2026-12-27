@@ -35,6 +35,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -197,6 +198,10 @@ fun SettingsScreen(state: AppState, actions: UiActions, agendaOnly: Boolean = fa
                 }
             }
         }
+        if (!agendaOnly) {
+            item { SectionTitle(t("Toledo without internet", "Toledo zonder internet", "Toledo sans internet")) }
+            item { SpaceCard(settings, actions) }
+        }
         item { SectionTitle(t("Your phone's calendar", "Je telefoonagenda", "L'agenda de ton téléphone")) }
         item { PhoneCalendarCard(settings, actions) }
         if (agendaOnly) return@LazyColumn
@@ -256,6 +261,40 @@ fun SettingsScreen(state: AppState, actions: UiActions, agendaOnly: Boolean = fa
             state.update?.let { update ->
                 OutlinedButton({ actions.openLink(AppUpdate.DOWNLOAD) }) { Text(t("Download version ${update.version}", "Versie ${update.version} downloaden", "Télécharger la version ${update.version}")) }
             }
+        }
+    }
+}
+
+/** Saving all courses, and how much space that may take. */
+@Composable
+private fun SpaceCard(settings: Settings, actions: UiActions) {
+    var used by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(settings.toledoSpace) { used = actions.usedSpace() }
+    @Composable
+    fun choice(name: String, on: Boolean, enabled: Boolean = true, change: (Boolean) -> Settings) = Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(name, Modifier.weight(1f))
+        Switch(on, { actions.changeSettings(change(it)) }, Modifier.semantics { contentDescription = name }, enabled = enabled)
+    }
+    SettingsCard {
+        choice(t("Save all my courses", "Al mijn vakken bewaren", "Enregistrer tous mes cours"), settings.toledoSave) { settings.copy(toledoSave = it) }
+        choice(t("Also on mobile data", "Ook met mobiele data", "Aussi avec les données mobiles"), settings.toledoSaveMobile, settings.toledoSave) { settings.copy(toledoSaveMobile = it) }
+        Text(
+            t(
+                "The app saves the files of your courses once a day, except videos. While Toledo is down, you save a course yourself from the Toledo archive.",
+                "De app bewaart een keer per dag de bestanden van je vakken, behalve video's. Als Toledo plat ligt, bewaar je zelf een vak uit het Toledo-archief.",
+                "L'appli enregistre une fois par jour les fichiers de tes cours, sauf les vidéos. Quand Toledo est en panne, tu enregistres toi-même un cours depuis les archives de Toledo.",
+            ),
+            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+        )
+        Text(t("Space for Toledo files", "Ruimte voor Toledo-bestanden", "Espace pour les fichiers Toledo"))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (size in listOf(2, 5, 10, 25, 50, 0)) {
+                FilterChip(settings.toledoSpace == size, { actions.changeSettings(settings.copy(toledoSpace = size)) }, { Text(if (size == 0) t("No limit", "Geen limiet", "Sans limite") else "$size GB") })
+            }
+        }
+        used?.let {
+            val amount = android.text.format.Formatter.formatShortFileSize(LocalContext.current, it)
+            Text(t("Now in use: $amount", "Nu in gebruik: $amount", "Utilisé : $amount"), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
     }
 }

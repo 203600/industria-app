@@ -25,7 +25,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Before the first screen is drawn, so that background work never reads a language that is still being set.
         Lang.use(Store(this).settings.language)
-        Kept.public = Kept(File(cacheDir, "pages"), limit = 100_000_000)
+        Kept.public = Kept(File(cacheDir, "pages"))
         if (savedInstanceState == null) model.start.value = intent.getStringExtra(StartPage.EXTRA)
         setContent {
             val dark = model.state.collectAsStateWithLifecycle().value.darkMode

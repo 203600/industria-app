@@ -9,7 +9,7 @@ import java.time.Instant
  * What the student opened, kept in the app's own storage so that it also opens without internet or while a site
  * is down. Videos are too large for this.
  */
-class Kept(private val folder: File, private val limit: Long = LIMIT) {
+class Kept(private val folder: File, private val spare: Long = SPARE, private val limit: () -> Long = { LIMIT }) {
     private val texts = File(folder, "texts")
     private val files = File(folder, "files")
 
@@ -41,7 +41,7 @@ class Kept(private val folder: File, private val limit: Long = LIMIT) {
 
     /** Moves a downloaded [file] here. Videos stay where they are. */
     fun keep(url: String, file: File): File {
-        if (isVideo(file.name) || file.length() > limit / 4) return file
+        if (isVideo(file.name) || file.length() > limit() / 4) return file
         val place = File(files, name(url))
         place.mkdirs()
         val part = File(place, "${file.name}.part")
@@ -60,12 +60,21 @@ class Kept(private val folder: File, private val limit: Long = LIMIT) {
         return target
     }
 
-    /** The files that weren't opened for the longest time go first. */
-    private fun makeRoom(newest: File) {
-        var size = size()
+    /** When the file from [url] was downloaded. */
+    fun fileDate(url: String): Instant? = File(files, name(url)).listFiles()?.firstOrNull { !it.name.endsWith(".part") }?.let { Instant.ofEpochMilli(it.lastModified()) }
+
+    /** How many bytes can be added, so that the phone itself doesn't run out of space either. */
+    fun room(): Long {
+        folder.mkdirs()
+        return minOf(limit() - size(), folder.usableSpace - spare)
+    }
+
+    /** Keeps to the space that the student chose. The files that weren't opened for the longest time go first. */
+    fun makeRoom(newest: File? = null) {
+        var room = room()
         for (old in files.listFiles().orEmpty().filter { it != newest }.sortedBy { it.lastModified() }) {
-            if (size <= limit) return
-            size -= old.walk().filter { it.isFile }.sumOf { it.length() }
+            if (room >= 0) return
+            room += old.walk().filter { it.isFile }.sumOf { it.length() }
             old.deleteRecursively()
         }
     }
@@ -75,7 +84,8 @@ class Kept(private val folder: File, private val limit: Long = LIMIT) {
     fun clear() = folder.deleteRecursively()
 
     companion object {
-        private const val LIMIT = 2_000_000_000L
+        private const val LIMIT = 100_000_000L
+        private const val SPARE = 1_000_000_000L
         private val videos = setOf("mp4", "m4v", "mov", "avi", "mkv", "webm", "wmv", "flv", "mpg", "mpeg", "3gp", "ogv")
 
         /** For pages that anyone can read. Set when the app starts. */
