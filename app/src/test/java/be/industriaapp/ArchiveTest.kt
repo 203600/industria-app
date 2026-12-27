@@ -78,6 +78,20 @@ class ArchiveTest {
         assertTrue("Lectures / Week 1" in recording.html)
     }
 
+    @Test fun `opens a course without tabs`() = runBlocking {
+        val tabs = resource("archive-course")
+        /** The page with only what is in the tab [id]. */
+        fun only(id: String) = """<div class="portal-course-list"></div><section class="portal-panel"><div class="portal-viewer-toolbar"></div>${Jsoup.parse(tabs).selectFirst("#$id > .portal-tree")!!.outerHtml()}</section>"""
+        val archive = Archive({ "session=1" }, kept, base)
+        server.enqueue(MockResponse().setBody(only("panel-course-materials")))
+        val top = archive.contents("archive A", null)
+        assertEquals(listOf("Slides", "Practical information"), top.map { it.title })
+        assertEquals("overview.pdf", archive.attachments("archive A", top[0].id).single().name)
+        server.enqueue(MockResponse().setBody(only("panel-kaltura")))
+        assertEquals(1, archive.contents("archive B", null).size)
+        assertEquals("First lecture (07:49)", archive.contents("archive B", "recordings").single().title)
+    }
+
     @Test fun `asks the busy site once, and keeps the page`() = runBlocking {
         val archive = Archive({ "session=1" }, kept, base)
         server.enqueue(MockResponse().setBody(resource("archive-courses")))
