@@ -9,7 +9,10 @@ struct Kept: Sendable {
     private static let videos: Set = ["mp4", "m4v", "mov", "avi", "mkv", "webm", "wmv", "flv", "mpg", "mpeg", "3gp", "ogv"]
 
     let folder: URL
-    var limit = 2_000_000_000
+    /// What has to stay free on the iPhone.
+    var spare = 1_000_000_000
+    /// How many bytes this may take.
+    var limit: @Sendable () -> Int = { 100_000_000 }
 
     private var texts: URL { folder.appending(path: "texts") }
     private var files: URL { folder.appending(path: "files") }
@@ -50,7 +53,7 @@ struct Kept: Sendable {
 
     /// Moves a downloaded `file` here. Videos stay where they are.
     func keep(_ link: String, file: URL) -> URL {
-        if Self.isVideo(file.lastPathComponent) || Self.size(file) > limit / 4 { return file }
+        if Self.isVideo(file.lastPathComponent) || Self.size(file) > limit() / 4 { return file }
         let place = files.appending(path: Self.name(link))
         let target = place.appending(path: file.lastPathComponent)
         do {
@@ -61,19 +64,33 @@ struct Kept: Sendable {
             return file
         }
         touch(place)
-        makeRoom(place)
+        makeRoom(newest: place)
         return target
     }
 
     func clear() { try? FileManager.default.removeItem(at: folder) }
 
-    /// The files that weren't opened for the longest time go first.
-    private func makeRoom(_ newest: URL) {
-        var places = Self.inside(files).map { (place: $0, size: Self.inside($0).map(Self.size).reduce(0, +), opened: Self.modified($0) ?? .distantPast) }
-        var size = places.map(\.size).reduce(0, +)
-        places.removeAll { $0.place.lastPathComponent == newest.lastPathComponent }
-        for old in places.sorted(by: { $0.opened < $1.opened }) where size > limit {
-            size -= old.size
+    /// When the file from `link` was downloaded.
+    func fileDate(_ link: String) -> Date? { Self.inside(files.appending(path: Self.name(link))).first.flatMap(Self.modified) }
+
+    func size() -> Int {
+        Self.inside(files).map { Self.inside($0).map(Self.size).reduce(0, +) }.reduce(0, +) + Self.inside(texts).map(Self.size).reduce(0, +)
+    }
+
+    /// How many bytes can be added, so that the iPhone itself doesn't run out of space either.
+    func room() -> Int {
+        let free = (try? FileManager.default.attributesOfFileSystem(forPath: NSHomeDirectory())[.systemFreeSize] as? NSNumber)?.intValue ?? 0
+        return min(limit() - size(), free - spare)
+    }
+
+    /// Keeps to the space that the student chose. The files that weren't opened for the longest time go first.
+    func makeRoom(newest: URL? = nil) {
+        var room = self.room()
+        guard room < 0 else { return }
+        let places = Self.inside(files).filter { $0.lastPathComponent != newest?.lastPathComponent }
+            .map { (place: $0, opened: Self.modified($0) ?? .distantPast) }.sorted { $0.opened < $1.opened }
+        for old in places where room < 0 {
+            room += Self.inside(old.place).map(Self.size).reduce(0, +)
             try? FileManager.default.removeItem(at: old.place)
         }
     }

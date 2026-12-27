@@ -28,6 +28,12 @@ func teacherBlocks(_ html: String, page: String? = nil) -> [TeacherBlock] {
     return cutter.blocks
 }
 
+/// Everything that a teacher's text links to, for saving the files.
+func teacherLinks(_ html: String) -> [(name: String, url: URL)] {
+    let links = (try? SwiftSoup.parseBodyFragment(html, Toledo.site + "/").select("a").array()) ?? []
+    return links.compactMap { link in link.address.map { (name: (try? link.text()) ?? "", url: $0) } }
+}
+
 private struct BlockCutter {
     let page: URL?
     var blocks: [TeacherBlock] = []

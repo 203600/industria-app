@@ -40,6 +40,11 @@ struct Settings: Codable, Equatable {
     var skippedUpdate = 0
     /// Notifications for what is new on Toledo.
     var toledoNews = false
+    /// Saves the files of all courses by itself, except videos.
+    var toledoSave = true
+    var toledoSaveMobile = true
+    /// The space for files from Toledo in GB, or 0 for no limit.
+    var toledoSpace = 10
 
     private static func key(_ dish: Dish) -> String { dish.name.trimmingCharacters(in: .whitespaces).lowercased() }
 
@@ -79,6 +84,9 @@ extension Settings {
         toured = read(.toured, false)
         skippedUpdate = read(.skippedUpdate, 0)
         toledoNews = read(.toledoNews, false)
+        toledoSave = read(.toledoSave, true)
+        toledoSaveMobile = read(.toledoSaveMobile, true)
+        toledoSpace = read(.toledoSpace, 10)
         phoneCalendars = read(.phoneCalendars, [])
         favouriteLibrary = try? saved.decodeIfPresent(String.self, forKey: .favouriteLibrary)
     }
@@ -89,6 +97,37 @@ private let reminderChoices: [(PlanKind, [Int])] = [
     (.classes, [10, 15, 30, 60]), (.shift, [15, 30, 60, 120]), (.deadline, [60, 180, 1440, 2880]), (.exam, [60, 120, 1440, 2880]),
     (.activity, [30, 60, 120, 1440]), (.personal, [10, 15, 30, 60]),
 ]
+
+/// Saving all courses, and how much space that may take.
+private struct ToledoSpaceSection: View {
+    @Environment(AppModel.self) private var model
+    @State private var used: Int?
+
+    var body: some View {
+        @Bindable var model = model
+        Section {
+            Toggle(t("Save all my courses", "Al mijn vakken bewaren", "Enregistrer tous mes cours"), isOn: $model.settings.toledoSave)
+                .onChange(of: model.settings.toledoSave) { model.toledo.saveAll() }
+            Toggle(t("Also on mobile data", "Ook met mobiele data", "Aussi avec les données mobiles"), isOn: $model.settings.toledoSaveMobile)
+                .disabled(!model.settings.toledoSave)
+                .onChange(of: model.settings.toledoSaveMobile) { model.toledo.saveAll() }
+            Picker(t("Space for Toledo files", "Ruimte voor Toledo-bestanden", "Espace pour les fichiers Toledo"), selection: $model.settings.toledoSpace) {
+                ForEach([2, 5, 10, 25, 50, 0], id: \.self) { Text($0 == 0 ? t("No limit", "Geen limiet", "Sans limite") : "\($0) GB").tag($0) }
+            }
+            .task(id: model.settings.toledoSpace) { used = await model.toledo.spaceChanged() }
+            if let used {
+                let amount = Int64(used).formatted(.byteCount(style: .file))
+                Text(t("Now in use: \(amount)", "Nu in gebruik: \(amount)", "Utilisé : \(amount)")).foregroundStyle(.secondary)
+            }
+        } header: {
+            Text(t("Toledo without internet", "Toledo zonder internet", "Toledo sans internet"))
+        } footer: {
+            Text(t("While the app is open, it saves the files of your courses once a day, except videos. While Toledo is down, you save a course yourself from the Toledo archive.",
+                   "Terwijl de app open is, bewaart die een keer per dag de bestanden van je vakken, behalve video's. Als Toledo plat ligt, bewaar je zelf een vak uit het Toledo-archief.",
+                   "Quand l'appli est ouverte, elle enregistre une fois par jour les fichiers de tes cours, sauf les vidéos. Quand Toledo est en panne, tu enregistres toi-même un cours depuis les archives de Toledo."))
+        }
+    }
+}
 
 struct SettingsView: View {
     /// Just the settings that the agenda uses.
@@ -182,6 +221,7 @@ struct SettingsView: View {
                                "Pour les nouveaux fichiers, notes, tests et messages. Ton iPhone décide quand l'appli peut regarder, donc une notification peut arriver des heures en retard. Si tu fermes l'appli en la balayant ou si KU Leuven te déconnecte, rouvre l'appli."))
                     }
                 }
+                if !agendaOnly { ToledoSpaceSection() }
                 PhoneCalendarSection()
                 if !agendaOnly {
                     Section {

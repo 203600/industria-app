@@ -210,6 +210,10 @@ final class ScreensTests: XCTestCase {
         app.buttons["Settings"].tap()
         XCTAssertTrue(app.switches["Classes"].waitForExistence(timeout: 5))
         shot("settings")
+        let space = app.switches["Save all my courses"]
+        for _ in 0..<5 where !(space.exists && space.isHittable) { app.swipeUp() }
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Now in use'")).firstMatch.waitForExistence(timeout: 5))
+        shot("settings-toledo")
         // Below the reminders and calendars.
         let today = app.buttons["Move Today up"]
         for _ in 0..<5 where !(today.exists && today.isHittable) { app.swipeUp() }
@@ -465,6 +469,7 @@ final class ScreensTests: XCTestCase {
         app.buttons["Example course A"].tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH \"From Toledo's temporary archive\"")).firstMatch.waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["Grades"].exists)
+        XCTAssertTrue(app.buttons["Save all files of this course"].isEnabled)
         shot("toledo-archive-course")
     }
 

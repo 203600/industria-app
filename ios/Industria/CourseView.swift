@@ -72,6 +72,7 @@ struct CourseView: View {
     let course: Course
     @Binding var page: WebPage?
     @State private var part = Part.content
+    @State private var message: String?
 
     var body: some View {
         let archive = Archive.has(course.id)
@@ -79,6 +80,16 @@ struct CourseView: View {
             // The archive only has files.
             if archive {
                 note(t("From Toledo's temporary archive. The files can be up to 4 weeks old.", "Uit het tijdelijke archief van Toledo. De bestanden kunnen tot 4 weken oud zijn.", "Des archives temporaires de Toledo. Les fichiers peuvent dater de 4 semaines."))
+                Button {
+                    Task { message = await model.toledo.save(course) }
+                } label: {
+                    if let saving = model.toledo.saving, saving.course == course.id {
+                        Text(t("Saving files: \(saving.files)", "Bestanden bewaren: \(saving.files)", "Fichiers enregistrés : \(saving.files)"))
+                    } else {
+                        Text(t("Save all files of this course", "Alle bestanden van dit vak bewaren", "Enregistrer tous les fichiers de ce cours"))
+                    }
+                }
+                .disabled(model.toledo.saving != nil).padding(.horizontal, 20).padding(.vertical, 6)
             } else {
                 Picker(t("Part of the course", "Deel van het vak", "Partie du cours"), selection: $part) { ForEach(Part.allCases, id: \.self) { Text($0.label) } }
                     .pickerStyle(.segmented).padding(.horizontal, 20).padding(.vertical, 8)
@@ -105,6 +116,7 @@ struct CourseView: View {
             }
         }
         .background(Color.page)
+        .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) { Button("OK", role: .cancel) {} }
         .navigationTitle(course.name).navigationBarTitleDisplayMode(.inline)
     }
 
@@ -143,6 +155,7 @@ private struct ContentCard: View {
     @State private var file: URL?
     @State private var opening: String?
     @State private var problem = false
+    @State private var video: Video?
 
     init(course: Course, item: ContentItem, folder: ContentItem?, page: Binding<WebPage?>) {
         self.course = course
@@ -181,6 +194,7 @@ private struct ContentCard: View {
         }
         .cardStyle()
         .quickLookPreview($file)
+        .fullScreenCover(item: $video) { VideoView(video: $0) }
         .alert(t("Couldn't download this file", "Kon dit bestand niet downloaden", "Impossible de télécharger ce fichier"), isPresented: $problem) { Button("OK", role: .cancel) {} }
     }
 
@@ -201,10 +215,13 @@ private struct ContentCard: View {
     }
 
     private func download(_ attachment: Attachment) {
+        guard let url = model.toledo.link(attachment, course, item) else { return }
         opening = attachment.id
         Task {
             do {
-                file = try await model.toledo.download(attachment, course, item)
+                file = try await model.toledo.download(url, name: attachment.name)
+            } catch let found as IsVideo {
+                video = Video(url: url, name: found.name)
             } catch is NotSignedIn {
                 page = WebPage(Archive.has(course.id) ? Archive.login : Toledo.login)
             } catch {

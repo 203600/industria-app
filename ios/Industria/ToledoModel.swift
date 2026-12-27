@@ -28,6 +28,10 @@ final class ToledoModel {
     private(set) var keptAt: Date?
     /// From KU Leuven's temporary archive. Nil when the student isn't logged in there.
     private(set) var archive: [Course]?
+    /// The course whose files the app is saving because the student asked, and how many it has.
+    private(set) var saving: (course: String, files: Int)?
+    private var savingOne: Task<Void, Error>?
+    private var savingAll: Task<Void, Never>?
 
     private let demo: Bool
     private let api: Toledo
@@ -65,7 +69,10 @@ final class ToledoModel {
 
     init(demo: Bool) {
         self.demo = demo
-        let kept = Kept(folder: URL.applicationSupportDirectory.appending(path: "toledo"))
+        let kept = Kept(folder: URL.applicationSupportDirectory.appending(path: "toledo")) {
+            let space = Settings.saved.toledoSpace
+            return space == 0 ? .max : space * 1_000_000_000
+        }
         self.kept = kept
         api = Toledo(cookies: { await InAppWeb.cookieHeader(for: $0) }, kept: kept)
         saved = Toledo(cookies: { _ in nil }, kept: kept, offline: true)
@@ -203,7 +210,10 @@ final class ToledoModel {
             let id = try await api.userId()
             used = true
             // Someone else logged in on this phone.
-            if let userId, userId != id { kept.clear() }
+            if let userId, userId != id {
+                ToledoSaver.times = [:]
+                kept.clear()
+            }
             courses = try await api.courses(id)
             userId = id
             expired = false
@@ -229,10 +239,76 @@ final class ToledoModel {
             down = (error as? ToledoRefused)?.down == true
             await loadArchive()
         }
+        if signedIn && !failed { saveAll() }
+    }
+
+    // MARK: Saving courses
+
+    /// Saves the courses that weren't saved in the last day, while the app is open.
+    func saveAll() {
+        let settings = Settings.saved
+        guard !demo, signedIn, settings.toledoSave else {
+            savingAll?.cancel()
+            savingAll = nil
+            return
+        }
+        let before = savingAll
+        before?.cancel()
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.allowsExpensiveNetworkAccess = settings.toledoSaveMobile
+        let toledo = Toledo(cookies: { await InAppWeb.cookieHeader(for: $0) }, configuration: configuration, kept: kept)
+        let saver = ToledoSaver(toledo: toledo, archive: archiveSite, kept: kept, folder: folder.appending(path: "saving"))
+        savingAll = Task {
+            await before?.value
+            // It goes on from here the next time the app opens Toledo.
+            try? await saver.saveAll()
+        }
+    }
+
+    /// Saves all files of one course. Gives a message for the student when it stops.
+    func save(_ course: Course) async -> String? {
+        guard saving == nil else { return nil }
+        saving = (course.id, 0)
+        defer { saving = nil }
+        let saver = ToledoSaver(toledo: api, archive: archiveSite, kept: kept, folder: folder.appending(path: "saving")) { [weak self] files in
+            await self?.saved(files, of: course)
+        }
+        let userId = self.userId, demo = self.demo
+        let task = Task { if !demo { try await saver.save(course, userId: userId) } }
+        savingOne = task
+        do {
+            try await task.value
+            let count = saving?.files ?? 0
+            return t("Files on your phone: \(count)", "Bestanden op je telefoon: \(count)", "Fichiers sur ton téléphone : \(count)")
+        } catch is NotSignedIn {
+            return t("Log in to the archive again, then try once more", "Log opnieuw in bij het archief en probeer nog eens", "Reconnecte-toi aux archives, puis réessaie")
+        } catch is NoRoom {
+            return t("There's no more space for Toledo files. You can change that in the settings.", "Er is geen plaats meer voor Toledo-bestanden. Dat kun je aanpassen in de instellingen.", "Il n'y a plus de place pour les fichiers Toledo. Tu peux changer cela dans les réglages.")
+        } catch {
+            let count = saving?.files ?? 0
+            return t("It stopped after \(count) files. Try again later to get the rest.", "Het stopte na \(count) bestanden. Probeer later opnieuw voor de rest.", "Arrêté après \(count) fichiers. Réessaie plus tard pour le reste.")
+        }
+    }
+
+    private func saved(_ files: Int, of course: Course) { if saving?.course == course.id { saving = (course.id, files) } }
+
+    /// Keeps to the space in the settings, and gives how many bytes are in use.
+    func spaceChanged() async -> Int {
+        let kept = self.kept
+        return await Task.detached {
+            kept.makeRoom()
+            return kept.size()
+        }.value
     }
 
     func logOut() async {
         await InAppWeb.logOut(of: ["kuleuven.cloud", "kuleuven.be"])
+        savingOne?.cancel()
+        savingAll?.cancel()
+        _ = await savingOne?.result
+        await savingAll?.value
+        (savingOne, savingAll) = (nil, nil)
+        ToledoSaver.times = [:]
         try? FileManager.default.removeItem(at: folder)
         kept.clear()
         archive = nil
@@ -286,12 +362,15 @@ final class ToledoModel {
         return try await read { try await $0.grades(course.id, userId) }
     }
 
-    func download(_ url: URL, name: String? = nil) async throws -> URL {
-        try await read { try await $0.download(url, to: folder, name: name) }
+    /// Stops with `IsVideo` when it's a video, unless the student asks for the whole one with `videos`.
+    func download(_ url: URL, name: String? = nil, videos: Bool = false) async throws -> URL {
+        try await read { try await $0.download(url, to: folder, name: name, videos: videos) }
     }
 
-    func download(_ file: Attachment, _ course: Course, _ item: ContentItem) async throws -> URL {
-        guard let url = Archive.has(course.id) ? URL(string: file.id) : api.attachmentURL(course.id, item.id, file.id) else { throw Web.Failure() }
-        return try await download(url, name: file.name)
+    func link(_ file: Attachment, _ course: Course, _ item: ContentItem) -> URL? {
+        Archive.has(course.id) ? URL(string: file.id) : api.attachmentURL(course.id, item.id, file.id)
     }
+
+    /// The address that a video plays from.
+    func stream(_ url: URL) async throws -> URL { try await api.find(url).url }
 }
