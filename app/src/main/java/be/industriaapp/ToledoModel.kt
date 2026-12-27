@@ -170,6 +170,21 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
         if (worked) loadPortal()
     }
 
+    /** Before the first login, so that a student doesn't end up on a login page that is down. */
+    fun checkToledo() {
+        if (prefs.getBoolean("used", false) || state.value.loading || state.value.failed) return
+        viewModelScope.launch {
+            try {
+                api.userId()
+                refresh()
+            } catch (e: ToledoRefused) {
+                if (e.down) mutable.update { if (it.loading) it else it.copy(failed = true, down = true) }
+            } catch (_: IOException) {
+                // The student can still try to log in.
+            }
+        }
+    }
+
     fun refresh() {
         if (state.value.loading) return
         loadPortal()

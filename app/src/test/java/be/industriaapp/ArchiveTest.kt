@@ -74,7 +74,7 @@ class ArchiveTest {
         assertEquals(emptyList<Any>(), Archive.attachments(page, top[1].id))
         val recording = Archive.contents(page, top.last().id).single()
         assertEquals("First lecture (07:49)", recording.title)
-        assertEquals("https://kaltura.kuleuven.be/media/t/1_example", recording.url)
+        assertEquals("https://cdnapisec.kaltura.com/p/2375821/embedPlaykitJs/uiconf_id/50977782?iframeembed=true&entry_id=1_example", recording.url)
         assertTrue("Lectures / Week 1" in recording.html)
     }
 

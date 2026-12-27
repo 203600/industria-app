@@ -142,7 +142,8 @@ fun ToledoScreen(state: AppState, toledo: ToledoState, actions: UiActions, onCou
                 updates(toledo, all, { all = true }, onCourse)
                 toledo.portal?.takeIf { toledo.archived.isEmpty() }?.let { portal ->
                     item { SectionTitle(t("Courses", "Vakken", "Cours")) }
-                    items(portal.courses, key = { "portal ${it.id}" }) { CourseRow(it, onClick = null) }
+                    // Its files are in the archive, which has its own login.
+                    items(portal.courses, key = { "portal ${it.id}" }) { CourseRow(it, if (toledo.down) ({ actions.open(Archive.LOGIN) }) else null) }
                 }
             }
             item { SectionTitle(t("Class timetable", "Lessenrooster", "Horaire de cours")) }
@@ -168,17 +169,21 @@ private fun LoginCard(toledo: ToledoState, actions: UiActions) {
             Text(
                 if (toledo.known) keptText(toledo.keptAt)
                 else if (toledo.archived.isNotEmpty()) t("Below are your files, from KU Leuven's temporary archive.", "Hieronder staan je bestanden, uit het tijdelijke archief van KU Leuven.", "Voici tes fichiers, des archives temporaires de KU Leuven.")
-                else if (toledo.down && toledo.portal != null) t("Below are your courses and what's new, from Toledo's start page. You can open courses and files again when Toledo is back.", "Hieronder staan je vakken en wat er nieuw is, van de startpagina van Toledo. Vakken en bestanden kun je weer openen als Toledo terug is.", "Voici tes cours et les nouveautés, depuis la page d'accueil de Toledo. Tu pourras rouvrir les cours et fichiers quand Toledo sera de retour.")
+                else if (toledo.down && toledo.portal != null) t("Below are your courses and what's new, from Toledo's start page. Tap a course to log in to the temporary archive with your files.", "Hieronder staan je vakken en wat er nieuw is, van de startpagina van Toledo. Tik op een vak om in te loggen bij het tijdelijke archief met je bestanden.", "Voici tes cours et les nouveautés, depuis la page d'accueil de Toledo. Touche un cours pour te connecter aux archives temporaires avec tes fichiers.")
                 else if (toledo.down) t("The part of Toledo with your courses isn't answering. Its start page, with your updates, may still work.", "Het deel van Toledo met je vakken antwoordt niet. De startpagina met je updates werkt misschien nog wel.", "La partie de Toledo avec tes cours ne répond pas. Sa page d'accueil, avec tes nouveautés, fonctionne peut-être encore.")
                 else if (toledo.failed) t("Couldn't reach Toledo. Check your connection and try again.", "Kon Toledo niet bereiken. Controleer je verbinding en probeer opnieuw.", "Impossible de joindre Toledo. Vérifie ta connexion et réessaie.")
                 else t("See your courses, files, announcements, grades and deadlines here. You log in on KU Leuven's own page.", "Zie hier je vakken, bestanden, aankondigingen, punten en deadlines. Je logt in op de pagina van KU Leuven zelf.", "Vois ici tes cours, fichiers, annonces, notes et échéances. Tu te connectes sur la page de KU Leuven même."),
             )
+            val archive = toledo.down && toledo.archive == null
+            if (archive) Button({ actions.open(Archive.LOGIN) }, Modifier.fillMaxWidth()) { Text(t("Open my files in the Toledo archive", "Open mijn bestanden in het Toledo-archief", "Ouvrir mes fichiers dans les archives")) }
             // The login on this phone may still be fine when only the connection failed.
-            Button({ if (toledo.failed) actions.refreshToledo() else actions.open(Toledo.LOGIN) }, Modifier.fillMaxWidth(), enabled = !toledo.loading) {
+            val login = { if (toledo.failed) actions.refreshToledo() else actions.open(Toledo.LOGIN) }
+            val label = @Composable {
                 if (toledo.loading) CircularProgressIndicator(Modifier.padding(4.dp))
                 else Text(if (toledo.failed) t("Try again", "Opnieuw proberen", "Réessayer") else t("Log in with KU Leuven", "Inloggen met KU Leuven", "Se connecter avec KU Leuven"))
             }
-            if (toledo.down && toledo.archive == null) Button({ actions.open(Archive.LOGIN) }, Modifier.fillMaxWidth()) { Text(t("Open my files in the Toledo archive", "Open mijn bestanden in het Toledo-archief", "Ouvrir mes fichiers dans les archives")) }
+            if (archive) OutlinedButton(login, Modifier.fillMaxWidth(), enabled = !toledo.loading) { label() }
+            else Button(login, Modifier.fillMaxWidth(), enabled = !toledo.loading) { label() }
             if (toledo.down && toledo.portal == null) OutlinedButton({ actions.open(Toledo.PORTAL_LOGIN) }, Modifier.fillMaxWidth()) { Text(t("Show my courses and updates", "Toon mijn vakken en updates", "Afficher mes cours et nouveautés")) }
             if (toledo.down) OutlinedButton({ actions.open(Toledo.PORTAL) }, Modifier.fillMaxWidth()) { Text(t("Open Toledo's start page", "Startpagina van Toledo openen", "Ouvrir la page d'accueil de Toledo")) }
             if (toledo.failed && toledo.portal == null) TextButton({ actions.open(Toledo.LOGIN) }, Modifier.fillMaxWidth()) { Text(t("Log in with KU Leuven", "Inloggen met KU Leuven", "Se connecter avec KU Leuven")) }

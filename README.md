@@ -391,7 +391,7 @@ GitHub account for that.
 **Which websites the app uses**
 
 - The app gets its information from KU Leuven, Industria, Alma, Recup, Google Sheets (Recup's shifts), Pixieset
-  (Industria's photos) and GitHub (new versions). As with any website, they can see your IP address, which is your
+  (Industria's photos), Kaltura (KU Leuven's lesson recordings, only when you open one) and GitHub (new versions). As with any website, they can see your IP address, which is your
   internet connection's number. The app doesn't tell Alma, Recup, Google, Pixieset or GitHub who you are.
 - Other pages that you open in the app, such as YouTube or a song page, follow the rules of that website.
 

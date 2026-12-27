@@ -113,6 +113,7 @@ class UiActions(
     val saveCourse: (Course) -> Unit,
     /** How many bytes the files from Toledo take. */
     val usedSpace: suspend () -> Long,
+    val openedToledo: () -> Unit = {},
 )
 
 @Composable
@@ -202,6 +203,7 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
             openFile = { course, content, file -> download(if (Archive.has(course)) file.id else toledo.api.attachmentUrl(course, content, file.id), file.name) },
             saveCourse = { course -> toledo.save(course) { model.show(it) } },
             usedSpace = toledo::usedSpace,
+            openedToledo = toledo::checkToledo,
         )
     }
     val source = remember(toledo) {
@@ -284,6 +286,7 @@ fun IndustriaScaffold(
         return
     }
     var tab by rememberSaveable { mutableStateOf(startTab) }
+    LaunchedEffect(tab) { if (tab == Tab.TOLEDO) actions.openedToledo() }
     var openEvent by rememberSaveable { mutableStateOf<Int?>(null) }
     // The own agenda item that is being changed, or the day to add one on.
     var openPersonal by rememberSaveable { mutableStateOf<Long?>(null) }
