@@ -6,6 +6,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import org.jsoup.Jsoup
+import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -64,7 +65,14 @@ object Libraries {
     )
 
     suspend fun load(today: LocalDate = LocalDate.now()): List<Library> = withContext(Dispatchers.IO) {
-        parse(Jsoup.connect(FEED).ignoreContentType(true).timeout(15_000).execute().body(), today)
+        try {
+            val json = Jsoup.connect(FEED).ignoreContentType(true).timeout(15_000).execute().body()
+            Kept.public?.keep(FEED, json)
+            parse(json, today)
+        } catch (e: IOException) {
+            // The opening hours are still right, but not how many people were there.
+            parse(Kept.public?.text(FEED) ?: throw e, today).map { it.copy(people = null) }
+        }
     }
 
     fun parse(json: String, today: LocalDate): List<Library> {

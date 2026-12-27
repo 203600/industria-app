@@ -48,11 +48,18 @@ class ToledoRefused(val code: Int) : IOException("Toledo answered $code") {
 /**
  * Reads the student's own Toledo data through Blackboard's documented REST API, with the login
  * that the student did on KU Leuven's page. [cookies] gives the login cookies for an address.
+ * With [kept], every answer is also kept on the phone. When [offline], only what was kept is read.
  */
-class Toledo(private val cookies: (String) -> String?, private val base: String = SITE, private val portalBase: String = PORTAL) {
+class Toledo(
+    private val cookies: (String) -> String?, private val base: String = SITE, private val portalBase: String = PORTAL,
+    private val kept: Kept? = null, private val offline: Boolean = false,
+) {
     private val api = "$base/learn/api/public"
 
     suspend fun userId(): String = get("$api/v1/users/me").getString("id")
+
+    /** When Toledo last answered. */
+    val keptAt get() = kept?.date("$api/v1/users/me")
 
     suspend fun courses(userId: String): List<Course> =
         pages("$api/v1/users/$userId/courses?expand=course&limit=100").mapNotNull { membership ->
@@ -164,6 +171,16 @@ class Toledo(private val cookies: (String) -> String?, private val base: String 
 
     /** Saves the file at [url] in [folder]. Follows redirects itself, so cookies only go to their own site. */
     suspend fun download(url: String, folder: File, name: String? = null): File = withContext(Dispatchers.IO) {
+        if (offline) return@withContext kept?.file(url) ?: throw IOException("Not kept on this phone")
+        val file = try {
+            load(url, folder, name)
+        } catch (e: IOException) {
+            return@withContext kept?.file(url) ?: throw e
+        }
+        kept?.keep(url, file) ?: file
+    }
+
+    private fun load(url: String, folder: File, name: String?): File {
         var address = URL(url)
         repeat(MAX_REDIRECTS) {
             val connection = connect(address)
@@ -173,11 +190,13 @@ class Toledo(private val cookies: (String) -> String?, private val base: String 
                         folder.mkdirs()
                         val target = File(folder, safeName(name ?: guessName(address, connection)))
                         connection.inputStream.use { input -> target.outputStream().use { input.copyTo(it) } }
-                        return@withContext target
+                        return target
                     }
                     in 301..308 -> {
                         val next = URL(address, connection.getHeaderField("Location") ?: throw IOException("No address"))
                         if (next.protocol != "https" && next.host != address.host) throw IOException("Insecure redirect")
+                        // Otherwise the login page would be saved as the file.
+                        if (next.host == "idp.kuleuven.be" || "/oidc/" in next.path) throw NotSignedIn()
                         address = next
                     }
                     401 -> throw NotSignedIn()
@@ -251,10 +270,13 @@ class Toledo(private val cookies: (String) -> String?, private val base: String 
     private suspend fun get(url: String) = JSONObject(getText(url))
 
     private suspend fun getText(url: String): String = withContext(Dispatchers.IO) {
+        if (offline) return@withContext kept?.text(url) ?: throw IOException("Not kept on this phone")
         val connection = connect(URL(url))
         try {
             when (val code = connection.responseCode) {
                 200 -> connection.inputStream.bufferedReader().use { it.readText() }
+                    // A login page isn't an answer.
+                    .also { if (it.trimStart().firstOrNull() in setOf('{', '[')) kept?.keep(url, it) }
                 401 -> throw NotSignedIn()
                 else -> throw ToledoRefused(code)
             }
@@ -265,7 +287,8 @@ class Toledo(private val cookies: (String) -> String?, private val base: String 
 
     private fun connect(url: URL) = (url.openConnection() as HttpURLConnection).apply {
         connectTimeout = 15_000
-        readTimeout = 30_000
+        // The archive is slow.
+        readTimeout = if (url.toString().startsWith(Archive.SITE)) 90_000 else 30_000
         instanceFollowRedirects = false
         cookies(url.toString())?.let { setRequestProperty("Cookie", it) }
     }

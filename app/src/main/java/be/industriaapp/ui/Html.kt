@@ -33,6 +33,7 @@ import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import be.industriaapp.data.Archive
 import be.industriaapp.data.Toledo
 import be.industriaapp.t
 import org.json.JSONObject
@@ -182,4 +183,4 @@ private fun Element.fileInfo(vararg keys: String): String? {
 
 /** Files on Toledo need the login, so the app downloads them instead of opening a page. */
 fun isToledoFile(url: String) =
-    url.startsWith(Toledo.SITE) && ("/bbcswebdav/" in url || "/attachments/" in url)
+    url.startsWith(Toledo.SITE) && ("/bbcswebdav/" in url || "/attachments/" in url) || Archive.isFile(url)
