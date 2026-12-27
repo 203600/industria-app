@@ -8,10 +8,12 @@ import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
 import java.net.URL
 import java.net.URLDecoder
 import java.time.Duration
 import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * KU Leuven's temporary archive with the files of all courses, for as long as Blackboard is offline. It's a site
@@ -19,6 +21,9 @@ import java.time.Instant
  * cookies. Archive.swift reads the pages the same way.
  */
 class Archive(private val cookies: (String) -> String?, private val kept: Kept, private val base: String = SITE) {
+    /** When a page couldn't be read, while there was a kept one. */
+    private val failed = ConcurrentHashMap<String, Instant>()
+
     suspend fun courses(): List<Course> = courses(page("$base/"))
 
     suspend fun contents(courseId: String, folder: String?): List<ContentItem> = contents(coursePage(courseId), folder)
@@ -27,12 +32,18 @@ class Archive(private val cookies: (String) -> String?, private val kept: Kept, 
 
     private suspend fun coursePage(courseId: String) = page(url(courseId, base))
 
-    /** The site has a hard time, so a page is only read again after an hour. */
+    /**
+     * The site has a hard time, so a page is only read again after an hour. When that fails, the kept one does for
+     * ten minutes, because every item in a course asks for the same page.
+     */
     private suspend fun page(url: String): Document = withContext(Dispatchers.IO) {
-        val recent = kept.date(url)?.let { Duration.between(it, Instant.now()) < Duration.ofHours(1) } == true
+        fun within(time: Instant?, limit: Duration) = time != null && Duration.between(time, Instant.now()) < limit
+        val recent = within(kept.date(url), Duration.ofHours(1)) || within(failed[url], Duration.ofMinutes(10))
         val html = kept.text(url).takeIf { recent } ?: try {
             load(url).also { kept.keep(url, it) }
         } catch (e: IOException) {
+            // After logging in, the page has to be read again.
+            if (e !is NotSignedIn) failed[url] = Instant.now()
             kept.text(url) ?: throw e
         }
         Jsoup.parse(html, url)
@@ -58,6 +69,8 @@ class Archive(private val cookies: (String) -> String?, private val kept: Kept, 
             // It's still collecting the files of this course.
             if (url != "$base/" && page.selectFirst(".portal-tabpanel") == null) throw SiteBusy()
             return html
+        } catch (_: SocketTimeoutException) {
+            throw SiteBusy()
         } finally {
             connection.disconnect()
         }

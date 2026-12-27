@@ -89,6 +89,9 @@ class ArchiveTest {
         server.enqueue(MockResponse().setResponseCode(503))
         assertEquals(2, archive.courses().size)
         assertEquals(2, server.requestCount)
+        // Not again for each item in a course.
+        assertEquals(2, archive.courses().size)
+        assertEquals(2, server.requestCount)
     }
 
     @Test fun `sees that the student isn't logged in, or that a course isn't ready`() {
