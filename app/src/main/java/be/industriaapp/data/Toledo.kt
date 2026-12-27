@@ -2,6 +2,7 @@ package be.industriaapp.data
 
 import android.webkit.URLUtil
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONException
@@ -31,12 +32,18 @@ data class Portal(val courses: List<Course>, val updates: List<ToledoUpdate>, va
 
 enum class ContentKind { FOLDER, DOCUMENT, FILE, LINK, TASK, OTHER }
 
-data class ContentItem(val id: String, val title: String, val html: String, val kind: ContentKind, val url: String?)
+data class ContentItem(val id: String, val title: String, val html: String, val kind: ContentKind, val url: String?, val modified: Instant? = null)
 
 data class Attachment(val id: String, val name: String, val mimeType: String?)
 
 /** [score] is what the teacher shows, such as "14 / 20", or null when there is no grade yet. */
 data class Grade(val id: String, val title: String, val score: String?, val due: Instant?)
+
+/** The file is a video, which plays without downloading it first. */
+class IsVideo(val name: String) : IOException()
+
+/** Where a video plays from, with the login cookies for that address. */
+data class VideoStream(val url: String, val cookie: String?)
 
 class NotSignedIn : IOException("Not signed in to Toledo")
 
@@ -96,6 +103,7 @@ class Toledo(
                 html = it.html("body").ifBlank { it.html("description") },
                 kind = kind(handler?.text("id").orEmpty(), it.optBoolean("hasChildren")),
                 url = handler?.text("url"),
+                modified = it.time("modified"),
             )
         }
     }
@@ -169,29 +177,40 @@ class Toledo(
         address.toString(), connection.getHeaderField("Content-Disposition"), connection.contentType?.substringBefore(';'),
     )
 
-    /** Saves the file at [url] in [folder]. Follows redirects itself, so cookies only go to their own site. */
-    suspend fun download(url: String, folder: File, name: String? = null): File = withContext(Dispatchers.IO) {
+    /** Saves the file at [url] in [folder]. Without [videos], it stops with [IsVideo] before downloading one. */
+    suspend fun download(url: String, folder: File, name: String? = null, videos: Boolean = true): File = withContext(Dispatchers.IO) {
         if (offline) return@withContext kept?.file(url) ?: throw IOException("Not kept on this phone")
         val file = try {
-            load(url, folder, name)
+            follow(url) { address, connection ->
+                val target = File(folder, safeName(name ?: guessName(address, connection)))
+                if (!videos && (Kept.isVideo(target.name) || connection.contentType.orEmpty().startsWith("video/"))) throw IsVideo(target.name)
+                folder.mkdirs()
+                connection.inputStream.use { input -> target.outputStream().use { input.copyTo(it) } }
+                target
+            }
+        } catch (e: IsVideo) {
+            throw e
         } catch (e: IOException) {
             return@withContext kept?.file(url) ?: throw e
         }
+        // The student can have logged out in the meantime.
+        ensureActive()
         kept?.keep(url, file) ?: file
     }
 
-    private fun load(url: String, folder: File, name: String?): File {
+    /** Finds the address that a video plays from. */
+    suspend fun stream(url: String): VideoStream = withContext(Dispatchers.IO) {
+        follow(url) { address, _ -> VideoStream(address.toString(), cookies(address.toString())) }
+    }
+
+    /** Opens [url]. Follows redirects itself, so cookies only go to their own site. */
+    private fun <T> follow(url: String, read: (URL, HttpURLConnection) -> T): T {
         var address = URL(url)
         repeat(MAX_REDIRECTS) {
             val connection = connect(address)
             try {
                 when (connection.responseCode) {
-                    200 -> {
-                        folder.mkdirs()
-                        val target = File(folder, safeName(name ?: guessName(address, connection)))
-                        connection.inputStream.use { input -> target.outputStream().use { input.copyTo(it) } }
-                        return target
-                    }
+                    200 -> return read(address, connection)
                     in 301..308 -> {
                         val next = URL(address, connection.getHeaderField("Location") ?: throw IOException("No address"))
                         if (next.protocol != "https" && next.host != address.host) throw IOException("Insecure redirect")

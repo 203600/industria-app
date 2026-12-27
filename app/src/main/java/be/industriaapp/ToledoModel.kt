@@ -8,7 +8,6 @@ import be.industriaapp.data.Announcement
 import be.industriaapp.data.Archive
 import be.industriaapp.data.CalendarEntry
 import be.industriaapp.data.Course
-import be.industriaapp.data.Kept
 import be.industriaapp.data.NotSignedIn
 import be.industriaapp.data.Portal
 import be.industriaapp.data.Store
@@ -17,6 +16,9 @@ import be.industriaapp.data.ToledoRefused
 import be.industriaapp.data.ToledoUpdate
 import be.industriaapp.data.UpdateKind
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -51,6 +53,8 @@ data class ToledoState(
     val keptAt: Instant? = null,
     /** From KU Leuven's temporary archive. Null when the student isn't logged in there. */
     val archive: List<Course>? = null,
+    /** The course whose files the app is saving because the student asked, and how many it has. */
+    val saving: Pair<String, Int>? = null,
 ) {
     /** There are courses to show, maybe from an earlier time. */
     val known get() = userId != null
@@ -77,7 +81,7 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
     private val prefs = application.getSharedPreferences("toledo", 0)
     private val store = Store(application)
     private val folder = File(application.cacheDir, "downloads")
-    private val kept = Kept(File(application.filesDir, "toledo"))
+    private val kept = ToledoSaver.kept(application)
     val api = Toledo({ cookies.getCookie(it) }, kept = kept)
     val archive = Archive({ cookies.getCookie(it) }, kept)
     private val saved = Toledo({ null }, kept = kept, offline = true)
@@ -170,7 +174,10 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
                 val userId = api.userId()
                 prefs.edit().putBoolean("used", true).apply()
                 // Someone else logged in on this phone.
-                if (state.value.userId.let { it != null && it != userId }) kept.clear()
+                if (state.value.userId.let { it != null && it != userId }) {
+                    ToledoSaver.stop(getApplication())
+                    kept.clear()
+                }
                 val courses = api.courses(userId)
                 mutable.update { it.copy(userId = userId, courses = courses, expired = false, signedIn = true, keptAt = Instant.now()) }
                 coroutineScope {
@@ -180,6 +187,7 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
                     calendar.await()?.let { store.deadlines = it }
                     mutable.update { it.copy(news = allNews, calendar = calendar.await() ?: it.calendar) }
                 }
+                ToledoSaver.schedule(getApplication())
             } catch (e: CancellationException) {
                 throw e
             } catch (_: NotSignedIn) {
@@ -192,11 +200,50 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    suspend fun download(url: String, name: String?): File = read { download(url, folder, name) }
+    /** Stops with [IsVideo] when it's a video, unless the student asks for the whole [videos]. */
+    suspend fun download(url: String, name: String?, videos: Boolean = false): File = read { download(url, folder, name, videos) }
+
+    suspend fun usedSpace(): Long = withContext(Dispatchers.IO) { kept.size() }
+
+    /** After the student changed the settings for saving courses. */
+    fun saveSettingsChanged() {
+        if (state.value.signedIn) ToledoSaver.schedule(getApplication())
+        viewModelScope.launch(Dispatchers.IO) { kept.makeRoom() }
+    }
+
+    private var saving: Job? = null
+
+    /** Saves all files of one course. Gives a message for the student when it stops. */
+    fun save(course: Course, onDone: (String) -> Unit) {
+        if (saving?.isActive == true) return
+        saving = viewModelScope.launch {
+            var count = 0
+            mutable.update { it.copy(saving = course.id to 0) }
+            val saver = ToledoSaver(api, archive, kept, File(folder, "saving")) { files ->
+                count = files
+                mutable.update { it.copy(saving = course.id to files) }
+            }
+            val message = try {
+                withContext(Dispatchers.IO) { saver.save(course, state.value.userId) }
+                t("Files on your phone: $count", "Bestanden op je telefoon: $count", "Fichiers sur ton téléphone : $count")
+            } catch (_: NotSignedIn) {
+                t("Log in to the archive again, then try once more", "Log opnieuw in bij het archief en probeer nog eens", "Reconnecte-toi aux archives, puis réessaie")
+            } catch (_: NoRoom) {
+                t("There's no more space for Toledo files. You can change that in the settings.", "Er is geen plaats meer voor Toledo-bestanden. Dat kun je aanpassen in de instellingen.", "Il n'y a plus de place pour les fichiers Toledo. Tu peux changer cela dans les réglages.")
+            } catch (_: IOException) {
+                t("It stopped after $count files. Try again later to get the rest.", "Het stopte na $count bestanden. Probeer later opnieuw voor de rest.", "Arrêté après $count fichiers. Réessaie plus tard pour le reste.")
+            } finally {
+                mutable.update { it.copy(saving = null) }
+            }
+            onDone(message)
+        }
+    }
 
     fun logOut() {
         clearCookies(Toledo.SITE, Archive.SITE, Toledo.PORTAL, Toledo.PORTAL_LOGIN, "https://www.kuleuven.be", "https://idp.kuleuven.be/idp/")
         prefs.edit().clear().apply()
+        saving?.cancel()
+        ToledoSaver.stop(getApplication())
         folder.deleteRecursively()
         kept.clear()
         store.deadlines = emptyList()

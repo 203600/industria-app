@@ -2,13 +2,18 @@ package be.industriaapp
 
 import be.industriaapp.data.Archive
 import be.industriaapp.data.ContentKind
+import be.industriaapp.data.IsVideo
 import be.industriaapp.data.Kept
 import be.industriaapp.data.NotSignedIn
 import be.industriaapp.data.SiteBusy
 import be.industriaapp.data.Toledo
+import be.industriaapp.data.VideoStream
+import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import org.jsoup.Jsoup
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -25,6 +30,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 import java.io.IOException
+import java.time.Instant
 
 /** The pages in resources/ have the structure of KU Leuven's archive, with made-up content. */
 @RunWith(RobolectricTestRunner::class)
@@ -38,7 +44,7 @@ class ArchiveTest {
 
     @Before fun start() {
         server.start()
-        kept = Kept(folder.newFolder("kept"))
+        kept = Kept(folder.newFolder("kept"), spare = 0) { 10_000_000_000 }
     }
 
     @After fun stop() = server.shutdown()
@@ -129,8 +135,81 @@ class ArchiveTest {
         Unit
     }
 
+    @Test fun `plays a video without downloading it`() = runBlocking {
+        val toledo = Toledo({ "session=1" }, base, base, kept)
+        val downloads = folder.newFolder("downloads")
+        server.enqueue(MockResponse().setHeader("Content-Type", "video/mp4").setHeader("Content-Disposition", "attachment; filename=\"lecture.bin\"").setBody("film"))
+        assertEquals("lecture.mp4", assertThrows(IsVideo::class.java) { runBlocking { toledo.download("$base/1", downloads, videos = false) } }.name)
+        assertEquals(0, downloads.listFiles()!!.size)
+        server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", "/film.mp4"))
+        server.enqueue(MockResponse().setBody("film"))
+        assertEquals(VideoStream("$base/film.mp4", "session=1"), toledo.stream("$base/1"))
+    }
+
+    @Test fun `saves a whole course, except its videos`() = runBlocking {
+        val asked = mutableListOf<String>()
+        val modified = "2026-01-01T10:00:00.000Z"
+        var broken = false
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path!!.substringBefore('?').removePrefix("/learn/api/public")
+                asked += path
+                fun items(vararg all: String) = MockResponse().setBody("""{"results":[${all.joinToString(",")}]}""")
+                fun item(id: String, kind: String, body: String = "") = """{"id":"$id","title":"$id","modified":"$modified","body":"$body","contentHandler":{"id":"resource/$kind"}}"""
+                return when (path) {
+                    "/v1/users/me" -> MockResponse().setBody("""{"id":"_9_1"}""")
+                    "/v1/users/_9_1/courses" -> items("""{"course":{"id":"_1_1","name":"A","courseId":"A"}}""")
+                    "/v1/courses/_1_1/contents" -> items(item("f", "x-bb-folder"), item("closed", "x-bb-folder"))
+                    "/v1/courses/_1_1/contents/f/children" -> items(item("d", "x-bb-document", "<a href='https://example.org/x.pdf'>x</a>"))
+                    "/v1/courses/_1_1/contents/d/attachments" -> items("""{"id":"1","fileName":"week 1.pdf"}""", """{"id":"2","fileName":"film.mp4"}""")
+                    "/v1/courses/_1_1/contents/d/attachments/1/download" -> if (broken) MockResponse().setResponseCode(503) else MockResponse().setBody("file")
+                    "/v1/courses/_1_1/announcements" -> items()
+                    else -> MockResponse().setResponseCode(403)
+                }
+            }
+        }
+        val context = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val toledo = Toledo({ "session=1" }, base, base, kept)
+        suspend fun all(now: Instant) = ToledoSaver.saveAll(context, toledo, Archive({ null }, kept, base), kept, now, pause = 0)
+        val now = Instant.now()
+        broken = true
+        assertThrows(IOException::class.java) { runBlocking { all(now) } }
+        broken = false
+        all(now)
+        val offline = Toledo({ null }, base, base, kept, offline = true)
+        assertEquals("week 1.pdf", offline.download(offline.attachmentUrl("_1_1", "d", "1"), folder.root).name)
+        assertEquals("f", offline.contents("_1_1").first().title)
+        assertFalse(asked.any { it.endsWith("/2/download") || "example" in it })
+        // Not again on the same day, and the next day only what changed.
+        asked.clear()
+        all(now.plusSeconds(3600))
+        assertFalse(asked.any { "contents" in it })
+        all(now.plusSeconds(25 * 3600))
+        assertTrue(asked.any { "contents" in it })
+        assertFalse(asked.any { it.endsWith("/download") })
+    }
+
+    @Test fun `saves a course from the archive and stops without room`() = runBlocking {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = when {
+                "/files/" in request.path!! -> MockResponse().setBody("file")
+                else -> MockResponse().setBody(resource("archive-course").replace("href=\"/courses", "href=\"$base/courses"))
+            }
+        }
+        val course = Archive.courses(Jsoup.parse(resource("archive-courses"))).first()
+        var count = 0
+        ToledoSaver(Toledo({ "session=1" }, base, base, kept), Archive({ "session=1" }, kept, base), kept, folder.newFolder("saving"), pause = 0) { count = it }.save(course, null)
+        assertEquals(2, count)
+        assertEquals("overview.pdf", kept.file("$base/courses/ULTRA-C100-B-2627/files/xid-1_1")?.name)
+        val full = Kept(folder.newFolder("full"), spare = 0) { 1000 }
+        assertThrows(NoRoom::class.java) {
+            runBlocking { ToledoSaver(Toledo({ "session=1" }, base, base, full), Archive({ "session=1" }, full, base), full, folder.newFolder("saving2"), pause = 0).save(course, null) }
+        }
+        Unit
+    }
+
     @Test fun `removes the files that weren't opened for the longest time`() {
-        val small = Kept(folder.newFolder("small"), limit = 1000)
+        val small = Kept(folder.newFolder("small"), spare = 0) { 1000 }
         val files = (1..5).map { i ->
             val file = File(folder.newFolder("f$i"), "$i.pdf").apply { writeText("x".repeat(240)) }
             small.keep("https://example.org/$i", file).also { it.parentFile!!.setLastModified(1000L * i) }
