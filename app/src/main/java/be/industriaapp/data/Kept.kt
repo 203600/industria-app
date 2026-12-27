@@ -7,9 +7,9 @@ import java.time.Instant
 
 /**
  * What the student opened, kept in the app's own storage so that it also opens without internet or while a site
- * is down. Videos are too large for this.
+ * is down. Videos are large, so they only stay when the student wants [videos].
  */
-class Kept(private val folder: File, private val spare: Long = SPARE, private val limit: () -> Long = { LIMIT }) {
+class Kept(private val folder: File, private val spare: Long = SPARE, private val videos: () -> Boolean = { false }, private val limit: () -> Long = { LIMIT }) {
     private val texts = File(folder, "texts")
     private val files = File(folder, "files")
 
@@ -39,21 +39,22 @@ class Kept(private val folder: File, private val spare: Long = SPARE, private va
     /** The file that was downloaded from [url]. */
     fun file(url: String): File? = File(files, name(url)).listFiles()?.firstOrNull { !it.name.endsWith(".part") }?.also { it.parentFile?.setLastModified(System.currentTimeMillis()) }
 
-    /** Moves a downloaded [file] here. Videos stay where they are. */
+    /** Moves a downloaded [file] here, or leaves it where it is when it doesn't belong here. */
     fun keep(url: String, file: File): File {
-        if (isVideo(file.name) || file.length() > limit() / 4) return file
+        if (isVideo(file.name) && !videos() || file.length() > limit() / 4) return file
         val place = File(files, name(url))
         place.mkdirs()
         val part = File(place, "${file.name}.part")
         try {
-            file.copyTo(part, overwrite = true)
+            // Moving a video takes no extra space.
+            if (!file.renameTo(part)) file.copyTo(part, overwrite = true)
         } catch (_: IOException) {
             part.delete()
             return file
         }
         place.listFiles()?.filter { it != part }?.forEach { it.delete() }
         val target = File(place, file.name)
-        if (!part.renameTo(target)) return file
+        if (!part.renameTo(target)) return part
         file.delete()
         place.setLastModified(System.currentTimeMillis())
         makeRoom(place)
@@ -67,6 +68,13 @@ class Kept(private val folder: File, private val spare: Long = SPARE, private va
     fun room(): Long {
         folder.mkdirs()
         return minOf(limit() - size(), folder.usableSpace - spare)
+    }
+
+    /** The size of the largest file that fits now. */
+    fun largest(): Long = minOf(room(), limit() / 4)
+
+    fun removeVideos() {
+        for (place in files.listFiles().orEmpty()) if (place.listFiles().orEmpty().any { isVideo(it.name) }) place.deleteRecursively()
     }
 
     /** Keeps to the space that the student chose. The files that weren't opened for the longest time go first. */
@@ -86,12 +94,12 @@ class Kept(private val folder: File, private val spare: Long = SPARE, private va
     companion object {
         private const val LIMIT = 100_000_000L
         private const val SPARE = 1_000_000_000L
-        private val videos = setOf("mp4", "m4v", "mov", "avi", "mkv", "webm", "wmv", "flv", "mpg", "mpeg", "3gp", "ogv")
+        private val videoTypes = setOf("mp4", "m4v", "mov", "avi", "mkv", "webm", "wmv", "flv", "mpg", "mpeg", "3gp", "ogv")
 
         /** For pages that anyone can read. Set when the app starts. */
         @Volatile var public: Kept? = null
 
-        fun isVideo(name: String) = name.substringAfterLast('.', "").lowercase() in videos
+        fun isVideo(name: String) = name.substringAfterLast('.', "").lowercase() in videoTypes
 
         private fun name(url: String) = MessageDigest.getInstance("SHA-256").digest(url.toByteArray()).joinToString("") { "%02x".format(it) }.take(40)
 

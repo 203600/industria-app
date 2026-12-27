@@ -643,6 +643,9 @@ class ScreensTest {
         compose.onNodeWithText("No limit").performClick()
         assertEquals(0, settings.toledoSpace)
         assertEquals(0, Settings.read(settings.write()).toledoSpace)
+        assertEquals(false, settings.toledoSaveVideos)
+        compose.onNodeWithContentDescription("Save videos too").performClick()
+        assertTrue(Settings.read(settings.write()).toledoSaveVideos)
     }
 
     @Test fun toledoNews() {

@@ -14,6 +14,7 @@ import be.industriaapp.data.ContentKind
 import be.industriaapp.data.Course
 import be.industriaapp.data.IsVideo
 import be.industriaapp.data.Kept
+import be.industriaapp.data.NoRoom
 import be.industriaapp.data.NotSignedIn
 import be.industriaapp.data.SiteBusy
 import be.industriaapp.data.Store
@@ -33,26 +34,28 @@ import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 
-/** The space that the student gave Toledo files is used up. */
-class NoRoom : IOException()
-
 /**
- * Opens everything in a course, so that [kept] has it for later. Videos stay out. It goes one file at a time with
- * a [pause] in between, and skips the files that didn't change.
+ * Opens everything in a course, so that [kept] has it for later. It goes one file at a time with a [pause] in
+ * between, and skips the files that didn't change. Videos are apart, so that they never take the place of the rest.
  */
 class ToledoSaver(
     private val toledo: Toledo, private val archive: Archive, private val kept: Kept, private val folder: File,
     private val pause: Long = 300, private val onFile: (Int) -> Unit = {},
 ) {
-    private var files = 0
+    private val saved = mutableSetOf<String>()
+    private var videos = false
+    private var fits = true
 
-    suspend fun save(course: Course, userId: String?) {
-        files = 0
-        if (!Archive.has(course.id)) {
+    /** Saves the videos of a course, or everything else. False when some files were too large. */
+    suspend fun save(course: Course, userId: String?, videos: Boolean = false): Boolean {
+        this.videos = videos
+        fits = true
+        if (!videos && !Archive.has(course.id)) {
             skipRefused { toledo.announcements(course) }
             if (userId != null) skipRefused { toledo.grades(course.id, userId) }
         }
         folder(course.id, null, 0)
+        return fits
     }
 
     private suspend fun folder(course: String, id: String?, depth: Int) {
@@ -61,7 +64,7 @@ class ToledoSaver(
         for (item in items) {
             for (link in Jsoup.parse(readableHtml(item.html)).select("a[href]")) {
                 // The text of a link isn't always the name of the file.
-                if (isToledoFile(link.attr("href")) && !Kept.isVideo(link.text())) file(link.attr("href"), null, item)
+                if (isToledoFile(link.attr("href")) && (videos || !Kept.isVideo(link.text()))) file(link.attr("href"), null, item)
             }
             when (item.kind) {
                 ContentKind.FOLDER -> folder(course, item.id, depth + 1)
@@ -75,17 +78,22 @@ class ToledoSaver(
     }
 
     private suspend fun file(url: String, name: String?, item: ContentItem) {
-        if (name != null && Kept.isVideo(name)) return
-        val saved = kept.fileDate(url)
-        if (saved == null || item.modified?.isAfter(saved) == true) {
+        if (name != null && Kept.isVideo(name) != videos) return
+        val date = kept.fileDate(url)
+        if (date == null || item.modified?.isAfter(date) == true) {
             // Otherwise it would push out the files that the student opened.
             if (kept.room() < MIN_ROOM) throw NoRoom()
-            val file = skipRefused { toledo.download(url, folder, name, videos = false) } ?: return
+            val file = try {
+                skipRefused { toledo.download(url, folder, name, videos, kept.largest()) } ?: return
+            } catch (_: NoRoom) {
+                fits = false
+                return
+            }
             // It was too large to keep.
             if (file.parentFile == folder) file.delete()
             delay(pause)
         }
-        onFile(++files)
+        if (saved.add(url)) onFile(saved.size)
     }
 
     /** One item that Toledo doesn't give must not stop the rest. */
@@ -105,53 +113,63 @@ class ToledoSaver(
         private const val MAX_DEPTH = 12
         private const val MIN_ROOM = 100_000_000L
         private const val JOB = 5
+        const val VIDEO_JOB = 6
 
-        fun kept(context: Context) = Kept(File(context.filesDir, "toledo")) { Store(context).settings.toledoSpace.let { if (it == 0) Long.MAX_VALUE else it * 1_000_000_000L } }
+        fun kept(context: Context) = Kept(File(context.filesDir, "toledo"), videos = { Store(context).settings.toledoSaveVideos }) { Store(context).settings.toledoSpace.let { if (it == 0) Long.MAX_VALUE else it * 1_000_000_000L } }
 
         /** The times that each course was last saved, by its id. */
         private fun times(context: Context) = context.getSharedPreferences("saved-courses", 0)
 
         /** Android runs this soon, also when the app is closed. */
         fun schedule(context: Context) {
-            val jobs = context.getSystemService(JobScheduler::class.java)
             val settings = Store(context).settings
-            if (!settings.toledoSave) return jobs.cancel(JOB)
-            val network = if (settings.toledoSaveMobile) JobInfo.NETWORK_TYPE_ANY else JobInfo.NETWORK_TYPE_UNMETERED
-            if (jobs.getPendingJob(JOB)?.networkType == network) return
+            schedule(context, JOB, settings.toledoSave, settings.toledoSaveMobile)
+            schedule(context, VIDEO_JOB, settings.toledoSave && settings.toledoSaveVideos, mobile = false)
+        }
+
+        private fun schedule(context: Context, job: Int, on: Boolean, mobile: Boolean) {
+            val jobs = context.getSystemService(JobScheduler::class.java)
+            if (!on) return jobs.cancel(job)
+            val network = if (mobile) JobInfo.NETWORK_TYPE_ANY else JobInfo.NETWORK_TYPE_UNMETERED
+            if (jobs.getPendingJob(job)?.networkType == network) return
             jobs.schedule(
-                JobInfo.Builder(JOB, ComponentName(context, SaveJob::class.java)).setRequiredNetworkType(network)
+                JobInfo.Builder(job, ComponentName(context, SaveJob::class.java)).setRequiredNetworkType(network)
                     .setRequiresBatteryNotLow(true).setRequiresStorageNotLow(true).build(),
             )
         }
 
         fun stop(context: Context) {
-            context.getSystemService(JobScheduler::class.java).cancel(JOB)
+            context.getSystemService(JobScheduler::class.java).run {
+                cancel(JOB)
+                cancel(VIDEO_JOB)
+            }
             times(context).edit().clear().apply()
         }
 
         /** Saves the courses that weren't saved in the last day. The archive isn't part of this, because KU Leuven asks to spare it. */
-        suspend fun saveAll(context: Context, toledo: Toledo, archive: Archive, kept: Kept, now: Instant = Instant.now(), pause: Long = 300) {
-            val saver = ToledoSaver(toledo, archive, kept, File(context.cacheDir, "saving"), pause)
+        suspend fun saveAll(context: Context, toledo: Toledo, archive: Archive, kept: Kept, videos: Boolean = false, now: Instant = Instant.now(), pause: Long = 300) {
+            val saver = ToledoSaver(toledo, archive, kept, File(context.cacheDir, if (videos) "saving-videos" else "saving"), pause)
             val times = times(context)
             val userId = toledo.userId()
             for (course in toledo.courses(userId).sortedBy { it.community }) {
-                if (Duration.between(Instant.ofEpochMilli(times.getLong(course.id, 0)), now) < Duration.ofDays(1)) continue
-                saver.save(course, userId)
-                times.edit().putLong(course.id, now.toEpochMilli()).apply()
+                val time = if (videos) "${course.id} videos" else course.id
+                if (Duration.between(Instant.ofEpochMilli(times.getLong(time, 0)), now) < Duration.ofDays(1)) continue
+                saver.save(course, userId, videos)
+                times.edit().putLong(time, now.toEpochMilli()).apply()
             }
         }
     }
 }
 
 class SaveJob : JobService() {
-    private var work: Job? = null
+    private val work = mutableMapOf<Int, Job>()
 
     override fun onStartJob(params: JobParameters): Boolean {
         val cookies = runCatching { CookieManager.getInstance() }.getOrNull() ?: return false
-        work = CoroutineScope(Dispatchers.IO).launch {
+        work[params.jobId] = CoroutineScope(Dispatchers.IO).launch {
             try {
                 val kept = ToledoSaver.kept(applicationContext)
-                ToledoSaver.saveAll(applicationContext, Toledo({ cookies.getCookie(it) }, kept = kept), Archive({ cookies.getCookie(it) }, kept), kept)
+                ToledoSaver.saveAll(applicationContext, Toledo({ cookies.getCookie(it) }, kept = kept), Archive({ cookies.getCookie(it) }, kept), kept, videos = params.jobId == ToledoSaver.VIDEO_JOB)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -164,7 +182,7 @@ class SaveJob : JobService() {
 
     /** Android stops long jobs. The next one skips what is already there. */
     override fun onStopJob(params: JobParameters): Boolean {
-        work?.cancel()
+        work.remove(params.jobId)?.cancel()
         return true
     }
 }

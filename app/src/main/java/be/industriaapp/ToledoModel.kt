@@ -1,6 +1,7 @@
 package be.industriaapp
 
 import android.app.Application
+import android.net.Uri
 import android.webkit.CookieManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -8,6 +9,9 @@ import be.industriaapp.data.Announcement
 import be.industriaapp.data.Archive
 import be.industriaapp.data.CalendarEntry
 import be.industriaapp.data.Course
+import be.industriaapp.data.NoRoom
+import be.industriaapp.data.Kept
+import be.industriaapp.data.IsVideo
 import be.industriaapp.data.NotSignedIn
 import be.industriaapp.data.Portal
 import be.industriaapp.data.Store
@@ -15,6 +19,7 @@ import be.industriaapp.data.Toledo
 import be.industriaapp.data.ToledoRefused
 import be.industriaapp.data.ToledoUpdate
 import be.industriaapp.data.UpdateKind
+import be.industriaapp.data.VideoStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -75,7 +80,7 @@ data class ToledoState(
     fun course(update: ToledoUpdate) = courses.find { it.code == update.courseCode } ?: courses.find { it.name == update.course } ?: archived.find { it.code == update.courseCode || it.name == update.course }
 }
 
-/** The student's Toledo data. What Toledo answered and the files the student opened stay on the phone until they log out, except videos. */
+/** The student's Toledo data. What Toledo answered and the files the student opened stay on the phone until they log out. */
 class ToledoModel(application: Application) : AndroidViewModel(application) {
     private val cookies get() = CookieManager.getInstance()
     private val prefs = application.getSharedPreferences("toledo", 0)
@@ -201,14 +206,26 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Stops with [IsVideo] when it's a video, unless the student asks for the whole [videos]. */
-    suspend fun download(url: String, name: String?, videos: Boolean = false): File = read { download(url, folder, name, videos) }
+    suspend fun download(url: String, name: String?, videos: Boolean = false): File {
+        val file = read { download(url, folder, name, videos) }
+        // One that was kept, without internet.
+        return if (!videos && Kept.isVideo(file.name)) throw IsVideo(file.name) else file
+    }
+
+    /** Where a video plays from: the phone when it was kept, or else Toledo. */
+    suspend fun stream(url: String): VideoStream =
+        withContext(Dispatchers.IO) { kept.file(url) }?.takeIf { Kept.isVideo(it.name) }?.let { VideoStream(Uri.fromFile(it).toString(), null) } ?: api.stream(url)
 
     suspend fun usedSpace(): Long = withContext(Dispatchers.IO) { kept.size() }
 
     /** After the student changed the settings for saving courses. */
     fun saveSettingsChanged() {
         if (state.value.signedIn) ToledoSaver.schedule(getApplication())
-        viewModelScope.launch(Dispatchers.IO) { kept.makeRoom() }
+        val videos = Store(getApplication()).settings.toledoSaveVideos
+        viewModelScope.launch(Dispatchers.IO) {
+            if (!videos) kept.removeVideos()
+            kept.makeRoom()
+        }
     }
 
     private var saving: Job? = null
@@ -224,7 +241,11 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
                 mutable.update { it.copy(saving = course.id to files) }
             }
             val message = try {
-                withContext(Dispatchers.IO) { saver.save(course, state.value.userId) }
+                withContext(Dispatchers.IO) {
+                    val fits = saver.save(course, state.value.userId)
+                    val videosFit = !Store(getApplication()).settings.toledoSaveVideos || saver.save(course, state.value.userId, videos = true)
+                    if (!fits || !videosFit) throw NoRoom()
+                }
                 t("Files on your phone: $count", "Bestanden op je telefoon: $count", "Fichiers sur ton téléphone : $count")
             } catch (_: NotSignedIn) {
                 t("Log in to the archive again, then try once more", "Log opnieuw in bij het archief en probeer nog eens", "Reconnecte-toi aux archives, puis réessaie")
