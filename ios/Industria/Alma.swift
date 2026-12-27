@@ -34,7 +34,7 @@ enum Alma {
         var waits = [3, 6]
         while true {
             do {
-                let html = try await Web.text(URL(string: link)!)
+                let html = try await Web.kept(link)
                 let page = AlmaDay(menu: try parse(html), dates: try dates(html))
                 loaded[link] = page
                 return page

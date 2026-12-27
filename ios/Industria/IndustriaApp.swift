@@ -143,7 +143,7 @@ struct RootView: View {
             (toledoPath, tab) = ([], .toledo)
         }
         .onChange(of: model.reminders, initial: true) { _, reminders in Plan.schedule(reminders) }
-        .onChange(of: model.toledo.userId) { _, id in if id != nil { model.importTimetable(); model.importExams() } }
+        .onChange(of: model.toledo.signedIn) { _, signedIn in if signedIn { model.importTimetable(); model.importExams() } }
         .preferredColorScheme(darkMode || (model.blackPages > 0 && tab == .industria) ? .dark : .light)
         .onChange(of: phase, initial: true) { _, phase in
             if phase == .active {

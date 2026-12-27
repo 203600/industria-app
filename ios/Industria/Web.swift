@@ -93,6 +93,19 @@ enum Web {
         return ics
     }
 
+    /// A page that anyone can read, or as it was the last time when it can't be loaded.
+    static func kept(_ link: String) async throws -> String {
+        guard let url = URL(string: link) else { throw Failure() }
+        do {
+            let page = try await text(url)
+            Kept.pages.keep(link, Data(page.utf8))
+            return page
+        } catch {
+            guard let data = Kept.pages.data(link) else { throw error }
+            return String(decoding: data, as: UTF8.self)
+        }
+    }
+
     static func text(_ url: URL) async throws -> String {
         let (data, response) = try await session.data(from: url)
         if (response as? HTTPURLResponse)?.statusCode == 429 { throw SiteBusy() }

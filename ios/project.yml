@@ -11,8 +11,8 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.52.0"
-    CURRENT_PROJECT_VERSION: "67"
+    MARKETING_VERSION: "0.52.1"
+    CURRENT_PROJECT_VERSION: "68"
 targets:
   Industria:
     type: application
@@ -67,6 +67,7 @@ targets:
       - Industria/HexColor.swift
       - Industria/IndustriaPages.swift
       - Industria/Issues.swift
+      - Industria/Kept.swift
       - Industria/Lang.swift
       - Industria/Links.swift
       - Industria/Membership.swift
@@ -91,7 +92,13 @@ targets:
   IndustriaTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [IndustriaTests]
+    sources:
+      - IndustriaTests
+      # Made-up pages, also for the Android tests.
+      - path: ../app/src/test/resources/archive-courses.html
+        buildPhase: resources
+      - path: ../app/src/test/resources/archive-course.html
+        buildPhase: resources
     dependencies:
       - target: Industria
     settings:

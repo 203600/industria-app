@@ -432,6 +432,7 @@ final class ScreensTests: XCTestCase {
         app.buttons["tab toledo"].tap()
         XCTAssertTrue(app.staticTexts["Your courses can't be reached right now"].waitForExistence(timeout: 20))
         XCTAssertTrue(app.buttons["Try again"].exists)
+        XCTAssertTrue(app.buttons["Open my files in the Toledo archive"].exists)
         XCTAssertTrue(app.buttons["Show my courses and updates"].exists)
         XCTAssertTrue(app.buttons["Open Toledo's start page"].exists)
         XCTAssertTrue(app.buttons["Log in with KU Leuven"].exists)
@@ -450,6 +451,35 @@ final class ScreensTests: XCTestCase {
         shot("toledo-portal")
         app.buttons["Show all 6"].tap()
         XCTAssertTrue(app.staticTexts["Reading list"].waitForExistence(timeout: 5))
+    }
+
+    func testToledoArchive() {
+        app.terminate()
+        app.launchArguments = ["-demo", "-toledo-down", "-toledo-archive"]
+        app.launch()
+        app.buttons["tab toledo"].tap()
+        XCTAssertTrue(app.staticTexts["Toledo archive"].waitForExistence(timeout: 20))
+        XCTAssertFalse(app.buttons["Open my files in the Toledo archive"].exists)
+        for _ in 0..<4 where !app.buttons["Example course A"].isHittable { app.swipeUp() }
+        shot("toledo-archive")
+        app.buttons["Example course A"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH \"From Toledo's temporary archive\"")).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Grades"].exists)
+        shot("toledo-archive-course")
+    }
+
+    /// What the student opened before is still there without internet.
+    func testToledoKept() {
+        app.terminate()
+        app.launchArguments = ["-demo", "-toledo", "-toledo-kept"]
+        app.launch()
+        app.buttons["tab toledo"].tap()
+        XCTAssertTrue(app.staticTexts["Toledo can't be reached"].waitForExistence(timeout: 20))
+        shot("toledo-kept")
+        let course = app.buttons.matching(NSPredicate(format: "label == 'Example course A'")).firstMatch
+        for _ in 0..<4 where !course.isHittable { app.swipeUp() }
+        course.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Kept on your phone'")).firstMatch.waitForExistence(timeout: 10))
     }
 
     func testSkiing() {

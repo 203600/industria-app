@@ -16,7 +16,7 @@ struct RecupPriceGroup: Hashable {
 /// Recup's price list, read from their site. RecupPrices.kt has the same parser.
 enum RecupPrices {
     static func load() async throws -> [RecupPriceGroup] {
-        let groups = try parse(try await Web.text(URL(string: RecupList.prices)!))
+        let groups = try parse(try await Web.kept(RecupList.prices))
         if groups.isEmpty { throw Web.Failure() }
         return groups
     }

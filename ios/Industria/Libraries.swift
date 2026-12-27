@@ -6,7 +6,7 @@ struct Library: Identifiable {
     let name: String
     /// The page of this library on KURT, where students book a seat.
     let bookURL: String
-    let people: Int?
+    var people: Int?
     let seats: Int?
     /// Today's hours in minutes after midnight. Nil when it is closed today.
     let hours: Range<Int>?
@@ -50,7 +50,20 @@ enum Libraries {
     ]
 
     static func load(_ today: Date) async throws -> [Library] {
-        try parse(try await Web.text(URL(string: "https://bib.kuleuven.be/apps/ub/blokkeninleuven/api/libraries/")!), today)
+        let feed = "https://bib.kuleuven.be/apps/ub/blokkeninleuven/api/libraries/"
+        do {
+            let json = try await Web.text(URL(string: feed)!)
+            Kept.pages.keep(feed, Data(json.utf8))
+            return try parse(json, today)
+        } catch {
+            guard let data = Kept.pages.data(feed) else { throw error }
+            // The opening hours are still right, but not how many people were there.
+            return try parse(String(decoding: data, as: UTF8.self), today).map { library in
+                var library = library
+                library.people = nil
+                return library
+            }
+        }
     }
 
     static func parse(_ json: String, _ today: Date) throws -> [Library] {

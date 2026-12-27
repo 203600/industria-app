@@ -59,7 +59,7 @@ struct ToledoView: View {
             words.isEmpty || $0.name.localizedCaseInsensitiveContains(words) || $0.code.localizedCaseInsensitiveContains(words)
         }
         return Page(title: "Toledo", subtitle: "") {
-            if !toledo.signedIn { loginCard }
+            if !toledo.signedIn && !(toledo.known && toledo.loading) { loginCard }
             HStack(spacing: 10) {
                 Tile(label: t("Alma menu", "Alma-menu", "Menu Alma"), icon: "fork.knife") { path.append(.alma) }
                 Tile(label: "Mail", icon: "envelope.fill", badge: toledo.portal?.unreadMail ?? 0) { openMail($page) }
@@ -81,8 +81,16 @@ struct ToledoView: View {
                 .multilineTextAlignment(.leading).cardStyle()
             }
             .buttonStyle(.plain)
-            if toledo.signedIn {
-                if toledo.failed { Text(toledo.down ? downTitle + ". " + downText : t("Couldn't refresh Toledo. Pull down to try again.", "Kon Toledo niet vernieuwen. Trek omlaag om opnieuw te proberen.", "Impossible d'actualiser Toledo. Tire vers le bas pour réessayer.")).foregroundStyle(.secondary) }
+            if !toledo.archived.isEmpty {
+                SectionTitle(t("Toledo archive", "Toledo-archief", "Archives de Toledo"))
+                Text(t("The files and lesson recordings of your courses. KU Leuven offers these while Toledo is down, and asks to only open what you need now. Files can be up to 4 weeks old.", "De bestanden en lesopnames van je vakken. KU Leuven biedt ze aan zolang Toledo plat ligt, en vraagt om enkel te openen wat je nu nodig hebt. Bestanden kunnen tot 4 weken oud zijn.", "Les fichiers et enregistrements de tes cours. KU Leuven les propose tant que Toledo est en panne, et demande de n'ouvrir que ce qu'il te faut maintenant. Les fichiers peuvent dater de 4 semaines.")).foregroundStyle(.secondary)
+                ForEach(toledo.archived) { course in
+                    Button { path.append(.course(course)) } label: { courseLabel(course) }.buttonStyle(.plain)
+                }
+                Button(t("Log in to the archive again", "Log opnieuw in bij het archief", "Se reconnecter aux archives")) { page = WebPage(Archive.login) }
+            }
+            if toledo.known {
+                if toledo.signedIn && toledo.failed { Text(toledo.down ? downTitle + ". " + downText : t("Couldn't refresh Toledo. Pull down to try again.", "Kon Toledo niet vernieuwen. Trek omlaag om opnieuw te proberen.", "Impossible d'actualiser Toledo. Tire vers le bas pour réessayer.")).foregroundStyle(.secondary) }
                 SectionTitle("Deadlines")
                 if deadlines.isEmpty { Text(t("Nothing due in the coming weeks.", "De komende weken hoef je niets in te dienen.", "Rien à remettre dans les prochaines semaines.")).foregroundStyle(.secondary) }
                 ForEach(Array(deadlines.enumerated()), id: \.element.id) { index, entry in
@@ -105,14 +113,14 @@ struct ToledoView: View {
                     ForEach(toledo.news, id: \.self) { AnnouncementCard(announcement: $0, showCourse: true) }
                 }
             }
-            if !toledo.signedIn, let portal = toledo.portal {
+            if !toledo.known, toledo.archived.isEmpty, let portal = toledo.portal {
                 updateList
                 SectionTitle(t("Courses", "Vakken", "Cours"))
                 ForEach(portal.courses) { courseLabel($0) }
             }
             SectionTitle(t("Class timetable", "Lessenrooster", "Horaire de cours"))
             TimetableCard()
-            if toledo.signedIn || toledo.portal != nil { Button(t("Log out of Toledo", "Uitloggen bij Toledo", "Se déconnecter de Toledo")) { Task { await toledo.logOut() } }.padding(.top, 8) }
+            if toledo.known || toledo.portal != nil || toledo.archive != nil { Button(t("Log out of Toledo", "Uitloggen bij Toledo", "Se déconnecter de Toledo")) { Task { await toledo.logOut() } }.padding(.top, 8) }
         }
         .refreshable { await toledo.refresh() }
     }
@@ -157,6 +165,10 @@ struct ToledoView: View {
     private var downText: String { t("The part of Toledo with your courses isn't answering. Its start page, with your updates, may still work.", "Het deel van Toledo met je vakken antwoordt niet. De startpagina met je updates werkt misschien nog wel.", "La partie de Toledo avec tes cours ne répond pas. Sa page d'accueil, avec tes nouveautés, fonctionne peut-être encore.") }
 
     private var loginText: String {
+        if !toledo.archived.isEmpty { return t("Below are your files, from KU Leuven's temporary archive.", "Hieronder staan je bestanden, uit het tijdelijke archief van KU Leuven.", "Voici tes fichiers, des archives temporaires de KU Leuven.") }
+        if toledo.known, let date = toledo.keptAt {
+            return t("What you opened before is still here, as it was on \(date.short).", "Wat je eerder opende, staat hier nog, zoals op \(date.short).", "Ce que tu as déjà ouvert est encore là, tel que le \(date.short).")
+        }
         if toledo.down && toledo.portal != nil {
             return t("Below are your courses and what's new, from Toledo's start page. You can open courses and files again when Toledo is back.", "Hieronder staan je vakken en wat er nieuw is, van de startpagina van Toledo. Vakken en bestanden kun je weer openen als Toledo terug is.", "Voici tes cours et les nouveautés, depuis la page d'accueil de Toledo. Tu pourras rouvrir les cours et fichiers quand Toledo sera de retour.")
         }
@@ -169,7 +181,7 @@ struct ToledoView: View {
 
     private var loginCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(toledo.down ? downTitle : toledo.expired ? t("Log in to Toledo again", "Log opnieuw in bij Toledo", "Reconnecte-toi à Toledo") : t("Log in to Toledo", "Log in bij Toledo", "Connecte-toi à Toledo")).font(.headline)
+            Text(toledo.down ? downTitle : toledo.known && toledo.failed ? t("Toledo can't be reached", "Toledo is niet bereikbaar", "Toledo est inaccessible") : toledo.expired ? t("Log in to Toledo again", "Log opnieuw in bij Toledo", "Reconnecte-toi à Toledo") : t("Log in to Toledo", "Log in bij Toledo", "Connecte-toi à Toledo")).font(.headline)
             Text(loginText)
             // The login on this phone may still be fine when only the connection failed.
             Button { if toledo.failed { Task { await toledo.refresh() } } else { page = WebPage(Toledo.login) } } label: {
@@ -179,6 +191,7 @@ struct ToledoView: View {
                 .frame(maxWidth: .infinity).foregroundStyle(Color(.systemBackground))
             }
             .buttonStyle(.borderedProminent).controlSize(.large).disabled(toledo.loading)
+            if toledo.down && toledo.archive == nil { Button { page = WebPage(Archive.login) } label: { Text(t("Open my files in the Toledo archive", "Open mijn bestanden in het Toledo-archief", "Ouvrir mes fichiers dans les archives")).frame(maxWidth: .infinity).foregroundStyle(Color(.systemBackground)) }.buttonStyle(.borderedProminent).controlSize(.large) }
             if toledo.down && toledo.portal == nil { Button { page = WebPage(Toledo.portalLogin) } label: { Text(t("Show my courses and updates", "Toon mijn vakken en updates", "Afficher mes cours et nouveautés")).frame(maxWidth: .infinity) }.buttonStyle(.bordered).controlSize(.large) }
             if toledo.down { Button { page = WebPage(Toledo.portal) } label: { Text(t("Open Toledo's start page", "Startpagina van Toledo openen", "Ouvrir la page d'accueil de Toledo")).frame(maxWidth: .infinity) }.buttonStyle(.bordered).controlSize(.large) }
             if toledo.failed && toledo.portal == nil { Button(t("Log in with KU Leuven", "Inloggen met KU Leuven", "Se connecter avec KU Leuven")) { page = WebPage(Toledo.login) }.frame(maxWidth: .infinity) }

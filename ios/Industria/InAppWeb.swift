@@ -48,6 +48,7 @@ struct InAppWeb: View {
         switch start.absoluteString {
         case Toledo.login: return address.absoluteString.hasPrefix(Toledo.site + "/ultra")
         case Toledo.portalLogin: return address.absoluteString.hasPrefix(Toledo.portal + "/portal")
+        case Archive.login: return address.absoluteString.hasPrefix(Archive.site)
         case Links.accountLogin: return address.absoluteString.hasPrefix(Links.mySignUps)
         default: return false
         }
@@ -143,7 +144,7 @@ private struct WebPageView: UIViewRepresentable {
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             parent.loading = false
             if let address = webView.url, InAppWeb.loginFinished(parent.url, address) {
-                let checks = [Toledo.login: Toledo.signedInScript, Toledo.portalLogin: Toledo.portalSignedInScript]
+                let checks = [Toledo.login: Toledo.signedInScript, Toledo.portalLogin: Toledo.portalSignedInScript, Archive.login: Archive.signedInScript]
                 if let check = checks[parent.url.absoluteString] {
                     webView.evaluateJavaScript(check) { [parent] status, _ in if (status as? Int) == 200 { parent.onDone() } }
                 } else {

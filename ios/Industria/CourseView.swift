@@ -74,9 +74,18 @@ struct CourseView: View {
     @State private var part = Part.content
 
     var body: some View {
-        VStack(spacing: 0) {
-            Picker(t("Part of the course", "Deel van het vak", "Partie du cours"), selection: $part) { ForEach(Part.allCases, id: \.self) { Text($0.label) } }
-                .pickerStyle(.segmented).padding(.horizontal, 20).padding(.vertical, 8)
+        let archive = Archive.has(course.id)
+        VStack(alignment: archive ? .leading : .center, spacing: 0) {
+            // The archive only has files.
+            if archive {
+                note(t("From Toledo's temporary archive. The files can be up to 4 weeks old.", "Uit het tijdelijke archief van Toledo. De bestanden kunnen tot 4 weken oud zijn.", "Des archives temporaires de Toledo. Les fichiers peuvent dater de 4 semaines."))
+            } else {
+                Picker(t("Part of the course", "Deel van het vak", "Partie du cours"), selection: $part) { ForEach(Part.allCases, id: \.self) { Text($0.label) } }
+                    .pickerStyle(.segmented).padding(.horizontal, 20).padding(.vertical, 8)
+                if model.toledo.offline, let date = model.toledo.keptAt {
+                    note(t("Kept on your phone on \(date.short)", "Op je telefoon bewaard op \(date.short)", "Gardé sur ton téléphone le \(date.short)"))
+                }
+            }
             switch part {
             case .content: ContentList(course: course, folder: nil, page: $page)
             case .news:
@@ -97,6 +106,10 @@ struct CourseView: View {
         }
         .background(Color.page)
         .navigationTitle(course.name).navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text).font(.caption).foregroundStyle(.secondary).padding(.horizontal, 20).padding(.vertical, 4)
     }
 }
 
@@ -141,7 +154,7 @@ private struct ContentCard: View {
 
     private var isBody: Bool { item.title == Self.pageBody }
     /// The text of an Ultra page is stored inside the page.
-    private var pageInToledo: String { Toledo.pageURL(course.id, isBody ? folder?.id ?? item.id : item.id) }
+    private var pageInToledo: String { Archive.has(course.id) ? Archive.link(course.id) : Toledo.pageURL(course.id, isBody ? folder?.id ?? item.id : item.id) }
     private var expands: Bool { item.kind == .document || item.kind == .file }
 
     var body: some View {
@@ -190,7 +203,13 @@ private struct ContentCard: View {
     private func download(_ attachment: Attachment) {
         opening = attachment.id
         Task {
-            do { file = try await model.toledo.download(attachment, course, item) } catch { problem = true }
+            do {
+                file = try await model.toledo.download(attachment, course, item)
+            } catch is NotSignedIn {
+                page = WebPage(Archive.has(course.id) ? Archive.login : Toledo.login)
+            } catch {
+                problem = true
+            }
             opening = nil
         }
     }
