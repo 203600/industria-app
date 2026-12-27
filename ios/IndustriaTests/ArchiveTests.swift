@@ -74,6 +74,21 @@ final class ArchiveTests: XCTestCase {
         XCTAssertEqual(contents.count, 3)
     }
 
+    func testAsksABusyPageOnce() async throws {
+        let archive = Archive(cookies: { _ in "session=1" }, kept: kept, configuration: configuration)
+        Stub.answers["/"] = .json(try page("archive-courses"))
+        _ = try await archive.courses()
+        let texts = try FileManager.default.contentsOfDirectory(at: folder.appending(path: "kept/texts"), includingPropertiesForKeys: nil)
+        for text in texts { try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -7200)], ofItemAtPath: text.path) }
+        Stub.answers["/"] = Stub.Answer(status: 503, body: "")
+        Stub.asked = []
+        for _ in 1...3 {
+            let courses = try await archive.courses()
+            XCTAssertEqual(courses.count, 2)
+        }
+        XCTAssertEqual(Stub.asked, ["/"])
+    }
+
     func testSeesThatTheStudentIsNotLoggedIn() async throws {
         let archive = Archive(cookies: { _ in "session=1" }, kept: kept, configuration: configuration)
         for answer in [Stub.Answer(status: 302, headers: ["Location": "https://idp.kuleuven.be/idp/"], body: ""), .json("<form>Log in</form>")] {

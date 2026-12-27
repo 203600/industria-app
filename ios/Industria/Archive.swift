@@ -1,6 +1,12 @@
 import Foundation
 import SwiftSoup
 
+/// When pages couldn't be read.
+private actor FailedPages {
+    private(set) var times: [String: Date] = [:]
+    func add(_ link: String) { times[link] = .now }
+}
+
 /// KU Leuven's temporary archive with the files of all courses, for as long as Blackboard is offline. It's a site
 /// without an API, so this reads its pages, with the login that the student did there. Archive.kt reads the pages
 /// the same way.
@@ -17,6 +23,7 @@ struct Archive {
     var cookies: (URL) async -> String?
     let kept: Kept
     var configuration = URLSessionConfiguration.ephemeral
+    private let failed = FailedPages()
 
     /// The courses in the archive have other numbers than in Toledo itself, so that both can be in the app.
     static func has(_ courseId: String) -> Bool { courseId.hasPrefix(prefix) }
@@ -35,14 +42,18 @@ struct Archive {
         try Self.attachments(try await page(Self.link(courseId)), contentId)
     }
 
-    /// The site has a hard time, so a page is only read again after an hour.
+    /// The site has a hard time, so a page is only read again after an hour. When that fails, the kept one does for
+    /// ten minutes, because every item in a course asks for the same page.
     private func page(_ link: String) async throws -> String {
-        if let date = kept.date(link), date.timeIntervalSinceNow > -3600, let data = kept.data(link) { return String(decoding: data, as: UTF8.self) }
+        let read = kept.date(link) ?? .distantPast, failure = await failed.times[link] ?? .distantPast
+        if read.timeIntervalSinceNow > -3600 || failure.timeIntervalSinceNow > -600, let data = kept.data(link) { return String(decoding: data, as: UTF8.self) }
         do {
             let data = try await load(link)
             kept.keep(link, data)
             return String(decoding: data, as: UTF8.self)
         } catch {
+            // After logging in, the page has to be read again.
+            if !(error is NotSignedIn) { await failed.add(link) }
             // Also without a login, for what the student opened before.
             guard let data = kept.data(link) else { throw error }
             return String(decoding: data, as: UTF8.self)
@@ -56,7 +67,12 @@ struct Archive {
         request.setValue(await cookies(url), forHTTPHeaderField: "Cookie")
         let session = URLSession(configuration: configuration, delegate: NoRedirects(), delegateQueue: nil)
         defer { session.finishTasksAndInvalidate() }
-        let (data, response) = try await session.data(for: request)
+        let data: Data, response: URLResponse
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch let error as URLError where error.code == .timedOut {
+            throw SiteBusy()
+        }
         switch (response as? HTTPURLResponse)?.statusCode ?? 0 {
         case 200: break
         // On to the login.
