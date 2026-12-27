@@ -8,7 +8,7 @@ a newer version. You can dismiss that.
 | Version | Date | What's new | Android | iPhone |
 | --- | --- | --- | --- | --- |
 | 0.51.0 | 27 December 2026 | The rest of the Fakbar Recup team has a 3D figure too, to play with in Praesidium Run and Les Sybelles. | [Download](https://github.com/203600/industria-app/raw/c4d55d53f631/downloads/Industria-Android.apk) |  |
-| 0.50.2 | 27 December 2026 | The games are small icons now, with one colour for each kind of game. | [Download](https://github.com/203600/industria-app/raw/09201e7b1eed/downloads/Industria-Android.apk) |  |
+| 0.50.2 | 27 December 2026 | The games are small icons now, with one colour for each kind of game. | [Download](https://github.com/203600/industria-app/raw/09201e7b1eed/downloads/Industria-Android.apk) | [Download](https://github.com/203600/industria-app/raw/e800baffd108/downloads/Industria-iPhone.ipa) |
 | 0.50.1 | 26 December 2026 | Praesidium Run: small improvements to the 24-hour run. | [Download](https://github.com/203600/industria-app/raw/b44cc717d57c/downloads/Industria-Android.apk) | [Download](https://github.com/203600/industria-app/raw/38c234b7fd6a/downloads/Industria-iPhone.ipa) |
 | 0.50.0 | 26 December 2026 | Praesidium Run: the finish of the 24-hour run is between the stands of Industria and Ekonomika, and the trees where they really stand. | [Download](https://github.com/203600/industria-app/raw/a6bf4f9c2781/downloads/Industria-Android.apk) |  |
 | 0.49.1 | 26 December 2026 | Praesidium Run: the name of the dog is Skye. | [Download](https://github.com/203600/industria-app/raw/cba95e475028/downloads/Industria-Android.apk) |  |
