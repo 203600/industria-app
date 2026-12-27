@@ -124,6 +124,19 @@ final class ToledoModel {
         await refresh()
     }
 
+    /// Before the first login, so that a student doesn't end up on a login page that is down.
+    func check() async {
+        guard !demo, !used, !loading, !failed else { return }
+        do {
+            _ = try await api.userId()
+            await refresh()
+        } catch let refused as ToledoRefused where refused.down && !loading {
+            (failed, down) = (true, true)
+        } catch {
+            // The student can still try to log in.
+        }
+    }
+
     func refresh() async {
         guard !demo, !loading else { return }
         loading = true

@@ -56,6 +56,7 @@ struct ToledoView: View {
             page = WebPage(url: url)
             return .handled
         })
+        .task { await toledo.check() }
         .quickLookPreview($file)
         .fullScreenCover(item: $video) { VideoView(video: $0) }
         .alert(t("Couldn't download this file", "Kon dit bestand niet downloaden", "Impossible de télécharger ce fichier"), isPresented: $problem) { Button("OK", role: .cancel) {} }
@@ -126,7 +127,10 @@ struct ToledoView: View {
             if !toledo.known, toledo.archived.isEmpty, let portal = toledo.portal {
                 updateList
                 SectionTitle(t("Courses", "Vakken", "Cours"))
-                ForEach(portal.courses) { courseLabel($0) }
+                // Its files are in the archive, which has its own login.
+                ForEach(portal.courses) { course in
+                    if toledo.down { Button { page = WebPage(Archive.login) } label: { courseLabel(course) }.buttonStyle(.plain) } else { courseLabel(course) }
+                }
             }
             SectionTitle(t("Class timetable", "Lessenrooster", "Horaire de cours"))
             TimetableCard()
@@ -180,7 +184,7 @@ struct ToledoView: View {
             return t("What you opened before is still here, as it was on \(date.short).", "Wat je eerder opende, staat hier nog, zoals op \(date.short).", "Ce que tu as déjà ouvert est encore là, tel que le \(date.short).")
         }
         if toledo.down && toledo.portal != nil {
-            return t("Below are your courses and what's new, from Toledo's start page. You can open courses and files again when Toledo is back.", "Hieronder staan je vakken en wat er nieuw is, van de startpagina van Toledo. Vakken en bestanden kun je weer openen als Toledo terug is.", "Voici tes cours et les nouveautés, depuis la page d'accueil de Toledo. Tu pourras rouvrir les cours et fichiers quand Toledo sera de retour.")
+            return t("Below are your courses and what's new, from Toledo's start page. Tap a course to log in to the temporary archive with your files.", "Hieronder staan je vakken en wat er nieuw is, van de startpagina van Toledo. Tik op een vak om in te loggen bij het tijdelijke archief met je bestanden.", "Voici tes cours et les nouveautés, depuis la page d'accueil de Toledo. Touche un cours pour te connecter aux archives temporaires avec tes fichiers.")
         }
         if toledo.down { return downText }
         if toledo.failed {
@@ -189,19 +193,24 @@ struct ToledoView: View {
         return t("See your courses, files, announcements, grades and deadlines here. You log in on KU Leuven's own page.", "Zie hier je vakken, bestanden, aankondigingen, punten en deadlines. Je logt in op de pagina van KU Leuven zelf.", "Vois ici tes cours, fichiers, annonces, notes et échéances. Tu te connectes sur la page de KU Leuven même.")
     }
 
+    private func loginButton(_ color: Color) -> some View {
+        Button { if toledo.failed { Task { await toledo.refresh() } } else { page = WebPage(Toledo.login) } } label: {
+            Group {
+                if toledo.loading { ProgressView() } else { Text(toledo.failed ? t("Try again", "Opnieuw proberen", "Réessayer") : t("Log in with KU Leuven", "Inloggen met KU Leuven", "Se connecter avec KU Leuven")) }
+            }
+            .frame(maxWidth: .infinity).foregroundStyle(color)
+        }
+        .controlSize(.large).disabled(toledo.loading)
+    }
+
     private var loginCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let archive = toledo.down && toledo.archive == nil
+        return VStack(alignment: .leading, spacing: 10) {
             Text(toledo.down ? downTitle : toledo.known && toledo.failed ? t("Toledo can't be reached", "Toledo is niet bereikbaar", "Toledo est inaccessible") : toledo.expired ? t("Log in to Toledo again", "Log opnieuw in bij Toledo", "Reconnecte-toi à Toledo") : t("Log in to Toledo", "Log in bij Toledo", "Connecte-toi à Toledo")).font(.headline)
             Text(loginText)
+            if archive { Button { page = WebPage(Archive.login) } label: { Text(t("Open my files in the Toledo archive", "Open mijn bestanden in het Toledo-archief", "Ouvrir mes fichiers dans les archives")).frame(maxWidth: .infinity).foregroundStyle(Color(.systemBackground)) }.buttonStyle(.borderedProminent).controlSize(.large) }
             // The login on this phone may still be fine when only the connection failed.
-            Button { if toledo.failed { Task { await toledo.refresh() } } else { page = WebPage(Toledo.login) } } label: {
-                Group {
-                    if toledo.loading { ProgressView() } else { Text(toledo.failed ? t("Try again", "Opnieuw proberen", "Réessayer") : t("Log in with KU Leuven", "Inloggen met KU Leuven", "Se connecter avec KU Leuven")) }
-                }
-                .frame(maxWidth: .infinity).foregroundStyle(Color(.systemBackground))
-            }
-            .buttonStyle(.borderedProminent).controlSize(.large).disabled(toledo.loading)
-            if toledo.down && toledo.archive == nil { Button { page = WebPage(Archive.login) } label: { Text(t("Open my files in the Toledo archive", "Open mijn bestanden in het Toledo-archief", "Ouvrir mes fichiers dans les archives")).frame(maxWidth: .infinity).foregroundStyle(Color(.systemBackground)) }.buttonStyle(.borderedProminent).controlSize(.large) }
+            if archive { loginButton(.accentColor).buttonStyle(.bordered) } else { loginButton(Color(.systemBackground)).buttonStyle(.borderedProminent) }
             if toledo.down && toledo.portal == nil { Button { page = WebPage(Toledo.portalLogin) } label: { Text(t("Show my courses and updates", "Toon mijn vakken en updates", "Afficher mes cours et nouveautés")).frame(maxWidth: .infinity) }.buttonStyle(.bordered).controlSize(.large) }
             if toledo.down { Button { page = WebPage(Toledo.portal) } label: { Text(t("Open Toledo's start page", "Startpagina van Toledo openen", "Ouvrir la page d'accueil de Toledo")).frame(maxWidth: .infinity) }.buttonStyle(.bordered).controlSize(.large) }
             if toledo.failed && toledo.portal == nil { Button(t("Log in with KU Leuven", "Inloggen met KU Leuven", "Se connecter avec KU Leuven")) { page = WebPage(Toledo.login) }.frame(maxWidth: .infinity) }

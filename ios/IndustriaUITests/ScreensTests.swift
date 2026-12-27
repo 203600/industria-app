@@ -455,6 +455,7 @@ final class ScreensTests: XCTestCase {
         shot("toledo-portal")
         app.buttons["Show all 6"].tap()
         XCTAssertTrue(app.staticTexts["Reading list"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Example community"].exists)
     }
 
     func testToledoArchive() {
