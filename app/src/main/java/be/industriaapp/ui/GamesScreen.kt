@@ -3,17 +3,20 @@ package be.industriaapp.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.Apps
@@ -24,8 +27,6 @@ import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.TheaterComedy
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.TouchApp
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -41,9 +42,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -55,6 +58,9 @@ import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -118,33 +124,58 @@ fun GamesScreen(
         UNDERCOVER -> UndercoverScreen(games.undercoverSetup, games.undercover, { games.undercoverSetup = it }, { games.undercover = it }) { onPage(null) }
         FOUR -> FourScreen(games.four, games.fourOpponent, { games.fourOpponent = it }, { games.four = it }) { onPage(null) }
         CHESS -> ChessScreen(games.chess, games.chessOpponent, { games.chessOpponent = it }, { games.chess = it }) { onPage(null) }
-        else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = screenPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = screenPadding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item { ScreenTitle(t("Games", "Spelletjes", "Jeux"), t("For Recup, your kot or a break between classes", "Voor in Recup, op kot of tussen de lessen", "Pour Recup, le kot ou entre deux cours")) }
-            item { GameCard(SKI_NAME, t("Play on the real slopes, or let the navigator show you the way on the mountain.", "Speel op de echte pistes, of laat de navigator je de weg tonen op de berg.", "Joue sur les vraies pistes, ou laisse le navigateur te montrer le chemin en montagne."), Icons.Rounded.DownhillSkiing, NavyBright) { onPage(SKI) } }
-            item { GameCard(RUN_NAME, t("Run up the spiral or in the 24-hour run as someone from the praesidium, and dodge everything.", "Ren de spiraal op of in de 24 urenloop als iemand van het praesidium, en ontwijk alles.", "Cours dans la spirale ou aux 24 heures avec quelqu'un du praesidium, et évite tout."), Icons.AutoMirrored.Rounded.DirectionsRun, LogoRed) { onPage(RUN) } }
-            item { GameCard(t("Finger picker", "Vingerkiezer", "Doigt au hasard"), t("Everyone puts a finger on the screen, and the app picks someone, makes teams or decides the order.", "Iedereen legt een vinger op het scherm en de app kiest iemand, maakt teams of bepaalt de volgorde.", "Chacun pose un doigt sur l'écran, et l'appli choisit quelqu'un, forme des équipes ou décide de l'ordre."), Icons.Rounded.TouchApp, LogoRed) { onPage(PICKER) } }
-            item { GameCard(t("Wiezen", "Wiezen", "Whist (wiezen)"), t("Keeps the score of kleurenwiezen or plain wiezen, with your own points.", "Houdt de punten bij van kleurenwiezen of gewoon wiezen, met je eigen puntentelling.", "Compte les points du whist à la couleur ou classique, avec tes propres valeurs."), Icons.Rounded.Style, NavyBright) { onPage(WIEZEN) } }
-            item { GameCard(t("Oh Hell", "Boerenbridge", "L'ascenseur"), t("Say how many tricks you will win. The app keeps the score.", "Zeg hoeveel slagen je gaat halen. De app houdt de punten bij.", "Annonce combien de plis tu vas faire. L'appli compte les points."), Icons.Rounded.FormatListNumbered, LogoRed) { onPage(POEPEN) } }
-            item { GameCard("Mexico", t("Shake your phone to throw two dice, and keep one if you like.", "Schud je gsm om twee dobbelstenen te gooien, en laat er een liggen als je wilt.", "Secoue ton téléphone pour lancer deux dés, et garde-en un si tu veux."), Icons.Rounded.Casino, Color(0xFF14532D)) { onPage(MEXICO) } }
-            item { GameCard(t("Ticking bomb", "Tikkende bom", "Bombe à retardement"), t("Name something from the category and pass the phone on before it goes off.", "Noem iets uit de categorie en geef de gsm door voor de bom ontploft.", "Cite quelque chose de la catégorie et passe le téléphone avant l'explosion."), Icons.Rounded.Timer, Color(0xFF18181B)) { onPage(BOMB) } }
-            item { GameCard("Undercover", t("Everyone has the same word, except one. Find out who.", "Iedereen heeft hetzelfde woord, behalve één persoon. Zoek uit wie.", "Tout le monde a le même mot, sauf une personne. Trouve qui."), Icons.Rounded.TheaterComedy, Color(0xFF6D28D9)) { onPage(UNDERCOVER) } }
-            item { GameCard(t("Four in a row", "Vier op een rij", "Puissance 4"), t("With two on one phone, or against the phone.", "Met twee op één gsm, of tegen de gsm.", "À deux sur un téléphone, ou contre lui."), Icons.Rounded.Apps, NavyBright) { onPage(FOUR) } }
-            item { GameCard(t("Chess", "Schaken", "Échecs"), t("With two on one phone, or against the phone.", "Met twee op één gsm, of tegen de gsm.", "À deux sur un téléphone, ou contre lui."), KnightIcon, Color(0xFF111827)) { onPage(CHESS) } }
+            // One colour for each kind of game.
+            item {
+                GameGroup(t("With the praesidium", "Met het praesidium", "Avec le praesidium"), LogoRed, onPage, listOf(
+                    GameApp(SKI, SKI_NAME, Icons.Rounded.DownhillSkiing),
+                    GameApp(RUN, RUN_NAME, Icons.AutoMirrored.Rounded.DirectionsRun),
+                ))
+            }
+            item {
+                GameGroup(t("With a group", "Met een groep", "En groupe"), NavyBright, onPage, listOf(
+                    GameApp(PICKER, t("Finger picker", "Vingerkiezer", "Doigt au hasard"), Icons.Rounded.TouchApp),
+                    GameApp(UNDERCOVER, "Undercover", Icons.Rounded.TheaterComedy),
+                    GameApp(MEXICO, "Mexico", Icons.Rounded.Casino),
+                    GameApp(BOMB, t("Ticking bomb", "Tikkende bom", "Bombe à retardement"), Icons.Rounded.Timer),
+                ))
+            }
+            item {
+                GameGroup(t("Keep the score of a card game", "Punten tellen bij het kaarten", "Compter les points aux cartes"), Color(0xFF15803D), onPage, listOf(
+                    GameApp(WIEZEN, t("Wiezen", "Wiezen", "Whist (wiezen)"), Icons.Rounded.Style),
+                    GameApp(POEPEN, t("Oh Hell", "Boerenbridge", "L'ascenseur"), Icons.Rounded.FormatListNumbered),
+                ))
+            }
+            item {
+                GameGroup(t("For two, or against the phone", "Met twee, of tegen de gsm", "À deux, ou contre le téléphone"), Color(0xFF475569), onPage, listOf(
+                    GameApp(FOUR, t("Four in a row", "Vier op een rij", "Puissance 4"), Icons.Rounded.Apps),
+                    GameApp(CHESS, t("Chess", "Schaken", "Échecs"), KnightIcon),
+                ))
+            }
         }
     }
 }
 
+private class GameApp(val page: String, val name: String, val icon: ImageVector)
+
+/** A few games as small apps next to each other, with the name below, like on the home screen of a phone. */
 @Composable
-private fun GameCard(title: String, text: String, icon: ImageVector, color: Color, onClick: () -> Unit) =
-    Card(onClick, colors = CardDefaults.cardColors(color, Color.White)) {
-        Row(Modifier.fillMaxWidth().padding(20.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, Modifier.size(40.dp))
-            Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
-                Text(title, style = MaterialTheme.typography.titleLarge)
-                Text(text)
+private fun GameGroup(title: String, color: Color, onPage: (String) -> Unit, games: List<GameApp>) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Text(title, Modifier.padding(top = 10.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+    Row(Modifier.fillMaxWidth()) {
+        for (game in games) Column(
+            Modifier.weight(1f).clip(MaterialTheme.shapes.medium).clickable(role = Role.Button) { onPage(game.page) }.padding(vertical = 6.dp),
+            Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally,
+        ) {
+            Box(Modifier.size(64.dp).background(Brush.linearGradient(listOf(lerp(color, Color.White, 0.2f), color)), RoundedCornerShape(16.dp)), Alignment.Center) {
+                Icon(game.icon, contentDescription = null, Modifier.size(34.dp), Color.White)
             }
+            Text(game.name, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
         }
+        repeat(4 - games.size) { Spacer(Modifier.weight(1f)) }
     }
+}
 
 private val fingerColors = listOf(
     0xFFD23850, 0xFF3B66E0, 0xFF16A34A, 0xFFDB2777, 0xFF0D9488, 0xFF9333EA, 0xFF64748B, 0xFF0284C7, 0xFF65A30D, 0xFFE0DE4C,
