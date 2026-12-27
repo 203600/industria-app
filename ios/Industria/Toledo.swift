@@ -58,6 +58,7 @@ struct ContentItem: Identifiable, Hashable {
     let html: String
     let kind: ContentKind
     let url: String?
+    var modified: Date?
 }
 
 struct Attachment: Identifiable, Hashable {
@@ -74,6 +75,12 @@ struct Grade: Identifiable, Hashable {
 }
 
 struct NotSignedIn: Error {}
+
+/// The file is a video, which plays without downloading it first.
+struct IsVideo: Error { let name: String }
+
+/// The space that the student gave Toledo files is used up.
+struct NoRoom: Error {}
 
 struct ToledoRefused: Error {
     let code: Int?
@@ -142,7 +149,7 @@ struct Toledo {
             let body = item.html("body")
             return ContentItem(
                 id: id, title: item.text("title") ?? t("Untitled", "Zonder titel", "Sans titre"), html: body.isEmpty ? item.html("description") : body,
-                kind: Self.kind(handler?.text("id") ?? "", item["hasChildren"] as? Bool ?? false), url: handler?.text("url"))
+                kind: Self.kind(handler?.text("id") ?? "", item["hasChildren"] as? Bool ?? false), url: handler?.text("url"), modified: item.time("modified"))
         }
     }
 
@@ -208,18 +215,64 @@ struct Toledo {
     }
 
     /// Saves the file at `url` in `folder`. Follows redirects itself, so cookies only go to their own site.
-    func download(_ url: URL, to folder: URL, name: String? = nil) async throws -> URL {
+    /// Before downloading, it stops with `IsVideo` without `videos`, and with `NoRoom` when the file is larger than `room`.
+    func download(_ url: URL, to folder: URL, name: String? = nil, videos: Bool = true, room: Int? = nil) async throws -> URL {
         let link = url.absoluteString
         if offline {
             guard let file = kept?.file(link) else { throw Web.Failure() }
             return file
         }
+        if !videos, let name, Kept.isVideo(name) { throw IsVideo(name: name) }
         do {
+            // The text of a link doesn't always say that it's a video.
+            if !videos && name == nil || room != nil {
+                let found = try await find(url)
+                if !videos && found.video { throw IsVideo(name: found.name) }
+                if let room, found.size > room { throw NoRoom() }
+            }
             let file = try await load(url, to: folder, name: name)
+            // The student can have logged out in the meantime.
+            try Task.checkCancellation()
             return kept?.keep(link, file: file) ?? file
+        } catch let video as IsVideo {
+            throw video
+        } catch let full as NoRoom {
+            throw full
         } catch {
             guard let file = kept?.file(link) else { throw error }
             return file
+        }
+    }
+
+    /// The last address of a file, such as for a player, and what it is.
+    func find(_ url: URL) async throws -> (url: URL, name: String, video: Bool, size: Int64) {
+        var address = url
+        let session = session
+        defer { session.invalidateAndCancel() }
+        for _ in 0..<6 {
+            // This gives the answer before the file itself.
+            let (_, response) = try await session.bytes(for: request(address))
+            guard let response = response as? HTTPURLResponse else { throw Web.Failure() }
+            if response.statusCode == 200 {
+                let name = Self.safeName(response.suggestedFilename ?? "file")
+                return (address, name, Kept.isVideo(name) || response.mimeType?.hasPrefix("video/") == true, response.expectedContentLength)
+            }
+            address = try next(after: address, response)
+        }
+        throw Web.Failure()
+    }
+
+    /// Where a file continues, or why it doesn't.
+    private func next(after address: URL, _ response: HTTPURLResponse) throws -> URL {
+        switch response.statusCode {
+        case 301...308:
+            guard let next = response.value(forHTTPHeaderField: "Location").flatMap({ URL(string: $0, relativeTo: address)?.absoluteURL }),
+                  next.scheme == "https" else { throw Web.Failure() }
+            // Otherwise the login page would be saved as the file.
+            if next.host == "idp.kuleuven.be" || next.path.contains("/oidc/") { throw NotSignedIn() }
+            return next
+        case 401: throw NotSignedIn()
+        default: throw ToledoRefused(code: response.statusCode)
         }
     }
 
@@ -228,22 +281,14 @@ struct Toledo {
         for _ in 0..<6 {
             let (file, response) = try await session.download(for: request(address))
             guard let response = response as? HTTPURLResponse else { throw Web.Failure() }
-            switch response.statusCode {
-            case 200:
+            if response.statusCode == 200 {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 let target = folder.appending(path: Self.safeName(name ?? response.suggestedFilename ?? "file"))
                 try? FileManager.default.removeItem(at: target)
                 try FileManager.default.moveItem(at: file, to: target)
                 return target
-            case 301...308:
-                guard let next = response.value(forHTTPHeaderField: "Location").flatMap({ URL(string: $0, relativeTo: address)?.absoluteURL }),
-                      next.scheme == "https" else { throw Web.Failure() }
-                // Otherwise the login page would be saved as the file.
-                if next.host == "idp.kuleuven.be" || next.path.contains("/oidc/") { throw NotSignedIn() }
-                address = next
-            case 401: throw NotSignedIn()
-            default: throw Web.Failure()
             }
+            address = try next(after: address, response)
         }
         throw Web.Failure()
     }

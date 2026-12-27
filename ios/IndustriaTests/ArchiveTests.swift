@@ -4,7 +4,7 @@ import XCTest
 /// The made-up pages have the structure of KU Leuven's archive. The same tests as in ArchiveTest.kt.
 final class ArchiveTests: XCTestCase {
     private var folder: URL!
-    private var kept: Kept { Kept(folder: folder.appending(path: "kept")) }
+    private var kept: Kept { Kept(folder: folder.appending(path: "kept"), spare: 0) { 1_000_000_000 } }
     private let api = "/learn/api/public"
 
     private var configuration: URLSessionConfiguration {
@@ -18,7 +18,7 @@ final class ArchiveTests: XCTestCase {
     }
 
     override func setUp() {
-        Stub.answers = [:]
+        (Stub.answers, Stub.asked, ToledoSaver.times) = ([:], [], [:])
         folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     }
 
@@ -125,8 +125,105 @@ final class ArchiveTests: XCTestCase {
         XCTAssertNil(id)
     }
 
+    func testFindsAVideoWithoutDownloadingIt() async throws {
+        let toledo = Toledo(cookies: { _ in "session=1" }, configuration: configuration, kept: kept)
+        let downloads = folder.appending(path: "downloads"), link = URL(string: Toledo.site + "/1")!
+        Stub.answers["/1"] = Stub.Answer(status: 302, headers: ["Location": "/film"], body: "")
+        Stub.answers["/film"] = Stub.Answer(headers: ["Content-Type": "video/mp4"], body: "film")
+        do {
+            _ = try await toledo.download(link, to: downloads, videos: false)
+            XCTFail("It's a video")
+        } catch { XCTAssertTrue(error is IsVideo, "\(error)") }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: downloads.path))
+        let found = try await toledo.find(link)
+        XCTAssertEqual(found.url.absoluteString, Toledo.site + "/film")
+    }
+
+    func testSavesAWholeCourseExceptItsVideos() async throws {
+        func items(_ all: String...) -> Stub.Answer { .json("{\"results\":[\(all.joined(separator: ","))]}") }
+        func item(_ id: String, _ kind: String, _ body: String = "") -> String {
+            #"{"id":"\#(id)","title":"\#(id)","modified":"2026-01-01T10:00:00.000Z","body":"\#(body)","contentHandler":{"id":"resource/\#(kind)"}}"#
+        }
+        let course = "\(api)/v1/courses/_1_1", file = "\(course)/contents/d/attachments/1/download"
+        Stub.answers = [
+            "\(api)/v1/users/me": .json(#"{"id":"_9_1"}"#),
+            "\(api)/v1/users/_9_1/courses?expand=course&limit=100": items(#"{"course":{"id":"_1_1","name":"A","courseId":"A"}}"#),
+            // Toledo refuses what is in the second folder.
+            "\(course)/contents?limit=100": items(item("f", "x-bb-folder"), item("closed", "x-bb-folder")),
+            "\(course)/contents/f/children?limit=100": items(item("d", "x-bb-document", "<a href='https://example.org/x.pdf'>x</a>")),
+            "\(course)/contents/d/attachments": items(#"{"id":"1","fileName":"week 1.pdf"}"#, #"{"id":"2","fileName":"film.mp4"}"#),
+            file: Stub.Answer(status: 503, body: ""),
+        ]
+        let toledo = Toledo(cookies: { _ in "session=1" }, configuration: configuration, kept: kept)
+        let saver = ToledoSaver(toledo: toledo, archive: Archive(cookies: { _ in nil }, kept: kept, configuration: configuration), kept: kept,
+                                folder: folder.appending(path: "saving"), pause: .zero)
+        do {
+            try await saver.saveAll()
+            XCTFail("Toledo is down")
+        } catch { XCTAssertTrue(error is ToledoRefused, "\(error)") }
+        Stub.answers[file] = .json("file")
+        let now = Date()
+        try await saver.saveAll(now: now)
+        XCTAssertEqual(kept.file(Toledo.site + file)?.lastPathComponent, "week 1.pdf")
+        XCTAssertFalse(Stub.asked.contains { $0.contains("/2/download") || $0.contains("x.pdf") })
+        // Not again on the same day, and the next day only what changed.
+        Stub.asked = []
+        try await saver.saveAll(now: now.addingTimeInterval(3600))
+        XCTAssertFalse(Stub.asked.contains { $0.contains("contents") })
+        try await saver.saveAll(now: now.addingTimeInterval(25 * 3600))
+        XCTAssertTrue(Stub.asked.contains { $0.contains("contents") })
+        XCTAssertFalse(Stub.asked.contains { $0.contains("/download") })
+
+        // The student wants the videos too.
+        let film = "\(course)/contents/d/attachments/2/download"
+        Stub.answers[film] = .json("film")
+        func videoSaver(_ kept: Kept) -> ToledoSaver {
+            ToledoSaver(toledo: Toledo(cookies: { _ in "session=1" }, configuration: configuration, kept: kept),
+                        archive: Archive(cookies: { _ in nil }, kept: kept, configuration: configuration), kept: kept,
+                        folder: folder.appending(path: "saving"), pause: .zero)
+        }
+        let withVideos = Kept(folder: folder.appending(path: "videos"), spare: 0, videos: { true })
+        // The test files are small, but it wants more room than this has.
+        do {
+            try await videoSaver(withVideos).saveAll(videos: true)
+            XCTFail("There's no room")
+        } catch { XCTAssertTrue(error is NoRoom, "\(error)") }
+        let large = Kept(folder: folder.appending(path: "videos"), spare: 0, videos: { true }) { 200_000_000 }
+        try await videoSaver(large).saveAll(videos: true)
+        XCTAssertEqual(large.file(Toledo.site + film)?.lastPathComponent, "film.mp4")
+        // The rest is saved apart.
+        XCTAssertNil(large.file(Toledo.site + file))
+        large.removeVideos()
+        XCTAssertNil(large.file(Toledo.site + film))
+        // This one is too large, and doesn't stop the rest.
+        Stub.answers[film] = Stub.Answer(headers: ["Content-Length": "60000000"], body: "film")
+        let first = try await toledo.courses("_9_1")[0]
+        var fits = try await videoSaver(large).save(first, userId: nil, videos: true)
+        XCTAssertFalse(fits)
+        fits = try await videoSaver(large).save(first, userId: nil)
+        XCTAssertTrue(fits)
+    }
+
+    func testSavesACourseFromTheArchiveAndStopsWithoutRoom() async throws {
+        Stub.answers["/courses/ULTRA-C100-B-2627"] = .json(try page("archive-course"))
+        for number in 1...9 { Stub.answers["/courses/ULTRA-C100-B-2627/files/xid-\(number)_1"] = .json("file") }
+        let course = try Archive.courses(page("archive-courses"))[0]
+        func saver(_ kept: Kept) -> ToledoSaver {
+            ToledoSaver(toledo: Toledo(cookies: { _ in "session=1" }, configuration: configuration, kept: kept),
+                        archive: Archive(cookies: { _ in "session=1" }, kept: kept, configuration: configuration),
+                        kept: kept, folder: folder.appending(path: "saving"), pause: .zero)
+        }
+        let fits = try await saver(kept).save(course, userId: nil)
+        XCTAssertTrue(fits)
+        XCTAssertEqual(kept.file(Archive.site + "/courses/ULTRA-C100-B-2627/files/xid-1_1")?.lastPathComponent, "overview.pdf")
+        do {
+            _ = try await saver(Kept(folder: folder.appending(path: "full"), spare: 0) { 1000 }).save(course, userId: nil)
+            XCTFail("There's no room")
+        } catch { XCTAssertTrue(error is NoRoom, "\(error)") }
+    }
+
     func testRemovesTheFilesThatWereNotOpenedForTheLongestTime() throws {
-        let small = Kept(folder: folder.appending(path: "small"), limit: 1000)
+        let small = Kept(folder: folder.appending(path: "small"), spare: 0) { 1000 }
         let files = try (1...5).map { number -> URL in
             let place = folder.appending(path: "f\(number)")
             try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)

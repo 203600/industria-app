@@ -193,6 +193,7 @@ final class Stub: URLProtocol {
     }
 
     nonisolated(unsafe) static var answers: [String: Answer] = [:]
+    nonisolated(unsafe) static var asked: [String] = []
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -201,6 +202,7 @@ final class Stub: URLProtocol {
     override func startLoading() {
         let url = request.url!
         let key = url.path + (url.query.map { "?" + $0 } ?? "")
+        Self.asked.append(key)
         let signedIn = request.value(forHTTPHeaderField: "Cookie") == "session=1"
         let answer = signedIn ? Self.answers[key] ?? Answer(status: 404, body: "") : Answer(status: 401, body: "")
         let response = HTTPURLResponse(url: url, statusCode: answer.status, httpVersion: nil, headerFields: answer.headers)!

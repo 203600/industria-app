@@ -14,6 +14,7 @@ struct ToledoView: View {
     @State private var page: WebPage?
     @State private var file: URL?
     @State private var problem = false
+    @State private var video: Video?
     @State private var query = ""
     @State private var allUpdates = false
 
@@ -40,7 +41,15 @@ struct ToledoView: View {
         // Links in a teacher's text: a Toledo file is downloaded, a web page opens in the app.
         .environment(\.openURL, OpenURLAction { url in
             if Toledo.isFile(url) {
-                Task { do { file = try await toledo.download(url) } catch { problem = true } }
+                Task {
+                    do {
+                        file = try await toledo.download(url)
+                    } catch let found as IsVideo {
+                        video = Video(url: url, name: found.name)
+                    } catch {
+                        problem = true
+                    }
+                }
                 return .handled
             }
             guard url.scheme == "https" || url.scheme == "http" else { return .systemAction }
@@ -48,6 +57,7 @@ struct ToledoView: View {
             return .handled
         })
         .quickLookPreview($file)
+        .fullScreenCover(item: $video) { VideoView(video: $0) }
         .alert(t("Couldn't download this file", "Kon dit bestand niet downloaden", "Impossible de télécharger ce fichier"), isPresented: $problem) { Button("OK", role: .cancel) {} }
         .opens($page)
     }

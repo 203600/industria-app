@@ -31,7 +31,7 @@ struct InAppWeb: View {
     private func open(_ address: URL) {
         loading = true
         Task {
-            do { file = try await model.toledo.download(address) } catch { problem = true }
+            do { file = try await model.toledo.download(address, videos: true) } catch { problem = true }
             loading = false
         }
     }
@@ -56,14 +56,18 @@ struct InAppWeb: View {
 
     /// The cookies a browser would send to `url`.
     static func cookieHeader(for url: URL) async -> String? {
+        let found = await cookies(for: url)
+        return found.isEmpty ? nil : found.map { "\($0.name)=\($0.value)" }.joined(separator: "; ")
+    }
+
+    static func cookies(for url: URL) async -> [HTTPCookie] {
         let host = url.host ?? "", path = url.path.isEmpty ? "/" : url.path
-        let cookies = await WKWebsiteDataStore.default().httpCookieStore.allCookies().filter {
+        return await WKWebsiteDataStore.default().httpCookieStore.allCookies().filter {
             let domain = $0.domain.trimmingCharacters(in: ["."])
             let domainFits = host == domain || ($0.domain.hasPrefix(".") && host.hasSuffix("." + domain))
             let folder = $0.path.hasSuffix("/") ? $0.path : $0.path + "/"
             return domainFits && (path == $0.path || path.hasPrefix(folder)) && (!$0.isSecure || url.scheme == "https")
         }
-        return cookies.isEmpty ? nil : cookies.map { "\($0.name)=\($0.value)" }.joined(separator: "; ")
     }
 
     /// Ends the login for these sites and everything below them, and leaves other sites alone.
