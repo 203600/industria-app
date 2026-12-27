@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { buildFigure } from './figure.js'
 import { Course, RIBBONS, barrier } from './course.js'
-import { JETON, KEG, LANE, SKY, ahead, jump, laps, move, newRun, score, slide, step } from './run.js'
+import { JETON, KEG, LANE, SKY, ahead, dodge, jump, laps, move, newRun, score, slide, step } from './run.js'
 import { Shapes, drawn, forget, joined } from './shapes.js'
 import { Skye } from './skye.js'
 import { Spiral } from './spiral.js'
@@ -241,25 +241,26 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
     parts = suited(me, kit)
     runner.add(parts.figure)
   }
-  // The others of Industria in the relay, in another order each time. They're made while the start card is open, and wait in front of the stand.
+  // The others of Industria in the relay. They're made while the start card is open, and wait in front of the stand. Whoever has run goes to the back of the queue, so over a few games everyone gets a turn.
   const all = characters(look, team), mates = []
-  let me = firstOf(all, last), others
-  const invite = () => { others = all.filter((one) => one !== me).map((one) => [Math.random(), one]).sort(([a], [b]) => a - b).slice(0, MATES).map(([, one]) => one) }
+  let me = firstOf(all, last), queue = all.filter((one) => one !== me).map((one) => [Math.random(), one]).sort(([a], [b]) => a - b).map(([, one]) => one)
   let fresh = null
-  const join = () => { if (mates.length < others.length) { const one = others[mates.length]; mates.push(fitted({ ...one.look, run: KIT }, one.name, { rough: true })); fresh = mates.at(-1).figure } }
-  invite()
+  const join = () => { const one = queue.shift(); if (one) { mates.push({ ...fitted({ ...one.look, run: KIT }, one.name, { rough: true }), one, ran: false }); fresh = mates.at(-1).figure } }
+  const quit = (mate) => { mates.splice(mates.indexOf(mate), 1); mate.figure.removeFromParent(); forget(mate.figure) }
   /** Someone else runs. */
   const become = (one, by) => {
+    waiting.clear(); leaving.clear()
+    queue = [...mates.filter(({ ran }) => !ran).map((mate) => mate.one), ...queue, ...mates.filter(({ ran }) => ran).map((mate) => mate.one), me].filter((other) => other !== one)
+    for (const mate of [...mates]) quit(mate)
     me = one
     tellApp('who', one.id)
-    waiting.clear(); leaving.clear()
-    for (const { figure } of mates.splice(0)) forget(figure)
     // The next one comes in from the side.
     drag = by * 2.2
     latest = clock
-    invite()
     dress(!!route.kit)
   }
+  /** Someone who has run, and can make room for someone else before the next game. */
+  const tired = () => mode !== 'paused' && queue.length ? mates.find((mate) => mate.ran && mate !== parts) : null
   const waiting = new THREE.Group(), leaving = new THREE.Group()
   scene.add(waiting, leaving)
   let turnOf = 0, swapped = -99, beside = 0.8
@@ -271,6 +272,7 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
     leaving.add(parts.figure)
     runner.add(next.figure)
     parts = next
+    parts.ran = true
     turnOf++
     swapped = run.z
     // Making a figure takes a moment, so only when there are too few. The rest are made while a card is open.
@@ -351,15 +353,18 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
     one.place.clear()
     one.place.add(one.runner)
     one.start = Math.random() * 6
+    one.out = undefined
   }
-  /** Runs along, jumps over a barrier and slides under the banner. After a fall the others run on. */
+  /** Runs along and goes around what's in the way, or jumps over a barrier and slides under the banner if there's no room. After a fall the others run on. */
   const jog = (one, thing, on) => {
     const [, arm, armLeft, leg, legLeft] = one.runner.children, t = (run.z * run.pace + on) * 1.9 + one.start, swing = Math.sin(t)
-    let hop = 0, low = 0
-    for (const other of run.things) if (!other.pace && other.lane === thing.lane) {
-      const near = Math.max(0, 1 - ((ahead(run, other) - ahead(run, thing) - on) / 1.7) ** 2)
-      if (other.kind === 'low') hop = Math.max(hop, near); else low = Math.max(low, Math.min(1, near * 2.5))
-    }
+    const way = dodge(run, thing), apart = way ? way.far - on : 0, near = way && !way.side ? Math.max(0, 1 - (apart / 1.7) ** 2) : 0
+    const hop = way?.still.kind === 'low' ? near : 0, low = way?.still.kind === 'high' ? Math.min(1, near * 2.5) : 0
+    // To the lane next to it and back.
+    const out = way ? way.side * smooth(5.5, 1.8, Math.abs(apart)) : 0
+    one.position.copy(route.at(ahead(run, thing) + on, (thing.lane + out) * LANE, 0))
+    one.rotation.z = (out - (one.out ?? out)) * -1.2
+    one.out = out
     leg.rotation.x = swing * 0.95; legLeft.rotation.x = -swing * 0.95
     arm.rotation.set(-swing * 0.9, 0, 0); armLeft.rotation.set(swing * 0.9, 0, 0)
     // An easter egg: some runners watch one member of the praesidium go by.
@@ -485,7 +490,7 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
   }
   const list = (lines) => { const l = page('ul'); l.append(...lines.map((textContent) => page('li', { textContent }))); return l }
   function go() {
-    if (mode !== 'paused') { run = newRun(Math.random, { pace: route.pace, jetons: !route.kit, relay: route.kit ? { at: route.line, every: route.lap } : null }); turnOf = 0; swapped = -99; seen = ''; jetons.hidden = !!route.kit; who.hidden = !route.kit; if (route.kit && !mates.length) join(); dress(!!route.kit); mates.sort(() => Math.random() - 0.5); who.textContent = parts.name; since = 0; route.go(0, 0) }
+    if (mode !== 'paused') { run = newRun(Math.random, { pace: route.pace, jetons: !route.kit, relay: route.kit ? { at: route.line, every: route.lap } : null }); turnOf = 0; swapped = -99; seen = ''; jetons.hidden = !!route.kit; who.hidden = !route.kit; if (route.kit && !mates.length) join(); dress(!!route.kit); mates.sort((a, b) => a.ran - b.ran); who.textContent = parts.name; since = 0; route.go(0, 0) }
     mode = 'run'
     card.hidden = true
     top.hidden = hold.hidden = false
@@ -547,7 +552,7 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
     let moved = 0
     const crew = route.kit ? racers : students
     // The others are made one by one while a card is open, so the page stays smooth.
-    if (mode !== 'run' && mode !== 'fallen' && clock > 0.6 && clock - latest > 0.4) { latest = clock; const next = [1, -1].map((by) => all[(all.indexOf(me) + by + all.length) % all.length]).find((one) => !closet.has(`${one.id} ${!!route.kit}`)); if (next) suited(next, !!route.kit); else if (route.kit && mates.length < Math.min(others.length, racers.length)) join(); else if (route.kit) enter(); else meet() }
+    if (mode !== 'run' && mode !== 'fallen' && clock > 0.6 && clock - latest > 0.4) { latest = clock; const next = [1, -1].map((by) => all[(all.indexOf(me) + by + all.length) % all.length]).find((one) => !closet.has(`${one.id} ${!!route.kit}`)); if (next) suited(next, !!route.kit); else if (route.kit && mates.length < Math.min(MATES, racers.length) && queue.length) join(); else if (route.kit && tired()) { const mate = tired(); quit(mate); join(); queue.push(mate.one) } else if (route.kit) enter(); else meet() }
     route.live?.(clock)
     const lead = relay()
     const { arm, armLeft, forearm, forearmLeft, hand, leg, legLeft, head, eyes } = parts

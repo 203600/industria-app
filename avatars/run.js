@@ -34,6 +34,23 @@ export const laps = (run) => Math.max(0, Math.floor((run.z - run.relay.at) / run
 /** How far away something is. Someone who runs along is closer than where the player will meet them. */
 export const ahead = (run, thing) => (thing.z - run.z) * (1 - (thing.pace ?? 0))
 
+/** Someone who runs along goes to the lane next to theirs for what's in the way, this many metres before and after it. */
+const ASIDE = 5.5
+
+/**
+ * What someone who runs along does now about what's in the way: `far` metres to go, and the `side` with room to go around it.
+ * That's 0 if they have to jump or slide, because something or someone else is there. Null if nothing is near.
+ */
+export function dodge(run, thing) {
+  const still = run.things.find((other) => !other.pace && other.lane === thing.lane && Math.abs(ahead(run, other) - ahead(run, thing)) < ASIDE)
+  if (!still) return null
+  const blocked = (lane) => run.things.some((other) => !other.pace && other.z === still.z && other.lane === lane)
+  // Of two who run side by side and want the same lane, the first one gets it.
+  const beside = run.things.filter((other) => other.pace && other !== thing && other.z === thing.z)
+  const free = (lane) => Math.abs(lane) <= 1 && !blocked(lane) && !beside.some((other) => other.lane === lane || (other.lane < thing.lane && Math.abs(other.lane - lane) === 1 && blocked(other.lane)))
+  return { still, far: ahead(run, still) - ahead(run, thing), side: [-1, 1].find((side) => free(thing.lane + side)) ?? 0 }
+}
+
 export function move(run, side) {
   run.lane = Math.max(-1, Math.min(1, run.lane + side))
 }

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { KEG, LANE, NEEDS, SKY, ahead, jump, laps, move, newRun, score, slide, step } from './run.js'
+import { KEG, LANE, NEEDS, SKY, ahead, dodge, jump, laps, move, newRun, score, slide, step } from './run.js'
 
 function seeded(seed) {
   return () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
@@ -115,4 +115,26 @@ test('Skye comes back now and then, away from what is in the way, and never in a
     for (; relay.z < 1500; relay.over = false) { step(relay, 1 / 60); assert.equal(relay.sky, null) }
     assert.ok(at.size >= 9 && at.size <= 16, `${at.size}`)
   }
+})
+
+test('who runs along goes around what is in the way, and never through each other', () => {
+  const run = newRun(seeded(9), { pace: 0.45, jetons: false, relay: { at: 40, every: 528 } })
+  let around = 0, over = 0
+  while (run.z < 9000) {
+    run.safe = 9
+    step(run, 1 / 30)
+    const moving = run.things.filter((thing) => thing.pace).map((thing) => ({ thing, way: dodge(run, thing) }))
+    for (const { thing, way } of moving) {
+      if (!way || ahead(run, thing) < 0) continue
+      if (!way.side) { over++; continue }
+      around++
+      const lane = thing.lane + way.side
+      assert.ok(Math.abs(lane) <= 1)
+      assert.ok(!run.things.some((other) => !other.pace && other.z === way.still.z && other.lane === lane))
+      for (const other of moving) if (other.thing !== thing && Math.abs(other.thing.z - thing.z) < 1) assert.notEqual(other.thing.lane + (other.way?.side ?? 0), lane)
+      // Back in their own lane before the player gets there.
+      assert.ok(ahead(run, thing) > 5)
+    }
+  }
+  assert.ok(around > 100 && over > 100)
 })
