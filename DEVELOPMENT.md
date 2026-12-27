@@ -13,10 +13,9 @@ To install the app, see the [README](README.md).
 - Students log in to Toledo and Industria on those sites' own pages inside the app. The app never
   reads or stores passwords. The login cookies stay in the app's private storage.
 - Toledo data comes from the Blackboard Learn REST API, with the student's own login
-  (`data/Toledo.kt`). On Android, `data/Kept.kt` keeps every answer and opened file in the app's private storage, except
-  videos, up to 2 GB and until the student logs out of Toledo. On iPhone it is still kept in memory only, and course files
-  are removed after a day. Pages with other people's data, such as Recup's shifts and the admin page, are never kept.
-- While Blackboard is down, `data/Archive.kt` reads the pages of KU Leuven's temporary archive (lms-backup.icts.kuleuven.be)
+  (`data/Toledo.kt`). `data/Kept.kt` (`Kept.swift`) keeps every answer and opened file in the app's private storage, except
+  videos, up to 2 GB and until the student logs out of Toledo. Pages with other people's data, such as Recup's shifts and the admin page, are never kept.
+- While Blackboard is down, `data/Archive.kt` (`Archive.swift`) reads the pages of KU Leuven's temporary archive (lms-backup.icts.kuleuven.be)
   with the student's own login, at most once an hour per page. Tested only with made-up pages.
 - The Alma menu is read from alma.be (`data/Alma.kt`).
 - "My shifts" is read from app.industria.be/shifts/me/ (`data/Shifts.kt`), tested only with made-up shifts.
