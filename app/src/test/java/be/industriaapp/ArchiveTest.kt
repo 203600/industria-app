@@ -192,7 +192,7 @@ class ArchiveTest {
         assertFalse(asked.any { it.endsWith("/download") })
 
         // The student wants the videos too.
-        val withVideos = Kept(folder.newFolder("videos"), spare = 0, videos = { true })
+        val withVideos = Kept(folder.newFolder("videos"), spare = 0, videos = { true }) { 1_000_000_000 }
         val site = Toledo({ "session=1" }, base, base, withVideos)
         ToledoSaver.saveAll(context, site, Archive({ null }, withVideos, base), withVideos, videos = true, now, pause = 0)
         val film = site.attachmentUrl("_1_1", "d", "2")
