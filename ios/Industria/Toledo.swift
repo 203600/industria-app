@@ -82,7 +82,8 @@ struct ToledoRefused: Error {
 }
 
 /// Reads the student's own Toledo data through Blackboard's documented REST API, with the login
-/// that the student did on KU Leuven's page. The Android app has the same code in Toledo.kt.
+/// that the student did on KU Leuven's page. With `kept`, every answer is also kept on the phone. When
+/// `offline`, only what was kept is read. The Android app has the same code in Toledo.kt.
 struct Toledo {
     static let site = "https://ultra.edu.kuleuven.cloud"
     /// Sends the student to KU Leuven's login page, and back here afterwards.
@@ -100,6 +101,11 @@ struct Toledo {
     /// Gives the login cookies for an address.
     var cookies: (URL) async -> String?
     var configuration = URLSessionConfiguration.ephemeral
+    var kept: Kept?
+    var offline = false
+
+    /// When Toledo last answered.
+    var keptAt: Date? { kept?.date(api + "/v1/users/me") }
 
     private var api: String { Self.site + "/learn/api/public" }
 
@@ -203,6 +209,21 @@ struct Toledo {
 
     /// Saves the file at `url` in `folder`. Follows redirects itself, so cookies only go to their own site.
     func download(_ url: URL, to folder: URL, name: String? = nil) async throws -> URL {
+        let link = url.absoluteString
+        if offline {
+            guard let file = kept?.file(link) else { throw Web.Failure() }
+            return file
+        }
+        do {
+            let file = try await load(url, to: folder, name: name)
+            return kept?.keep(link, file: file) ?? file
+        } catch {
+            guard let file = kept?.file(link) else { throw error }
+            return file
+        }
+    }
+
+    private func load(_ url: URL, to folder: URL, name: String?) async throws -> URL {
         var address = url
         for _ in 0..<6 {
             let (file, response) = try await session.download(for: request(address))
@@ -217,6 +238,8 @@ struct Toledo {
             case 301...308:
                 guard let next = response.value(forHTTPHeaderField: "Location").flatMap({ URL(string: $0, relativeTo: address)?.absoluteURL }),
                       next.scheme == "https" else { throw Web.Failure() }
+                // Otherwise the login page would be saved as the file.
+                if next.host == "idp.kuleuven.be" || next.path.contains("/oidc/") { throw NotSignedIn() }
                 address = next
             case 401: throw NotSignedIn()
             default: throw Web.Failure()
@@ -239,7 +262,7 @@ struct Toledo {
 
     /// Files on Toledo need the login, so the app downloads them instead of opening a page.
     static func isFile(_ url: URL) -> Bool {
-        url.absoluteString.hasPrefix(site + "/") && (url.path.contains("/bbcswebdav/") || url.path.contains("/attachments/"))
+        url.absoluteString.hasPrefix(site + "/") && (url.path.contains("/bbcswebdav/") || url.path.contains("/attachments/")) || Archive.isFile(url)
     }
 
     // MARK: The start page
@@ -297,7 +320,8 @@ struct Toledo {
     private var session: URLSession { URLSession(configuration: configuration, delegate: NoRedirects(), delegateQueue: nil) }
 
     private func request(_ url: URL) async -> URLRequest {
-        var request = URLRequest(url: url, timeoutInterval: 30)
+        // The archive is slow.
+        var request = URLRequest(url: url, timeoutInterval: url.absoluteString.hasPrefix(Archive.site) ? 90 : 30)
         request.httpShouldHandleCookies = false
         request.setValue(await cookies(url), forHTTPHeaderField: "Cookie")
         return request
@@ -309,13 +333,20 @@ struct Toledo {
     }
 
     private func getData(_ link: String) async throws -> Data {
+        if offline {
+            guard let data = kept?.data(link) else { throw Web.Failure() }
+            return data
+        }
         guard let url = URL(string: link) else { throw Web.Failure() }
         let session = session
         defer { session.finishTasksAndInvalidate() }
         let (data, response) = try await session.data(for: request(url))
         let code = (response as? HTTPURLResponse)?.statusCode
         switch code {
-        case 200: return data
+        case 200:
+            // A login page isn't an answer.
+            if (try? JSONSerialization.jsonObject(with: data)) != nil { kept?.keep(link, data) }
+            return data
         case 401: throw NotSignedIn()
         default: throw ToledoRefused(code: code)
         }
@@ -336,7 +367,7 @@ struct Toledo {
     }
 }
 
-private final class NoRedirects: NSObject, URLSessionTaskDelegate {
+final class NoRedirects: NSObject, URLSessionTaskDelegate {
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest) async -> URLRequest? { nil }
 }

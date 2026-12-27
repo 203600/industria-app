@@ -184,7 +184,7 @@ final class ToledoTests: XCTestCase {
     }
 }
 
-private final class Stub: URLProtocol {
+final class Stub: URLProtocol {
     struct Answer {
         var status = 200
         var headers: [String: String] = [:]

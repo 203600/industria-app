@@ -91,7 +91,7 @@ struct HomeView: View {
         ]
         all += games.map { game, name in Findable(title: name, detail: t("Games", "Spelletjes", "Jeux"), words: "spelletjes games jeux dobbelstenen kaarten bordspel 4 op een rij schaak" + (game == .poepen ? " poepen" : game == .ski ? " ski skiën skier pistes sneeuw" : "")) { open(game) } }
         all += model.exams.map { exam in Findable(title: exam.title, detail: t("Exam", "Examen", "Examen") + ", " + exam.day.relative(to: model.today), words: exam.location ?? "") { openDay(exam.day) } }
-        all += toledo.courses.map { course in Findable(title: course.name, detail: "Toledo", words: course.code) { openToledo(.course(course)) } }
+        all += (toledo.courses.isEmpty ? toledo.archived : toledo.courses).map { course in Findable(title: course.name, detail: "Toledo", words: course.code) { openToledo(.course(course)) } }
         all += model.upcoming.map { event in
             Findable(title: event.title, detail: [event.dateText, event.location].compactMap { $0 }.joined(separator: ", "), words: "Industria " + event.details) { selected = event }
         }
