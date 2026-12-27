@@ -587,12 +587,12 @@ const denim = () => picture(256, 256, (pen, w, h) => {
 const SHIRT = [[0, -2.66, 0, 0.53, 0.41], [0, -2.63, 0, 0.59, 0.45], [0, -2.4, 0, 0.575, 0.44], [0, -2.05, 0, 0.565, 0.435], [0, -1.72, 0, 0.615, 0.465], [0, -1.48, 0, 0.62, 0.43], [0, -1.33, 0, 0.5, 0.36], [0, -1.24, 0, 0.36, 0.29], [0, -1.2, 0, 0.28, 0.24]]
 
 /** Puts a picture on the shirt, on the back or in front. */
-function onShirt(figure, folds, material, { wide, high, top, front = false }) {
+function onShirt(figure, folds, material, { wide, high, top, middle = 0, front = false }) {
   const curve = new THREE.CatmullRomCurve3(SHIRT.map(([, y, , w, d]) => vec(w, y, d)), false, 'catmullrom', 0.5)
   const rings = curve.getPoints(400), at = (y) => rings.reduce((a, b) => Math.abs(b.y - y) < Math.abs(a.y - y) ? b : a), way = front ? 1 : -1
   const pile = new Pile()
   pile.grid(24, 40, (u, v) => {
-    const x = (u - 0.5) * wide * way, y = top - v * high, ring = at(y), a = Math.asin((Math.abs(x) / ring.x) ** 1.125)
+    const x = (u - 0.5) * wide * way + middle, y = top - v * high, ring = at(y), a = Math.asin((Math.abs(x) / ring.x) ** 1.125)
     const depth = Math.cos(a) ** (2 / 2.25) * ring.z * (1 + folds(front ? Math.sign(x) * a : Math.PI - Math.sign(x) * a, y))
     return vec(x, y, way * (depth + 0.014))
   }, () => new THREE.Color('#fff'))
@@ -601,25 +601,84 @@ function onShirt(figure, folds, material, { wide, high, top, front = false }) {
   figure.add(m)
 }
 
-/** The team of Fakbar Recup has the name of the bar on the back. */
-const addBar = (figure, folds) => onShirt(figure, folds, new THREE.MeshStandardMaterial({ map: picture(512, 256, (pen, w) => {
-  pen.fillStyle = '#f3f4f4'; pen.textAlign = 'center'; pen.textBaseline = 'middle'
-  pen.font = '700 62px sans-serif'; pen.fillText('FAKBAR', w / 2, 56)
-  pen.font = '800 140px sans-serif'; pen.fillText('RECUP', w / 2, 160, w - 16)
-}), roughness: 0.7 }), { wide: 0.8, high: 0.4, top: -1.55 })
+// ---- The shirt of Fakbar Recup ----
+// After the photos on fakbarrecup.be. The patches have the colours of the real ones, without the names of the brands.
 
-/** A top with leopard spots, under an open shirt. */
-function addLeopard(figure, folds) {
-  const map = picture(170, 768, (pen, w, h) => {
-    pen.fillStyle = '#b98650'; pen.fillRect(0, 0, w, h)
-    for (let y = 0; y < h; y += 44) for (let x = 0; x < w + 40; x += 46) {
+const printed = (map) => new THREE.MeshStandardMaterial({ map, roughness: 0.7 })
+const lines = (pen, width, color) => Object.assign(pen, { lineWidth: width, strokeStyle: color, lineCap: 'round', lineJoin: 'round' })
+
+/** Recup's logo: thin white lines, a big R and a cup for the u. */
+const recup = () => picture(1024, 440, (pen) => {
+  lines(pen, 17, '#ffffff')
+  pen.stroke(new Path2D('M86 100 H40 V330 H86 M290 100 H960 V330 H330 M100 396 V34 H190 C330 34 330 240 190 240 H158 L390 396'))
+  pen.stroke(new Path2D('M322 220 H452 A66 66 0 1 0 436 262 M612 172 A66 66 0 1 0 612 262 M822 288 V152 H862 C930 152 930 232 862 232 H822'))
+  pen.stroke(new Path2D('M672 160 L694 282 Q718 294 742 282 L764 160 M678 200 Q718 212 758 200'))
+  pen.beginPath(); pen.ellipse(718, 158, 46, 11, 0, 0, 7); pen.stroke()
+})
+
+/** The patch on the chest: three circles above a frame. */
+const chestPatch = () => picture(256, 176, (pen) => {
+  pen.fillStyle = '#eef0f2'
+  for (const [x, y, size] of [[80, 48, 32], [128, 38, 38], [176, 48, 32]]) { pen.beginPath(); pen.arc(x, y, size, 0, 7); pen.fill() }
+  pen.beginPath(); pen.roundRect(6, 62, 244, 108, 10); pen.fill()
+  pen.fillStyle = '#1b1c21'
+  for (const [x, y, size] of [[80, 48, 23], [128, 38, 28], [176, 48, 23]]) { pen.beginPath(); pen.arc(x, y, size, 0, 7); pen.fill() }
+  pen.beginPath(); pen.roundRect(18, 74, 220, 82, 5); pen.fill()
+  lines(pen, 5, '#eef0f2')
+  for (let x = 36; x < 232; x += 23) pen.strokeRect(x, 88, 10, 54)
+})
+
+/** The patches on the sleeves: a blue banner under a moon, and a red label with a golden edge. */
+const sleevePatch = (side) => picture(192, 192, (pen) => {
+  if (side < 0) {
+    lines(pen, 9, '#eef0f2'); pen.beginPath(); pen.arc(100, 60, 44, -2.2, 1.2); pen.stroke()
+    pen.fillStyle = '#eef0f2'; pen.fill(new Path2D('M66 112 L92 52 L108 60 L104 112 Z'))
+    pen.fillStyle = '#2058b8'; pen.fill(new Path2D('M8 122 L184 104 V154 L8 172 Z'))
+    lines(pen, 7, '#eef0f2'); pen.stroke(new Path2D('M34 145 L158 132'))
+    return
+  }
+  const shape = new Path2D('M96 14 C120 44 180 30 178 74 C192 120 160 128 140 160 Q96 188 52 160 C32 128 0 120 14 74 C12 30 72 44 96 14 Z')
+  pen.fillStyle = '#c42a34'; pen.fill(shape)
+  lines(pen, 15, '#e2bf55'); pen.stroke(shape)
+  lines(pen, 9, '#f6f3ea'); pen.stroke(new Path2D('M52 88 H140 M60 118 H132'))
+})
+
+function addSleevePatch(upper, side) {
+  const pile = new Pile()
+  pile.grid(12, 12, (u, v) => { const a = side * 0.95 + (u - 0.5) * 1.25; return vec(Math.sin(a) * 0.211, -0.1 - v * 0.24, Math.cos(a) * 0.219) }, () => new THREE.Color('#fff'))
+  const patch = pile.mesh(Object.assign(printed(sleevePatch(side)), { transparent: true, depthWrite: false, side: THREE.DoubleSide }))
+  patch.name = 'name'
+  upper.add(patch)
+}
+
+/** Buttons all the way down, or worn open over another top: a colour or leopard spots. */
+function addFront(figure, folds, under) {
+  const map = under ? picture(192, 768, (pen, w, h) => {
+    pen.fillStyle = under === 'leopard' ? '#b98650' : under; pen.fillRect(0, 0, w, h)
+    if (under === 'leopard') for (let y = 0; y < h; y += 44) for (let x = 0; x < w + 40; x += 46) {
       const at = [x + (y / 44 % 2) * 23 + random(-7, 7), y + random(-7, 7)], turn = random(0, 6)
       pen.fillStyle = '#8f5c30'; pen.beginPath(); pen.ellipse(...at, 13, 10, turn, 0, 7); pen.fill()
-      pen.strokeStyle = '#20140e'; pen.lineWidth = 8
+      lines(pen, 8, '#20140e')
       for (const from of [0, 2.3, 4.4]) { pen.beginPath(); pen.ellipse(...at, 15, 12, turn, from, from + 1.4); pen.stroke() }
     }
+    // The edges of the open shirt.
+    lines(pen, 14, '#3a3d47'); pen.strokeRect(0, -20, w, h + 40)
+  }) : picture(64, 768, (pen, w, h) => {
+    pen.fillStyle = '#24262d'; pen.fillRect(6, 0, w - 12, h)
+    lines(pen, 3, '#454955'); pen.stroke(new Path2D(`M8 0 V${h} M56 0 V${h}`))
+    for (let y = 70; y < h; y += 134) {
+      pen.fillStyle = '#7f8896'; pen.beginPath(); pen.arc(w / 2, y, 14, 0, 7); pen.fill()
+      pen.fillStyle = '#2b2e36'; for (const [x, z] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) { pen.beginPath(); pen.arc(w / 2 + x, y + z, 2.2, 0, 7); pen.fill() }
+    }
   })
-  onShirt(figure, folds, new THREE.MeshStandardMaterial({ map, roughness: 0.8 }), { wide: 0.25, high: 1.13, top: -1.36, front: true })
+  onShirt(figure, folds, printed(map), { wide: under ? 0.27 : 0.11, high: 1.28, top: -1.28, front: true })
+}
+
+/** Everything on the shirt of the Recup team. */
+function addBar(figure, folds, person) {
+  onShirt(figure, folds, printed(recup()), { wide: 0.88, high: 0.88 * 0.43, top: -1.5 })
+  addFront(figure, folds, person.under)
+  onShirt(figure, folds, printed(chestPatch()), { wide: 0.27, high: 0.186, top: -1.6, middle: -0.3, front: true })
 }
 
 /** The shield of Industria, which is on the back of the praesidium's shirts. */
@@ -656,11 +715,13 @@ function addNumber(figure, folds, { number, print = '#f3f4f4', logo }) {
 }
 
 /** The name and the function on the front. */
-function addName(figure, text) {
+function addName(figure, text, bar) {
+  // Recup's shirt has only the first name.
+  if (bar) text = text[0] + text.split('\n')[0].slice(1).toLowerCase()
   const name = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.25, 12, 1), new THREE.MeshBasicMaterial({ map: label(text), transparent: true, depthWrite: false, color: '#e9ebf0' }))
   // Bent around the chest.
   const at = name.geometry.attributes.position
-  for (let i = 0; i < at.count; i++) { const x = at.getX(i) + 0.3, k = Math.abs(x) / 0.632; at.setXYZ(i, x, at.getY(i), 0.468 * Math.max(0, 1 - k ** 2.25) ** (1 / 2.25) + 0.012) }
+  for (let i = 0; i < at.count; i++) { const x = at.getX(i) * (bar ? 0.95 : 1) + (bar ? 0.32 : 0.3), k = Math.abs(x) / 0.632; at.setXYZ(i, x, at.getY(i) * (bar ? 0.95 : 1), 0.468 * Math.max(0, 1 - k ** 2.25) ** (1 / 2.25) + 0.012) }
   name.position.y = -1.68
   name.name = 'name'
   figure.add(name)
@@ -668,8 +729,8 @@ function addName(figure, text) {
 
 function addBody(figure, person) {
   // The praesidium's own shirt, a shirt in another colour, or a running shirt with a number that can get darker towards the hem.
-  const kit = person.run, suit = person.ski, plain = suit?.jacket ?? kit?.color ?? person.top, own = !plain, tshirt = person.tshirt || kit || suit
-  const shirt = cloth(plain ?? '#1b1c21'), trim = cloth(own ? '#2f323b' : new THREE.Color(plain).multiplyScalar(0.72)), skin = skinned({ color: person.skin })
+  const kit = person.run, suit = person.ski, plain = suit?.jacket ?? kit?.color ?? person.top, own = !plain, tshirt = (person.tshirt && !person.bar) || kit || suit
+  const shirt = cloth(plain ?? '#1b1c21'), trim = cloth(person.bar && own ? '#25272e' : own ? '#2f323b' : new THREE.Color(plain).multiplyScalar(0.72)), skin = skinned({ color: person.skin })
   const fading = kit?.low ? cloth('#ffffff', picture(8, 256, (pen, w, h) => {
     const fade = pen.createLinearGradient(0, 0, 0, h)
     for (const [at, color] of [[0, kit.color], [0.35, kit.color], [0.85, kit.low]]) fade.addColorStop(at, color)
@@ -682,8 +743,7 @@ function addBody(figure, person) {
     return 0.02 * low * Math.sin(a * 7 + y * 6) + 0.014 * side * Math.sin(y * 17 + Math.cos(a) * 3) * smooth(-1.5, -1.8, y)
   }
   figure.add(loft(SHIRT, fading, { fold: folds, square: 2.25, around: 80, steps: 80 }))
-  if (own) (person.bar ? addBar : addShield)(figure, folds)
-  if (own && person.leopard) addLeopard(figure, folds)
+  if (own) (person.bar ? addBar : addShield)(figure, folds, person)
   if (kit) addNumber(figure, folds, kit)
   const hem = (y, out) => Array.from({ length: 60 }, (_, i) => { const a = i / 60 * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), k = 1 + folds(a, y); return vec(Math.sign(s) * Math.abs(s) ** 0.889 * (0.583 + out) * k, y, Math.sign(c) * Math.abs(c) ** 0.889 * (0.446 + out) * k) })
   figure.add(tube(hem(-2.55, 0.001), 0.007, kit?.low ? cloth(kit.low) : trim, true, 120))
@@ -692,9 +752,9 @@ function addBody(figure, person) {
     // The strip with buttons, and the collar.
     const strip = new Pile(), chest = (x, y) => vec(x, y, 0.29 + 0.18 * smooth(-1.18, -1.62, y) + 0.012 - x * x * 0.5)
     strip.grid(8, 20, (u, v) => { const p = chest(mix(-0.055, 0.055, u), mix(-1.2, -1.78, v)); p.z += 0.012 * Math.min(1, 6 * Math.min(u, 1 - u)); return p }, () => new THREE.Color('#fff'))
-    if (!person.leopard) figure.add(strip.mesh(trim))
-    if (!person.leopard) for (const y of [-1.42, -1.56, -1.7]) figure.add(mesh(ball, matte('#8b8f99', 0.35), chest(0, y).add(vec(0, 0, 0.014)), [0.02, 0.02, 0.01]))
-    const collar = new Pile(), sheet = cloth(own ? '#2f323b' : new THREE.Color(plain).multiplyScalar(0.72))
+    if (!person.bar) figure.add(strip.mesh(trim))
+    if (!person.bar) for (const y of [-1.42, -1.56, -1.7]) figure.add(mesh(ball, matte('#8b8f99', 0.35), chest(0, y).add(vec(0, 0, 0.014)), [0.02, 0.02, 0.01]))
+    const collar = new Pile(), sheet = cloth(person.bar && own ? '#25272e' : own ? '#2f323b' : new THREE.Color(plain).multiplyScalar(0.72))
     sheet.side = THREE.DoubleSide
     for (const side of [-1, 1]) for (const under of [0, 1]) collar.grid(30, 10, (u, v) => {
       // From the opening in front, around the neck, to the back.
@@ -714,7 +774,7 @@ function addBody(figure, person) {
     figure.add(tube(hem(-1.86, 0.03), 0.045, matte('#eef0f4', 0.7), true, 120))
   }
   if (person.scarf) addScarf(figure, person.scarf)
-  if (own && !person.hijab) addName(figure, person.bar ? person.shirt.split('\n')[0] : person.shirt)
+  if (own && !person.hijab) addName(figure, person.shirt, person.bar)
   if (person.necklace) {
     const gold = new THREE.MeshStandardMaterial({ color: person.necklace, roughness: 0.25, metalness: 0.7 })
     figure.add(tube([[-0.27, -1.12, 0.2], [-0.17, -1.24, 0.34], [0, -1.33, 0.4], [0.17, -1.24, 0.34], [0.27, -1.12, 0.2]].map((p) => vec(...p)), 0.011, gold), mesh(ball, gold, vec(0, -1.365, 0.425), [0.032, 0.04, 0.018]))
@@ -735,8 +795,13 @@ function arm(person, side, skin, shirt, trim) {
   // Long black sleeves under a running shirt.
   const covered = person.ski ? shirt : !person.hijab ? skin : person.run ? cloth('#1b1c21') : shirt
   const crease = (a, y) => 0.03 * Math.sin(y * 26 + Math.cos(a) * 2) * smooth(-0.1, -0.25, y)
-  upper.add(loft([[-side * 0.1, 0.13, 0, 0.03, 0.05], [-side * 0.05, 0.085, 0, 0.12, 0.15], [-side * 0.01, -0.02, 0, 0.17, 0.19], [0, -0.2, 0, 0.19, 0.2], [0, -0.37, 0, 0.203, 0.205], [0, -0.385, 0, 0.17, 0.17]], shirt, { fold: crease }))
-  if (!person.ski) upper.add(mesh(new THREE.TorusGeometry(0.197, 0.014, 10, 48).rotateX(Math.PI / 2), trim, vec(0, -0.355, 0)))
+  const rolled = person.bar && !person.ski && !person.run
+  upper.add(loft([[-side * 0.1, 0.13, 0, 0.03, 0.05], [-side * 0.05, 0.085, 0, 0.12, 0.15], [-side * 0.01, -0.02, 0, 0.17, 0.19], [0, -0.2, 0, 0.19, 0.2], ...(rolled ? [[0, -0.4, 0, 0.2, 0.205], [0, -0.52, 0, 0.175, 0.18]] : [[0, -0.37, 0, 0.203, 0.205], [0, -0.385, 0, 0.17, 0.17]])], shirt, { fold: crease }))
+  if (rolled) {
+    // The sleeves are rolled up to the elbow.
+    upper.add(loft([[0, -0.4, 0, 0.19, 0.195], [0, -0.41, 0, 0.222, 0.226], [0, -0.47, 0, 0.228, 0.232], [0, -0.53, 0, 0.222, 0.226], [0, -0.545, 0, 0.17, 0.17]], trim, { fold: (a, y) => 0.02 * Math.sin(a * 3 + y * 40) }))
+    addSleevePatch(upper, side)
+  } else if (!person.ski) upper.add(mesh(new THREE.TorusGeometry(0.197, 0.014, 10, 48).rotateX(Math.PI / 2), trim, vec(0, -0.355, 0)))
   // The baton of the relay.
   if (person.run && side === -1) hand.add(Object.assign(mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.52, 12), matte('#f1f2f4', 0.5), vec(0, -0.2, 0.09)).rotateX(Math.PI / 2), { name: 'baton' }))
   if (person.run?.logo) {
