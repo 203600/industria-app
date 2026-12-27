@@ -83,7 +83,7 @@ struct Archive {
         let page = try SwiftSoup.parse(String(decoding: data, as: UTF8.self))
         guard try page.select(".portal-course-list").first() != nil else { throw NotSignedIn() }
         // It's still collecting the files of this course.
-        if link != Self.login, try page.select(".portal-tabpanel").first() == nil { throw SiteBusy() }
+        if link != Self.login, try Self.materials(page) == nil, try Self.recordingTree(page) == nil { throw SiteBusy() }
         return data
     }
 
@@ -127,7 +127,18 @@ struct Archive {
     }
 
     private static func materials(_ page: Document) throws -> Element? {
-        try page.getElementById("panel-course-materials")?.select(".portal-tree").first()
+        if let tab = try page.getElementById("panel-course-materials") { return try tab.select(".portal-tree").first() }
+        guard let tree = try withoutTabs(page), try tree.select(".portal-kaltura-item").isEmpty() else { return nil }
+        return tree
+    }
+
+    /// A course with both files and lesson recordings has a tab for each. Other courses have no tabs.
+    private static func withoutTabs(_ page: Document) throws -> Element? { try page.select("section.portal-panel > .portal-tree").first() }
+
+    private static func recordingTree(_ page: Document) throws -> Element? {
+        if let tab = try page.getElementById("panel-kaltura") { return tab }
+        guard let tree = try withoutTabs(page), try !tree.select(".portal-kaltura-item").isEmpty() else { return nil }
+        return tree
     }
 
     private static func videos(_ page: Document) throws -> [ContentItem] {
@@ -135,7 +146,7 @@ struct Archive {
     }
 
     private static func recordings(_ page: Document) throws -> [ContentItem] {
-        try (page.getElementById("panel-kaltura")?.select(".portal-section").array() ?? []).flatMap { section -> [ContentItem] in
+        try (recordingTree(page)?.select(".portal-section").array() ?? []).flatMap { section -> [ContentItem] in
             try section.select("a").array().compactMap { link -> ContentItem? in
                 let url = try link.attr("href"), name = try link.text()
                 guard url.hasPrefix("https://") else { return nil }

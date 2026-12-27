@@ -74,6 +74,28 @@ final class ArchiveTests: XCTestCase {
         XCTAssertEqual(contents.count, 3)
     }
 
+    func testOpensACourseWithoutTabs() async throws {
+        let archive = Archive(cookies: { _ in "session=1" }, kept: kept, configuration: configuration)
+        let tabs = try page("archive-course")
+        /// The page with only what is in the tab `id`.
+        func only(_ id: String) throws -> Stub.Answer {
+            let start = try XCTUnwrap(tabs.range(of: "<section class=\"portal-tabpanel\" id=\"\(id)\"")?.lowerBound)
+            let tab = tabs[start...], end = try XCTUnwrap(tab.range(of: "</section>")).lowerBound
+            let tree = tab[try XCTUnwrap(tab.range(of: "<div class=\"portal-tree\">")).lowerBound..<end]
+            return .json("<div class=\"portal-course-list\"></div><section class=\"portal-panel\"><div class=\"portal-viewer-toolbar\"></div>\(tree)</section>")
+        }
+        Stub.answers["/courses/A"] = try only("panel-course-materials")
+        let top = try await archive.contents("archive A")
+        XCTAssertEqual(top.map(\.title), ["Slides", "Practical information"])
+        let files = try await archive.attachments("archive A", top[0].id)
+        XCTAssertEqual(files.map(\.name), ["overview.pdf"])
+        Stub.answers["/courses/B"] = try only("panel-kaltura")
+        let recordings = try await archive.contents("archive B")
+        XCTAssertEqual(recordings.count, 1)
+        let lecture = try await archive.contents("archive B", folder: "recordings")
+        XCTAssertEqual(lecture.map(\.title), ["First lecture (07:49)"])
+    }
+
     func testAsksABusyPageOnce() async throws {
         let archive = Archive(cookies: { _ in "session=1" }, kept: kept, configuration: configuration)
         Stub.answers["/"] = .json(try page("archive-courses"))
