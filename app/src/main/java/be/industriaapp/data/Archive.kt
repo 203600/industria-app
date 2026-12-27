@@ -82,6 +82,7 @@ class Archive(private val cookies: (String) -> String?, private val kept: Kept, 
         const val LOGIN = "$SITE/"
         /** Gives 200 when the page in the app shows the student's courses. */
         const val SIGNED_IN_SCRIPT = "(function(){return document.querySelector('.portal-course-list')?200:0})()"
+        private const val PLAYER = "https://cdnapisec.kaltura.com/p/2375821/embedPlaykitJs/uiconf_id/50977782?iframeembed=true&entry_id="
         private const val ID = "archive "
         private const val RECORDINGS = "recordings"
 
@@ -134,10 +135,17 @@ class Archive(private val cookies: (String) -> String?, private val kept: Kept, 
                 Attachment(link.absUrl("href"), file.selectFirst("> span")?.ownText()?.trim()?.ifEmpty { null } ?: "File", null)
             }
 
+        /** The links to recordings go to a site that doesn't exist. The archive itself shows this player instead. */
+        private fun player(link: Element): String {
+            val id = link.attr("data-kaltura-entry-id").ifEmpty { link.attr("href").substringAfter("/media/t/", "") }
+            return if (id.matches(Regex("\\w+"))) PLAYER + id else link.attr("href")
+        }
+
         private fun recordings(page: Document) = recordingTree(page)?.select(".portal-section").orEmpty().flatMap { section ->
             section.select("a[href^=https://]").map { link ->
                 val name = runCatching { URLDecoder.decode(link.text(), "UTF-8") }.getOrDefault(link.text())
-                ContentItem(link.attr("href"), name, "<p>${org.jsoup.nodes.Entities.escape(section.title())}</p>", ContentKind.LINK, link.attr("href"))
+                val url = player(link)
+                ContentItem(url, name, "<p>${org.jsoup.nodes.Entities.escape(section.title())}</p>", ContentKind.LINK, url)
             }
         }
     }

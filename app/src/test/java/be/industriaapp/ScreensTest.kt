@@ -246,6 +246,8 @@ class ScreensTest {
         compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(hasText("New slides"))
         compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(hasText("Example community"))
         shot("toledo-portal-courses")
+        compose.onNodeWithText("Example community").performClick()
+        assertEquals(listOf(be.industriaapp.data.Archive.LOGIN), opened)
     }
 
     @Test fun toledoArchive() {
