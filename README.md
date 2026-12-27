@@ -37,7 +37,7 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 - Sing along with the songbook, also without internet. It has Industria's own song, and links to the songs of
   other student associations in Leuven.
 - Find information about course books, study help, the ski trip and more.
-- Are you in the praesidium? Then you see a 3D cartoon of yourself when you're logged in.
+- Are you in the praesidium or the team of Recup? Then you see a 3D cartoon of yourself when you're logged in.
 - Do you help run Industria's site? Then you also get a page to manage activities, shifts and members.
 
 **Games**
@@ -49,7 +49,7 @@ This is a test version. It is not an official app of Industria or KU Leuven.
   mountain, also without internet. The app doesn't know which slopes and lifts are open, so you tap what's closed. The
   signs and the resort's own map always come first.
 - **Praesidium Run:** run up the spiral of Groep T, or around the course of the 24-hour run, where you hand the baton to
-  someone else every lap. On the spiral, pick up Skye the dog, who clears the way for a while. In both games, you choose who of the praesidium you are.
+  someone else every lap. On the spiral, pick up Skye the dog, who clears the way for a while. In both games, you choose who of the praesidium or Recup you are.
 - **Finger picker:** everyone puts a finger on the screen, and the app picks someone, makes teams or decides the order.
 - **Mexico:** shake your phone to throw the dice.
 - **Undercover:** find out who got a different word.
@@ -346,15 +346,15 @@ GitHub account for that.
 - **Toledo and KU Loket:** once you're logged in, the app reads your courses, files, announcements, updates, deadlines,
   grades, timetable and exams, to show them to you. It also reads how many unread emails you have, but not the emails.
 - **Your Industria account:** the app reads your sign-ups, shifts, crew points and account page. From the account page, it
-  only keeps the year of your membership, whether you may open the site's admin pages and, for praesidium members, how
-  their 3D figure looks. It uses your name to find that figure, but doesn't keep or send your name.
+  only keeps the year of your membership, whether you may open the site's admin pages and, for members of the praesidium and Recup,
+  how their 3D figure looks. It uses your name to find that figure, but doesn't keep or send your name.
 - **Your phone's calendar:** the app only reads the calendars that you choose, and doesn't send them anywhere.
 - **Your location:** only if you choose **Guide me on the mountain** or **Where I am now** in the ski navigator. Your
   phone asks you first. The app uses it to show you on the map, and doesn't keep or send it.
 - **Recup's shifts:** the app looks for free places in Recup's public list. That list also has names of volunteers. The
   app doesn't show or keep them.
 
-- **Praesidium figures:** the praesidium agreed to a 3D cartoon of each of the 45 members. Everyone who uses the app can
+- **3D figures:** the 45 members of the praesidium and the other 5 of the team of Fakbar Recup agreed to a 3D cartoon of themselves. Everyone who uses the app can
   play the games with them, and sees their figure, first name and function. Their surnames and photos aren't in the app.
 
 **What stays on your phone**

@@ -1,5 +1,5 @@
 // Locks each figure with the full name of its owner, so the apps know which figure belongs to the person who is logged in.
-// 'team' has all figures with their first names, so that everyone can play with them. The praesidium agreed to that.
+// 'team' has all figures with their first names, so that everyone can play with them. The praesidium and Recup agreed to that.
 // Usage: node seal.mjs <people.js> <figures.json>. The first file has the names and stays outside the repository.
 import { createCipheriv, pbkdf2Sync, randomBytes } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
