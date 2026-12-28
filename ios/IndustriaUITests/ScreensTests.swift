@@ -491,6 +491,7 @@ final class ScreensTests: XCTestCase {
         sleep(15)
         XCTAssertFalse(app.buttons["Try again"].exists)
         shot("video")
+        XCTAssertFalse(app.activityIndicators["loading"].exists)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         sleep(1)
         shot("video-controls")
@@ -568,7 +569,7 @@ final class ScreensTests: XCTestCase {
         app.buttons["tab industria"].tap()
         XCTAssertTrue(app.staticTexts["That's you!"].waitForExistence(timeout: 20))
         // The simulator needs a moment to draw the figure.
-        _ = app.buttons["Never"].waitForExistence(timeout: 6)
+        _ = app.buttons["Never"].waitForExistence(timeout: 20)
         shot("figure")
         // Starts on the figure, which has to leave scrolling to the page.
         app.swipeUp()

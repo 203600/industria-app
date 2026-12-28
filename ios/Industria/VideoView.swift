@@ -1,5 +1,4 @@
 import AVKit
-import Combine
 import QuickLook
 import SwiftUI
 
@@ -75,7 +74,7 @@ struct VideoView: View {
             } else if let player {
                 PlayerView(player: player)
             } else {
-                ProgressView().tint(.white)
+                ProgressView().tint(.white).accessibilityIdentifier("loading")
             }
         }
         .safeAreaInset(edge: .top) {
@@ -144,11 +143,15 @@ struct VideoView: View {
         let player = AVPlayer(playerItem: item)
         // The screen can be off while a lecture goes on.
         player.audiovisualBackgroundPlaybackPolicy = .continuesIfPossible
-        for await status in item.publisher(for: \.status).values {
-            if status == .readyToPlay { return (player, item) }
-            if status == .failed { return nil }
-        }
-        return nil
+        return await Self.starts(item) ? (player, item) : nil
+    }
+
+    /// Whether the player of `item` can start. Gives up after a while, so the next address gets a chance.
+    /// An async sequence of the status misses the change to ready, so this looks at it now and then.
+    static func starts(_ item: AVPlayerItem, within seconds: TimeInterval = 20) async -> Bool {
+        let end = Date.now + seconds
+        while item.status == .unknown, Date.now < end, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
+        return item.status == .readyToPlay
     }
 
     private func download() async {

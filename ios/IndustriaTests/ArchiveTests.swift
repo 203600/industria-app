@@ -1,3 +1,4 @@
+import AVFoundation
 import XCTest
 @testable import Industria
 
@@ -164,6 +165,20 @@ final class ArchiveTests: XCTestCase {
         kept.clear()
         id = try? await offline.userId()
         XCTAssertNil(id)
+    }
+
+    /// The player notices when a video is ready, and when there's nothing to play.
+    @MainActor
+    func testVideoStarts() async {
+        let example = AVPlayerItem(url: URL(string: "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8")!)
+        let player = AVPlayer(playerItem: example)
+        let starts = await VideoView.starts(example, within: 60)
+        XCTAssertTrue(starts, "\(example.status.rawValue) \(String(describing: example.error))")
+        let nothing = AVPlayerItem(url: URL(fileURLWithPath: "/nothing.mp4"))
+        player.replaceCurrentItem(with: nothing)
+        let failed = await VideoView.starts(nothing, within: 30)
+        XCTAssertFalse(failed)
+        XCTAssertEqual(nothing.status, .failed)
     }
 
     func testGoesOnWhereTheStudentStopped() {
