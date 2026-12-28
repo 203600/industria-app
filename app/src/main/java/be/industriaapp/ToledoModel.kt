@@ -1,7 +1,6 @@
 package be.industriaapp
 
 import android.app.Application
-import android.net.Uri
 import android.webkit.CookieManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -19,7 +18,6 @@ import be.industriaapp.data.Toledo
 import be.industriaapp.data.ToledoRefused
 import be.industriaapp.data.ToledoUpdate
 import be.industriaapp.data.UpdateKind
-import be.industriaapp.data.VideoStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -197,6 +195,7 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
                 if (state.value.userId.let { it != null && it != userId }) {
                     ToledoSaver.stop(getApplication())
                     kept.clear()
+                    Watched(getApplication()).clear()
                 }
                 val courses = api.courses(userId)
                 mutable.update { it.copy(userId = userId, courses = courses, expired = false, signedIn = true, keptAt = Instant.now()) }
@@ -226,10 +225,6 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
         // One that was kept, without internet.
         return if (!videos && Kept.isVideo(file.name)) throw IsVideo(file.name) else file
     }
-
-    /** Where a video plays from: the phone when it was kept, or else Toledo. */
-    suspend fun stream(url: String): VideoStream =
-        withContext(Dispatchers.IO) { kept.file(url) }?.takeIf { Kept.isVideo(it.name) }?.let { VideoStream(Uri.fromFile(it).toString(), null) } ?: api.stream(url)
 
     suspend fun usedSpace(): Long = withContext(Dispatchers.IO) { kept.size() }
 
@@ -282,6 +277,7 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
         ToledoSaver.stop(getApplication())
         folder.deleteRecursively()
         kept.clear()
+        Watched(getApplication()).clear()
         store.deadlines = emptyList()
         store.toledoKnown = null
         triedPortalLogin = false

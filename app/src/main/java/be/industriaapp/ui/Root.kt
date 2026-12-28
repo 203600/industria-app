@@ -2,6 +2,9 @@ package be.industriaapp.ui
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -44,6 +47,7 @@ import be.industriaapp.StartPage
 import be.industriaapp.TimetableImportState
 import be.industriaapp.ToledoModel
 import be.industriaapp.ToledoState
+import be.industriaapp.VideoActivity
 import be.industriaapp.data.Archive
 import be.industriaapp.data.Attachment
 import be.industriaapp.data.CalendarSource
@@ -110,6 +114,7 @@ class UiActions(
     /** A link in a text: a Toledo file is downloaded, anything else is opened. */
     val openLink: (String) -> Unit,
     val openFile: (courseId: String, contentId: String, file: Attachment) -> Unit,
+    val play: (url: String, name: String) -> Unit,
     val saveCourse: (Course) -> Unit,
     /** How many bytes the files from Toledo take. */
     val usedSpace: suspend () -> Long,
@@ -127,13 +132,16 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
 
     // The page inside the app covers the message bar, so these messages use the system's own.
     fun tell(message: String) = Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-    // The address and name of a video.
-    var video by rememberSaveable { mutableStateOf<List<String>?>(null) }
+    // The student chose something in the player.
+    var fromPlayer by remember { mutableStateOf<ActivityResult?>(null) }
+    val player = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { fromPlayer = it }
+    fun play(url: String, name: String) = player.launch(VideoActivity.intent(context, url, name))
+    fun logIn(url: String) {
+        tell(t("Log in and open the file again", "Log in en open het bestand opnieuw", "Connecte-toi et rouvre le fichier"))
+        page = if (Archive.isFile(url)) Archive.LOGIN else Toledo.LOGIN
+    }
     fun download(url: String, name: String?, whole: Boolean = false) {
-        if (!whole && name != null && Kept.isVideo(name)) {
-            video = listOf(url, name)
-            return
-        }
+        if (!whole && name != null && Kept.isVideo(name)) return play(url, name)
         tell(t("Opening ${name ?: "file"}…", "${name ?: "Bestand"} openen…", "Ouverture de ${name ?: "file"}…"))
         scope.launch {
             val opened = try {
@@ -141,11 +149,10 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: IsVideo) {
-                video = listOf(url, e.name)
+                play(url, e.name)
                 true
             } catch (_: NotSignedIn) {
-                tell(t("Log in and open the file again", "Log in en open het bestand opnieuw", "Connecte-toi et rouvre le fichier"))
-                page = if (Archive.isFile(url)) Archive.LOGIN else Toledo.LOGIN
+                logIn(url)
                 true
             } catch (_: Exception) {
                 tell(t("Couldn't download ${name ?: "this file"}", "Kon ${name ?: "dit bestand"} niet downloaden", "Impossible de télécharger ${name ?: "this file"}"))
@@ -153,6 +160,14 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
             }
             if (!opened) tell(t("No app on this phone can open this file", "Geen app op deze telefoon kan dit bestand openen", "Aucune appli sur ce téléphone ne peut ouvrir ce fichier"))
         }
+    }
+    LaunchedEffect(fromPlayer) {
+        val url = fromPlayer?.data?.getStringExtra(VideoActivity.URL) ?: return@LaunchedEffect
+        when (fromPlayer?.resultCode) {
+            VideoActivity.DOWNLOAD -> download(url, fromPlayer?.data?.getStringExtra(VideoActivity.NAME), whole = true)
+            VideoActivity.LOGIN -> logIn(url)
+        }
+        fromPlayer = null
     }
     val actions = remember(model, toledo, context) {
         fun check(opened: Boolean) {
@@ -201,6 +216,7 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
                 }
             },
             openFile = { course, content, file -> download(if (Archive.has(course)) file.id else toledo.api.attachmentUrl(course, content, file.id), file.name) },
+            play = ::play,
             saveCourse = { course -> toledo.save(course) { model.show(it) } },
             usedSpace = toledo::usedSpace,
             openedToledo = toledo::checkToledo,
@@ -238,11 +254,6 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
     else if (state.examImport) ExamImport(model::examsFound)
     else if (toledoState.portalLogin && page == null && (toledoState.signedIn || toledoState.down)) PortalImport(toledo::portalLoginDone)
     LaunchedEffect(state.settings.toledoSave, state.settings.toledoSaveMobile, state.settings.toledoSaveVideos, state.settings.toledoSpace) { toledo.saveSettingsChanged() }
-    video?.let { (url, name) ->
-        Dialog(onDismissRequest = { video = null }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-            VideoScreen(name, load = { toledo.stream(url) }, onDownload = { video = null; download(url, name, whole = true) }, onClose = { video = null })
-        }
-    }
     page?.let { url ->
         // A dialog, so that it also covers an open activity sheet.
         Dialog(

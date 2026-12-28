@@ -13,8 +13,8 @@ android {
         applicationId = "be.industriaapp"
         minSdk = 26
         targetSdk = 36
-        versionCode = 82
-        versionName = "0.54.3"
+        versionCode = 83
+        versionName = "0.55.0"
     }
 
     signingConfigs {
@@ -61,6 +61,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.3")
     implementation("androidx.browser:browser:1.9.0")
     implementation("androidx.media3:media3-exoplayer:1.8.0")
+    implementation("androidx.media3:media3-exoplayer-hls:1.8.0")
+    implementation("androidx.media3:media3-session:1.8.0")
     implementation("androidx.media3:media3-ui:1.8.0")
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("io.coil-kt:coil-compose:2.7.0")

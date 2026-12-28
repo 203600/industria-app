@@ -75,6 +75,11 @@ class ArchiveTest {
         val recording = Archive.contents(page, top.last().id).single()
         assertEquals("First lecture (07:49)", recording.title)
         assertEquals("https://cdnapisec.kaltura.com/p/2375821/embedPlaykitJs/uiconf_id/50977782?iframeembed=true&entry_id=1_example", recording.url)
+        // It plays in the app's own player.
+        assertEquals("1_example", Archive.recording(recording.url!!))
+        assertNull(Archive.recording("https://www.example.com/1_example"))
+        assertEquals("https://cdnapisec.kaltura.com/p/2375821/sp/237582100/playManifest/entryId/1_example/format/url/protocol/https/a.mp4", Archive.streams("1_example").last().url)
+        assertTrue(Archive.streams("1_example").all { it.cookie == null })
         assertTrue("Lectures / Week 1" in recording.html)
     }
 
