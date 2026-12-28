@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import mark from '../app/src/main/res/drawable-nodpi/industria_mark.png'
 import shield from './shield.png'
+import { finished } from './shapes.js'
 
 const HEAD = new THREE.Vector3(0.9, 1.02, 0.9)
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
@@ -52,13 +53,17 @@ class Pile {
   constructor() { this.points = []; this.colors = []; this.places = []; this.index = [] }
 
   /** A grid of `rows` × `columns` squares. `place(u, v)` gives a point, `color(u, v)` its colour. Gives the size it became. */
-  grid(columns, rows, place, color, flip = false) {
+  grid(...all) { return finished(this.gridding(...all)) }
+
+  /** The same bit by bit. */
+  * gridding(columns, rows, place, color, flip = false) {
     const first = this.points.length / 3, across = columns % coarse ? 1 : coarse, along = rows % coarse ? 1 : coarse
     for (let r = 0; r <= rows; r += along) for (let c = 0; c <= columns; c += across) {
       const p = place(c / columns, r / rows), k = color(c / columns, r / rows)
       this.points.push(p.x, p.y, p.z)
       this.colors.push(k.r, k.g, k.b)
       this.places.push(c / columns, 1 - r / rows)
+      if (c === columns && r % 16 === 0) yield
     }
     const wide = columns / across, high = rows / along
     for (let r = 0; r < high; r++) for (let c = 0; c < wide; c++) {
@@ -101,11 +106,11 @@ class Pile {
 }
 
 /** A closed surface around the head, with more detail in the face. `place` gives the point for each direction. */
-function shell(place, color, material, detail = 200) {
+function* shell(place, color, material, detail = 200) {
   const pile = new Pile(), rows = Math.round(detail * 0.7)
   const az = (u) => { const s = u * 2 - 1; return Math.PI * (0.45 * s + 0.55 * s ** 3) }
   const el = (v) => { const s = v * 2 - 1; return -Math.PI / 2 * (0.55 * s + 0.45 * s ** 3) }
-  pile.grid(detail, rows, (u, v) => place(az(u), el(v)), (u, v) => color(az(u), el(v)))
+  yield* pile.gridding(detail, rows, (u, v) => place(az(u), el(v)), (u, v) => color(az(u), el(v)))
   const mesh = pile.mesh(material), normal = mesh.geometry.attributes.normal
   // Both edges of the surface meet at the back, where a seam would show.
   for (let r = 0; r <= rows; r++) {
@@ -176,7 +181,7 @@ function hairline(hair, az) {
   return line + sweep * az * 0.12 * (a < 1 ? 1 : 0)
 }
 
-function addHair(group, hair, color, covered) {
+function* addHair(group, hair, color, covered) {
   const { top = 0.2, sides = 0.09, quiff = 0, messy = 0.35 } = hair
   const base = new THREE.Color(color).offsetHSL(0, -0.07, 0).multiplyScalar(0.84), dark = base.clone().multiplyScalar(0.72)
   const short = top < 0.1, curly = !!hair.curls
@@ -192,27 +197,31 @@ function addHair(group, hair, color, covered) {
   const slope = (az) => short ? 0.09 : mix(0.14, 0.5, smooth(0.06, 0.1, quiff) * smooth(1.15, 0.7, Math.abs(az)))
   const cover = (az, el) => smooth(0, slope(az), el - hairline(hair, az) - (short ? 0 : 0.02))
   const material = hairy()
-  group.add(shell((az, el) => onHead(az, el, mix(-0.12, thickness(az, el) * under, cover(az, el))), (az, el) => {
+  group.add(yield* shell((az, el) => onHead(az, el, mix(-0.12, thickness(az, el) * under, cover(az, el))), (az, el) => {
     if (!short) return dark
     // Very short hair: fine dots, and lighter where it fades into the skin.
     return base.clone().multiplyScalar(0.86 + 0.22 * Math.abs(Math.sin(az * 91 + Math.sin(el * 63) * 3) * Math.sin(el * 87)))
   }, material, 220))
+  yield
 
   const pile = new Pile()
-  if (curly) addCurls(pile, hair, base, (az, el) => thickness(az, el))
-  else if (!short) addLocks(pile, hair, base, thickness, covered)
-  if (hair.long) addLongHair(group, pile, hair, base)
+  if (curly) yield* addCurls(pile, hair, base, (az, el) => thickness(az, el))
+  else if (!short) yield* addLocks(pile, hair, base, thickness, covered)
+  yield
+  if (hair.long) yield* addLongHair(group, pile, hair, base)
+  yield
   if (pile.index.length) group.add(pile.mesh(material))
 }
 
 /** Locks from the crown to the hairline, in layers like roof tiles. */
-function addLocks(pile, hair, base, thickness, covered) {
+function* addLocks(pile, hair, base, thickness, covered) {
   const { quiff = 0, sweep = 0, messy = 0.35, part = 0, fringe = 0, long } = hair
   const shade = () => base.clone().multiplyScalar(random(0.86, 1.14))
   const crown = direction(Math.PI - sweep * 0.5, 1.12)
   const middle = sweep * 0.45
   const layers = covered ? [[0.45, 1, 90]] : [[0.4, 1.02, 92], [0.22, 0.8, 78], [0.0, 0.58, 60]]
   for (const [from, to, count] of layers) for (let i = 0; i < count; i++) {
+    if (i % 30 === 29) yield
     const az = -Math.PI + (2 * Math.PI * (i + random(0.1, 0.9))) / count, a = Math.abs(az)
     // In front, hair with a quiff goes up and back, see below.
     if (quiff > 0.08 && a < 0.8 && to >= 1) continue
@@ -257,9 +266,10 @@ function curl(pile, at, size, color) {
   pile.lock(path, size * 0.52, size * 0.46, color, { steps: 15, root: 0.8 })
 }
 
-function addCurls(pile, hair, base, thickness) {
+function* addCurls(pile, hair, base, thickness) {
   const size = hair.curls * 0.86, count = Math.round(8.5 / (size * size))
   for (let i = 0; i < count; i++) {
+    if (i % 30 === 29) yield
     const y = 1 - (2 * (i + 0.5)) / count, turn = i * 2.39996, r = Math.sqrt(1 - y * y)
     const az = Math.atan2(Math.sin(turn) * r, Math.cos(turn) * r), el = Math.asin(y)
     if (el - hairline(hair, az) < 0.03 || (hair.curlsOnTop && el < 0.42)) continue
@@ -268,6 +278,7 @@ function addCurls(pile, hair, base, thickness) {
   if (!hair.curlsOnTop) return
   // Straight and short at the sides.
   for (let i = 0; i < 110; i++) {
+    if (i % 30 === 29) yield
     const az = random(-Math.PI, Math.PI), line = hairline(hair, az), el = random(line + 0.05, 0.6)
     if (el < line + 0.05) continue
     pile.lock([0, 0.5, 1].map((s) => onHead(az, el - s * 0.2, thickness(az, el) * 0.8 + 0.01 - 0.01 * s)), 0.05, 0.02, base.clone().multiplyScalar(random(0.85, 1.1)), { steps: 5 })
@@ -275,7 +286,7 @@ function addCurls(pile, hair, base, thickness) {
 }
 
 /** Hair that hangs behind the face, down to `long` below the middle of the head. */
-function addLongHair(group, pile, hair, base) {
+function* addLongHair(group, pile, hair, base) {
   const open = hair.open ?? 0.95, ends = new THREE.Color(hair.ends ?? base), wavy = hair.wavy ?? 0.012
   const point = (u, v, out = 0) => {
     // u runs around the head from one side of the face to the other, v from the crown to the ends.
@@ -290,8 +301,11 @@ function addLongHair(group, pile, hair, base) {
   sheet.grid(60, 24, (u, v) => point(mix(0.02, 0.98, u), v * 0.94, -0.07), (u, v) => dark.clone().lerp(darkEnds, smooth(0.45, 0.9, v)))
   group.add(sheet.mesh(hairy()))
 
+  yield
+
   const count = hair.curls ? 64 : 84
   for (let layer = 0; layer < 2; layer++) for (let i = 0; i < count; i++) {
+    if (i % 20 === 19) yield
     const u = clamp((i + random(0.15, 0.85)) / count, 0.004, 0.996), last = random(0.9, 1.05) - layer * random(0.05, 0.3), first = layer * random(0, 0.12)
     const phase = random(0, 6), out = layer * 0.035 - 0.02, steps = 26
     const path = Array.from({ length: hair.curls ? 27 : 13 }, (_, k, n = hair.curls ? 26 : 12) => {
@@ -306,6 +320,7 @@ function addLongHair(group, pile, hair, base) {
     pile.lock(path, hair.curls ? hair.curls * 0.6 : random(0.065, 0.1), hair.curls ? hair.curls * 0.5 : random(0.03, 0.045), base.clone().multiplyScalar(tone),
       { steps: hair.curls ? 60 : steps, tipColor: ends.clone().multiplyScalar(tone), root: 0.7, blunt: 9 })
   }
+  yield
   if (hair.curls) return
   // From the parting over the temples and down, beside the face.
   const middle = (hair.sweep ?? 0) * 0.45
@@ -345,13 +360,13 @@ function beardAt(beard, az, el) {
   return smooth(0, 0.06, beardLine(a) - el) * smooth(wide + 0.1, wide, a) * smooth(-1.35, -1.15, el)
 }
 
-function addBeard(group, person) {
+function* addBeard(group, person) {
   const { beard, hair } = person
   if (!beard || beard === 'stubble') return
   const color = new THREE.Color(person.beardColor ?? hair), dark = color.clone().multiplyScalar(0.72), material = hairy(), pile = new Pile()
   const out = beard === 'full' ? 0.055 : 0.035
   if (beard !== 'moustache') {
-    group.add(shell((az, el) => onHead(az, el, mix(-0.1, relief(az, el) + out, beardAt(beard, az, el))), () => dark, material, 220))
+    group.add(yield* shell((az, el) => onHead(az, el, mix(-0.1, relief(az, el) + out, beardAt(beard, az, el))), () => dark, material, 220))
     const count = beard === 'full' ? 420 : 190
     for (let i = 0; i < count; i++) {
       const az = random(-1.45, 1.45) * (beard === 'goatee' ? 0.18 : beard === 'chin' ? 0.45 : 1), el = random(-1.2, 0.05)
@@ -370,10 +385,10 @@ function addBeard(group, person) {
 
 // ---- Face ----
 
-function addFace(group, person) {
+function* addFace(group, person) {
   const tone = new THREE.Color(person.skin), red = tint(person.skin, '#d9503f', 0.5), blush = (person.blush ?? 0.13) * 2.9
   const beard = person.beardColor ?? person.hair, stubble = tint(person.skin, beard, 0.5)
-  group.add(shell((az, el) => onFace(az, el), (az, el) => {
+  group.add(yield* shell((az, el) => onFace(az, el), (az, el) => {
     const a = Math.abs(az)
     const c = tone.clone().lerp(red, clamp(blush * bump(a - 0.62, el + 0.27, 0.24, 0.17) + 0.2 * bump(az, el + 0.16, 0.1, 0.09)))
     if (person.beard === 'stubble') {
@@ -388,10 +403,12 @@ function addFace(group, person) {
     })
     return c
   }, skinned({ vertexColors: true }), 260))
+  yield
 
   for (const side of [-1, 1]) {
     if (!person.hijab && !person.style.long) addEar(group, person, side)
     addEye(group, person, side)
+    yield
   }
   addMouth(group, person)
 }
@@ -512,10 +529,10 @@ function addGlasses(group, glasses) {
 
 // ---- What someone wears ----
 
-function addHijab(group, color) {
+function* addHijab(group, color) {
   const material = new THREE.MeshPhysicalMaterial({ color, roughness: 0.85, side: THREE.DoubleSide, sheen: 0.5, sheenRoughness: 0.5, sheenColor: tint(color, '#ffffff', 0.4) })
   const white = new THREE.Color('#fff')
-  group.add(shell((az, el) => {
+  group.add(yield* shell((az, el) => {
     // Open around the face.
     const face = Math.hypot(az / 0.86, (el + 0.02) / (el > 0 ? 0.62 : 0.98)), a = Math.abs(az)
     const on = smooth(0.96, 1.06, face)
@@ -531,10 +548,10 @@ function addHijab(group, color) {
   }
 }
 
-function addCap(group, color) {
+function* addCap(group, color) {
   const material = cloth(color), white = new THREE.Color('#fff'), seam = cloth(tint(color, '#ffffff', 0.16))
   // Worn backwards, so the opening is in front and the peak at the back.
-  const cap = shell((az, el) => {
+  const cap = yield* shell((az, el) => {
     const on = smooth(0, 0.05, el - mix(0.5, 0.18, smooth(0.5, 2.2, Math.abs(az)))) * (1 - smooth(1, 0.9, Math.hypot(az / 0.42, (el - 0.5) / 0.3)))
     return onHead(az, el, mix(-0.1, 0.13, on))
   }, () => white, material, 240)
@@ -549,10 +566,10 @@ function addCap(group, color) {
 }
 
 /** A ski helmet with the goggles pushed up. */
-function addHelmet(group, color) {
+function* addHelmet(group, color) {
   const material = new THREE.MeshPhysicalMaterial({ color, roughness: 0.35, clearcoat: 0.5 }), dark = matte('#1c1f27', 0.6)
   const edge = (az) => mix(0.5, -0.32, smooth(0.55, 1.5, Math.abs(az)))
-  const helmet = shell((az, el) => onHead(az, el, mix(-0.12, 0.17, smooth(0, 0.09, el - edge(az)))), () => new THREE.Color('#fff'), material, 160)
+  const helmet = yield* shell((az, el) => onHead(az, el, mix(-0.12, 0.17, smooth(0, 0.09, el - edge(az)))), () => new THREE.Color('#fff'), material, 160)
   helmet.name = 'thin'
   const around = (el, off, from = -Math.PI, to = Math.PI, n = 26) => Array.from({ length: n }, (_, i) => onHead(mix(from, to, i / (n - 1)), el, off))
   group.add(helmet, tube(around(0.8, 0.175), 0.05, dark, false, 80))
@@ -727,7 +744,7 @@ function addName(figure, text, bar) {
   figure.add(name)
 }
 
-function addBody(figure, person) {
+function* addBody(figure, person) {
   // The praesidium's own shirt, a shirt in another colour, or a running shirt with a number that can get darker towards the hem.
   const kit = person.run, suit = person.ski, plain = suit?.jacket ?? kit?.color ?? person.top, own = !plain, tshirt = (person.tshirt && !person.bar) || kit || suit
   const shirt = cloth(plain ?? '#1b1c21'), trim = cloth(person.bar && own ? '#25272e' : own ? '#2f323b' : new THREE.Color(plain).multiplyScalar(0.72)), skin = skinned({ color: person.skin })
@@ -742,9 +759,12 @@ function addBody(figure, person) {
     const low = smooth(-1.9, -2.5, y), side = Math.abs(Math.sin(a))
     return 0.02 * low * Math.sin(a * 7 + y * 6) + 0.014 * side * Math.sin(y * 17 + Math.cos(a) * 3) * smooth(-1.5, -1.8, y)
   }
+  yield
   figure.add(loft(SHIRT, fading, { fold: folds, square: 2.25, around: 80, steps: 80 }))
+  yield
   if (own) (person.bar ? addBar : addShield)(figure, folds, person)
   if (kit) addNumber(figure, folds, kit)
+  yield
   const hem = (y, out) => Array.from({ length: 60 }, (_, i) => { const a = i / 60 * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), k = 1 + folds(a, y); return vec(Math.sign(s) * Math.abs(s) ** 0.889 * (0.583 + out) * k, y, Math.sign(c) * Math.abs(c) ** 0.889 * (0.446 + out) * k) })
   figure.add(tube(hem(-2.55, 0.001), 0.007, kit?.low ? cloth(kit.low) : trim, true, 120))
 
@@ -783,8 +803,12 @@ function addBody(figure, person) {
     const a = i * 0.13
     figure.add(mesh(ball, matte(i % 2 ? '#1c1a1b' : '#ece7dc', 0.4), vec(Math.sin(a) * 0.34, -1.2 - 0.1 * Math.cos(a), Math.cos(a) * 0.4 - 0.01), [0.025, 0.025, 0.025]))
   }
-  for (const side of [-1, 1]) figure.add(arm(person, side, suit ? cloth('#1c1f27') : skin, shirt, trim))
-  addLegs(figure, person)
+  yield
+  for (const side of [-1, 1]) {
+    figure.add(arm(person, side, suit ? cloth('#1c1f27') : skin, shirt, trim))
+    yield
+  }
+  yield* addLegs(figure, person)
 }
 
 /** An arm that bends at the elbow, with a hand. */
@@ -842,7 +866,7 @@ function arm(person, side, skin, shirt, trim) {
 
 const HIP = -2.75
 
-function addLegs(figure, person) {
+function* addLegs(figure, person) {
   const suit = person.ski, kit = person.run ?? suit, bare = person.run && !person.hijab, dark = kit && matte(suit?.pants ?? '#191b22', 0.9)
   const jeans = dark || new THREE.MeshStandardMaterial({ map: denim(), roughness: 0.95 }), stitch = dark || matte('#8fa9cf', 0.9), cuff = dark || matte('#6e8ab6', 0.95)
   const white = new THREE.MeshPhysicalMaterial({ color: suit ? '#2a2e38' : '#f4f4f2', roughness: 0.55, clearcoat: 0.15 }), sole = matte('#d9dce2', 0.8), grey = matte('#c9ccd3', 0.7), lace = matte('#ffffff', 0.8)
@@ -868,6 +892,7 @@ function addLegs(figure, person) {
       parts.add(tube([[0.545, -2.68, 0], [0.545, -2.85, 0], [0.516, -3.05, 0], [0.505, -3.23, 0]].map(([sx, y, z]) => vec(side * sx, y, z)), 0.007, stitch))
     }
 
+    yield
     // A sneaker: the sole, the upper, the toe, the tongue and the laces.
     const shoe = new THREE.Group()
     const outline = (y, grow) => (u) => { const a = u * 2 * Math.PI, s = Math.sin(a), c = Math.cos(a); return vec(s * (0.185 + grow) * (1 + 0.09 * c), y, 0.12 + c * (0.34 + grow)) }
@@ -888,24 +913,39 @@ function addLegs(figure, person) {
     shoe.position.set(side * 0.29, -3.58, 0)
     shoe.rotation.y = side * 0.14
     parts.add(shoe)
+    yield
   }
 }
 
 /** `simple` leaves out three quarters of the triangles. `rough` leaves out more, for people in the distance. */
-export function buildFigure(person, { simple = false, rough = false } = {}) {
-  coarse = rough ? 4 : simple ? 2 : 1
-  seed = 7
+export const buildFigure = (person, detail) => finished(building(person, detail))
+
+/** The same bit by bit, so a game can go on in the meantime, and other figures can be built in between. */
+export function* building(person, { simple = false, rough = false } = {}) {
+  const steps = assemble(person)
+  let own = [rough ? 4 : simple ? 2 : 1, 7]
+  while (true) {
+    [coarse, seed] = own
+    const { done, value } = steps.next()
+    if (done) return value
+    own = [coarse, seed]
+    yield
+  }
+}
+
+function* assemble(person) {
   const figure = new THREE.Group(), head = new THREE.Group()
   head.name = 'head'
-  addFace(head, person)
-  if (person.hijab) addHijab(head, person.hijab)
+  yield* addFace(head, person)
+  yield
+  if (person.hijab) yield* addHijab(head, person.hijab)
   else {
-    addHair(head, person.style, person.hair, !!(person.cap || person.ski))
+    yield* addHair(head, person.style, person.hair, !!(person.cap || person.ski))
     if (person.style.tail) addPonytail(head, person.style, person.hair)
-    if (person.cap) addCap(head, person.cap)
+    if (person.cap) yield* addCap(head, person.cap)
   }
-  if (person.ski) addHelmet(head, person.ski.helmet)
-  addBeard(head, person)
+  if (person.ski) yield* addHelmet(head, person.ski.helmet)
+  yield* addBeard(head, person)
   if (person.glasses) addGlasses(head, person.glasses)
   if (person.shades) {
     // Sunglasses, pushed up into the hair.
@@ -917,7 +957,8 @@ export function buildFigure(person, { simple = false, rough = false } = {}) {
   }
   if (person.earrings) for (const side of [-1, 1]) head.add(mesh(new THREE.TorusGeometry(0.07, 0.014, 8, 24), new THREE.MeshStandardMaterial({ color: person.earrings, roughness: 0.25, metalness: 0.7 }), vec(side * 0.96, -0.3, 0.05)))
   figure.add(head)
-  addBody(figure, person)
+  yield
+  yield* addBody(figure, person)
   figure.traverse((o) => { if (o.isMesh && o.name !== 'glass' && o.name !== 'name') o.castShadow = o.receiveShadow = true })
   return figure
 }

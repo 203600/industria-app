@@ -2,8 +2,8 @@
 // except the runners of Farmaceutica, Psychologische Kring and Run for Specials, who agreed to it.
 import * as THREE from 'three'
 import { RIBBONS, TEAMS } from './course.js'
-import { buildFigure } from './figure.js'
-import { drawn } from './shapes.js'
+import { building } from './figure.js'
+import { drawn, finished } from './shapes.js'
 
 const short = { front: 0.6, side: 0, top: 0.18, sides: 0.05 }, long = { front: 0.42, side: 0.1, top: 0.12, sides: 0.1, part: 0.32, long: 1.6, overEars: true, back: -0.7 }
 const LOOKS = [
@@ -27,19 +27,21 @@ const SPECIALS = { skin: '#efc3a2', hair: '#59412f', brow: '#33251c', brows: 0.0
 const solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide })
 
 /**
- * Everything in `parts` as one light mesh around `middle`, so that a group of students stays quick to draw.
+ * Makes everything in `parts` bit by bit into one light mesh around `middle`, so that a group of students stays quick to draw.
  * Points in the same small cube of `size` become one point, and triangles that are gone or double then are left out. The face and the eyes stay finer.
  */
-function together(parts, middle, coarse, face = 0.045) {
+function* together(parts, middle, coarse, face = 0.045) {
   const at = [], colors = [], index = [], known = new Map(), seen = new Set(), p = new THREE.Vector3(), color = new THREE.Color(), jeans = new THREE.Color('#4a6796')
-  let number = 0
-  for (const part of parts) part.traverse((o) => {
-    if (!o.isMesh || o.name === 'glass' || o.name === 'name') return
+  let number = 0, done = 0
+  const meshes = []
+  for (const part of parts) part.traverse((o) => { if (o.isMesh && o.name !== 'glass' && o.name !== 'name') meshes.push(o) })
+  for (const o of meshes) {
     number++
     const size = o.parent.name === 'eye' ? 0.035 : o.name === 'thin' ? 0.04 : o.name === 'fine' ? 0.018 : o.parent.name === 'head' && o === o.parent.children[0] ? face : coarse
     const place = o.geometry.attributes.position, own = o.material.vertexColors && o.geometry.attributes.color, base = o.material.map ? jeans : o.material.color
     const order = o.geometry.index, count = order ? order.count : place.count, points = new Int32Array(place.count)
     for (let i = 0; i < place.count; i++) {
+      if (++done % 1500 === 0) yield
       p.fromBufferAttribute(place, i).applyMatrix4(o.matrixWorld)
       // Its own number for each part, so that the colours of an eye and a face don't mix.
       const key = `${number},${Math.round(p.x / size)},${Math.round(p.y / size)},${Math.round(p.z / size)}`
@@ -54,6 +56,7 @@ function together(parts, middle, coarse, face = 0.045) {
       points[i] = point
     }
     for (let i = 0; i < count; i += 3) {
+      if (++done % 1500 === 0) yield
       const [a, b, c] = [0, 1, 2].map((k) => points[order ? order.getX(i + k) : i + k])
       if (a === b || b === c || a === c) continue
       const triangle = [a, b, c].sort((x, y) => x - y).join()
@@ -61,7 +64,7 @@ function together(parts, middle, coarse, face = 0.045) {
       seen.add(triangle)
       index.push(a, b, c)
     }
-  })
+  }
   const shape = new THREE.BufferGeometry()
   shape.setAttribute('position', new THREE.Float32BufferAttribute(at, 3))
   shape.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
@@ -72,9 +75,9 @@ function together(parts, middle, coarse, face = 0.045) {
   return mesh
 }
 
-/** Student number `i`, with a head and an arm that can move. */
-export function student(i) {
-  const look = LOOKS[i], figure = buildFigure(look, { rough: true }), part = (name) => figure.getObjectByName(name)
+/** Student number `i`, with a head and an arm that can move, made bit by bit. */
+export function* student(i) {
+  const look = LOOKS[i], figure = yield* building(look, { rough: true }), part = (name) => figure.getObjectByName(name)
   part('forearm').rotation.x = -1.7
   part('forearm').rotation.z = 0.5
   part('arm').rotation.x = -0.35
@@ -87,7 +90,10 @@ export function student(i) {
   figure.updateMatrixWorld(true)
   const head = part('head'), arm = part('arm'), shoulder = arm.getWorldPosition(new THREE.Vector3()), body = figure.children.filter((o) => o !== head && o !== arm)
   const made = new THREE.Group()
-  made.add(together(body, new THREE.Vector3(), 0.09), together([head], new THREE.Vector3(0, -1.1, 0), 0.085), together([arm], shoulder, 0.07))
+  for (const [parts, middle, size] of [[body, new THREE.Vector3(), 0.09], [[head], new THREE.Vector3(0, -1.1, 0), 0.085], [[arm], shoulder, 0.07]]) {
+    yield
+    made.add(yield* together(parts, middle, size))
+  }
   return made
 }
 
@@ -99,14 +105,20 @@ const RUNNING = [
 ]
 export const RACERS = RUNNING.length
 
-/** Runner number `i` of another team: the body and the head, both arms, both legs, and the number on the shirt. */
-export function racer(i) {
-  const [number, like, other] = RUNNING[i], { top, bag, likes, ...look } = LOOKS[like] ?? like, [color, print] = TEAMS[number], figure = buildFigure({ ...look, ...other, run: { color, print, number, paint: RIBBONS[number] ?? [color, print] } }, { rough: true }), part = (name) => figure.getObjectByName(name)
+/** Runner number `i` of another team, made bit by bit: the body and the head, both arms, both legs, and the number on the shirt. */
+export function* racer(i) {
+  const [number, like, other] = RUNNING[i], { top, bag, likes, ...look } = LOOKS[like] ?? like, [color, print] = TEAMS[number], figure = yield* building({ ...look, ...other, run: { color, print, number, paint: RIBBONS[number] ?? [color, print] } }, { rough: true }), part = (name) => figure.getObjectByName(name)
   for (const name of ['forearm', 'forearmLeft']) part(name).rotation.x = -1.3
   figure.updateMatrixWorld(true)
   const moving = ['arm', 'armLeft', 'leg', 'legLeft', ...(likes ? ['head'] : [])].map(part), names = figure.children.filter((o) => o.name === 'name')
   const made = new THREE.Group()
-  made.add(together(figure.children.filter((o) => !moving.includes(o)), new THREE.Vector3(), 0.11, 0.1), ...moving.map((o) => together([o], o.getWorldPosition(new THREE.Vector3()), o.name === 'head' ? 0.07 : 0.09)), names[0])
+  yield
+  made.add(yield* together(figure.children.filter((o) => !moving.includes(o)), new THREE.Vector3(), 0.11, 0.1))
+  for (const o of moving) {
+    yield
+    made.add(yield* together([o], o.getWorldPosition(new THREE.Vector3()), o.name === 'head' ? 0.07 : 0.09))
+  }
+  made.add(names[0])
   if (likes) Object.assign(made.userData, { likes, head: made.children[5] })
   return made
 }

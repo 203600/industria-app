@@ -13,12 +13,14 @@ export const KEG = 200
 /** Skye the dog clears the way for this many seconds, this many metres ahead. */
 export const SKY = 6
 const REACH = 6.5
-/** So many of the people who would run along are left out, so that they don't get in the way all the time. */
-const ABSENT = 0.5
+/** So many of the people who would run along are left out, so that they don't get in the way all the time, and so many of those make room for something to jump over or slide under. */
+const ABSENT = 0.5, INSTEAD = 0.7
+/** A relay is this much faster than the spiral, and gets a bit faster with every lap. */
+const FASTER = 1.06, LAP = 0.025
 /** So many metres before and after the place where the next runner takes over are free. */
 const CLEAR = 16
 
-const speedAt = (z) => 7.5 + 8.5 * (1 - Math.exp(-z / 650))
+const speedAt = (run, z = run.z) => (7.5 + 8.5 * (1 - Math.exp(-z / 650))) * (run.relay ? Math.min(1.25, FASTER + LAP * Math.max(0, z - run.relay.at) / run.relay.every) : 1)
 
 /**
  * With `pace`, whoever is in the way runs along, at that part of the speed of the player. Without `jetons` there are none, and so no kegs and no Skye.
@@ -88,8 +90,9 @@ function plan(run, until) {
     for (const thing of row) {
       const pace = NEEDS[thing.kind] === 'dodge' ? run.pace : 0
       if (!pace || random() > ABSENT) run.things.push({ ...thing, z, pace })
+      else if (random() < INSTEAD) run.things.push({ ...thing, z, pace: 0, kind: pick(['low', 'high']) })
     }
-    const gap = speedAt(z) * (1.5 - 0.45 * hard)
+    const gap = speedAt(run, z) * (1.5 - 0.45 * hard) * (run.relay ? 0.92 : 1)
     if (run.coined && random() < 0.75) {
       // Jetons lead to the open lane, and over the books.
       const apart = 1.25, first = z - 2 * apart
@@ -117,7 +120,7 @@ export function step(run, time) {
   // Small steps, so that nothing is skipped when the phone is slow.
   for (let left = time; left > 1e-6; left -= 1 / 120) {
     const t = Math.min(left, 1 / 120)
-    run.z += speedAt(run.z) * t
+    run.z += speedAt(run) * t
     const to = run.lane * LANE, far = 8.5 * t
     run.x += Math.max(-far, Math.min(far, to - run.x))
     if (run.y > 0) {
@@ -142,7 +145,7 @@ export function step(run, time) {
     run.help = Math.max(0, run.help - t)
     // `gone` is how many seconds ago Skye took something away.
     // At the end the way is free a bit further, so there's time to look out again.
-    const reach = run.help < 0.1 ? Math.max(REACH, speedAt(run.z) * 1.2) : REACH
+    const reach = run.help < 0.1 ? Math.max(REACH, speedAt(run) * 1.2) : REACH
     for (const thing of run.things) {
       if (thing.kissed !== undefined) thing.kissed += t
       if (thing.gone !== undefined) thing.gone += t
