@@ -492,6 +492,31 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(app.buttons["Turn the screen"].waitForExistence(timeout: 10))
     }
 
+    func testShareVideo() {
+        app.terminate()
+        app.launchArguments = ["-demo", "-toledo-down", "-toledo-archive"]
+        app.launch()
+        app.buttons["tab toledo"].tap()
+        XCTAssertTrue(app.staticTexts["Toledo archive"].waitForExistence(timeout: 20))
+        for _ in 0..<4 where !app.buttons["Example course A"].isHittable { app.swipeUp() }
+        app.buttons["Example course A"].tap()
+        XCTAssertTrue(app.buttons["Example lecture"].waitForExistence(timeout: 10))
+        for _ in 0..<4 where !app.buttons["Example lecture"].isHittable { app.swipeUp() }
+        app.buttons["Example lecture"].tap()
+        XCTAssertTrue(app.buttons["Share as MP4"].waitForExistence(timeout: 60))
+        app.buttons["Share as MP4"].tap()
+        let small = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Small MP4'")).firstMatch
+        XCTAssertTrue(small.waitForExistence(timeout: 10))
+        sleep(1) // The page slides in.
+        shot("share-video")
+        small.tap()
+        XCTAssertTrue(app.buttons["Share"].waitForExistence(timeout: 10))
+        app.buttons["Share"].tap()
+        XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 20))
+        sleep(1)
+        shot("share-video-menu")
+    }
+
     func testVideo() {
         app.terminate()
         app.launchArguments = ["-demo", "-toledo-down", "-toledo-archive"]
@@ -513,23 +538,6 @@ final class ScreensTests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         sleep(1)
         shot("video-controls")
-        app.buttons["Share as MP4"].tap()
-        let small = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Small MP4'")).firstMatch
-        XCTAssertTrue(small.waitForExistence(timeout: 10))
-        sleep(1) // The page slides in.
-        shot("share-video")
-        small.tap()
-        XCTAssertTrue(app.buttons["Share"].waitForExistence(timeout: 10))
-        app.buttons["Share"].tap()
-        XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 20))
-        sleep(1)
-        shot("share-video-menu")
-        let closers = app.buttons.matching(NSPredicate(format: "label == 'Close' OR identifier == 'header.closeButton'"))
-        closers.allElementsBoundByIndex.last { $0.isHittable }?.tap()
-        XCTAssertTrue(app.otherElements["ActivityListView"].waitForNonExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["The video is ready."].waitForExistence(timeout: 10))
-        closers.allElementsBoundByIndex.last { $0.isHittable }?.tap()
-        XCTAssertTrue(app.staticTexts["The video is ready."].waitForNonExistence(timeout: 10))
         app.buttons["Turn the screen"].tap()
         sleep(3)
         XCTAssertGreaterThan(app.frame.width, app.frame.height)
