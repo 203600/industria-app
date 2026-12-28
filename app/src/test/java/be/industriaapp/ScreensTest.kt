@@ -120,7 +120,7 @@ class ScreensTest {
         open = { opened += it }, email = {}, dial = {}, map = {}, share = {}, addToCalendar = {},
         toggleSaved = { saved += it }, toggleDarkMode = { opened += "dark" }, changeSettings = { settings = it }, savePersonal = { personal += it }, setWiezen = { wiezen = it }, setPoepen = { poepen = it }, rememberGame = { event, value -> opened += "$event $value" }, setSongs = { songs = it }, deletePersonal = { opened += "delete $it" }, setMember = { opened += "member $it" }, eraseEverything = { opened += "erase" }, refresh = {}, connect = { _, link -> connected += link }, disconnect = {}, logOut = {}, refreshToledo = {}, logOutToledo = {},
         openLink = { opened += it }, openFile = { _, _, file -> opened += file.name },
-        saveCourse = { opened += "save ${it.name}" }, usedSpace = { 1_200_000_000 },
+        play = { _, name -> opened += "play $name" }, saveCourse = { opened += "save ${it.name}" }, usedSpace = { 1_200_000_000 },
     )
 
     private fun lesson(title: String, day: Int, from: Int, to: Int) = CalendarEntry(

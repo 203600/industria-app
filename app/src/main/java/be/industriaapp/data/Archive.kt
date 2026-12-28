@@ -141,6 +141,18 @@ class Archive(private val cookies: (String) -> String?, private val kept: Kept, 
             return if (id.matches(Regex("\\w+"))) PLAYER + id else link.attr("href")
         }
 
+        /** The id of the lesson recording that [url] shows. */
+        fun recording(url: String): String? = url.takeIf { it.startsWith(PLAYER) }?.removePrefix(PLAYER)
+
+        /**
+         * Where a recording plays from. The first adapts to the connection and can have subtitles, the others are one file.
+         * KU Leuven's login cookies aren't for this site.
+         */
+        fun streams(recording: String): List<VideoStream> {
+            val address = "https://cdnapisec.kaltura.com/p/2375821/sp/237582100/playManifest/entryId/$recording/format"
+            return listOf("applehttp/protocol/https/a.m3u8", "url/protocol/https/flavorParamIds/487081/a.mp4", "url/protocol/https/a.mp4").map { VideoStream("$address/$it", null) }
+        }
+
         private fun recordings(page: Document) = recordingTree(page)?.select(".portal-section").orEmpty().flatMap { section ->
             section.select("a[href^=https://]").map { link ->
                 val name = runCatching { URLDecoder.decode(link.text(), "UTF-8") }.getOrDefault(link.text())

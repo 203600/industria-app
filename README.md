@@ -22,6 +22,8 @@ This is a test version. It is not an official app of Industria or KU Leuven.
   internet or while Toledo is down. The app saves the files of all your courses by itself.
 - Play the videos in your courses without downloading them first, or save them for later.
 - While Blackboard is down, open your files and lesson recordings from KU Leuven's temporary Toledo archive.
+- Watch course videos and lesson recordings in the app's own media player. It goes on where you stopped, remembers your
+  speed, shows subtitles when a video has them, and can keep playing in a small window over other apps.
 - See what's new in all your courses in one list, and get a notification when something is added.
 - See your classes, deadlines, exams, shifts and activities in one agenda, and add your own plans.
 - Count down to your next exam. The app gets your exams from KU Loket, or you add them yourself.
@@ -373,6 +375,7 @@ GitHub account for that.
   while the app is open. You can turn this
   off, or use Wi-Fi only, under the gear icon on **Home**. You also choose there how much space the files may take: 10 GB,
   unless you change it. If you save videos too, they only download by themselves on Wi-Fi. When the space is full, the files you haven't opened for the longest time go first.
+- The media player remembers where you stopped in each video and how fast you like to watch. Logging out of Toledo deletes this.
 - For notifications about Toledo, the app keeps the numbers of the updates you already had, not their text. If you turn
   these notifications on, the app also checks Toledo about once an hour while it's closed.
 - There is no server behind the app, and there are no ads or trackers. The makers don't receive any of this.

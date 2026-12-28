@@ -192,7 +192,10 @@ private fun ContentCard(course: Course, item: ContentItem, folder: String?, sour
     val onClick = {
         when (item.kind) {
             ContentKind.FOLDER -> onFolder()
-            ContentKind.LINK -> item.url?.let(actions.openLink) ?: actions.open(Toledo.courseUrl(course.id))
+            ContentKind.LINK -> when (val url = item.url) {
+                null -> actions.open(Toledo.courseUrl(course.id))
+                else -> if (Archive.recording(url) != null) actions.play(url, item.title) else actions.openLink(url)
+            }
             ContentKind.DOCUMENT, ContentKind.FILE -> open = !open
             // Tests, assignments and discussions need Toledo itself.
             ContentKind.TASK, ContentKind.OTHER -> actions.open(Toledo.courseUrl(course.id))
