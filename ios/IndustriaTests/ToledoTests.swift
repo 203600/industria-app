@@ -105,7 +105,9 @@ final class ToledoTests: XCTestCase {
         Stub.answers[url.path] = Stub.Answer(status: 302, headers: ["Location": "/file"], body: "")
         Stub.answers["/file"] = .json("content")
         let folder = FileManager.default.temporaryDirectory.appending(path: "toledo-test")
-        let file = try await toledo.download(url, to: folder, name: "../week 1.pdf")
+        let transfer = Transfer()
+        let file = try await toledo.download(url, to: folder, name: "../week 1.pdf", transfer: transfer)
+        XCTAssertEqual(transfer.bytes, 7)
         XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "content")
         XCTAssertEqual(file.lastPathComponent, ".._week 1.pdf")
     }

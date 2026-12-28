@@ -52,6 +52,7 @@ struct VideoView: View {
     @State private var file: URL?
     @State private var attempt = 0
     @State private var signedOut = false
+    @State private var sharing = false
 
     private var isRecording: Bool { Archive.recording(video.url) != nil }
 
@@ -81,6 +82,7 @@ struct VideoView: View {
             HStack {
                 button(t("Close", "Sluiten", "Fermer"), "xmark") { dismiss() }
                 Text(video.name).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                if player != nil { button(t("Share as MP4", "Delen als MP4", "Partager en MP4"), "square.and.arrow.up") { sharing = true } }
                 // The site can show the teacher and the slides next to each other.
                 if isRecording && !failed { button(t("Open it in the browser", "Openen in de browser", "Ouvrir dans le navigateur"), "arrow.up.right.square") { UIApplication.shared.open(video.url) } }
                 button(t("Turn the screen", "Scherm draaien", "Tourner l'écran"), "rotate.right") { Orientation.turn() }
@@ -95,6 +97,7 @@ struct VideoView: View {
             player?.pause()
             Orientation.allow(.portrait)
         }
+        .sheet(isPresented: $sharing) { ShareVideo(video: video) }
         .quickLookPreview($file)
         .alert(t("Couldn't download this file", "Kon dit bestand niet downloaden", "Impossible de télécharger ce fichier"), isPresented: $problem) { Button("OK", role: .cancel) {} }
     }

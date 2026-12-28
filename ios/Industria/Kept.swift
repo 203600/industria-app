@@ -20,7 +20,7 @@ struct Kept: Sendable {
 
     static func isVideo(_ name: String) -> Bool { videoTypes.contains((name as NSString).pathExtension.lowercased()) }
 
-    private static func name(_ link: String) -> String {
+    static func name(_ link: String) -> String {
         String(SHA256.hash(data: Data(link.utf8)).map { String(format: "%02x", $0) }.joined().prefix(40))
     }
 
@@ -80,8 +80,12 @@ struct Kept: Sendable {
 
     /// How many bytes can be added, so that the iPhone itself doesn't run out of space either.
     func room() -> Int {
-        let free = (try? FileManager.default.attributesOfFileSystem(forPath: NSHomeDirectory())[.systemFreeSize] as? NSNumber)?.intValue ?? 0
-        return min(limit() - size(), free - spare)
+        min(limit() - size(), free())
+    }
+
+    /// What the app may still use of the iPhone.
+    func free() -> Int {
+        ((try? FileManager.default.attributesOfFileSystem(forPath: NSHomeDirectory())[.systemFreeSize] as? NSNumber)?.intValue ?? 0) - spare
     }
 
     /// The size of the largest file that fits now.
@@ -111,7 +115,7 @@ struct Kept: Sendable {
         (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
     }
 
-    private static func size(_ file: URL) -> Int {
+    static func size(_ file: URL) -> Int {
         ((try? FileManager.default.attributesOfItem(atPath: file.path))?[.size] as? NSNumber)?.intValue ?? 0
     }
 
