@@ -11,8 +11,8 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.54.3"
-    CURRENT_PROJECT_VERSION: "73"
+    MARKETING_VERSION: "0.55.2"
+    CURRENT_PROJECT_VERSION: "74"
 targets:
   Industria:
     type: application
@@ -45,7 +45,7 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
-        UIBackgroundModes: [fetch]
+        UIBackgroundModes: [fetch, audio]
         BGTaskSchedulerPermittedIdentifiers: [be.industriaapp.toledo]
         NSLocationWhenInUseUsageDescription: The ski navigator shows where you are on the map of Les Sybelles. Your location stays on your iPhone.
         NSCalendarsFullAccessUsageDescription: The agenda can show appointments from the calendars that you choose. They stay on your iPhone.

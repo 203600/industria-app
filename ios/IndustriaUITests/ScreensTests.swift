@@ -474,6 +474,41 @@ final class ScreensTests: XCTestCase {
         shot("toledo-archive-course")
     }
 
+    func testVideo() {
+        app.terminate()
+        app.launchArguments = ["-demo", "-toledo-down", "-toledo-archive"]
+        app.launch()
+        app.buttons["tab toledo"].tap()
+        XCTAssertTrue(app.staticTexts["Toledo archive"].waitForExistence(timeout: 20))
+        for _ in 0..<4 where !app.buttons["Example course A"].isHittable { app.swipeUp() }
+        app.buttons["Example course A"].tap()
+        XCTAssertTrue(app.buttons["Example lecture"].waitForExistence(timeout: 10))
+        for _ in 0..<4 where !app.buttons["Example lecture"].isHittable { app.swipeUp() }
+        app.buttons["Example lecture"].tap()
+        XCTAssertTrue(app.buttons["Turn the screen"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Open it in the browser"].exists)
+        // It takes a moment to load.
+        sleep(15)
+        XCTAssertFalse(app.buttons["Try again"].exists)
+        shot("video")
+        XCTAssertFalse(app.activityIndicators["loading"].exists)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        sleep(1)
+        shot("video-controls")
+        app.buttons["Turn the screen"].tap()
+        sleep(3)
+        XCTAssertGreaterThan(app.frame.width, app.frame.height)
+        // The picture of the app itself is cut off while the iPhone isn't turned.
+        let turned = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        turned.name = "video-turned"
+        turned.lifetime = .keepAlways
+        add(turned)
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Example lecture"].waitForExistence(timeout: 10))
+        sleep(2)
+        XCTAssertLessThan(app.frame.width, app.frame.height)
+    }
+
     /// What the student opened before is still there without internet.
     func testToledoKept() {
         app.terminate()
@@ -534,7 +569,7 @@ final class ScreensTests: XCTestCase {
         app.buttons["tab industria"].tap()
         XCTAssertTrue(app.staticTexts["That's you!"].waitForExistence(timeout: 20))
         // The simulator needs a moment to draw the figure.
-        _ = app.buttons["Never"].waitForExistence(timeout: 6)
+        _ = app.buttons["Never"].waitForExistence(timeout: 20)
         shot("figure")
         // Starts on the figure, which has to leave scrolling to the page.
         app.swipeUp()

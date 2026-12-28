@@ -1,3 +1,4 @@
+import AVFoundation
 import XCTest
 @testable import Industria
 
@@ -52,6 +53,10 @@ final class ArchiveTests: XCTestCase {
         XCTAssertEqual(recording.title, "First lecture (07:49)")
         XCTAssertEqual(recording.url, "https://cdnapisec.kaltura.com/p/2375821/embedPlaykitJs/uiconf_id/50977782?iframeembed=true&entry_id=1_example")
         XCTAssertTrue(recording.html.contains("Lectures / Week 1"))
+        // It plays in the app's own player.
+        XCTAssertEqual(Archive.recording(try XCTUnwrap(URL(string: recording.url!))), "1_example")
+        XCTAssertNil(Archive.recording(URL(string: "https://www.example.com/1_example")!))
+        XCTAssertEqual(Archive.streams("1_example").last?.absoluteString, "https://cdnapisec.kaltura.com/p/2375821/sp/237582100/playManifest/entryId/1_example/format/url/protocol/https/a.mp4")
     }
 
     func testKeepsThePagesOfTheBusySite() async throws {
@@ -160,6 +165,37 @@ final class ArchiveTests: XCTestCase {
         kept.clear()
         id = try? await offline.userId()
         XCTAssertNil(id)
+    }
+
+    /// The player notices when a video is ready, and when there's nothing to play.
+    @MainActor
+    func testVideoStarts() async {
+        let example = AVPlayerItem(url: URL(string: "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8")!)
+        let player = AVPlayer(playerItem: example)
+        let starts = await VideoView.starts(example, within: 60)
+        XCTAssertTrue(starts, "\(example.status.rawValue) \(String(describing: example.error))")
+        let nothing = AVPlayerItem(url: URL(fileURLWithPath: "/nothing.mp4"))
+        player.replaceCurrentItem(with: nothing)
+        let failed = await VideoView.starts(nothing, within: 30)
+        XCTAssertFalse(failed)
+        XCTAssertEqual(nothing.status, .failed)
+    }
+
+    func testGoesOnWhereTheStudentStopped() {
+        defer { Watched.clear() }
+        let lecture = URL(string: "https://www.example.com/1")!, other = URL(string: "https://www.example.com/2")!
+        Watched.stopped(lecture, at: 1800, of: 5400)
+        XCTAssertEqual(Watched.position(lecture), 1800)
+        // Without a length, it hasn't loaded yet.
+        Watched.stopped(lecture, at: 0, of: .nan)
+        XCTAssertEqual(Watched.position(lecture), 1800)
+        Watched.stopped(lecture, at: 5350, of: 5400)
+        XCTAssertEqual(Watched.position(lecture), 0)
+        Watched.stopped(other, at: 5, of: 5400)
+        XCTAssertEqual(Watched.position(other), 0)
+        Watched.speed = 1.5
+        Watched.clear()
+        XCTAssertEqual(Watched.speed, 1)
     }
 
     func testFindsAVideoWithoutDownloadingIt() async throws {

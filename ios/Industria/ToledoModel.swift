@@ -226,6 +226,7 @@ final class ToledoModel {
             if let userId, userId != id {
                 ToledoSaver.times = [:]
                 kept.clear()
+                Watched.clear()
             }
             courses = try await api.courses(id)
             userId = id
@@ -337,6 +338,7 @@ final class ToledoModel {
         ToledoSaver.times = [:]
         try? FileManager.default.removeItem(at: folder)
         kept.clear()
+        Watched.clear()
         archive = nil
         keptAt = nil
         used = false
@@ -364,7 +366,8 @@ final class ToledoModel {
             if folder != nil { return [ContentItem(id: "4", title: "Week 1", html: "<p>Read this first.</p>", kind: .document, url: nil)] }
             return [ContentItem(id: "1", title: "Slides", html: "", kind: .folder, url: nil),
                     ContentItem(id: "2", title: "Practical information", html: "<p>Bring your <b>lab coat</b>. <a href='https://example.org'>Safety rules</a></p>", kind: .document, url: nil),
-                    ContentItem(id: "3", title: "Quiz 1", html: "", kind: .task, url: nil)]
+                    ContentItem(id: "3", title: "Quiz 1", html: "", kind: .task, url: nil),
+                    ContentItem(id: "5", title: "Example lecture", html: "", kind: .link, url: Archive.playerPage + "1_example")]
         }
         if Archive.has(course.id) { return try await archiveSite.contents(course.id, folder: folder?.id) }
         return try await read { try await $0.contents(course.id, folder: folder?.id) }
@@ -400,9 +403,12 @@ final class ToledoModel {
         Archive.has(course.id) ? URL(string: file.id) : api.attachmentURL(course.id, item.id, file.id)
     }
 
-    /// Where a video plays from: the phone when it was kept, or else Toledo.
-    func stream(_ url: URL) async throws -> URL {
-        if let file = kept.file(url.absoluteString), Kept.isVideo(file.lastPathComponent) { return file }
-        return try await api.find(url).url
+    /// Where a video plays from: the phone when it was kept, or else its site.
+    func streams(_ url: URL) async throws -> [URL] {
+        // Apple's own example, with subtitles.
+        if demo { return [URL(string: "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8")!] }
+        if let recording = Archive.recording(url) { return Archive.streams(recording) }
+        if let file = kept.file(url.absoluteString), Kept.isVideo(file.lastPathComponent) { return [file] }
+        return [try await api.find(url).url]
     }
 }
