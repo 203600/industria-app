@@ -226,7 +226,7 @@ struct Toledo {
 
     /// Saves the file at `url` in `folder`. Follows redirects itself, so cookies only go to their own site.
     /// Before downloading, it stops with `IsVideo` without `videos`, and with `NoRoom` when the file is larger than `room`.
-    func download(_ url: URL, to folder: URL, name: String? = nil, videos: Bool = true, room: Int? = nil) async throws -> URL {
+    func download(_ url: URL, to folder: URL, name: String? = nil, videos: Bool = true, room: Int? = nil, transfer: Transfer? = nil) async throws -> URL {
         let link = url.absoluteString
         if offline {
             guard let file = kept?.file(link) else { throw Web.Failure() }
@@ -240,7 +240,7 @@ struct Toledo {
                 if !videos && found.video { throw IsVideo(name: found.name) }
                 if let room, found.size > room { throw NoRoom() }
             }
-            let file = try await load(url, to: folder, name: name)
+            let file = try await load(url, to: folder, name: name, transfer)
             // The student can have logged out in the meantime.
             try Task.checkCancellation()
             return kept?.keep(link, file: file) ?? file
@@ -286,10 +286,10 @@ struct Toledo {
         }
     }
 
-    private func load(_ url: URL, to folder: URL, name: String?) async throws -> URL {
+    private func load(_ url: URL, to folder: URL, name: String?, _ transfer: Transfer?) async throws -> URL {
         var address = url
         for _ in 0..<6 {
-            let (file, response) = try await session.download(for: request(address))
+            let (file, response) = try await session.download(for: request(address), delegate: transfer)
             guard let response = response as? HTTPURLResponse else { throw Web.Failure() }
             if response.statusCode == 200 {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

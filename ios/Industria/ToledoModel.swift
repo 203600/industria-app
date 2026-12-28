@@ -412,12 +412,54 @@ final class ToledoModel {
         Archive.has(course.id) ? URL(string: file.id) : api.attachmentURL(course.id, item.id, file.id)
     }
 
+    /// The versions of a video to share.
+    func versions(_ video: Video) async throws -> [VideoFile] {
+        if demo { return [502_000_000, 194_000_000].map { VideoFile(url: URL(string: "https://example.org/\($0)")!, name: video.name + ".mp4", size: $0) } }
+        guard let recording = Archive.recording(video.url) else {
+            if let file = keptVideo(video.url) { return [VideoFile(url: video.url, name: file.lastPathComponent, size: Int64(Kept.size(file)))] }
+            return [VideoFile(url: video.url, name: video.name, size: max(0, try await api.find(video.url).size))]
+        }
+        var found: [VideoFile] = [], problem: Error = Web.Failure()
+        // Not every recording has both.
+        for url in Archive.streams(recording) where url.pathExtension == "mp4" {
+            do {
+                let size = max(0, try await publicSite.find(url).size)
+                if !found.contains(where: { $0.size == size }) { found.append(VideoFile(url: url, name: video.name + ".mp4", size: size)) }
+            } catch { problem = error }
+        }
+        if found.isEmpty { throw problem }
+        return found
+    }
+
+    func download(_ version: VideoFile, _ transfer: Transfer) async throws -> URL {
+        if let file = keptVideo(version.url) { return file }
+        // Apart per video, because two can have the same name.
+        let place = folder.appending(path: "share").appending(path: Kept.name(version.url.absoluteString))
+        let ready = place.appending(path: Toledo.safeName(version.name))
+        if FileManager.default.fileExists(atPath: ready.path) { return ready }
+        if demo {
+            try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+            try Data("example".utf8).write(to: ready)
+            return ready
+        }
+        if version.size > kept.free() { throw NoRoom() }
+        if version.url.host == Self.recordingsHost { return try await publicSite.download(version.url, to: place, name: version.name, transfer: transfer) }
+        return try await read { try await $0.download(version.url, to: place, name: version.name, transfer: transfer) }
+    }
+
+    private static let recordingsHost = "cdnapisec.kaltura.com"
+
+    /// The site of the recordings gets no login cookies.
+    private var publicSite: Toledo { Toledo(cookies: { _ in nil }) }
+
+    private func keptVideo(_ url: URL) -> URL? { kept.file(url.absoluteString).flatMap { Kept.isVideo($0.lastPathComponent) ? $0 : nil } }
+
     /// Where a video plays from: the phone when it was kept, or else its site.
     func streams(_ url: URL) async throws -> [URL] {
         // Apple's own example, with subtitles.
         if demo { return [URL(string: "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8")!] }
         if let recording = Archive.recording(url) { return Archive.streams(recording) }
-        if let file = kept.file(url.absoluteString), Kept.isVideo(file.lastPathComponent) { return [file] }
+        if let file = keptVideo(url) { return [file] }
         return [try await api.find(url).url]
     }
 }
