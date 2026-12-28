@@ -11,9 +11,12 @@ import androidx.compose.ui.test.performClick
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
 import androidx.test.core.app.ApplicationProvider
+import be.industriaapp.data.NoRoom
 import be.industriaapp.data.NotSignedIn
+import be.industriaapp.data.VideoFile
 import be.industriaapp.data.VideoStream
 import be.industriaapp.ui.IndustriaTheme
+import be.industriaapp.ui.ShareVideo
 import be.industriaapp.ui.VideoScreen
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.junit.Assert.assertEquals
@@ -23,6 +26,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -38,7 +42,7 @@ class VideoTest {
             VideoScreen(
                 "Example lecture, week 1", load, watched, "video", small = false, onPlaying = { _, _, _ -> }, onFullScreen = { chosen += "full $it" },
                 onClose = { chosen += "close" }, onLogin = { chosen += "login" }, onDownload = { chosen += "download"; Unit }.takeIf { !recording },
-                onWebsite = { chosen += "website"; Unit }.takeIf { recording }, onSmall = { chosen += "small" },
+                onWebsite = { chosen += "website"; Unit }.takeIf { recording }, onSmall = { chosen += "small" }, onShare = { chosen += "share" },
             )
         }
     }
@@ -76,8 +80,9 @@ class VideoTest {
         compose.onNodeWithText("Example lecture, week 1").assertIsDisplayed()
         compose.onNodeWithContentDescription("Small window").performClick()
         compose.onNodeWithContentDescription("Open it in the browser").performClick()
+        compose.onNodeWithContentDescription("Share as MP4").performClick()
         compose.onNodeWithContentDescription("Close").performClick()
-        assertEquals(listOf("small", "website", "close"), chosen)
+        assertEquals(listOf("small", "website", "share", "close"), chosen)
 
         // Tapping the left side twice goes back.
         fun tap(at: Long) = compose.runOnUiThread {
@@ -101,5 +106,30 @@ class VideoTest {
         show(recording = false) { throw NotSignedIn() }
         compose.waitForIdle()
         assertEquals(listOf("login"), chosen)
+    }
+
+    @Test fun `shares the version that the student chooses`() {
+        val versions = listOf(VideoFile("sharp", "Lesson 1.mp4", 502_000_000), VideoFile("small", "Lesson 1.mp4", 194_000_000))
+        val ready = kotlinx.coroutines.CompletableDeferred<File>()
+        compose.setContent {
+            IndustriaTheme(true) { ShareVideo(true, { versions }, { video, onProgress -> chosen += video.url; onProgress(97_000_000); ready.await() }, { chosen += it.name }) { chosen += "close" } }
+        }
+        compose.onNodeWithText("Sharp MP4", substring = true).assertExists()
+        captureScreenRoboImage("build/screens/share-video.png")
+        compose.onNodeWithText("Small MP4", substring = true).performClick()
+        compose.onNodeWithText("Downloading", substring = true).assertExists()
+        captureScreenRoboImage("build/screens/share-video-busy.png")
+        assertEquals(listOf("small"), chosen)
+        ready.complete(File("Lesson 1.mp4"))
+        compose.onNodeWithText("The video is ready.").assertExists()
+        compose.onNodeWithText("Share").performClick()
+        compose.onNodeWithText("Close").performClick()
+        assertEquals(listOf("small", "Lesson 1.mp4", "Lesson 1.mp4", "close"), chosen)
+    }
+
+    @Test fun `says why a video can't be shared`() {
+        compose.setContent { IndustriaTheme(true) { ShareVideo(true, { listOf(VideoFile("clip", "clip.mov", 5_000_000)) }, { _, _ -> throw NoRoom() }, {}) {} } }
+        compose.onNodeWithText("MOV", substring = true).performClick()
+        compose.onNodeWithText("There isn't enough free space on your phone.").assertExists()
     }
 }

@@ -183,9 +183,13 @@ class ToledoTest {
         answers[url.removePrefix(server.url("").toString().trimEnd('/'))] = MockResponse().setResponseCode(302).setHeader("Location", "/file")
         answer("/file", "content")
         val folder = File(System.getProperty("java.io.tmpdir"), "toledo-test")
-        val file = toledo.download(url, folder, "../week 1.pdf")
+        var bytes = 0L
+        val file = toledo.download(url, folder, "../week 1.pdf") { bytes = it }
         assertEquals("content", file.readText())
         assertEquals(folder, file.parentFile)
+        assertEquals(7, bytes)
+        assertEquals(7, toledo.size(url))
+        assertEquals(emptyList<String>(), folder.list()!!.filter { it.endsWith(".part") })
     }
 
     @Test fun `says when the login has ended`() {

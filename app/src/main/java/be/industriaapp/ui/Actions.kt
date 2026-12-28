@@ -39,6 +39,13 @@ object Actions {
     fun map(context: Context, place: String) =
         start(context, Intent(Intent.ACTION_VIEW, "geo:0,0?q=${Uri.encode(place)}".toUri()))
 
+    fun shareVideo(context: Context, file: File): Boolean {
+        val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "video/*"
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+        val send = Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        return start(context, Intent.createChooser(send, null))
+    }
+
     fun share(context: Context, event: IndustriaEvent) = start(
         context,
         Intent.createChooser(

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PictureInPictureAlt
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -75,7 +76,7 @@ private const val SKIP = 10_000L
 fun VideoScreen(
     name: String, load: suspend () -> List<VideoStream>, watched: Watched, key: String, small: Boolean,
     onPlaying: (playing: Boolean, width: Int, height: Int) -> Unit, onFullScreen: (Boolean) -> Unit, onClose: () -> Unit, onLogin: () -> Unit,
-    onDownload: (() -> Unit)?, onWebsite: (() -> Unit)?, onSmall: (() -> Unit)?,
+    onDownload: (() -> Unit)?, onWebsite: (() -> Unit)?, onSmall: (() -> Unit)?, onShare: () -> Unit,
 ) {
     val context = LocalContext.current
     var streams by remember { mutableStateOf<List<VideoStream>?>(null) }
@@ -180,6 +181,7 @@ fun VideoScreen(
         if (!small && (controls || source == null || failed)) Row(Modifier.fillMaxWidth().safeDrawingPadding().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
             TopButton(Icons.Rounded.Close, t("Close", "Sluiten", "Fermer"), onClose)
             Text(name, Modifier.weight(1f).padding(horizontal = 8.dp), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (source != null && !failed) TopButton(Icons.Rounded.Share, t("Share as MP4", "Delen als MP4", "Partager en MP4"), onShare)
             // The site can show the teacher and the slides next to each other.
             if (!failed) onWebsite?.let { TopButton(Icons.AutoMirrored.Rounded.OpenInNew, t("Open it in the browser", "Openen in de browser", "Ouvrir dans le navigateur"), it) }
             if (source != null && !failed) onSmall?.let { TopButton(Icons.Rounded.PictureInPictureAlt, t("Small window", "Klein venster", "Petite fenêtre"), it) }
