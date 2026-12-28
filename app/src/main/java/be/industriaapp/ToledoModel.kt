@@ -9,6 +9,7 @@ import be.industriaapp.data.Archive
 import be.industriaapp.data.CalendarEntry
 import be.industriaapp.data.Course
 import be.industriaapp.data.NoRoom
+import be.industriaapp.data.Gallery
 import be.industriaapp.data.Kept
 import be.industriaapp.data.IsVideo
 import be.industriaapp.data.NotSignedIn
@@ -87,6 +88,7 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
     private val kept = ToledoSaver.kept(application)
     val api = Toledo({ cookies.getCookie(it) }, kept = kept)
     val archive = Archive({ cookies.getCookie(it) }, kept)
+    val gallery = GalleryReader(application, kept)
     private val saved = Toledo({ null }, kept = kept, offline = true)
 
     private val mutable = MutableStateFlow(ToledoState())
@@ -271,7 +273,7 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun logOut() {
-        clearCookies(Toledo.SITE, Archive.SITE, Toledo.PORTAL, Toledo.PORTAL_LOGIN, "https://www.kuleuven.be", "https://idp.kuleuven.be/idp/")
+        clearCookies(Toledo.SITE, Archive.SITE, Gallery.SITE, Toledo.PORTAL, Toledo.PORTAL_LOGIN, "https://www.kuleuven.be", "https://idp.kuleuven.be/idp/")
         prefs.edit().clear().apply()
         saving?.cancel()
         ToledoSaver.stop(getApplication())

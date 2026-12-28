@@ -22,6 +22,7 @@ This is a test version. It is not an official app of Industria or KU Leuven.
   internet or while Toledo is down. The app saves the files of all your courses by itself.
 - Play the videos in your courses without downloading them first, or save them for later.
 - While Blackboard is down, open your files and lesson recordings from KU Leuven's temporary Toledo archive.
+- See the lesson recordings of a course as a list with pictures, instead of Toledo's Media Gallery page.
 - Watch course videos and lesson recordings in the app's own media player. It goes on where you stopped, remembers your
   speed, shows subtitles when a video has them, and can keep playing in a small window over other apps.
 - See what's new in all your courses in one list, and get a notification when something is added.
@@ -331,6 +332,8 @@ when many students use it, so only open what you need now. To keep a course, ope
 
 **My courses or timetable are gone.** KU Leuven logs you out after a while. Log in again in the **Toledo** tab.
 
+**The lesson recordings don't show up.** Tap **Open this list on Toledo** above the list. That page has the same recordings.
+
 **A file or knowledge clip doesn't open.** Tap **Open this in Toledo** at the bottom of that page.
 
 **My print credit is wrong.** The app can only check it on KU Leuven's Wi-Fi. Open the print site there again.
@@ -394,7 +397,7 @@ GitHub account for that.
 **Which websites the app uses**
 
 - The app gets its information from KU Leuven, Industria, Alma, Recup, Google Sheets (Recup's shifts), Pixieset
-  (Industria's photos), Kaltura (KU Leuven's lesson recordings, only when you open one) and GitHub (new versions). As with any website, they can see your IP address, which is your
+  (Industria's photos), Kaltura (KU Leuven's lesson recordings, only when you open their list or one of them) and GitHub (new versions). As with any website, they can see your IP address, which is your
   internet connection's number. The app doesn't tell Alma, Recup, Google, Pixieset or GitHub who you are.
 - Other pages that you open in the app, such as YouTube or a song page, follow the rules of that website.
 

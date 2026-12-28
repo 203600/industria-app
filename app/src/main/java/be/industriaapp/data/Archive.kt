@@ -138,8 +138,10 @@ class Archive(private val cookies: (String) -> String?, private val kept: Kept, 
         /** The links to recordings go to a site that doesn't exist. The archive itself shows this player instead. */
         private fun player(link: Element): String {
             val id = link.attr("data-kaltura-entry-id").ifEmpty { link.attr("href").substringAfter("/media/t/", "") }
-            return if (id.matches(Regex("\\w+"))) PLAYER + id else link.attr("href")
+            return if (id.matches(Regex("\\w+"))) player(id) else link.attr("href")
         }
+
+        fun player(recording: String) = PLAYER + recording
 
         /** The id of the lesson recording that [url] shows. */
         fun recording(url: String): String? = url.takeIf { it.startsWith(PLAYER) }?.removePrefix(PLAYER)

@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import be.industriaapp.data.Archive
+import be.industriaapp.data.Gallery
 import be.industriaapp.data.Toledo
 import be.industriaapp.t
 import org.json.JSONObject
@@ -60,11 +61,11 @@ private fun Words(html: String, onLink: (String) -> Unit, modifier: Modifier = M
 
 /** What a teacher wrote in Toledo, with a row for each file or video. [page] is its own page in Toledo. */
 @Composable
-fun TeacherContent(html: String, onLink: (String) -> Unit, page: String? = null) {
+fun TeacherContent(html: String, onLink: (String) -> Unit, page: String? = null, onPlay: (url: String, name: String) -> Unit = { url, _ -> onLink(url) }) {
     val blocks = remember(html, page) { teacherBlocks(html, page) }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         for (block in blocks) when (block) {
-            is TeacherBlock.File -> FileRow(block.name, block.video) { onLink(block.url) }
+            is TeacherBlock.File -> FileRow(block.name, block.video) { if (Archive.recording(block.url) != null) onPlay(block.url, block.name) else onLink(block.url) }
             is TeacherBlock.Words -> when (block.kind) {
                 WordsKind.TEXT -> Words(block.html, onLink)
                 WordsKind.HEADING -> Words(block.html, onLink, style = MaterialTheme.typography.titleMedium)
@@ -150,7 +151,13 @@ private const val FILE = "data-file"
 private fun readable(html: String, page: String?): Element {
     val body = Jsoup.parseBodyFragment(html, Toledo.SITE + "/").body()
     body.select("script, style").remove()
-    // A video such as a knowledge clip only plays on the page itself, because Toledo has to start its player.
+    // Recordings that play in the app.
+    for (video in body.select("iframe[src], a[href], [data-bbtype=embedded-app]")) {
+        val url = listOf("src", "href", "data-bbfile").firstNotNullOfOrNull { Gallery.player(video.attr(it)) } ?: continue
+        val name = video.fileInfo("displayName", "linkName", "title") ?: video.text().ifBlank { video.attr("title") }.ifBlank { t("Lesson recording", "Lesopname", "Enregistrement de cours") }
+        video.replaceWith(Element("a").attr("href", url).attr(FILE, "video").text(name))
+    }
+    // Another video such as a knowledge clip only plays on the page itself, because Toledo has to start its player.
     if (page != null) for (video in body.select("[data-bbtype=embedded-app]")) {
         val name = video.fileInfo("displayName", "linkName", "title") ?: video.text().ifBlank { null }
         val label = t("Watch the video", "Video bekijken", "Regarder la vidéo") + name?.let { ": $it" }.orEmpty()

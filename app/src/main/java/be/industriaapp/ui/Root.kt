@@ -208,6 +208,7 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
             openLink = { url ->
                 when {
                     isToledoFile(url) -> download(url, null)
+                    Archive.recording(url) != null -> play(url, t("Lesson recording", "Lesopname", "Enregistrement de cours"))
                     // The page inside the app cannot show these.
                     url.endsWith(".pdf") && url.startsWith("https://") -> check(Actions.web(context, url))
                     url.startsWith("https://") || url.startsWith("http://") -> open(url)
@@ -226,6 +227,7 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
         object : CourseSource {
             override suspend fun contents(courseId: String, folder: String?) = if (Archive.has(courseId)) toledo.archive.contents(courseId, folder) else toledo.read { contents(courseId, folder) }
             override suspend fun attachments(courseId: String, contentId: String) = if (Archive.has(courseId)) toledo.archive.attachments(courseId, contentId) else toledo.read { attachments(courseId, contentId) }
+            override suspend fun recordings(courseId: String) = toledo.gallery.recordings(courseId)
             override suspend fun announcements(course: Course) = toledo.read { announcements(course) }
             override suspend fun grades(courseId: String) =
                 (toledo.state.value.userId ?: throw NotSignedIn()).let { toledo.read { grades(courseId, it) } }
