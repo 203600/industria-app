@@ -7,7 +7,7 @@ a newer version. You can dismiss that.
 
 | Version | Date | What's new | Android | iPhone |
 | --- | --- | --- | --- | --- |
-| 0.57.0 | 28 December 2026 | Share a video as an MP4 file with the share button in the media player. For a lesson recording, you choose a sharp or a small file. | [Download](https://github.com/203600/industria-app/raw/a39e92d76ca9/downloads/Industria-Android.apk) |  |
+| 0.57.0 | 28 December 2026 | Share a video as an MP4 file with the share button in the media player. For a lesson recording, you choose a sharp or a small file. | [Download](https://github.com/203600/industria-app/raw/a39e92d76ca9/downloads/Industria-Android.apk) | [Download](https://github.com/203600/industria-app/raw/ce147d6803ff/downloads/Industria-iPhone.ipa) |
 | 0.56.0 | 28 December 2026 | Lesson recordings of your Toledo courses show as a list with pictures and play in the app. Recordings inside a page play in the app too. | [Download](https://github.com/203600/industria-app/raw/a9d912dda66a/downloads/Industria-Android.apk) | [Download](https://github.com/203600/industria-app/raw/f812b4a93c97/downloads/Industria-iPhone.ipa) |
 | 0.55.2 | 28 December 2026 | Praesidium Run: the 24-hour run is harder, and you meet many more different runners. | [Download](https://github.com/203600/industria-app/raw/ead618820cff/downloads/Industria-Android.apk) | [Download](https://github.com/203600/industria-app/raw/f9fedd2677ca/downloads/Industria-iPhone.ipa) |
 | 0.55.1 | 28 December 2026 | Praesidium Run: half as many other runners in the 24-hour run. | [Download](https://github.com/203600/industria-app/raw/d7aba5466b61/downloads/Industria-Android.apk) |  |
