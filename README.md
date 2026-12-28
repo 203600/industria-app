@@ -25,6 +25,8 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 - See the lesson recordings of a course as a list with pictures, instead of Toledo's Media Gallery page.
 - Watch course videos and lesson recordings in the app's own media player. It goes on where you stopped, remembers your
   speed, shows subtitles when a video has them, and can keep playing in a small window over other apps.
+- Share a video as an MP4 file with the share button in the player. For a lesson recording, you choose a sharp or a small
+  file. Lessons are meant for your own study, so only pass one on when the teacher agrees.
 - See what's new in all your courses in one list, and get a notification when something is added.
 - See your classes, deadlines, exams, shifts and activities in one agenda, and add your own plans.
 - Count down to your next exam. The app gets your exams from KU Loket, or you add them yourself.

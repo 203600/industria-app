@@ -17,6 +17,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -26,12 +27,16 @@ import be.industriaapp.data.Archive
 import be.industriaapp.data.Kept
 import be.industriaapp.data.Store
 import be.industriaapp.data.Toledo
+import be.industriaapp.data.VideoFile
 import be.industriaapp.data.VideoStream
 import be.industriaapp.ui.Actions
 import be.industriaapp.ui.IndustriaTheme
+import be.industriaapp.ui.ShareVideo
 import be.industriaapp.ui.VideoScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
 import java.lang.ref.WeakReference
 
 /** The media player. It has a screen of its own, so that it can go on in a small window over other apps. */
@@ -54,15 +59,19 @@ class VideoActivity : ComponentActivity() {
         }
         val url = intent.getStringExtra(URL) ?: return finish()
         val recording = Archive.recording(url) != null
+        val name = intent.getStringExtra(NAME).orEmpty()
         setContent {
+            var sharing by remember { mutableStateOf(false) }
             IndustriaTheme(true) {
                 VideoScreen(
-                    name = intent.getStringExtra(NAME).orEmpty(), load = { streams(url) }, watched = Watched(this), key = url, small = small,
+                    name = name, load = { streams(url) }, watched = Watched(this), key = url, small = small,
                     onPlaying = ::playing, onFullScreen = ::turn, onClose = ::finish, onLogin = { answer(LOGIN) },
                     onDownload = { answer(DOWNLOAD) }.takeIf { !recording },
                     onWebsite = { Actions.web(this, url); Unit }.takeIf { recording },
                     onSmall = { enterPictureInPictureMode(window(playing)); Unit }.takeIf { hasSmallWindow },
+                    onShare = { sharing = true },
                 )
+                if (sharing) ShareVideo(!small, { versions(url, name) }, ::download, { Actions.shareVideo(this, it) }) { sharing = false }
             }
         }
     }
@@ -70,9 +79,37 @@ class VideoActivity : ComponentActivity() {
     /** Where a video plays from: the phone when it was kept, or else its site. */
     private suspend fun streams(url: String): List<VideoStream> {
         Archive.recording(url)?.let { return Archive.streams(it) }
-        val kept = ToledoSaver.kept(this)
-        val file = withContext(Dispatchers.IO) { kept.file(url) }?.takeIf { Kept.isVideo(it.name) }
-        return listOf(file?.let { VideoStream(Uri.fromFile(it).toString(), null) } ?: Toledo({ CookieManager.getInstance().getCookie(it) }, kept = kept).stream(url))
+        return listOf(keptVideo(url)?.let { VideoStream(Uri.fromFile(it).toString(), null) } ?: toledo(url).stream(url))
+    }
+
+    /** The site of the recordings gets no login cookies. */
+    private fun toledo(url: String) =
+        if (url.startsWith(Archive.RECORDINGS_SITE)) Toledo({ null }) else Toledo({ CookieManager.getInstance().getCookie(it) }, kept = ToledoSaver.kept(this))
+
+    private suspend fun versions(url: String, name: String): List<VideoFile> {
+        val recording = Archive.recording(url) ?: return listOf(VideoFile(url, name, keptVideo(url)?.length() ?: toledo(url).size(url)))
+        var problem: IOException? = null
+        // Not every recording has both.
+        val found = Archive.files(recording, name.ifBlank { recording }).mapNotNull {
+            try {
+                it.copy(size = toledo(it.url).size(it.url))
+            } catch (e: IOException) {
+                problem = e
+                null
+            }
+        }
+        return found.distinctBy { it.size }.ifEmpty { throw problem ?: IOException("No file") }
+    }
+
+    private suspend fun keptVideo(url: String): File? = withContext(Dispatchers.IO) { ToledoSaver.kept(this@VideoActivity).file(url) }?.takeIf { Kept.isVideo(it.name) }
+
+    private suspend fun download(video: VideoFile, onProgress: (Long) -> Unit): File {
+        keptVideo(video.url)?.let { return it }
+        // Apart per video, because two can have the same name.
+        val folder = File(cacheDir, "downloads/share-${video.url.hashCode()}")
+        val ready = File(folder, Toledo.safeName(video.name))
+        if (withContext(Dispatchers.IO) { ready.exists() }) return ready
+        return toledo(video.url).download(video.url, folder, video.name, room = cacheDir.usableSpace - SPARE, onProgress = onProgress)
     }
 
     /** Also for students who keep their phone from turning by itself. */
@@ -115,6 +152,8 @@ class VideoActivity : ComponentActivity() {
         /** The student wants the file itself. */
         const val DOWNLOAD = RESULT_FIRST_USER
         const val LOGIN = RESULT_FIRST_USER + 1
+        /** What has to stay free on the phone. */
+        private const val SPARE = 500_000_000L
         private var open: WeakReference<VideoActivity>? = null
 
         fun intent(context: Context, url: String, name: String) = Intent(context, VideoActivity::class.java).putExtra(URL, url).putExtra(NAME, name)

@@ -82,7 +82,8 @@ class Archive(private val cookies: (String) -> String?, private val kept: Kept, 
         const val LOGIN = "$SITE/"
         /** Gives 200 when the page in the app shows the student's courses. */
         const val SIGNED_IN_SCRIPT = "(function(){return document.querySelector('.portal-course-list')?200:0})()"
-        private const val PLAYER = "https://cdnapisec.kaltura.com/p/2375821/embedPlaykitJs/uiconf_id/50977782?iframeembed=true&entry_id="
+        const val RECORDINGS_SITE = "https://cdnapisec.kaltura.com/"
+        private const val PLAYER = "${RECORDINGS_SITE}p/2375821/embedPlaykitJs/uiconf_id/50977782?iframeembed=true&entry_id="
         private const val ID = "archive "
         private const val RECORDINGS = "recordings"
 
@@ -154,6 +155,9 @@ class Archive(private val cookies: (String) -> String?, private val kept: Kept, 
             val address = "https://cdnapisec.kaltura.com/p/2375821/sp/237582100/playManifest/entryId/$recording/format"
             return listOf("applehttp/protocol/https/a.m3u8", "url/protocol/https/flavorParamIds/487081/a.mp4", "url/protocol/https/a.mp4").map { VideoStream("$address/$it", null) }
         }
+
+        /** The versions of a recording to share: the sharp one, and one that is easier to send. */
+        fun files(recording: String, name: String): List<VideoFile> = streams(recording).filter { it.url.endsWith(".mp4") }.map { VideoFile(it.url, "$name.mp4", 0) }
 
         private fun recordings(page: Document) = recordingTree(page)?.select(".portal-section").orEmpty().flatMap { section ->
             section.select("a[href^=https://]").map { link ->

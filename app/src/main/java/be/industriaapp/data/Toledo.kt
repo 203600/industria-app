@@ -53,6 +53,11 @@ class NoRoom : IOException()
 /** Where a video plays from, with the login cookies for that address. */
 data class VideoStream(val url: String, val cookie: String?)
 
+/** A video as a file to share. [name] ends in its type. The [size] is in bytes, or 0 when the site doesn't say. */
+data class VideoFile(val url: String, val name: String, val size: Long) {
+    val type get() = name.substringAfterLast('.', "mp4").uppercase()
+}
+
 class NotSignedIn : IOException("Not signed in to Toledo")
 
 class ToledoRefused(val code: Int) : IOException("Toledo answered $code") {
@@ -195,7 +200,7 @@ class Toledo(
      * Saves the file at [url] in [folder]. Before downloading, it stops with
      * [IsVideo] without [videos], and with [NoRoom] when the file is larger than [room].
      */
-    suspend fun download(url: String, folder: File, name: String? = null, videos: Boolean = true, room: Long = Long.MAX_VALUE): File = withContext(Dispatchers.IO) {
+    suspend fun download(url: String, folder: File, name: String? = null, videos: Boolean = true, room: Long = Long.MAX_VALUE, onProgress: (Long) -> Unit = {}): File = withContext(Dispatchers.IO) {
         if (offline) return@withContext kept?.file(url) ?: throw IOException("Not kept on this phone")
         val file = try {
             follow(url) { address, connection ->
@@ -203,7 +208,27 @@ class Toledo(
                 if (!videos && (Kept.isVideo(target.name) || connection.contentType.orEmpty().startsWith("video/"))) throw IsVideo(target.name)
                 if (connection.contentLengthLong > room) throw NoRoom()
                 folder.mkdirs()
-                connection.inputStream.use { input -> target.outputStream().use { input.copyTo(it) } }
+                // A file that's only half there would pass for a whole one.
+                val part = File(folder, "${target.name}.part")
+                try {
+                    connection.inputStream.use { input ->
+                        part.outputStream().use { output ->
+                            val buffer = ByteArray(64 * 1024)
+                            var done = 0L
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                ensureActive()
+                                output.write(buffer, 0, count)
+                                done += count
+                                onProgress(done)
+                            }
+                        }
+                    }
+                    if (!part.renameTo(target)) throw IOException("Couldn't save the file")
+                } finally {
+                    part.delete()
+                }
                 target
             }
         } catch (e: IsVideo) {
@@ -220,6 +245,9 @@ class Toledo(
     suspend fun stream(url: String): VideoStream = withContext(Dispatchers.IO) {
         follow(url) { address, _ -> VideoStream(address.toString(), cookies(address.toString())) }
     }
+
+    /** How many bytes the file at [url] has, or 0 when the site doesn't say. */
+    suspend fun size(url: String): Long = withContext(Dispatchers.IO) { follow(url) { _, connection -> maxOf(connection.contentLengthLong, 0) } }
 
     /** Opens [url]. Follows redirects itself, so cookies only go to their own site. */
     private fun <T> follow(url: String, read: (URL, HttpURLConnection) -> T): T {

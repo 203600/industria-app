@@ -95,7 +95,7 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
     val state = mutable.asStateFlow()
 
     init {
-        folder.listFiles()?.filter { it.lastModified() < System.currentTimeMillis() - 24 * 3600_000 }?.forEach { it.delete() }
+        folder.listFiles()?.filter { it.lastModified() < System.currentTimeMillis() - 24 * 3600_000 }?.forEach { it.deleteRecursively() }
         if (prefs.getBoolean("used", false)) viewModelScope.launch {
             showSaved()
             refresh()
