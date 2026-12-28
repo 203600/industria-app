@@ -2,6 +2,14 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
+/** Does everything that is left of something that is made bit by bit, and gives what it makes. */
+export function finished(steps) {
+  while (true) {
+    const { done, value } = steps.next()
+    if (done) return value
+  }
+}
+
 /** Collects shapes with a colour, and makes one mesh of them. */
 export class Shapes {
   constructor() { this.parts = [] }
@@ -49,7 +57,10 @@ const MOVING = new Set(['head', 'eye', 'arm', 'armLeft', 'forearm', 'forearmLeft
  * Joins the still parts of a figure that look alike, so a phone has far fewer things to draw. Nothing looks different.
  * Pictures and glass stay as they are.
  */
-export function joined(figure) {
+export const joined = (figure) => finished(joining(figure))
+
+/** The same bit by bit. */
+export function* joining(figure) {
   figure.updateMatrixWorld(true)
   const piles = new Map()
   figure.traverse((mesh) => {
@@ -63,6 +74,7 @@ export function joined(figure) {
   })
   for (const { home, meshes } of piles.values()) {
     if (meshes.length < 2) continue
+    yield
     const back = home.matrixWorld.clone().invert(), parts = meshes.map((mesh) => {
       const from = mesh.geometry, { position, normal, color } = from.attributes, count = position.count, to = new THREE.BufferGeometry(), paint = new Float32Array(count * 3), c = new THREE.Color()
       for (let i = 0; i < count; i++) {

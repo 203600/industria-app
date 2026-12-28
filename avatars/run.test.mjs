@@ -62,6 +62,21 @@ test('a fan gets a kiss instead of ending the game, and others still end it', ()
   assert.deepEqual(meet({}).events, ['hit'])
 })
 
+test('a relay gets faster with every lap, and other runners stay rare', () => {
+  const run = newRun(seeded(4), { pace: 0.45, jetons: false, relay: { at: 40, every: 528 } }), seen = new Set(), pace = {}
+  while (run.z < 8000) {
+    run.safe = 9
+    const before = run.z
+    step(run, 1 / 60)
+    pace[Math.floor(laps(run) / 10)] ??= (run.z - before) * 60
+    for (const thing of run.things) seen.add(thing)
+  }
+  for (const [lap, next] of [[4, 5], [5, 6], [6, 7]]) assert.ok(pace[next] > pace[lap] * 1.01)
+  const others = [...seen].filter((thing) => thing.pace).length
+  assert.ok(others > 200 && others < 320, `${others}`)
+  assert.ok(seen.size - others > 2 * others)
+})
+
 test('laps count from where the next runner takes over', () => {
   const run = newRun(seeded(1), { relay: { at: 40, every: 500 } })
   assert.deepEqual([0, 39, 41, 91, 539, 541, 1291].map((z) => laps(Object.assign(run, { z }))), [0, 0, 0, 1, 9, 10, 25])
