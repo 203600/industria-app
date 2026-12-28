@@ -348,12 +348,34 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
     const busy = new Set([...shown.values()].map((other) => other.runner)), free = () => racers.filter((other) => !busy.has(other))
     while (!free().length && racers.length < RACERS) enter()
     // Someone who has a reason to look around, or one of those who weren't seen for the longest time.
-    one.runner = free().find(({ userData, seen = -99 }) => userData.likes === parts.name && clock - seen > 20) ?? pick(free().sort((a, b) => (a.seen ?? 0) - (b.seen ?? 0)).slice(0, 3))
+    one.runner = free().find(({ userData, seen = -99 }) => userData.likes === parts.name && clock - seen > 40) ?? pick(free().sort((a, b) => (a.seen ?? 0) - (b.seen ?? 0)).slice(0, 3))
     one.runner.seen = clock
     one.place.clear()
     one.place.add(one.runner)
     one.start = Math.random() * 6
     one.out = undefined
+  }
+  /** The side of the figure where the one who gets a kiss runs: where there's a lane. */
+  const kissSide = (thing) => -run.lane || (thing.z % 2 < 1 ? -1 : 1)
+  /** How close they are, from 0 to 1. */
+  const kissing = ({ kissed }) => smooth(0.1, 0.35, kissed) * (1 - smooth(0.7, 0.95, kissed))
+  const hearts = new THREE.Group(), heart = drawn(128, 128, (pen) => {
+    pen.fillStyle = '#e5304f'
+    pen.beginPath(); pen.moveTo(64, 112); pen.bezierCurveTo(-24, 52, 26, -8, 64, 34); pen.bezierCurveTo(102, -8, 152, 52, 64, 112); pen.fill()
+  })
+  hearts.visible = false
+  for (let i = 0; i < 5; i++) hearts.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: heart, transparent: true, depthWrite: false })))
+  scene.add(hearts)
+  /** Hearts that rise from between the two. */
+  const love = (thing) => {
+    hearts.visible = !!thing
+    if (thing) hearts.children.forEach((one, i) => {
+      const t = (thing.kissed - 0.25 - i * 0.12) / 0.9, size = 0.3 * smooth(0, 0.25, t) * (1 - i % 3 * 0.18)
+      one.visible = t > 0 && t < 1
+      one.scale.setScalar(size)
+      one.material.opacity = 1 - smooth(0.6, 1, t)
+      one.position.copy(route.at(0, run.x + kissSide(thing) * 0.31 + Math.sin(i * 2.4 + t * 4) * 0.22, 1.75 + t * 0.95))
+    })
   }
   /** Runs along and goes around what's in the way, or jumps over a barrier and slides under the banner if there's no room. After a fall the others run on. */
   const jog = (one, thing, on) => {
@@ -367,8 +389,20 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
     one.out = out
     leg.rotation.x = swing * 0.95; legLeft.rotation.x = -swing * 0.95
     arm.rotation.set(-swing * 0.9, 0, 0); armLeft.rotation.set(swing * 0.9, 0, 0)
-    // An easter egg: some runners watch one member of the praesidium go by.
-    const { head, likes } = one.runner.userData, far = ahead(run, thing) + on, beside = (thing.lane - run.lane) * LANE
+    // An easter egg: some runners watch one member of the praesidium go by, and get a kiss when they meet.
+    const { head, likes } = one.runner.userData
+    thing.fan = !!likes && parts.name === likes
+    if (thing.kissed !== undefined) {
+      // Next to the figure for a moment, and then left behind.
+      const side = kissSide(thing), close = smooth(0, 0.22, thing.kissed), x = thing.lane * LANE + (run.x + side * 0.62 - thing.lane * LANE) * close
+      one.position.copy(route.at(-Math.max(0, thing.kissed - 0.95) * 7, x, 0))
+      one.rotation.z = side * 0.1 * kissing(thing)
+      head.rotation.y += (side * 0.3 - head.rotation.y) * 0.3
+      one.place.rotation.set(0, Math.PI, 0)
+      one.place.position.y = 3.6 * 0.4 + Math.abs(swing) * 0.07
+      return
+    }
+    const far = ahead(run, thing) + on, beside = (thing.lane - run.lane) * LANE
     if (head) {
       const look = parts.name === likes ? Math.sign(beside || 1) * Math.min(2.4, Math.PI - Math.atan2(Math.abs(beside), far)) * smooth(16, 12, far) : 0
       head.rotation.y += (look - head.rotation.y) * 0.16
@@ -437,7 +471,7 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
       if (kind !== 'talk') { object.rotation.z = -side * gone * 5; object.rotation.x += gone * 3 }
     }
     // Out of the way of the camera.
-    object.visible = away > -1.6 && !(thing.gone > 0.85)
+    object.visible = (thing.kissed < 1.17 || away > -1.6) && !(thing.gone > 0.85)
     return object
   }
 
@@ -609,6 +643,10 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
     hand.rotation.y = wave * Math.PI
     head.rotation.z = Math.sin(running ? stride : clock * 0.8) * 0.03
     head.rotation.y = mode === 'over' ? Math.sin(since * 7) * 0.3 * Math.max(0, 1 - since / 1.6) : 0
+    const kissed = running ? run.things.find((thing) => thing.kissed < 1.4) : null, peck = kissed ? kissing(kissed) * kissSide(kissed) : 0
+    head.rotation.y -= peck * 1.25
+    runner.position.x += peck * 0.1
+    love(kissed)
     const blink = Math.max(0, 1 - Math.abs((clock * 1000 % 3700) - 110) / 90)
     for (const eye of eyes) eye.scale.y = mode === 'fallen' ? 0.12 : 1 - blink * 0.88
     below.position.set(x + (still ? drag : 0), below.position.y, -lead)
@@ -623,7 +661,7 @@ window.play = ({ look = null, team = [], who: last = -1, best = 0, bestLaps = 0,
     keg.visible = run.keg && !still || flying > 0
     if (flying) { const spot = route.at(flying * 9, x + flying * 1.4, 0.28 + flying * 5 - flying * flying * 6); keg.position.copy(spot); keg.rotation.x -= time * 16; keg.rotation.z += time * 5 }
     else { keg.position.set(x, (sliding ? 0 : run.y) + 0.28, -rolled); keg.rotation.set(-(stride / 1.75 + rolled) / 0.28, 0, 0) }
-    runner.visible = !run.safe || mode !== 'run' || Math.sin(clock * 38) > -0.3
+    runner.visible = !run.safe || !!kissed || mode !== 'run' || Math.sin(clock * 38) > -0.3
     if (told && (told -= time) <= 0) { told = 0; news.classList.remove('on') }
     below.rotation.x = route.climb
     below.scale.setScalar(1 - Math.min(0.5, run.y * 0.35))

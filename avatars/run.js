@@ -13,6 +13,8 @@ export const KEG = 200
 /** Skye the dog clears the way for this many seconds, this many metres ahead. */
 export const SKY = 6
 const REACH = 6.5
+/** So many of the people who would run along are left out, so that they don't get in the way all the time. */
+const ABSENT = 0.5
 /** So many metres before and after the place where the next runner takes over are free. */
 const CLEAR = 16
 
@@ -83,7 +85,10 @@ function plan(run, until) {
     // Later on, the open lane needs a jump or a slide too.
     const way = random() < 0.25 + 0.4 * hard ? pick(['low', 'high']) : null
     if (way) row.push({ lane: open, kind: way })
-    for (const thing of row) run.things.push({ ...thing, z, pace: NEEDS[thing.kind] === 'dodge' ? run.pace : 0 })
+    for (const thing of row) {
+      const pace = NEEDS[thing.kind] === 'dodge' ? run.pace : 0
+      if (!pace || random() > ABSENT) run.things.push({ ...thing, z, pace })
+    }
     const gap = speedAt(z) * (1.5 - 0.45 * hard)
     if (run.coined && random() < 0.75) {
       // Jetons lead to the open lane, and over the books.
@@ -104,7 +109,7 @@ function plan(run, until) {
   }
 }
 
-/** Moves everything on by `time` seconds. Gives what happened: 'jeton', 'keg', 'sky', 'lost' (the keg), 'hit' or 'land'. */
+/** Moves everything on by `time` seconds. Gives what happened: 'jeton', 'keg', 'sky', 'lost' (the keg), 'kiss', 'hit' or 'land'. */
 export function step(run, time) {
   if (run.over) return []
   const events = []
@@ -139,16 +144,24 @@ export function step(run, time) {
     // At the end the way is free a bit further, so there's time to look out again.
     const reach = run.help < 0.1 ? Math.max(REACH, speedAt(run.z) * 1.2) : REACH
     for (const thing of run.things) {
+      if (thing.kissed !== undefined) thing.kissed += t
       if (thing.gone !== undefined) thing.gone += t
       else if (run.help && ahead(run, thing) < reach) thing.gone = 0
     }
     run.safe = Math.max(0, run.safe - t)
     for (const thing of run.things) {
       if (run.safe) break
-      if (thing.gone !== undefined) continue
+      if (thing.gone !== undefined || thing.kissed !== undefined) continue
       if (Math.abs(ahead(run, thing)) > DEEP[thing.kind] || Math.abs(thing.lane * LANE - run.x) > 0.72) continue
       const need = NEEDS[thing.kind]
       if (need === 'jump' ? run.y > 0.4 : need === 'slide' && run.slide > 0 && run.y < 0.2) continue
+      // An easter egg: a `fan` of whoever runs isn't in the way. `kissed` is how many seconds ago that was.
+      if (thing.fan) {
+        thing.kissed = 0
+        run.safe = 1.2
+        events.push('kiss')
+        break
+      }
       if (run.keg) {
         // Time to get out of the way.
         run.keg = false
@@ -162,7 +175,7 @@ export function step(run, time) {
       return events
     }
   }
-  run.things = run.things.filter((thing) => thing.z > run.z - 8)
+  run.things = run.things.filter((thing) => thing.z > run.z - 8 || thing.kissed < 1.5)
   if (run.sky?.z < run.z - 8) run.sky = null
   run.coins = run.coins.filter((coin) => coin.z > run.z - 8 && !coin.taken)
   return events

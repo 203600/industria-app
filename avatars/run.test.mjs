@@ -50,6 +50,18 @@ test('the road is free where the next runner takes over, and there are no jetons
   assert.ok(rows.size > 100)
 })
 
+test('a fan gets a kiss instead of ending the game, and others still end it', () => {
+  const meet = (thing) => {
+    const run = Object.assign(newRun(seeded(1), { pace: 0.5 }), { planned: 1e9, things: [{ lane: 0, kind: 'other', z: 20, pace: 0.5, ...thing }] }), events = []
+    for (let i = 0; i < 400 && !run.over; i++) events.push(...step(run, 1 / 60))
+    return { run, events }
+  }
+  const fan = meet({ fan: true })
+  assert.deepEqual(fan.events, ['kiss'])
+  assert.equal(fan.run.things.length, 0)
+  assert.deepEqual(meet({}).events, ['hit'])
+})
+
 test('laps count from where the next runner takes over', () => {
   const run = newRun(seeded(1), { relay: { at: 40, every: 500 } })
   assert.deepEqual([0, 39, 41, 91, 539, 541, 1291].map((z) => laps(Object.assign(run, { z }))), [0, 0, 0, 1, 9, 10, 25])
