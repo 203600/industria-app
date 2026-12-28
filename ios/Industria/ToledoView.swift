@@ -52,6 +52,10 @@ struct ToledoView: View {
                 }
                 return .handled
             }
+            if Archive.recording(url) != nil {
+                video = Video(url: url, name: Gallery.untitled)
+                return .handled
+            }
             guard url.scheme == "https" || url.scheme == "http" else { return .systemAction }
             page = WebPage(url: url)
             return .handled

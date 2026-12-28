@@ -134,10 +134,53 @@ struct ContentList: View {
 
     var body: some View {
         ScreenBody {
-            Loaded { try await model.toledo.contents(course, folder) } content: {
-                CardList(entries: $0, empty: t("This folder is empty.", "Deze map is leeg.", "Ce dossier est vide.")) { ContentCard(course: course, item: $0, folder: folder, page: $page) }
+            let recordings = folder?.kind == .recordings
+            if recordings {
+                Button(t("Open this list on Toledo", "Deze lijst op Toledo openen", "Ouvrir cette liste sur Toledo")) { page = WebPage(Gallery.link(course.id)) }
+            }
+            Loaded { recordings ? try await model.toledo.recordings(course) : try await model.toledo.contents(course, folder) } content: {
+                CardList(entries: $0, empty: recordings ? t("No recordings found here.", "Geen opnames gevonden.", "Aucun enregistrement trouvé.") : t("This folder is empty.", "Deze map is leeg.", "Ce dossier est vide.")) { item in
+                    if let url = item.url.flatMap({ URL(string: $0) }), let recording = Archive.recording(url) {
+                        RecordingCard(item: item, video: Video(url: url, name: item.title), recording: recording)
+                    } else {
+                        ContentCard(course: course, item: item, folder: folder, page: $page)
+                    }
+                }
             }
         }
+    }
+}
+
+private struct RecordingCard: View {
+    let item: ContentItem
+    let video: Video
+    let recording: String
+    @State private var playing: Video?
+
+    var body: some View {
+        Button { playing = video } label: {
+            HStack(spacing: 14) {
+                Color.accentColor.aspectRatio(16 / 9, contentMode: .fit).frame(width: 136)
+                    .overlay { AsyncImage(url: Gallery.picture(recording)) { $0.resizable().scaledToFill() } placeholder: { Color.clear } }
+                    .overlay { Image(systemName: "play.fill").foregroundStyle(.white).padding(10).background(.black.opacity(0.55), in: Circle()) }
+                    .overlay(alignment: .bottomTrailing) {
+                        if let length = item.length {
+                            Text(length).font(.caption2.weight(.medium)).foregroundStyle(.white).padding(.horizontal, 5).padding(.vertical, 1)
+                                .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 4)).padding(6)
+                        }
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(item.title).font(.headline).lineLimit(3)
+                    if !item.html.isEmpty { TeacherContent(html: item.html).font(.subheadline).foregroundStyle(.secondary) }
+                }
+                .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).cardStyle()
+        .accessibilityLabel([item.title, item.length].compactMap { $0 }.joined(separator: ", "))
+        .fullScreenCover(item: $playing) { VideoView(video: $0) }
     }
 }
 
@@ -173,7 +216,7 @@ private struct ContentCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if item.title != Self.pageBody {
-                if item.kind == .folder {
+                if item.kind == .folder || item.kind == .recordings {
                     NavigationLink(value: ToledoRoute.folder(course, item)) { title }.buttonStyle(.plain)
                 } else {
                     Button(action: tap) { title }.buttonStyle(.plain)
@@ -207,7 +250,7 @@ private struct ContentCard: View {
         if expands {
             withAnimation { open.toggle() }
         } else if item.kind == .link, let url = item.url.flatMap({ URL(string: $0) }) {
-            if Archive.recording(url) != nil { video = Video(url: url, name: item.title) } else { openURL(url) }
+            openURL(url)
         } else {
             // Tests, assignments and discussions need Toledo itself.
             page = WebPage(Toledo.courseURL(course.id))
@@ -240,6 +283,7 @@ private extension ContentKind {
         case .file: return "paperclip"
         case .link: return "link"
         case .task: return "checklist"
+        case .recordings: return "play.rectangle.on.rectangle.fill"
         case .other: return "puzzlepiece.fill"
         }
     }

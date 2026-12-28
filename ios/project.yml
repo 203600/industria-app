@@ -11,8 +11,8 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.55.2"
-    CURRENT_PROJECT_VERSION: "74"
+    MARKETING_VERSION: "0.56.0"
+    CURRENT_PROJECT_VERSION: "75"
 targets:
   Industria:
     type: application
@@ -22,6 +22,8 @@ targets:
       - Widgets/WidgetInfo.swift
       # The Android app has the same songbook.
       - path: ../app/src/main/assets/songs.json
+        buildPhase: resources
+      - path: ../app/src/main/assets/gallery.js
         buildPhase: resources
       # The 3D figures and the page that shows them, also the same.
       - path: ../app/src/main/assets/figures

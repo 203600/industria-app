@@ -474,6 +474,24 @@ final class ScreensTests: XCTestCase {
         shot("toledo-archive-course")
     }
 
+    func testToledoRecordings() {
+        app.terminate()
+        app.launchArguments = ["-demo", "-toledo"]
+        app.launch()
+        app.buttons["tab toledo"].tap()
+        XCTAssertTrue(app.buttons["Example course A"].firstMatch.waitForExistence(timeout: 20))
+        for _ in 0..<4 where !app.buttons["Example course A"].firstMatch.isHittable { app.swipeUp() }
+        app.buttons["Example course A"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Lesson recordings"].waitForExistence(timeout: 10))
+        app.buttons["Lesson recordings"].tap()
+        XCTAssertTrue(app.buttons["Lesson 1: forces, 1:25:30"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Open this list on Toledo"].exists)
+        sleep(1) // The page slides in.
+        shot("toledo-recordings")
+        app.buttons["Exercises"].tap()
+        XCTAssertTrue(app.buttons["Turn the screen"].waitForExistence(timeout: 10))
+    }
+
     func testVideo() {
         app.terminate()
         app.launchArguments = ["-demo", "-toledo-down", "-toledo-archive"]

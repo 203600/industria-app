@@ -87,9 +87,14 @@ private struct BlockCutter {
     }
 
     private func files(in element: Element) -> [(link: Element, name: String, url: URL, video: Bool)] {
-        let links = (try? element.select("a, [data-bbtype=embedded-app]").array()) ?? []
+        let links = (try? element.select("a, iframe, [data-bbtype=embedded-app]").array()) ?? []
         return links.compactMap { link in
-            // A video such as a knowledge clip only plays on the page itself, because Toledo has to start its player.
+            // Recordings that play in the app.
+            if let player = ["src", "href", "data-bbfile"].lazy.compactMap({ (try? link.attr($0)).flatMap(Gallery.player) }).first, let url = URL(string: player) {
+                let names = [link.fileInfo("displayName", "linkName", "title") ?? "", words(link).trimmingCharacters(in: .whitespaces), (try? link.attr("title")) ?? ""]
+                return (link, names.first { !$0.isEmpty } ?? Gallery.untitled, url, true)
+            }
+            // Another video such as a knowledge clip only plays on the page itself, because Toledo has to start its player.
             if let page, (try? link.attr("data-bbtype")) == "embedded-app" {
                 let name = link.fileInfo("displayName", "linkName", "title") ?? words(link)
                 let label = t("Watch the video", "Video bekijken", "Regarder la vidéo")
@@ -124,6 +129,7 @@ struct TeacherContent: View {
     var page: String?
     @Environment(\.openURL) private var openURL
     @State private var showsNotice = false
+    @State private var recording: Video?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -137,11 +143,13 @@ struct TeacherContent: View {
                         if !showsNotice { Button(t("Read more", "Meer lezen", "Lire plus")) { showsNotice = true } }
                     }
                     .font(.footnote)
-                case .file(let name, let url, let video): FileRow(name: name, video: video) { openURL(url) }
+                case .file(let name, let url, let video):
+                    FileRow(name: name, video: video) { if Archive.recording(url) != nil { recording = Video(url: url, name: name) } else { openURL(url) } }
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .fullScreenCover(item: $recording) { VideoView(video: $0) }
     }
 }
 

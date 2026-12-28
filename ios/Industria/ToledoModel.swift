@@ -367,10 +367,19 @@ final class ToledoModel {
             return [ContentItem(id: "1", title: "Slides", html: "", kind: .folder, url: nil),
                     ContentItem(id: "2", title: "Practical information", html: "<p>Bring your <b>lab coat</b>. <a href='https://example.org'>Safety rules</a></p>", kind: .document, url: nil),
                     ContentItem(id: "3", title: "Quiz 1", html: "", kind: .task, url: nil),
+                    ContentItem(id: "6", title: "Lesson recordings", html: "", kind: .recordings, url: nil),
                     ContentItem(id: "5", title: "Example lecture", html: "", kind: .link, url: Archive.playerPage + "1_example")]
         }
         if Archive.has(course.id) { return try await archiveSite.contents(course.id, folder: folder?.id) }
         return try await read { try await $0.contents(course.id, folder: folder?.id) }
+    }
+
+    func recordings(_ course: Course) async throws -> [ContentItem] {
+        guard !demo else {
+            let found = #"{"items":[{"id":"1_example0","title":"Lesson 1: forces","length":"01:25:30"},{"id":"1_example1","title":"Lesson 2: moments and the balance of forces in a plane","length":"58:12"},{"id":"1_example2","title":"Exercises","length":""}],"more":false}"#
+            return Gallery.answer(Data(found.utf8))?.recordings ?? []
+        }
+        return try await GalleryReader(kept: kept).recordings(course.id)
     }
 
     func attachments(_ course: Course, _ item: ContentItem) async throws -> [Attachment] {
