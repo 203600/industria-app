@@ -526,7 +526,7 @@ final class ScreensTests: XCTestCase {
         shot("share-video-menu")
         app.otherElements["ActivityListView"].buttons.matching(NSPredicate(format: "label == 'Close'")).firstMatch.tap()
         XCTAssertTrue(app.staticTexts["The video is ready."].waitForExistence(timeout: 10))
-        app.buttons["Close"].allElementsBoundByIndex.last { $0.isHittable }?.tap()
+        app.buttons.matching(identifier: "Close").allElementsBoundByIndex.last { $0.isHittable }?.tap()
         XCTAssertTrue(app.staticTexts["The video is ready."].waitForNonExistence(timeout: 10))
         app.buttons["Turn the screen"].tap()
         sleep(3)
