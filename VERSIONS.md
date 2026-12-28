@@ -7,6 +7,7 @@ a newer version. You can dismiss that.
 
 | Version | Date | What's new | Android | iPhone |
 | --- | --- | --- | --- | --- |
+| 0.55.1 | 28 December 2026 | Praesidium Run: half as many other runners in the 24-hour run. | [Download](https://github.com/203600/industria-app/raw/d7aba5466b61/downloads/Industria-Android.apk) |  |
 | 0.55.0 | 28 December 2026 | A real media player for course videos and lesson recordings: it goes on where you stopped, remembers your speed, skips 10 seconds when you double tap, turns to full screen, and keeps playing in a small window over other apps. | [Download](https://github.com/203600/industria-app/raw/593716f7b87c/downloads/Industria-Android.apk) |  |
 | 0.54.3 | 27 December 2026 | Lesson recordings from Toledo's temporary archive play in the app. While Toledo is down, the archive is the first button, also before your first login. | [Download](https://github.com/203600/industria-app/raw/3fafa4b236b8/downloads/Industria-Android.apk) | [Download](https://github.com/203600/industria-app/raw/e33796c54e26/downloads/Industria-iPhone.ipa) |
 | 0.54.2 | 27 December 2026 | Courses without lesson recordings open from Toledo's temporary archive. | [Download](https://github.com/203600/industria-app/raw/67ecdf2457e2/downloads/Industria-Android.apk) | [Download](https://github.com/203600/industria-app/raw/6b608d5d65e8/downloads/Industria-iPhone.ipa) |
