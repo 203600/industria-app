@@ -475,6 +475,9 @@ final class ScreensTests: XCTestCase {
     }
 
     func testToledoRecordings() {
+        app.terminate()
+        app.launchArguments = ["-demo", "-toledo"]
+        app.launch()
         app.buttons["tab toledo"].tap()
         XCTAssertTrue(app.buttons["Example course A"].waitForExistence(timeout: 20))
         for _ in 0..<4 where !app.buttons["Example course A"].isHittable { app.swipeUp() }
