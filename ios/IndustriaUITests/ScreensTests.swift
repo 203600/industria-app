@@ -490,10 +490,18 @@ final class ScreensTests: XCTestCase {
         // It takes a moment to load.
         sleep(15)
         XCTAssertFalse(app.buttons["Try again"].exists)
+        shot("video")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        sleep(1)
+        shot("video-controls")
         app.buttons["Turn the screen"].tap()
         sleep(3)
         XCTAssertGreaterThan(app.frame.width, app.frame.height)
-        shot("video")
+        // The picture of the app itself is cut off while the iPhone isn't turned.
+        let turned = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        turned.name = "video-turned"
+        turned.lifetime = .keepAlways
+        add(turned)
         app.buttons["Close"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Example lecture"].waitForExistence(timeout: 10))
         sleep(2)
