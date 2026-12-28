@@ -3,6 +3,7 @@ import UserNotifications
 
 @main
 struct IndustriaApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var model = AppModel(demo: ProcessInfo.processInfo.arguments.contains("-demo"))
 
     init() { UNUserNotificationCenter.current().delegate = NotificationTaps.shared }

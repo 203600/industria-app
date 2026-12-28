@@ -474,6 +474,32 @@ final class ScreensTests: XCTestCase {
         shot("toledo-archive-course")
     }
 
+    func testVideo() {
+        app.terminate()
+        app.launchArguments = ["-demo", "-toledo-down", "-toledo-archive"]
+        app.launch()
+        app.buttons["tab toledo"].tap()
+        XCTAssertTrue(app.staticTexts["Toledo archive"].waitForExistence(timeout: 20))
+        for _ in 0..<4 where !app.buttons["Example course A"].isHittable { app.swipeUp() }
+        app.buttons["Example course A"].tap()
+        XCTAssertTrue(app.buttons["Example lecture"].waitForExistence(timeout: 10))
+        for _ in 0..<4 where !app.buttons["Example lecture"].isHittable { app.swipeUp() }
+        app.buttons["Example lecture"].tap()
+        XCTAssertTrue(app.buttons["Turn the screen"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Open it in the browser"].exists)
+        // It takes a moment to load.
+        sleep(15)
+        XCTAssertFalse(app.buttons["Try again"].exists)
+        app.buttons["Turn the screen"].tap()
+        sleep(3)
+        XCTAssertGreaterThan(app.frame.width, app.frame.height)
+        shot("video")
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Example lecture"].waitForExistence(timeout: 10))
+        sleep(2)
+        XCTAssertLessThan(app.frame.width, app.frame.height)
+    }
+
     /// What the student opened before is still there without internet.
     func testToledoKept() {
         app.terminate()

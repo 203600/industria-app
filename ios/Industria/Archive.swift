@@ -16,7 +16,7 @@ struct Archive {
     static let login = site + "/"
     /// Gives 200 when the page in the app shows the student's courses.
     static let signedInScript = "(function(){return document.querySelector('.portal-course-list')?200:0})()"
-    private static let playerPage = "https://cdnapisec.kaltura.com/p/2375821/embedPlaykitJs/uiconf_id/50977782?iframeembed=true&entry_id="
+    static let playerPage = "https://cdnapisec.kaltura.com/p/2375821/embedPlaykitJs/uiconf_id/50977782?iframeembed=true&entry_id="
     private static let prefix = "archive "
     private static let recordingsId = "recordings"
 
@@ -151,6 +151,19 @@ struct Archive {
         let href = try link.attr("href"), entry = try link.attr("data-kaltura-entry-id")
         let id = entry.isEmpty ? href.components(separatedBy: "/media/t/").dropFirst().first ?? "" : entry
         return id.range(of: #"^\w+$"#, options: .regularExpression) == nil ? href : playerPage + id
+    }
+
+    /// The id of the lesson recording that `url` shows.
+    static func recording(_ url: URL) -> String? {
+        let link = url.absoluteString
+        return link.hasPrefix(playerPage) ? String(link.dropFirst(playerPage.count)) : nil
+    }
+
+    /// Where a recording plays from. The first adapts to the connection and can have subtitles, the others are one file.
+    static func streams(_ recording: String) -> [URL] {
+        ["applehttp/protocol/https/a.m3u8", "url/protocol/https/flavorParamIds/487081/a.mp4", "url/protocol/https/a.mp4"].compactMap {
+            URL(string: "https://cdnapisec.kaltura.com/p/2375821/sp/237582100/playManifest/entryId/\(recording)/format/\($0)")
+        }
     }
 
     private static func recordings(_ page: Document) throws -> [ContentItem] {

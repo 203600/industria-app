@@ -207,7 +207,7 @@ private struct ContentCard: View {
         if expands {
             withAnimation { open.toggle() }
         } else if item.kind == .link, let url = item.url.flatMap({ URL(string: $0) }) {
-            openURL(url)
+            if Archive.recording(url) != nil { video = Video(url: url, name: item.title) } else { openURL(url) }
         } else {
             // Tests, assignments and discussions need Toledo itself.
             page = WebPage(Toledo.courseURL(course.id))
