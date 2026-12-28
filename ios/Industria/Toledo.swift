@@ -50,7 +50,8 @@ struct Portal {
     var unreadMail: Int?
 }
 
-enum ContentKind { case folder, document, file, link, task, other }
+/// `recordings` is the list of lesson recordings, see `Gallery`.
+enum ContentKind { case folder, document, file, link, task, recordings, other }
 
 struct ContentItem: Identifiable, Hashable {
     let id: String
@@ -59,6 +60,8 @@ struct ContentItem: Identifiable, Hashable {
     let kind: ContentKind
     let url: String?
     var modified: Date?
+    /// How long a recording takes, such as "1:25:30".
+    var length: String?
 }
 
 struct Attachment: Identifiable, Hashable {
@@ -146,15 +149,22 @@ struct Toledo {
         return try await pages("\(api)/v1/courses/\(courseId)/\(path)?limit=100").compactMap { item in
             guard item.isAvailable, let id = item.text("id") else { return nil }
             let handler = item["contentHandler"] as? JSON
-            let body = item.html("body")
+            let body = item.html("body"), title = item.text("title") ?? t("Untitled", "Zonder titel", "Sans titre")
+            // One recording, as a link of its own.
+            let settings = handler.flatMap { try? JSONSerialization.data(withJSONObject: $0) }.map { String(decoding: $0, as: UTF8.self) }
+            let recording = settings.flatMap(Gallery.player)
+            let kind = recording != nil ? .link : Self.kind((handler?.text("id") ?? "").lowercased(), title, item["hasChildren"] as? Bool ?? false)
+            // Teachers mostly leave the name "Kaltura Media Gallery".
+            let named = kind == .recordings && title.lowercased().contains("kaltura")
             return ContentItem(
-                id: id, title: item.text("title") ?? t("Untitled", "Zonder titel", "Sans titre"), html: body.isEmpty ? item.html("description") : body,
-                kind: Self.kind(handler?.text("id") ?? "", item["hasChildren"] as? Bool ?? false), url: handler?.text("url"), modified: item.time("modified"))
+                id: id, title: named ? t("Lesson recordings", "Lesopnames", "Enregistrements des cours") : title, html: body.isEmpty ? item.html("description") : body,
+                kind: kind, url: recording ?? handler?.text("url"), modified: item.time("modified"))
         }
     }
 
-    private static func kind(_ handler: String, _ hasChildren: Bool) -> ContentKind {
+    private static func kind(_ handler: String, _ title: String, _ hasChildren: Bool) -> ContentKind {
         func has(_ names: String...) -> Bool { names.contains { handler.contains($0) } }
+        if has("blti") && (has("kalturamediagallery") || title.lowercased().contains("media gallery")) { return .recordings }
         // Ultra stores a page as a folder with one hidden "ultraDocumentBody" child.
         if has("folder", "lesson") || hasChildren { return .folder }
         if has("externallink") { return .link }

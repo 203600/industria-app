@@ -1,3 +1,4 @@
+import WebKit
 import XCTest
 @testable import Industria
 
@@ -34,6 +35,46 @@ final class ToledoTests: XCTestCase {
         Stub.answers["\(api)/v1/courses/_1_1/contents?limit=100"] = .json("{\"results\":[\(items.joined(separator: ","))]}")
         let kinds = try await toledo().contents("_1_1").map(\.kind)
         XCTAssertEqual(kinds, [.folder, .file, .link, .task, .document, .other])
+    }
+
+    func testFindsLessonRecordings() async throws {
+        Stub.answers["\(api)/v1/courses/_1_1/contents?limit=100"] = .json("""
+        {"results":[
+        {"id":"_1_1","title":"Kaltura Media Gallery","contentHandler":{"id":"resource/x-bb-bltiplacement-KalturaMediaGalleryCourseContent"}},
+        {"id":"_2_1","title":"Media Gallery","contentHandler":{"id":"resource/x-bb-blti-link","url":"https://example.org/hosted/index/course-gallery"}},
+        {"id":"_3_1","title":"Example lesson","contentHandler":{"id":"resource/x-bb-blti-link","url":"https://kaltura-kaf.edu.kuleuven.cloud/browseandembed/index/media/entryid/1_example0/showDescription/false"}},
+        {"id":"_4_1","title":"Media Gallery rules","contentHandler":{"id":"resource/x-bb-document"}}]}
+        """)
+        let items = try await toledo().contents("_1_1")
+        XCTAssertEqual(items.map(\.kind), [.recordings, .recordings, .link, .document])
+        XCTAssertEqual(items.map(\.title), ["Lesson recordings", "Media Gallery", "Example lesson", "Media Gallery rules"])
+        XCTAssertEqual(items[2].url, Archive.playerPage + "1_example0")
+
+        let found = #"{"items":[{"id":"1_example0","title":"Lesson 1","length":"01:25:30"},{"id":"0_example1","title":"","length":""}],"more":true}"#
+        let recordings = try XCTUnwrap(Gallery.answer(Data(found.utf8))).recordings
+        XCTAssertEqual(recordings.map(\.title), ["Lesson 1", "Lesson recording"])
+        XCTAssertEqual(recordings.map(\.length), ["1:25:30", nil])
+        XCTAssertEqual(recordings.last?.url, Archive.playerPage + "0_example1")
+        XCTAssertNil(Gallery.answer(Data("null".utf8)))
+    }
+
+    /// The script that both apps use, on a made-up page.
+    @MainActor
+    func testReadsTheGalleryPage() async throws {
+        func row(_ id: String, _ title: String, _ length: String) -> String {
+            "<li class='galleryItem'><a href='/media/t/\(id)/123'><img alt=''><span>\(length)</span></a><div class='thumb_name_content_link'><a href='/media/t/\(id)/123'> \(title) </a></div></li>"
+        }
+        let view = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        let html = "<ul>\(row("1_example0", "Lesson 1", "01:25:30"))\(row("1_example1", "Lesson 2", "58:12"))\(row("1_example0", "Lesson 1", "01:25:30"))</ul><p id='end'></p>"
+        view.loadHTMLString(html, baseURL: nil)
+        let script = try String(contentsOf: XCTUnwrap(Bundle.main.url(forResource: "gallery", withExtension: "js")), encoding: .utf8)
+        var recordings: [ContentItem] = []
+        for _ in 0..<20 where recordings.isEmpty {
+            try await Task.sleep(for: .seconds(1))
+            if let text = try? await view.evaluateJavaScript(script) as? String { recordings = Gallery.answer(Data(text.utf8))?.recordings ?? [] }
+        }
+        XCTAssertEqual(recordings.map(\.title), ["Lesson 1", "Lesson 2"])
+        XCTAssertEqual(recordings.map(\.length), ["1:25:30", "58:12"])
     }
 
     func testMatchesGradesToTheirColumns() async throws {
@@ -155,6 +196,7 @@ final class ToledoTests: XCTestCase {
             <div><a href="/bbcswebdav/a" data-bbfile='{"linkName":"slides.pdf"}'></a><br><a href="#" data-bbfile='{"resourceUrl":"/bbcswebdav/b"}'>notes.zip</a></div>
             <p>Read <a href="https://example.org/">this</a> first.</p>
             <p><a href="#" data-bbtype="embedded-app" data-bbfile='{"displayName":"Example clip"}'></a></p>
+            <p><iframe title="Example lesson" src="https://kaltura-kaf.edu.kuleuven.cloud/browseandembed/index/media/entryid/1_example0/showDescription/false"></iframe></p>
             """#
         let blocks = teacherBlocks(html, page: page).map { block in
             switch block {
@@ -167,7 +209,7 @@ final class ToledoTests: XCTestCase {
         XCTAssertEqual(blocks, [
             "heading Week 1", "notice This material is for personal use only.",
             "file slides.pdf \(Toledo.site)/bbcswebdav/a", "file notes.zip \(Toledo.site)/bbcswebdav/b",
-            "text Read this first.", "video Watch the video: Example clip \(page)",
+            "text Read this first.", "video Watch the video: Example clip \(page)", "video Example lesson \(Archive.playerPage)1_example0",
         ])
     }
 
