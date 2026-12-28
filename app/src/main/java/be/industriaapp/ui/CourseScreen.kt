@@ -9,9 +9,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Article
@@ -20,6 +24,8 @@ import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -46,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import be.industriaapp.data.Announcement
@@ -54,17 +61,20 @@ import be.industriaapp.data.Attachment
 import be.industriaapp.data.ContentItem
 import be.industriaapp.data.ContentKind
 import be.industriaapp.data.Course
+import be.industriaapp.data.Gallery
 import be.industriaapp.data.Grade
 import be.industriaapp.data.NotSignedIn
 import be.industriaapp.data.SiteBusy
 import be.industriaapp.data.Toledo
 import be.industriaapp.t
+import coil.compose.AsyncImage
 import kotlinx.coroutines.CancellationException
 
 /** Where a course screen gets its data. Tests replace it with fixed answers. */
 interface CourseSource {
     suspend fun contents(courseId: String, folder: String?): List<ContentItem>
     suspend fun attachments(courseId: String, contentId: String): List<Attachment>
+    suspend fun recordings(courseId: String): List<ContentItem>
     suspend fun announcements(course: Course): List<Announcement>
     suspend fun grades(courseId: String): List<Grade>
 }
@@ -152,9 +162,21 @@ fun CourseScreen(course: Course, source: CourseSource, actions: UiActions, keptA
             Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
         )
         when (tab) {
-            0 -> Loaded(course.id, path, load = { source.contents(course.id, path.lastOrNull()?.first()) }) { items ->
-                CourseList(items, t("This folder is empty.", "Deze map is leeg.", "Ce dossier est vide.")) { item ->
-                    ContentCard(course, item, path.lastOrNull()?.first(), source, actions) { path = path + listOf(listOf(item.id, item.title)) }
+            0 -> {
+                val folder = path.lastOrNull()?.first()
+                val recordings = folder == RECORDINGS
+                if (recordings) TextButton({ actions.open(Gallery.url(course.id)) }, Modifier.padding(horizontal = 8.dp)) {
+                    Text(t("Open this list on Toledo", "Deze lijst op Toledo openen", "Ouvrir cette liste sur Toledo"))
+                }
+                Loaded(course.id, path, load = { if (recordings) source.recordings(course.id) else source.contents(course.id, folder) }) { items ->
+                    val empty = if (recordings) t("No recordings found here.", "Geen opnames gevonden.", "Aucun enregistrement trouvé.") else t("This folder is empty.", "Deze map is leeg.", "Ce dossier est vide.")
+                    CourseList(items, empty) { item ->
+                        val recording = item.url?.let(Archive::recording)
+                        if (recording != null) RecordingCard(item, recording) { actions.play(item.url, item.title) }
+                        else ContentCard(course, item, folder, source, actions) {
+                            path = path + listOf(listOf(if (item.kind == ContentKind.RECORDINGS) RECORDINGS else item.id, item.title))
+                        }
+                    }
                 }
             }
             1 -> Loaded(course.id, load = { source.announcements(course) }) { news ->
@@ -178,6 +200,31 @@ private fun <T> CourseList(entries: List<T>, empty: String, row: @Composable (T)
     }
 }
 
+/** Stands for the lesson recordings in the path, where folders have an id from Blackboard. */
+private const val RECORDINGS = "recordings of the course"
+
+@Composable
+private fun RecordingCard(item: ContentItem, recording: String, onPlay: () -> Unit) {
+    Card(onPlay, colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
+        Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            Box(Modifier.width(136.dp).aspectRatio(16f / 9).clip(MaterialTheme.shapes.medium).background(NavyBright), Alignment.Center) {
+                AsyncImage(Gallery.picture(recording), contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                Icon(Icons.Rounded.PlayArrow, null, Modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)).padding(6.dp).size(24.dp), tint = Color.White)
+                item.length?.let {
+                    Text(
+                        it, Modifier.align(Alignment.BottomEnd).padding(6.dp).clip(MaterialTheme.shapes.extraSmall).background(Color.Black.copy(alpha = 0.7f)).padding(horizontal = 5.dp, vertical = 1.dp),
+                        color = Color.White, style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+            }
+            Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+                Text(item.title, style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                if (item.html.isNotBlank()) HtmlText(item.html, {})
+            }
+        }
+    }
+}
+
 /** The child that holds the text of an Ultra page. */
 private const val PAGE_BODY = "ultraDocumentBody"
 
@@ -191,11 +238,8 @@ private fun ContentCard(course: Course, item: ContentItem, folder: String?, sour
     var open by rememberSaveable(item.id) { mutableStateOf(isBody) }
     val onClick = {
         when (item.kind) {
-            ContentKind.FOLDER -> onFolder()
-            ContentKind.LINK -> when (val url = item.url) {
-                null -> actions.open(Toledo.courseUrl(course.id))
-                else -> if (Archive.recording(url) != null) actions.play(url, item.title) else actions.openLink(url)
-            }
+            ContentKind.FOLDER, ContentKind.RECORDINGS -> onFolder()
+            ContentKind.LINK -> item.url?.let(actions.openLink) ?: actions.open(Toledo.courseUrl(course.id))
             ContentKind.DOCUMENT, ContentKind.FILE -> open = !open
             // Tests, assignments and discussions need Toledo itself.
             ContentKind.TASK, ContentKind.OTHER -> actions.open(Toledo.courseUrl(course.id))
@@ -209,7 +253,7 @@ private fun ContentCard(course: Course, item: ContentItem, folder: String?, sour
                     Text(item.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 }
             }
-            if (hasBody && (open || !expands)) TeacherContent(item.html, actions.openLink, page)
+            if (hasBody && (open || !expands)) TeacherContent(item.html, actions.openLink, page, actions.play)
             if (open && expands) {
                 Loaded(item.id, load = { source.attachments(course.id, item.id) }) { files ->
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -233,6 +277,7 @@ private val ContentKind.icon
         ContentKind.FILE -> Icons.Rounded.AttachFile
         ContentKind.LINK -> Icons.Rounded.Link
         ContentKind.TASK -> Icons.AutoMirrored.Rounded.Assignment
+        ContentKind.RECORDINGS -> Icons.Rounded.VideoLibrary
         ContentKind.OTHER -> Icons.Rounded.Extension
     }
 
@@ -243,6 +288,7 @@ private val ContentKind.label
         ContentKind.FILE -> t("File", "Bestand", "Fichier")
         ContentKind.LINK -> "Link"
         ContentKind.TASK -> t("Task", "Taak", "Tâche")
+        ContentKind.RECORDINGS -> t("Lesson recordings", "Lesopnames", "Enregistrements des cours")
         ContentKind.OTHER -> t("Other", "Andere", "Autre")
     }
 

@@ -200,11 +200,15 @@ class ScreensTest {
             ContentItem("_1", "Slides", "", ContentKind.FOLDER, null),
             ContentItem("_2", "Practical information", "<p>Bring your <b>lab coat</b>. <a href='https://example.org'>Safety rules</a></p>", ContentKind.DOCUMENT, null),
             ContentItem("_3", "Quiz 1", "", ContentKind.TASK, null),
+            ContentItem("_5", "Lesson recordings", "", ContentKind.RECORDINGS, null),
         ) else listOf(ContentItem("_4", "Week 1", "", ContentKind.FILE, null))
 
         override suspend fun attachments(courseId: String, contentId: String) =
             if (contentId == "_4") listOf(Attachment("_9", "week1.pdf", "application/pdf")) else emptyList()
 
+        override suspend fun recordings(courseId: String) = listOf("Lesson 1: forces" to "1:25:30", "Lesson 2: moments and the balance of forces in a plane" to "58:12", "Exercises" to null).mapIndexed { i, (title, length) ->
+            be.industriaapp.data.Archive.player("1_example$i").let { ContentItem(it, title, "", ContentKind.LINK, it, length = length) }
+        }
         override suspend fun announcements(course: Course) = news
         override suspend fun grades(courseId: String) = listOf(Grade("1", "Lab report", "14.5 / 20", null), Grade("2", "Exam", null, null))
     }
@@ -262,6 +266,18 @@ class ScreensTest {
         shot("toledo-archive-course")
         compose.onNodeWithText("Save all files of this course").performClick()
         assertEquals(listOf("save Example course A"), opened)
+    }
+
+    @Test fun toledoRecordings() {
+        show(connectedState, Tab.TOLEDO, signedIn)
+        compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(hasText("Example course A") and hasClickAction())
+        compose.onNode(hasText("Example course A") and hasClickAction()).performClick()
+        compose.onNodeWithText("Lesson recordings").performClick()
+        compose.onNodeWithText("1:25:30", useUnmergedTree = true).assertExists()
+        shot("toledo-recordings")
+        compose.onNodeWithText("Lesson 1: forces").performClick()
+        compose.onNodeWithText("Open this list on Toledo").performClick()
+        assertEquals(listOf("play Lesson 1: forces", be.industriaapp.data.Gallery.url("_1_1")), opened)
     }
 
     /** What the student opened before is still there without internet. */
@@ -324,7 +340,8 @@ class ScreensTest {
             <h4>Week 1</h4><div><p><em>This material is for personal use only.</em></p></div><p> </p>
             <div><a href="/bbcswebdav/a" data-bbfile='{"linkName":"slides.pdf"}'></a><br><a href="#" data-bbfile='{"resourceUrl":"/bbcswebdav/b"}'>notes.zip</a></div>
             <p>Read <a href="https://example.org/">this</a> first.</p>
-            <p><a href="#" data-bbtype="embedded-app" data-bbfile='{"displayName":"Example clip"}'></a></p>"""
+            <p><a href="#" data-bbtype="embedded-app" data-bbfile='{"displayName":"Example clip"}'></a></p>
+            <p><iframe title="Example lesson" src="https://kaltura-kaf.edu.kuleuven.cloud/browseandembed/index/media/entryid/1_example0/showDescription/false"></iframe></p>"""
         assertEquals(
             listOf(
                 TeacherBlock.Words("Week 1", WordsKind.HEADING),
@@ -333,6 +350,7 @@ class ScreensTest {
                 TeacherBlock.File("notes.zip", Toledo.SITE + "/bbcswebdav/b", false),
                 TeacherBlock.Words("Read <a href=\"https://example.org/\">this</a> first.", WordsKind.TEXT),
                 TeacherBlock.File("Watch the video: Example clip", page, true),
+                TeacherBlock.File("Example lesson", be.industriaapp.data.Archive.player("1_example0"), true),
             ),
             teacherBlocks(html, page),
         )

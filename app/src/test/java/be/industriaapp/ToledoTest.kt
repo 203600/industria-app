@@ -129,6 +129,28 @@ class ToledoTest {
         assertEquals("https://example.org", items[2].url)
     }
 
+    @Test fun `finds lesson recordings`() = runBlocking {
+        answer(
+            "$api/v1/courses/_1_1/contents?limit=100",
+            """{"results":[
+              {"id":"_1_1","title":"Kaltura Media Gallery","contentHandler":{"id":"resource/x-bb-bltiplacement-KalturaMediaGalleryCourseContent"}},
+              {"id":"_2_1","title":"Media Gallery","contentHandler":{"id":"resource/x-bb-blti-link","url":"https://example.org/hosted/index/course-gallery"}},
+              {"id":"_3_1","title":"Example lesson","contentHandler":{"id":"resource/x-bb-blti-link","url":"https://kaltura-kaf.edu.kuleuven.cloud/browseandembed/index/media/entryid/1_example0/showDescription/false"}},
+              {"id":"_4_1","title":"Media Gallery rules","contentHandler":{"id":"resource/x-bb-document"}}]}""",
+        )
+        val items = toledo.contents("_1_1")
+        assertEquals(listOf(ContentKind.RECORDINGS, ContentKind.RECORDINGS, ContentKind.LINK, ContentKind.DOCUMENT), items.map { it.kind })
+        assertEquals(listOf("Lesson recordings", "Media Gallery", "Example lesson", "Media Gallery rules"), items.map { it.title })
+        assertEquals("1_example0", be.industriaapp.data.Archive.recording(items[2].url!!))
+
+        val found = """{"items":[{"id":"1_example0","title":"Lesson 1","length":"01:25:30"},{"id":"0_example1","title":"","length":""}],"more":true}"""
+        val recordings = be.industriaapp.data.Gallery.recordings(found)!!
+        assertEquals(listOf("Lesson 1" to "1:25:30", "Lesson recording" to null), recordings.map { it.title to it.length })
+        assertEquals(listOf("1_example0", "0_example1"), recordings.map { be.industriaapp.data.Archive.recording(it.url!!) })
+        assertEquals(true, be.industriaapp.data.Gallery.hasMore(found))
+        assertEquals(null, be.industriaapp.data.Gallery.recordings("null"))
+    }
+
     @Test fun `matches grades to their columns`() = runBlocking {
         answer(
             "$api/v2/courses/_1_1/gradebook/columns?limit=100",
