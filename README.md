@@ -353,6 +353,8 @@ This works on Android tablets, on Android phones that have a pen, and on iPads.
 
 **On an iPad**
 
+<img src="docs/iphone/ipad-text.png" alt="Typing on a page on an iPad" width="400">
+
 - **Pens:** the pens, colours, ruler, eraser and lasso are Apple's own, the same as in Apple's Notes app. Double-tap or squeeze your Apple
   Pencil to change tools, if yours can do that. No Pencil? The **...** menu of the tools has a switch to draw with your finger.
 - **Text and pictures:** tap the text icon at the top, and then the page to type. Drag text and pictures to move them.

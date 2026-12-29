@@ -14,11 +14,14 @@ final class PadTests: XCTestCase {
     override func tearDown() { XCUIDevice.shared.orientation = .portrait }
 
     private func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
     }
+
+    /// Apple's tools have one too.
+    private var undo: XCUIElement { app.navigationBars.buttons["Undo"] }
 
     private func openCourse() {
         app.buttons["tab toledo"].tap()
@@ -58,10 +61,10 @@ final class PadTests: XCTestCase {
         point(0.2, 0.32).press(forDuration: 0.05, thenDragTo: point(0.5, 0.2))
         sleep(1)
         shot("ipad-write")
-        XCTAssertTrue(app.buttons["Undo"].isEnabled)
-        app.buttons["Undo"].tap()
-        XCTAssertTrue(app.buttons["Redo"].isEnabled)
-        app.buttons["Redo"].tap()
+        XCTAssertTrue(undo.isEnabled)
+        undo.tap()
+        XCTAssertTrue(app.navigationBars.buttons["Redo"].isEnabled)
+        app.navigationBars.buttons["Redo"].tap()
 
         app.buttons["Pages"].tap()
         app.buttons["Squared"].tap()
@@ -102,7 +105,12 @@ final class PadTests: XCTestCase {
         XCTAssertTrue(canvas.waitForExistence(timeout: 20))
         XCTAssertTrue(app.staticTexts["Example course A, Tue 9 Feb"].exists)
         sleep(2)
-        canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.3)).press(forDuration: 0.05, thenDragTo: canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.4)))
+        // On a new simulator, the first touch may only scroll.
+        for _ in 0..<3 where !undo.isEnabled {
+            canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.3)).press(forDuration: 0.05, thenDragTo: canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.4)))
+            sleep(1)
+        }
+        XCTAssertTrue(undo.isEnabled)
         shot("ipad-new-note")
         app.buttons["Done"].tap()
         let note = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Example course A, Tue 9 Feb'")).firstMatch

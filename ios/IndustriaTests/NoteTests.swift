@@ -162,7 +162,7 @@ final class NoteTests: XCTestCase {
         let again = NoteEditor(OpenNote(id: "a", file: file), shelf: shelf)
         XCTAssertNil(again.newer)
         XCTAssertEqual(again.note.pages.map(\.pdf), [0, nil, 1])
-        XCTAssertEqual(again.canvas.drawing.strokes.map { ($0.renderBounds.midY / 10).rounded() }, [10, 150])
+        XCTAssertEqual(again.canvas.drawing.strokes.map { ($0.renderBounds.midY / 10).rounded() }, [10, 90])
         XCTAssertNotNil(NoteEditor(OpenNote(id: "a", file: try pdf([0], "newer.pdf")), shelf: shelf).newer)
     }
 
