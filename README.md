@@ -350,7 +350,7 @@ This works on Android tablets, and on Android phones that have a pen.
   Under **My notes** in the **Toledo** tab, the zip has all your notes, in a folder per course.
 
 Notes save by themselves, on your tablet only. Removing the app deletes them, so export them now and then to keep a copy.
-Other files, such as PowerPoint, still open in another app.
+Other files, such as Word, still open in another app.
 
 ## Questions
 
