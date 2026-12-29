@@ -196,7 +196,10 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
     fun courseName(id: String) = toledo.state.value.every.find { it.id == id }?.name
     fun download(url: String, name: String?, whole: Boolean = false, course: String? = null) {
         if (!whole && name != null && Kept.isVideo(name)) return play(url, name)
-        tell(t("Opening ${name ?: "file"}…", "${name ?: "Bestand"} openen…", "Ouverture de ${name ?: "file"}…"))
+        tell(
+            if (name != null && Toledo.isSlides(name)) t("Opening $name as a PDF…", "$name openen als pdf…", "Ouverture de $name en PDF…")
+            else t("Opening ${name ?: "file"}…", "${name ?: "Bestand"} openen…", "Ouverture de ${name ?: "file"}…"),
+        )
         scope.launch {
             val old = toledo.state.value.run { courses.none { it.name == course } && old.any { it.name == course } }
             val opened = try {
@@ -204,7 +207,10 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
                     if (file.extension.lowercase() == "pdf" && NotesActivity.fits(context) && NotesActivity.opens(file)) {
                         context.startActivity(NotesActivity.intent(context, Notes.idOf(url), file.name.removeSuffix(".pdf"), course, file))
                         true
-                    } else Actions.file(context, file)
+                    } else {
+                        if (Toledo.isSlides(file.name)) tell(t("There's no PDF of this, so it opens as a PowerPoint", "Hier is geen pdf van, dus het opent als PowerPoint", "Il n'y a pas de PDF, donc il s'ouvre comme PowerPoint"))
+                        Actions.file(context, file)
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e

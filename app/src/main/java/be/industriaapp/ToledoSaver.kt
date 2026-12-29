@@ -92,7 +92,9 @@ class ToledoSaver(
         }
         if (name != null && Kept.isVideo(name) != videos) return
         val date = kept.fileDate(url)
-        if (date == null || item.modified?.isAfter(date) == true) {
+        // Saved before the app could turn it into a PDF. When that fails, it stays a presentation.
+        val slides = kept.fileName(url)?.let(Toledo::isSlides) == true && !Archive.isFile(url) && kept.text(NO_PDF + url) == null
+        if (date == null || item.modified?.isAfter(date) == true || slides) {
             // Otherwise it would push out the files that the student opened.
             if (kept.room() < MIN_ROOM) throw NoRoom()
             val file = try {
@@ -101,6 +103,7 @@ class ToledoSaver(
                 fits = false
                 return
             }
+            if (Toledo.isSlides(file.name)) kept.keep(NO_PDF + url, "")
             // It was too large to keep.
             if (file.parentFile == folder) file.delete()
             delay(pause)
@@ -126,6 +129,7 @@ class ToledoSaver(
     companion object {
         private const val MAX_DEPTH = 12
         private const val MIN_ROOM = 100_000_000L
+        private const val NO_PDF = "no pdf of "
         private const val JOB = 5
         const val VIDEO_JOB = 6
 

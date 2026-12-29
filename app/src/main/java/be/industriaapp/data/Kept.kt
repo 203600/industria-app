@@ -39,7 +39,7 @@ class Kept(private val folder: File, private val spare: Long = SPARE, private va
     }
 
     /** The file that was downloaded from [url]. */
-    fun file(url: String): File? = File(files, name(url)).listFiles()?.firstOrNull { !it.name.endsWith(".part") }?.also { it.parentFile?.setLastModified(System.currentTimeMillis()) }
+    fun file(url: String): File? = whole(url)?.also { it.parentFile?.setLastModified(System.currentTimeMillis()) }
 
     /** Moves a downloaded [file] here, or leaves it where it is when it doesn't belong here. */
     fun keep(url: String, file: File): File {
@@ -64,7 +64,11 @@ class Kept(private val folder: File, private val spare: Long = SPARE, private va
     }
 
     /** When the file from [url] was downloaded. */
-    fun fileDate(url: String): Instant? = File(files, name(url)).listFiles()?.firstOrNull { !it.name.endsWith(".part") }?.let { Instant.ofEpochMilli(it.lastModified()) }
+    fun fileDate(url: String): Instant? = whole(url)?.let { Instant.ofEpochMilli(it.lastModified()) }
+
+    fun fileName(url: String): String? = whole(url)?.name
+
+    private fun whole(url: String) = File(files, name(url)).listFiles()?.firstOrNull { !it.name.endsWith(".part") }
 
     /** How many bytes can be added, so that the phone itself doesn't run out of space either. */
     fun room(): Long {
