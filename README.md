@@ -1,9 +1,9 @@
 # Industria app
 
-An app for students at KU Leuven Campus Groep T, for **Android and iPhone**. It puts your Toledo, your agenda and
+An app for students at KU Leuven Campus Groep T, for **Android, iPhone and iPad**. It puts your Toledo, your agenda and
 the student association [Industria](https://industria.be) in one place.
 
-**[Install it on Android](#android)** · **[Install it on iPhone](#iphone)** · [Set it up](#set-up-the-app) ·
+**[Install it on Android](#android)** · **[Install it on iPhone or iPad](#iphone)** · [Set it up](#set-up-the-app) ·
 [Questions](#questions) · [Is it safe?](#is-it-safe)
 
 | Home | Agenda | Toledo | Industria |
@@ -25,7 +25,7 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 - See the lesson recordings of a course as a list with pictures, instead of Toledo's Media Gallery page.
 - Watch course videos and lesson recordings in the app's own media player. It goes on where you stopped, remembers your
   speed, shows subtitles when a video has them, and can keep playing in a small window over other apps.
-- On an Android tablet, write on the PDFs of your courses and on empty pages, with an S Pen or another pen. See
+- On a tablet, write on the PDFs of your courses and on empty pages, with the S Pen, the Apple Pencil or another pen. See
   [Take notes on a tablet](#take-notes-on-a-tablet).
 - Share a video as an MP4 file with the share button in the player. For a lesson recording, you choose a sharp or a small
   file. Lessons are meant for your own study, so only pass one on when the teacher agrees.
@@ -86,6 +86,7 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 | --- | --- | --- |
 | Widgets | agenda, Alma, next activity, Recup, libraries, T-magazine and shortcuts | Alma, next activity, Recup and T-magazine |
 | Reminders | update by themselves | open the app at least once a week to keep them up to date |
+| Notes | on tablets, and phones with a pen | on iPads |
 | After installing | keeps working | has to be renewed every 7 days |
 
 # How to install it
@@ -93,7 +94,7 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 You don't need any experience. Pick your phone:
 
 - **[I have an Android phone](#android)** (Samsung, Google Pixel, Xiaomi, OnePlus and others). Takes a few minutes, and you only need your phone.
-- **[I have an iPhone](#iphone)**. Takes longer, and you also need a computer (Windows, Mac or Linux) and a cable.
+- **[I have an iPhone or iPad](#iphone)**. Takes longer, and you also need a computer (Windows, Mac or Linux) and a cable.
 
 You don't need a GitHub account if this page opens for you without logging in.
 
@@ -150,9 +151,10 @@ called **Sideloadly** you can still install it.
 
 You need:
 
-- an iPhone with iOS 17 or newer (look in **Settings > General > About**)
+- an iPhone with iOS 17 or newer, or an iPad with iPadOS 17 or newer (look in **Settings > General > About**). The steps are the same for
+  both, so read iPad where it says iPhone.
 - a Windows PC or a Mac. Only have Linux? Follow [these steps](#iphone-with-a-linux-pc) instead.
-- the cable of your iPhone
+- the cable of your iPhone or iPad
 - an Apple Account (Apple ID). The free one you already use is enough.
 
 > **Good to know before you start:** with a free Apple Account, the app stops opening after 7 days. Sideloadly
@@ -324,7 +326,7 @@ A short tour shows you around the first time. You can skip it.
 
 ## Take notes on a tablet
 
-This works on Android tablets, and on Android phones that have a pen.
+This works on Android tablets, on Android phones that have a pen, and on iPads.
 
 <img src="docs/notes-tablet.png" alt="Writing on a slide" width="600">
 
@@ -333,6 +335,9 @@ This works on Android tablets, and on Android phones that have a pen.
    Is a note missing from its course? In the **Toledo** tab, tap **My notes**, then the three dots next to the note, and then **Move to a course**.
    A new note takes its name from the course or the class that is on now, and from the first text you type on it.
 3. Write with your pen. Your fingers scroll and zoom, so you can rest your hand on the screen.
+4. When a course leaves your Toledo, you find it under **Old** in the list of courses, with its notes and saved files.
+
+**On Android**
 
 - **Notes from Samsung Notes:** open the note there, tap **Share**, choose **PDF file** and then **Industria**. Or tap **Import** under **My notes**
   to choose PDF files. You can write on those pages, but not erase what you wrote in Samsung Notes.
@@ -345,10 +350,23 @@ This works on Android tablets, and on Android phones that have a pen.
 - **Text and pictures:** type text, or add a picture from your tablet.
 - **Pages:** add lined, squared, dotted or plain pages, also between the pages of a PDF. Tap the page number to see all pages.
 - **Other apps:** the share icon sends the PDF with your notes on it to Samsung Notes or another app.
+
+**On an iPad**
+
+- **Pens:** the pens, colours, ruler, eraser and lasso are Apple's own, the same as in Apple's Notes app. Double-tap or squeeze your Apple
+  Pencil to change tools, if yours can do that. No Pencil? The **...** menu of the tools has a switch to draw with your finger.
+- **Text and pictures:** tap the text icon at the top, and then the page to type. Drag text and pictures to move them.
+- **Pages:** the page icon adds lined, squared, dotted or plain pages. Tap the page number to see all pages.
+- **Notes from another app:** save them there as a PDF, and tap **Import** under **My notes**. You can write on those pages, but not erase what is already on them.
+- **Other apps:** the share icon makes a PDF with your notes on it.
+- Lines and shapes don't get straight by themselves like on Android. Use the ruler for straight lines. We haven't tried the notes with a real iPad and Pencil yet.
+
+**Keep a copy**
+
 - **All notes of a course:** open **My notes** in the course and tap **Export as zip** to save or share one zip with a PDF of each note.
   Under **My notes** in the **Toledo** tab, the zip has all your notes, in a folder per course.
 
-Notes save by themselves, on your tablet only. Removing the app deletes them, so export them now and then to keep a copy.
+Notes save by themselves, on your tablet only, and on an iPad also in its backup. Removing the app deletes them, so export them now and then to keep a copy.
 Other files, such as PowerPoint, still open in another app.
 
 ## Questions
@@ -407,7 +425,7 @@ GitHub account for that.
 - The app also keeps what you open in Toledo: courses, announcements, grades and files. Videos only stay if you turn on
   **Save videos too** under the gear icon on **Home**. They
   open again without internet. Logging out of Toledo deletes all of this.
-- On Android, a course that leaves your Toledo stays in the app, under **Old** in the list of courses, with the files that were saved. You can
+- A course that leaves your Toledo stays in the app, under **Old** in the list of courses, with the files that were saved. You can
   delete such a course there. Logging out of Toledo deletes them too.
 - What you write under **My notes** stays on your tablet, with a copy of the PDF that you wrote on and the pictures that you added.
   Logging out of Toledo doesn't delete your notes.
@@ -420,8 +438,8 @@ GitHub account for that.
   these notifications on, the app also checks Toledo about once an hour while it's closed.
 - There is no server behind the app, and there are no ads or trackers. The makers don't receive any of this.
 - **On Android**, none of it is in your phone's backup.
-- **On iPhone**, your exams, deadlines, shifts, sign-ups, membership year, print credit, songs, game scores and settings
-  can be in your iPhone's backup, also in iCloud. Your timetable, own agenda items and
+- **On iPhone**, your notes, exams, deadlines, shifts, sign-ups, membership year, print credit, songs, game scores and settings
+  can be in the backup of your iPhone or iPad, also in iCloud. Your timetable, own agenda items and
   what the app keeps from Toledo aren't.
 
 **Erasing your data**
