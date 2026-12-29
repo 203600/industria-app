@@ -328,7 +328,8 @@ This works on Android tablets, and on Android phones that have a pen.
 
 <img src="docs/notes-tablet.png" alt="Writing on a slide" width="600">
 
-1. Open a course in the **Toledo** tab and tap a PDF. It opens in the app, ready to write on.
+1. Open a course in the **Toledo** tab and tap a PDF or a PowerPoint. It opens in the app, ready to write on.
+   PowerPoints become a PDF by themselves, the same one that Toledo's website shows. Animations and videos in the slides don't play in it.
 2. For empty pages, tap **My notes** in the **Toledo** tab or in a course, and then **New note**.
    Is a note missing from its course? In the **Toledo** tab, tap **My notes**, then the three dots next to the note, and then **Move to a course**.
    A new note takes its name from the course or the class that is on now, and from the first text you type on it.

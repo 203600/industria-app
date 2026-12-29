@@ -3,6 +3,7 @@ package be.industriaapp.data
 import android.webkit.URLUtil
 import be.industriaapp.t
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -203,38 +204,47 @@ class Toledo(
     /**
      * Saves the file at [url] in [folder]. Before downloading, it stops with
      * [IsVideo] without [videos], and with [NoRoom] when the file is larger than [room].
+     * A presentation becomes a PDF, or stays as it is when Toledo has no PDF of it.
      */
     suspend fun download(url: String, folder: File, name: String? = null, videos: Boolean = true, room: Long = Long.MAX_VALUE, onProgress: (Long) -> Unit = {}): File = withContext(Dispatchers.IO) {
         if (offline) return@withContext kept?.file(url) ?: throw NotKept()
-        val file = try {
-            follow(url) { address, connection ->
-                val target = File(folder, safeName(name ?: guessName(address, connection)))
-                if (!videos && (Kept.isVideo(target.name) || connection.contentType.orEmpty().startsWith("video/"))) throw IsVideo(target.name)
-                if (connection.contentLengthLong > room) throw NoRoom()
-                folder.mkdirs()
-                // A file that's only half there would pass for a whole one.
-                val part = File(folder, "${target.name}.part")
-                try {
-                    connection.inputStream.use { input ->
-                        part.outputStream().use { output ->
-                            val buffer = ByteArray(64 * 1024)
-                            var done = 0L
-                            while (true) {
-                                val count = input.read(buffer)
-                                if (count < 0) break
-                                ensureActive()
-                                output.write(buffer, 0, count)
-                                done += count
-                                onProgress(done)
-                            }
+        fun save(connection: HttpURLConnection, target: File): File {
+            if (!videos && (Kept.isVideo(target.name) || connection.contentType.orEmpty().startsWith("video/"))) throw IsVideo(target.name)
+            if (connection.contentLengthLong > room) throw NoRoom()
+            folder.mkdirs()
+            // A file that's only half there would pass for a whole one.
+            val part = File(folder, "${target.name}.part")
+            try {
+                connection.inputStream.use { input ->
+                    part.outputStream().use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        var done = 0L
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            ensureActive()
+                            output.write(buffer, 0, count)
+                            done += count
+                            onProgress(done)
                         }
                     }
-                    if (!part.renameTo(target)) throw IOException("Couldn't save the file")
-                } finally {
-                    part.delete()
                 }
-                target
+                if (!part.renameTo(target)) throw IOException("Couldn't save the file")
+            } finally {
+                part.delete()
             }
+            return target
+        }
+        fun target(address: URL, connection: HttpURLConnection) = File(folder, safeName(name ?: guessName(address, connection)))
+        val file = try {
+            val hops = mutableListOf<URL>()
+            var slides = ""
+            follow(url, hops::add) { address, connection ->
+                val target = target(address, connection)
+                if (isSlides(target.name) && !Archive.isFile(url)) null.also { slides = target.nameWithoutExtension } else save(connection, target)
+            }
+                ?: slidesPdf(url, hops)?.let { pdf -> quietly { follow(pdf) { _, connection -> save(connection, File(folder, "$slides.pdf")) } } }
+                ?: follow(url) { address, connection -> save(connection, target(address, connection)) }
         } catch (e: IsVideo) {
             throw e
         } catch (e: IOException) {
@@ -245,6 +255,64 @@ class Toledo(
         kept?.keep(url, file) ?: file
     }
 
+    /**
+     * The address of the PDF that Toledo's own viewer shows for the presentation at [url], or null when there is none.
+     * [hops] are the addresses that the presentation itself came from.
+     */
+    private suspend fun slidesPdf(url: String, hops: List<URL>): String? = try {
+        val stored = ATTACHMENT.find(url)?.groupValues?.get(1)?.let { item ->
+            quietly { JSONObject(follow(url.substringBefore("/learn/") + "/learn/api/v1/$item") { _, it -> it.text() }) }
+                ?.optJSONObject("contentDetail")?.optJSONObject("resource/x-bb-file")?.optJSONObject("file")?.text("permanentUrl")
+                ?.let { URL(URL(base), it) }
+        } ?: hops.firstOrNull { it.host == URL(base).host && it.path.startsWith("/bbcswebdav/") }
+        stored?.let { file ->
+            val viewer = follow("$base${file.path}?$VIEWER") { address, _ -> address }
+            // The viewer gets these still encoded.
+            val about = viewer.query.orEmpty().split('&').associate { it.substringBefore('=') to it.substringAfter('=', "") }
+            val tenant = about["tenantId"]
+            val hash = about["hash"]
+            val original = about["originalUrl"]
+            if (tenant == null || hash == null || original == null || !isViewer(viewer)) null
+            else converted(URL(viewer, "/api/v1/tenants/$tenant/documents/$hash?url=$original").toString())
+        }
+    } catch (e: NotSignedIn) {
+        throw e
+    } catch (_: IOException) {
+        null
+    } catch (_: JSONException) {
+        null
+    }
+
+    /** The viewer makes the PDF when someone opens the file for the first time, which takes a while. */
+    private suspend fun converted(first: String): String? {
+        var address = first
+        for (wait in CONVERTING) {
+            val answer = JSONObject(follow(address) { _, connection -> connection.text() })
+            val urls = answer.optJSONObject("urls")
+            when (answer.text("status")) {
+                "done" -> return urls?.text("pdf")
+                "converting" -> address = URL(URL(address), urls?.text("poll") ?: return null).toString()
+                else -> return null
+            }
+            delay(wait)
+        }
+        return null
+    }
+
+    private fun isViewer(url: URL) = url.host.endsWith(".blackboard.com") || url.host == URL(base).host
+
+    private fun HttpURLConnection.text() = inputStream.bufferedReader().use { it.readText() }
+
+    private inline fun <T> quietly(load: () -> T): T? = try {
+        load()
+    } catch (e: NotSignedIn) {
+        throw e
+    } catch (_: IOException) {
+        null
+    } catch (_: JSONException) {
+        null
+    }
+
     /** Finds the address that a video plays from. */
     suspend fun stream(url: String): VideoStream = withContext(Dispatchers.IO) {
         follow(url) { address, _ -> VideoStream(address.toString(), cookies(address.toString())) }
@@ -253,10 +321,11 @@ class Toledo(
     /** How many bytes the file at [url] has, or 0 when the site doesn't say. */
     suspend fun size(url: String): Long = withContext(Dispatchers.IO) { follow(url) { _, connection -> maxOf(connection.contentLengthLong, 0) } }
 
-    /** Opens [url]. Follows redirects itself, so cookies only go to their own site. */
-    private fun <T> follow(url: String, read: (URL, HttpURLConnection) -> T): T {
+    /** Opens [url]. Follows redirects itself, so cookies only go to their own site. [onHop] hears each address. */
+    private fun <T> follow(url: String, onHop: (URL) -> Unit = {}, read: (URL, HttpURLConnection) -> T): T {
         var address = URL(url)
         repeat(MAX_REDIRECTS) {
+            onHop(address)
             val connection = connect(address)
             try {
                 when (connection.responseCode) {
@@ -363,6 +432,16 @@ class Toledo(
     }
 
     companion object {
+        private val ATTACHMENT = Regex("/learn/api/public/v1/(courses/[^/]+/contents/[^/]+)/attachments/")
+
+        /** What Toledo itself adds to the address of a file to show it on the page. */
+        private const val VIEWER = "locale=en_GB&isInlineRender=true&xythos-download=true&render=inline"
+
+        /** The times between asking whether a PDF is ready: a minute and a half in all. */
+        private val CONVERTING = listOf(500L, 1000, 1500, 2000, 3000, 4000, 6000, 8000, 10_000, 10_000, 15_000, 15_000, 15_000)
+
+        fun isSlides(name: String) = name.substringAfterLast('.', "").lowercase() in setOf("ppt", "pptx", "pps", "ppsx")
+
         const val SITE = "https://ultra.edu.kuleuven.cloud"
         /** Sends the student to KU Leuven's login page, and back here afterwards. */
         const val LOGIN = "$SITE/ultra/course"

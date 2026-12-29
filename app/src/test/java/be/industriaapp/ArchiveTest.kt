@@ -172,6 +172,31 @@ class ArchiveTest {
         assertEquals(VideoStream("$base/film.mp4", "session=1"), toledo.stream("$base/1"))
     }
 
+    @Test fun `turns presentations that were saved before into PDFs, once`() = runBlocking {
+        var downloads = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path!!.substringBefore('?').removePrefix("/learn/api/public")
+                return when {
+                    path.endsWith("/contents") -> MockResponse().setBody("""{"results":[{"id":"d","title":"d","contentHandler":{"id":"resource/x-bb-file"}}]}""")
+                    path.endsWith("/attachments") -> MockResponse().setBody("""{"results":[{"id":"1","fileName":"week 1.pptx"}]}""")
+                    path.endsWith("/download") -> MockResponse().setBody("pptx").also { downloads++ }
+                    else -> MockResponse().setResponseCode(403)
+                }
+            }
+        }
+        val toledo = Toledo({ "session=1" }, base, base, kept)
+        val url = toledo.attachmentUrl("_1_1", "d", "1")
+        kept.keep(url, File(folder.newFolder("before"), "week 1.pptx").apply { writeText("pptx") })
+        suspend fun save() = ToledoSaver(toledo, Archive({ null }, kept, base), kept, folder.newFolder(), pause = 0).save(Course("_1_1", "A", "A", false, null), null)
+        save()
+        // Once to see that it's a presentation, and again because there is no PDF.
+        assertEquals(2, downloads)
+        assertEquals("week 1.pptx", kept.file(url)?.name)
+        save()
+        assertEquals(2, downloads)
+    }
+
     @Test fun `saves a whole course, except its videos`() = runBlocking {
         val asked = mutableListOf<String>()
         val modified = "2026-01-01T10:00:00.000Z"

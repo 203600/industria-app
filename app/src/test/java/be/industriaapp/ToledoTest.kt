@@ -176,6 +176,51 @@ class ToledoTest {
         assertEquals("Dynamics", entry.location)
     }
 
+    private val viewer = "locale=en_GB&isInlineRender=true&xythos-download=true&render=inline"
+
+    /** The viewer of Toledo for the file at [path]. It still has to make the PDF the first time. */
+    private fun viewer(path: String) {
+        answers["$path?$viewer"] = MockResponse().setResponseCode(302).setHeader("Location", "/ui/1/index.html?hash=h1&tenantId=t1&status=converting&originalUrl=https%3A%2F%2Fx.example%2F1%3Fa%3Db")
+        answer("/ui/1/index.html?hash=h1&tenantId=t1&status=converting&originalUrl=https%3A%2F%2Fx.example%2F1%3Fa%3Db", "<html></html>")
+        answer("/api/v1/tenants/t1/documents/h1?url=https%3A%2F%2Fx.example%2F1%3Fa%3Db", """{"status":"converting","urls":{"poll":"/poll/1"}}""")
+        answer("/poll/1", """{"status":"done","requiredConversion":true,"urls":{"original":"x","pdf":"${server.url("/files/converted.pdf")}"}}""")
+        answer("/files/converted.pdf", "%PDF slides")
+    }
+
+    @Test fun `opens a presentation as the PDF of Toledo's viewer`() = runBlocking {
+        val folder = File.createTempFile("slides", "").apply { delete() }
+        answer("$api/v1/courses/_1_1/contents/_5_1/attachments/_7_1/download", "pptx")
+        answer("/learn/api/v1/courses/_1_1/contents/_5_1", """{"contentDetail":{"resource/x-bb-file":{"file":{"permanentUrl":"/bbcswebdav/pid-5/xid-7"}}}}""")
+        viewer("/bbcswebdav/pid-5/xid-7")
+        val file = toledo.download(toledo.attachmentUrl("_1_1", "_5_1", "_7_1"), folder, "Week 1.2 forces.pptx")
+        assertEquals("Week 1.2 forces.pdf", file.name)
+        assertEquals("%PDF slides", file.readText())
+        assertEquals(listOf(file), folder.listFiles()!!.toList())
+
+        // A link in a text, where only the site knows the name.
+        answers["/bbcswebdav/pid-6/xid-8?key=1"] = MockResponse().setBody("ppt").setHeader("Content-Disposition", "attachment; filename=\"Old.PPT\"")
+        viewer("/bbcswebdav/pid-6/xid-8")
+        assertEquals("Old.pdf", toledo.download(server.url("/bbcswebdav/pid-6/xid-8?key=1").toString(), folder).name)
+        folder.deleteRecursively()
+        Unit
+    }
+
+    @Test fun `keeps a presentation as it is without a PDF`() = runBlocking {
+        val folder = File.createTempFile("slides", "").apply { delete() }
+        val url = toledo.attachmentUrl("_1_1", "_5_1", "_7_1")
+        answer(url.substringAfter(server.url("").toString().trimEnd('/')), "pptx")
+        assertEquals("pptx", toledo.download(url, folder, "a.pptx").readText())
+
+        answer("/learn/api/v1/courses/_1_1/contents/_5_1", """{"contentDetail":{"resource/x-bb-file":{"file":{"permanentUrl":"/bbcswebdav/pid-5/xid-7"}}}}""")
+        viewer("/bbcswebdav/pid-5/xid-7")
+        answer("/poll/1", """{"status":"failed","failureReason":"Password"}""")
+        assertEquals("a.pptx", toledo.download(url, folder, "a.pptx").name)
+        answer("/poll/1", """{"status":"done","urls":{"pdf":"${server.url("/gone")}"}}""")
+        assertEquals("a.pptx", toledo.download(url, folder, "a.pptx").name)
+        folder.deleteRecursively()
+        Unit
+    }
+
     @Test fun `reads announcements and downloads through a redirect`() = runBlocking {
         answer("$api/v1/courses/_1_1/announcements?limit=50", """{"results":[{"id":"1","title":"Hi","body":"<p>Text</p>","created":"2026-12-01T10:00:00.000Z"}]}""")
         assertEquals("<p>Text</p>", toledo.announcements(course).single().html)
