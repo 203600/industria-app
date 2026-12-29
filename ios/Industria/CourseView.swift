@@ -57,13 +57,14 @@ private struct ScreenBody<Content: View>: View {
 
 struct CourseView: View {
     private enum Part: CaseIterable {
-        case content, news, grades
+        case content, news, grades, notes
 
         var label: String {
             switch self {
             case .content: return t("Content", "Inhoud", "Contenu")
             case .news: return t("News", "Nieuws", "Annonces")
             case .grades: return t("Grades", "Punten", "Notes")
+            case .notes: return notesName
             }
         }
     }
@@ -73,9 +74,13 @@ struct CourseView: View {
     @Binding var page: WebPage?
     @State private var part = Part.content
     @State private var message: String?
+    @State private var deleting = false
+    @Environment(\.dismiss) private var dismiss
+
+    private var hasNotes: Bool { NoteShelf.fits || model.notes.all.contains { $0.course == course.name } }
 
     var body: some View {
-        let archive = Archive.has(course.id)
+        let archive = Archive.has(course.id), old = model.toledo.old.contains(course)
         VStack(alignment: archive ? .leading : .center, spacing: 0) {
             // The archive only has files.
             if archive {
@@ -90,10 +95,17 @@ struct CourseView: View {
                     }
                 }
                 .disabled(model.toledo.saving != nil).padding(.horizontal, 20).padding(.vertical, 6)
-            } else {
-                Picker(t("Part of the course", "Deel van het vak", "Partie du cours"), selection: $part) { ForEach(Part.allCases, id: \.self) { Text($0.label) } }
+            }
+            if !archive || hasNotes {
+                Picker(t("Part of the course", "Deel van het vak", "Partie du cours"), selection: $part) { ForEach(Part.allCases.filter { $0 == .notes ? hasNotes : !archive || $0 == .content }, id: \.self) { Text($0.label) } }
                     .pickerStyle(.segmented).padding(.horizontal, 20).padding(.vertical, 8)
-                if model.toledo.offline, let date = model.toledo.keptAt {
+                if old {
+                    HStack {
+                        note(t("This course is no longer on your Toledo. These are the files and answers that your phone kept.", "Dit vak staat niet meer op je Toledo. Dit zijn de bestanden en gegevens die je telefoon bewaarde.", "Ce cours n'est plus sur ton Toledo. Voici les fichiers et réponses que ton téléphone a gardés."))
+                        Spacer()
+                        Button(role: .destructive) { deleting = true } label: { Image(systemName: "trash") }.accessibilityLabel(t("Delete this course", "Dit vak verwijderen", "Supprimer ce cours")).padding(.trailing, 20)
+                    }
+                } else if !archive, model.toledo.offline, let date = model.toledo.keptAt {
                     note(t("Kept on your phone on \(date.short)", "Op je telefoon bewaard op \(date.short)", "Gardé sur ton téléphone le \(date.short)"))
                 }
             }
@@ -107,6 +119,7 @@ struct CourseView: View {
                         }
                     }
                 }
+            case .notes: NotesView(course: course.name)
             case .grades:
                 ScreenBody {
                     Loaded { try await model.toledo.grades(course) } content: {
@@ -117,6 +130,15 @@ struct CourseView: View {
         }
         .background(Color.page)
         .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) { Button("OK", role: .cancel) {} }
+        .alert(t("Delete this course?", "Dit vak verwijderen?", "Supprimer ce cours ?"), isPresented: $deleting) {
+            Button(t("Delete", "Verwijderen", "Supprimer"), role: .destructive) {
+                dismiss()
+                Task { await model.toledo.deleteOld(course) }
+            }
+            Button(t("Cancel", "Annuleren", "Annuler"), role: .cancel) {}
+        } message: {
+            Text(t("Its saved files go, and you can't download them again. Your own notes stay.", "De bewaarde bestanden zijn dan weg en je kunt ze niet opnieuw downloaden. Je eigen notities blijven.", "Ses fichiers enregistrés disparaissent, et tu ne peux plus les télécharger. Tes propres notes restent."))
+        }
         .navigationTitle(course.name).navigationBarTitleDisplayMode(.inline)
     }
 
@@ -135,7 +157,7 @@ struct ContentList: View {
     var body: some View {
         ScreenBody {
             let recordings = folder?.kind == .recordings
-            if recordings {
+            if recordings && !model.toledo.old.contains(course) {
                 Button(t("Open this list on Toledo", "Deze lijst op Toledo openen", "Ouvrir cette liste sur Toledo")) { page = WebPage(Gallery.link(course.id)) }
             }
             Loaded { recordings ? try await model.toledo.recordings(course) : try await model.toledo.contents(course, folder) } content: {
@@ -262,7 +284,8 @@ private struct ContentCard: View {
         opening = attachment.id
         Task {
             do {
-                file = try await model.toledo.download(url, name: attachment.name)
+                let found = try await model.toledo.download(url, name: attachment.name, course: course)
+                if !model.notes.open(found, link: url.absoluteString, course: course.name) { file = found }
             } catch let found as IsVideo {
                 video = Video(url: url, name: found.name)
             } catch is NotSignedIn {

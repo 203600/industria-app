@@ -41,7 +41,7 @@ To install the app, see the [README](README.md).
 - Print opens print.kuleuven.be (PaperCut Web Print) inside the app. It needs the KU Leuven network. The credit is
   read from that site after the login (`data/PrintCredit.kt`).
 
-## Notes on a tablet (Android only)
+## Notes on a tablet
 
 `NotesActivity.kt` is the window to write in, `ui/NoteScreen.kt` has the tools and `ui/NotePages.kt` the pages. All places on a page are in
 units of a thousandth of its width. `data/Notes.kt` keeps each note in a folder of its own in `files/notes`: a copy of the PDF, one JSON
@@ -49,6 +49,10 @@ file per page and `note.json`. `data/NotePdf.kt` puts the notes in a PDF with [P
 (Apache 2.0 licence). Protected PDFs can be written on in the app, but not shared with the notes on them.
 
 Older Samsung tablets send touches with action 211 to 214 while the button on the S Pen is held. `NotesActivity` turns them into ordinary ones.
+
+On an iPad, `NoteEditor.swift` puts all pages below each other on one `PKCanvasView` of Apple's PencilKit, with the paper, typed text and
+pictures in a view under the ink. A page is 768 units wide. `Notes.swift` keeps each note in a folder in `Documents/notes`: a copy of the PDF,
+one PencilKit drawing per page and `note.json`. `PageArt.swift` draws the pages, also for a PDF to share. `NoteExport` makes the zip on both.
 
 ## Build the iPhone app
 

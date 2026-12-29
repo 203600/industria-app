@@ -566,6 +566,27 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Kept on your phone'")).firstMatch.waitForExistence(timeout: 10))
     }
 
+    func testOldCourses() {
+        app.terminate()
+        app.launchArguments = ["-demo", "-toledo"]
+        app.launch()
+        app.buttons["tab toledo"].tap()
+        let old = app.buttons["Old"]
+        XCTAssertTrue(old.waitForExistence(timeout: 20))
+        for _ in 0..<4 where !old.isHittable { app.swipeUp() }
+        old.tap()
+        let course = app.buttons["Example course of last year"]
+        XCTAssertTrue(course.waitForExistence(timeout: 5))
+        shot("toledo-old")
+        course.tap()
+        XCTAssertTrue(app.buttons["Practical information"].waitForExistence(timeout: 10))
+        shot("toledo-old-course")
+        app.buttons["Delete this course"].tap()
+        app.alerts.buttons["Delete"].tap()
+        XCTAssertTrue(old.waitForExistence(timeout: 5))
+        XCTAssertFalse(course.exists)
+    }
+
     func testSkiing() {
         app.buttons["tab games"].tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Les Sybelles'")).firstMatch.tap()

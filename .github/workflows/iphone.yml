@@ -34,10 +34,25 @@ jobs:
         run: |
           set -o pipefail
           only=()
-          for test in $ONLY; do only+=("-only-testing:$test"); done
+          for test in $ONLY; do [[ $test == *PadTests* ]] || only+=("-only-testing:$test"); done
+          if [ -n "$ONLY" ] && [ ${#only[@]} = 0 ]; then exit 0; fi
           device=$(xcrun simctl list devices available | grep -oE 'iPhone 1[5-7]( Pro)? \([0-9A-F-]{36}\)' | tail -1 | grep -oE '[0-9A-F-]{36}')
           xcodebuild test -project Industria.xcodeproj -scheme Industria -destination "id=$device" \
             -resultBundlePath result.xcresult -derivedDataPath build CODE_SIGNING_ALLOWED=NO ${only[@]+"${only[@]}"} 2>&1 \
+            | grep -E "error:|LIVE|Test Case|\*\* TEST|xcodebuild: error"
+      - name: Test on an iPad
+        if: ${{ !cancelled() }}
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          set -o pipefail
+          only=()
+          for test in $ONLY; do [[ $test != *PadTests* ]] || only+=("-only-testing:$test"); done
+          if [ -n "$ONLY" ] && [ ${#only[@]} = 0 ]; then exit 0; fi
+          if [ -z "$ONLY" ]; then only=(-only-testing:IndustriaUITests/PadTests); fi
+          device=$(xcrun simctl list devices available | grep -oE 'iPad (Pro|Air) 1[13]-inch \([^)]*\)( \([^)]*\))? \([0-9A-F-]{36}\)' | tail -1 | grep -oE '[0-9A-F-]{36}')
+          xcodebuild test -project Industria.xcodeproj -scheme Industria -destination "id=$device" \
+            -resultBundlePath ipad.xcresult -derivedDataPath build CODE_SIGNING_ALLOWED=NO "${only[@]}" 2>&1 \
             | grep -E "error:|LIVE|Test Case|\*\* TEST|xcodebuild: error"
       - name: Show why the app crashed
         if: failure()
@@ -65,16 +80,20 @@ jobs:
       - name: Keep the pictures
         if: always()
         run: |
-          mkdir -p shots ../docs/iphone
-          xcrun xcresulttool export attachments --path result.xcresult --output-path shots || exit 0
+          mkdir -p shots shots-ipad ../docs/iphone
+          xcrun xcresulttool export attachments --path result.xcresult --output-path shots || true
+          xcrun xcresulttool export attachments --path ipad.xcresult --output-path shots-ipad || true
           python3 - <<'PY'
-          import json, shutil
-          for test in json.load(open("shots/manifest.json")):
-              for a in test["attachments"]:
-                  name = a["suggestedHumanReadableName"].split("_")[0]
-                  # These show photos of people, which don't belong in the repository.
-                  if a["exportedFileName"].endswith(".png") and name not in ("album", "photo", "home-cards"):
-                      shutil.copy("shots/" + a["exportedFileName"], f"../docs/iphone/{name}.png")
+          import json, os, shutil
+          for folder in ("shots", "shots-ipad"):
+              if not os.path.exists(f"{folder}/manifest.json"):
+                  continue
+              for test in json.load(open(f"{folder}/manifest.json")):
+                  for a in test["attachments"]:
+                      name = a["suggestedHumanReadableName"].split("_")[0]
+                      # These show photos of people, which don't belong in the repository.
+                      if a["exportedFileName"].endswith(".png") and name not in ("album", "photo", "home-cards"):
+                          shutil.copy(f"{folder}/" + a["exportedFileName"], f"../docs/iphone/{name}.png")
           PY
       - name: Save the results in the repository
         if: always()

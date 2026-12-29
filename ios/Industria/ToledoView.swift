@@ -5,7 +5,9 @@ import SwiftUI
 enum ToledoRoute: Hashable {
     case course(Course)
     case folder(Course, ContentItem)
-    case alma, libraries, printing, room, exams
+    case alma, libraries, printing, room, exams, notes
+    /// A course that only the student's own notes remember.
+    case oldNotes(String)
 }
 
 struct ToledoView: View {
@@ -17,6 +19,7 @@ struct ToledoView: View {
     @State private var video: Video?
     @State private var query = ""
     @State private var allUpdates = false
+    @State private var showOld = false
 
     private var toledo: ToledoModel { model.toledo }
 
@@ -35,15 +38,20 @@ struct ToledoView: View {
                     case .printing: PrintView().navigationBarTitleDisplayMode(.inline)
                     case .room: RoomView()
                     case .exams: ExamsView(page: $page)
+                    case .notes: NotesView().navigationTitle(notesName).navigationBarTitleDisplayMode(.inline)
+                    case .oldNotes(let course): NotesView(course: course).navigationTitle(course).navigationBarTitleDisplayMode(.inline)
                     }
                 }
         }
         // Links in a teacher's text: a Toledo file is downloaded, a web page opens in the app.
         .environment(\.openURL, OpenURLAction { url in
             if Toledo.isFile(url) {
+                let course = openCourse, name = toledo.linkCourse ?? course?.name
+                toledo.linkCourse = nil
                 Task {
                     do {
-                        file = try await toledo.download(url)
+                        let found = try await toledo.download(url, course: course)
+                        if !model.notes.open(found, link: url.absoluteString, course: name) { file = found }
                     } catch let found as IsVideo {
                         video = Video(url: url, name: found.name)
                     } catch {
@@ -65,6 +73,30 @@ struct ToledoView: View {
         .fullScreenCover(item: $video) { VideoView(video: $0) }
         .alert(t("Couldn't download this file", "Kon dit bestand niet downloaden", "Impossible de télécharger ce fichier"), isPresented: $problem) { Button("OK", role: .cancel) {} }
         .opens($page)
+    }
+
+    /// The course on the screen.
+    private var openCourse: Course? {
+        for route in path.reversed() {
+            switch route {
+            case .course(let course), .folder(let course, _): return course
+            default: continue
+            }
+        }
+        return nil
+    }
+
+    /// Old courses that the app has no files of, only notes.
+    private var onlyNotes: [String] { Set(model.notes.all.compactMap(\.course)).subtracting(toledo.every.map(\.name)).sorted() }
+
+    @ViewBuilder private var oldList: some View {
+        if toledo.old.isEmpty && onlyNotes.isEmpty { Text(t("When a course leaves your Toledo, it stays here with your saved files and notes.", "Als een vak van je Toledo verdwijnt, blijft het hier staan met je bewaarde bestanden en notities.", "Quand un cours quitte ton Toledo, il reste ici avec tes fichiers et notes enregistrés.")).foregroundStyle(.secondary) }
+        ForEach(toledo.old) { course in
+            Button { path.append(.course(course)) } label: { courseLabel(course) }.buttonStyle(.plain)
+        }
+        ForEach(onlyNotes, id: \.self) { name in
+            Button { path.append(.oldNotes(name)) } label: { courseLabel(Course(id: name, name: name, code: "", community: false, lastOpened: nil)) }.buttonStyle(.plain)
+        }
     }
 
     private var overview: some View {
@@ -96,6 +128,19 @@ struct ToledoView: View {
                 .multilineTextAlignment(.leading).cardStyle()
             }
             .buttonStyle(.plain)
+            if NoteShelf.fits || !model.notes.all.isEmpty {
+                Button { path.append(.notes) } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "pencil.and.scribble").font(.title3).foregroundStyle(Color.accentColor)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(notesName).font(.headline)
+                            Text(t("Write on your slides or on empty pages", "Schrijf op je slides of op lege pagina's", "Écris sur tes slides ou sur des pages vides"))
+                        }
+                    }
+                    .multilineTextAlignment(.leading).cardStyle()
+                }
+                .buttonStyle(.plain)
+            }
             if !toledo.archived.isEmpty {
                 SectionTitle(t("Toledo archive", "Toledo-archief", "Archives de Toledo"))
                 Text(t("The files and lesson recordings of your courses. KU Leuven offers these while Toledo is down, and asks to only open what you need now. Files can be up to 4 weeks old.", "De bestanden en lesopnames van je vakken. KU Leuven biedt ze aan zolang Toledo plat ligt, en vraagt om enkel te openen wat je nu nodig hebt. Bestanden kunnen tot 4 weken oud zijn.", "Les fichiers et enregistrements de tes cours. KU Leuven les propose tant que Toledo est en panne, et demande de n'ouvrir que ce qu'il te faut maintenant. Les fichiers peuvent dater de 4 semaines.")).foregroundStyle(.secondary)
@@ -116,12 +161,21 @@ struct ToledoView: View {
                 }
                 if toledo.portal != nil { updateList }
                 SectionTitle(t("Courses", "Vakken", "Cours"))
-                if toledo.courses.count > 6 {
-                    TextField(t("Search courses", "Zoek vakken", "Chercher un cours"), text: $query).textFieldStyle(.roundedBorder).autocorrectionDisabled()
+                Picker(t("Courses", "Vakken", "Cours"), selection: $showOld) {
+                    Text(t("Current", "Huidige", "Actuels")).tag(false)
+                    Text(t("Old", "Oude", "Anciens")).tag(true)
                 }
-                if courses.isEmpty && !toledo.loading { Text(t("No courses found.", "Geen vakken gevonden.", "Aucun cours trouvé.")).foregroundStyle(.secondary) }
-                ForEach(courses) { course in
-                    Button { path.append(.course(course)) } label: { courseLabel(course) }.buttonStyle(.plain)
+                .pickerStyle(.segmented)
+                if showOld {
+                    oldList
+                } else {
+                    if toledo.courses.count > 6 {
+                        TextField(t("Search courses", "Zoek vakken", "Chercher un cours"), text: $query).textFieldStyle(.roundedBorder).autocorrectionDisabled()
+                    }
+                    if courses.isEmpty && !toledo.loading { Text(t("No courses found.", "Geen vakken gevonden.", "Aucun cours trouvé.")).foregroundStyle(.secondary) }
+                    ForEach(courses) { course in
+                        Button { path.append(.course(course)) } label: { courseLabel(course) }.buttonStyle(.plain)
+                    }
                 }
                 if !toledo.news.isEmpty {
                     SectionTitle(t("Announcements", "Aankondigingen", "Annonces"))
@@ -233,6 +287,7 @@ func openMail(_ page: Binding<WebPage?>) {
 
 struct AnnouncementCard: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openURL) private var openURL
     let announcement: Announcement
     let showCourse: Bool
     @State private var open = false
@@ -248,7 +303,15 @@ struct AnnouncementCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            if open { TeacherContent(html: announcement.html).padding(.top, 8) }
+            if open {
+                TeacherContent(html: announcement.html).padding(.top, 8)
+                    .environment(\.openURL, OpenURLAction { url in
+                        // So that notes on a file end up in its course.
+                        model.toledo.linkCourse = announcement.course
+                        openURL(url)
+                        return .handled
+                    })
+            }
         }
         .cardStyle()
         .overlay(alignment: .leading) {

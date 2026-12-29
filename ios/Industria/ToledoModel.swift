@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import UIKit
 
 /// The student's Toledo data. What Toledo answered and the files the student opened stay on the phone until they
 /// log out.
@@ -9,6 +10,10 @@ final class ToledoModel {
     /// Nil until the student has logged in on this phone. Without a login now, the rest is what was kept.
     private(set) var userId: String?
     private(set) var courses: [Course] = []
+    /// Courses that Toledo no longer has, of which something was kept.
+    private(set) var old: [Course] = []
+    /// Set before opening a link that isn't on the page of its course.
+    var linkCourse: String?
     private(set) var news: [Announcement] = []
     private(set) var calendar: [CalendarEntry] = []
     private(set) var loading = false
@@ -54,6 +59,10 @@ final class ToledoModel {
 
     /// The archive has older files, so it's only for when Toledo can't be read.
     var archived: [Course] { signedIn && !failed ? [] : archive ?? [] }
+
+    /// What the app has of every course.
+    var every: [Course] { courses + old + (archive ?? []) }
+    private var oldCourses: OldCourses { OldCourses(kept: kept) }
 
     /// Without the announcements that `news` already has, with their text.
     var updates: [ToledoUpdate] {
@@ -105,6 +114,7 @@ final class ToledoModel {
         if !signedIn { (failed, keptAt) = (true, leuvenDate(2027, 2, 8, 11)) }
         courses = [Course(id: "1", name: "Example course A", code: "A", community: false, lastOpened: nil),
                    Course(id: "2", name: "Example community", code: "B", community: true, lastOpened: nil)]
+        old = [Course(id: "3", name: "Example course of last year", code: "C", community: false, lastOpened: nil)]
         news = [Announcement(id: "1", course: "Example course A", title: "Room change",
                              html: "<p>We meet in <i>03.14</i>.</p>", posted: leuvenDate(2027, 2, 8, 11))]
         let due = leuvenDate(2027, 2, 12, 23, 59)!
@@ -164,6 +174,33 @@ final class ToledoModel {
         self.portal = portal
         guard let id, let courses else { return }
         (userId, self.courses, self.news, calendar, keptAt) = (id, courses, Self.latest(news), Self.savedDeadlines, saved.keptAt)
+        let old = await findOld(courses)
+        if !signedIn { self.old = old }
+    }
+
+    /// The old courses that something was kept of.
+    private func findOld(_ courses: [Course]) async -> [Course] {
+        var found: [Course] = []
+        for course in oldCourses.without(courses) where (try? await saved.contents(course.id)) != nil { found.append(course) }
+        return found
+    }
+
+    /// Holds on to the files of courses that are no longer there.
+    private func updateOld(before: [Course], _ courses: [Course], userId: String) async {
+        let kept = kept
+        oldCourses.remember(courses, before: before)
+        let old = await findOld(courses)
+        for course in old where !kept.holds(course.id) { kept.hold(course.id, await ToledoSaver.everything(course, userId: userId, kept: kept)) }
+        self.old = old
+    }
+
+    /// Removes what the phone has of an old course. The student's own notes stay.
+    func deleteOld(_ course: Course) async {
+        old.removeAll { $0.id == course.id }
+        guard !demo else { return }
+        let all = await ToledoSaver.everything(course, userId: userId, kept: kept)
+        oldCourses.forget(course.id)
+        (all + [Gallery.link(course.id)]).forEach(kept.remove)
     }
 
     private static func latest(_ news: [Announcement]) -> [Announcement] {
@@ -172,7 +209,8 @@ final class ToledoModel {
 
     /// Reads Toledo, or what was kept when that isn't possible. While Toledo is down, what was kept comes first,
     /// because it can take long to fail.
-    private func read<Value>(_ block: (Toledo) async throws -> Value) async throws -> Value {
+    private func read<Value>(_ course: Course? = nil, _ block: (Toledo) async throws -> Value) async throws -> Value {
+        if let course, old.contains(course) { return try await block(saved) }
         if offline, let value = try? await block(saved) { return value }
         do {
             return try await block(api)
@@ -223,7 +261,9 @@ final class ToledoModel {
             let id = try await api.userId()
             used = true
             // Someone else logged in on this phone.
+            var before = courses
             if let userId, userId != id {
+                (before, old) = ([], [])
                 ToledoSaver.times = [:]
                 kept.clear()
                 Watched.clear()
@@ -233,6 +273,7 @@ final class ToledoModel {
             expired = false
             signedIn = true
             keptAt = .now
+            await updateOld(before: before, courses, userId: id)
             async let items = try? api.calendar(from: Date().addingTimeInterval(-86_400))
             let api = api
             let all = await withTaskGroup(of: [Announcement].self) { group in
@@ -355,6 +396,7 @@ final class ToledoModel {
         userId = nil
         signedIn = false
         courses = []
+        old = []
         news = []
         calendar = []
     }
@@ -371,7 +413,7 @@ final class ToledoModel {
                     ContentItem(id: "5", title: "Example lecture", html: "", kind: .link, url: Archive.playerPage + "1_example")]
         }
         if Archive.has(course.id) { return try await archiveSite.contents(course.id, folder: folder?.id) }
-        return try await read { try await $0.contents(course.id, folder: folder?.id) }
+        return try await read(course) { try await $0.contents(course.id, folder: folder?.id) }
     }
 
     func recordings(_ course: Course) async throws -> [ContentItem] {
@@ -379,17 +421,18 @@ final class ToledoModel {
             let found = #"{"items":[{"id":"1_example0","title":"Lesson 1: forces","length":"01:25:30"},{"id":"1_example1","title":"Lesson 2: moments and the balance of forces in a plane","length":"58:12"},{"id":"1_example2","title":"Exercises","length":""}],"more":false}"#
             return Gallery.answer(Data(found.utf8))?.recordings ?? []
         }
+        if old.contains(course) { return GalleryReader(kept: kept).saved(course.id) }
         return try await GalleryReader(kept: kept).recordings(course.id)
     }
 
     func attachments(_ course: Course, _ item: ContentItem) async throws -> [Attachment] {
         if demo { return [Attachment(id: "9", name: "example.pdf")] }
         if Archive.has(course.id) { return try await archiveSite.attachments(course.id, item.id) }
-        return try await read { try await $0.attachments(course.id, item.id) }
+        return try await read(course) { try await $0.attachments(course.id, item.id) }
     }
 
     func announcements(_ course: Course) async throws -> [Announcement] {
-        demo ? news : try await read { try await $0.announcements(course) }
+        demo ? news : try await read(course) { try await $0.announcements(course) }
     }
 
     func grades(_ course: Course) async throws -> [Grade] {
@@ -397,12 +440,13 @@ final class ToledoModel {
             return [Grade(id: "1", title: "Lab report", score: "14.5 / 20", due: nil), Grade(id: "2", title: "Exam", score: nil, due: nil)]
         }
         guard let userId else { throw NotSignedIn() }
-        return try await read { try await $0.grades(course.id, userId) }
+        return try await read(course) { try await $0.grades(course.id, userId) }
     }
 
     /// Stops with `IsVideo` when it's a video, unless the student asks for the whole one with `videos`.
-    func download(_ url: URL, name: String? = nil, videos: Bool = false) async throws -> URL {
-        let file = try await read { try await $0.download(url, to: folder, name: name, videos: videos) }
+    func download(_ url: URL, name: String? = nil, videos: Bool = false, course: Course? = nil) async throws -> URL {
+        if demo, name?.hasSuffix(".pdf") == true { return try DemoFile.pdf(in: folder) }
+        let file = try await read(course) { try await $0.download(url, to: folder, name: name, videos: videos) }
         // One that was kept, without internet.
         if !videos && Kept.isVideo(file.lastPathComponent) { throw IsVideo(name: file.lastPathComponent) }
         return file
@@ -461,5 +505,21 @@ final class ToledoModel {
         if let recording = Archive.recording(url) { return Archive.streams(recording) }
         if let file = keptVideo(url) { return [file] }
         return [try await api.find(url).url]
+    }
+}
+
+/// The file that every course has in the interface tests.
+private enum DemoFile {
+    static func pdf(in folder: URL) throws -> URL {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appending(path: "example.pdf")
+        try UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 960, height: 540)).writePDF(to: file) { context in
+            for title in ["Example slides", "Forces", "Moments"] {
+                context.beginPage()
+                NSString(string: title).draw(at: CGPoint(x: 80, y: 70), withAttributes: [.font: UIFont.boldSystemFont(ofSize: 54)])
+                NSString(string: "Made up for the interface tests").draw(at: CGPoint(x: 80, y: 160), withAttributes: [.font: UIFont.systemFont(ofSize: 30)])
+            }
+        }
+        return file
     }
 }

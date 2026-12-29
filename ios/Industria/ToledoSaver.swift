@@ -22,9 +22,22 @@ final class ToledoSaver {
     private var saved: Set<String> = []
     private var videos = false
     private var fits = true
+    /// Only makes a list, see `everything`.
+    private var found: [String]?
 
     init(toledo: Toledo, archive: Archive, kept: Kept, folder: URL, pause: Duration = .milliseconds(300), onFile: @escaping (Int) async -> Void = { _ in }) {
         (self.toledo, self.archive, self.kept, self.folder, self.pause, self.onFile) = (toledo, archive, kept, folder, pause, onFile)
+    }
+
+    /// Everything of an old `course` that is in `kept`: its files, and the answers of Toledo.
+    static func everything(_ course: Course, userId: String?, kept: Kept) async -> [String] {
+        final class Answers { var links: [String] = [] }
+        let answers = Answers()
+        let toledo = Toledo(cookies: { _ in nil }, kept: kept, offline: true) { answers.links.append($0) }
+        let saver = ToledoSaver(toledo: toledo, archive: Archive(cookies: { _ in nil }, kept: kept), kept: kept, folder: FileManager.default.temporaryDirectory)
+        saver.found = []
+        _ = try? await saver.save(course, userId: userId)
+        return (saver.found ?? []) + answers.links
     }
 
     /// Saves the courses that weren't saved in the last day. The archive isn't part of this, because KU Leuven asks to spare it.
@@ -58,7 +71,7 @@ final class ToledoSaver {
             try await inArchive ? archive.contents(course, folder: folder) : toledo.contents(course, folder: folder)
         } ?? []
         for item in items {
-            for link in teacherLinks(item.html) where Toledo.isFile(link.url) && (videos || !Kept.isVideo(link.name)) {
+            for link in teacherLinks(item.html) where Toledo.isFile(link.url) && (videos || found != nil || !Kept.isVideo(link.name)) {
                 try await save(link.url, name: nil, modified: item.modified)
             }
             if item.kind == .folder {
@@ -76,16 +89,24 @@ final class ToledoSaver {
     }
 
     private func save(_ url: URL, name: String?, modified: Date?) async throws {
-        if let name, Kept.isVideo(name) != videos { return }
         let link = url.absoluteString
+        if found != nil {
+            found?.append(link)
+            return
+        }
+        if let name, Kept.isVideo(name) != videos { return }
         let date = kept.fileDate(link)
-        if date.map({ $0 < modified ?? .distantPast }) ?? true {
+        // Saved before the app could turn it into a PDF. When that fails, it stays a presentation.
+        let noPDF = "no pdf of " + link
+        let slides = kept.fileName(link).map(Toledo.isSlides) == true && !Archive.isFile(url) && kept.date(noPDF) == nil
+        if slides || date.map({ $0 < modified ?? .distantPast }) ?? true {
             // Otherwise it would push out the files that the student opened.
             if kept.room() < Self.minRoom { throw NoRoom() }
             do {
                 // Asking for the size takes an extra request, so only for videos.
                 let room = videos ? kept.largest() : nil
                 guard let file = try await skipRefused({ try await toledo.download(url, to: folder, name: name, videos: videos, room: room) }) else { return }
+                if Toledo.isSlides(file.lastPathComponent) { kept.keep(noPDF, Data()) }
                 // It was too large to keep.
                 if file.deletingLastPathComponent().lastPathComponent == folder.lastPathComponent { try? FileManager.default.removeItem(at: file) }
             } catch is NoRoom {
@@ -102,6 +123,8 @@ final class ToledoSaver {
         do {
             return try await load()
         } catch is IsVideo {
+            return nil
+        } catch is NotKept {
             return nil
         } catch let refused as ToledoRefused where !refused.down {
             return nil

@@ -1,12 +1,15 @@
 import Foundation
 
-struct Course: Identifiable, Hashable {
+struct Course: Identifiable, Hashable, Codable {
     let id: String
     let name: String
     let code: String
     let community: Bool
     let lastOpened: Date?
 }
+
+/// Toledo has it, but the phone doesn't.
+struct NotKept: Error {}
 
 struct Announcement: Identifiable, Hashable {
     let id: String
@@ -93,7 +96,7 @@ struct ToledoRefused: Error {
 
 /// Reads the student's own Toledo data through Blackboard's documented REST API, with the login
 /// that the student did on KU Leuven's page. With `kept`, every answer is also kept on the phone. When
-/// `offline`, only what was kept is read. The Android app has the same code in Toledo.kt.
+/// `offline`, only what was kept is read, and `onRead` hears what that was. The Android app has the same code in Toledo.kt.
 struct Toledo {
     static let site = "https://ultra.edu.kuleuven.cloud"
     /// Sends the student to KU Leuven's login page, and back here afterwards.
@@ -113,6 +116,7 @@ struct Toledo {
     var configuration = URLSessionConfiguration.ephemeral
     var kept: Kept?
     var offline = false
+    var onRead: (String) -> Void = { _ in }
 
     /// When Toledo last answered.
     var keptAt: Date? { kept?.date(api + "/v1/users/me") }
@@ -226,10 +230,11 @@ struct Toledo {
 
     /// Saves the file at `url` in `folder`. Follows redirects itself, so cookies only go to their own site.
     /// Before downloading, it stops with `IsVideo` without `videos`, and with `NoRoom` when the file is larger than `room`.
+    /// A presentation becomes a PDF, or stays as it is when Toledo has no PDF of it.
     func download(_ url: URL, to folder: URL, name: String? = nil, videos: Bool = true, room: Int? = nil, transfer: Transfer? = nil) async throws -> URL {
         let link = url.absoluteString
         if offline {
-            guard let file = kept?.file(link) else { throw Web.Failure() }
+            guard let file = kept?.file(link) else { throw NotKept() }
             return file
         }
         if !videos, let name, Kept.isVideo(name) { throw IsVideo(name: name) }
@@ -240,7 +245,15 @@ struct Toledo {
                 if !videos && found.video { throw IsVideo(name: found.name) }
                 if let room, found.size > room { throw NoRoom() }
             }
-            let file = try await load(url, to: folder, name: name, transfer)
+            var pdf: URL?
+            if let name, Self.isSlides(name) { pdf = await slides(url, to: folder, name: name) }
+            var file: URL
+            if let pdf { file = pdf } else { file = try await load(url, to: folder, name: name, transfer) }
+            // Only the site knew the name.
+            if name == nil, Self.isSlides(file.lastPathComponent), let pdf = await slides(url, to: folder, name: file.lastPathComponent) {
+                try? FileManager.default.removeItem(at: file)
+                file = pdf
+            }
             // The student can have logged out in the meantime.
             try Task.checkCancellation()
             return kept?.keep(link, file: file) ?? file
@@ -254,12 +267,78 @@ struct Toledo {
         }
     }
 
-    /// The last address of a file, such as for a player, and what it is.
-    func find(_ url: URL) async throws -> (url: URL, name: String, video: Bool, size: Int64) {
+    static func isSlides(_ name: String) -> Bool { ["ppt", "pptx", "pps", "ppsx"].contains((name as NSString).pathExtension.lowercased()) }
+
+    /// Saves the PDF that Toledo's own viewer shows for the presentation at `url`, or gives nil when there is none.
+    private func slides(_ url: URL, to folder: URL, name: String) async -> URL? {
+        guard !Archive.isFile(url), let pdf = try? await slidesPDF(url) else { return nil }
+        return try? await load(pdf, to: folder, name: (name as NSString).deletingPathExtension + ".pdf", nil)
+    }
+
+    private func slidesPDF(_ url: URL) async throws -> URL? {
+        // What Toledo itself adds to the address of a file to show it on the page.
+        let render = "?locale=en_GB&isInlineRender=true&xythos-download=true&render=inline"
+        guard let path = await storedPath(url), let link = URL(string: Self.site + path + render) else { return nil }
+        let viewer = try await page(link).url
+        // The viewer gets these still encoded.
+        let about = URLComponents(url: viewer, resolvingAgainstBaseURL: false)?.percentEncodedQueryItems ?? []
+        func value(_ name: String) -> String? { about.first { $0.name == name }?.value }
+        guard let host = viewer.host, host.hasSuffix(".blackboard.com") || Self.site.hasSuffix("/" + host),
+              let tenant = value("tenantId"), let hash = value("hash"), let original = value("originalUrl"),
+              var address = URL(string: "https://\(host)/api/v1/tenants/\(tenant)/documents/\(hash)?url=\(original)") else { return nil }
+        // The viewer makes the PDF when someone opens the file for the first time, which takes a while.
+        for wait in [0.5, 1, 1.5, 2, 3, 4, 6, 8, 10, 10, 15, 15, 15] {
+            let answer = try JSONSerialization.jsonObject(with: await page(address).data) as? JSON
+            let urls = answer?["urls"] as? JSON
+            switch answer?.text("status") {
+            case "done": return urls?.text("pdf").flatMap { URL(string: $0) }.flatMap { $0.scheme == "https" ? $0 : nil }
+            case "converting":
+                guard let next = urls?.text("poll").flatMap({ URL(string: $0, relativeTo: address)?.absoluteURL }), next.scheme == "https" else { return nil }
+                address = next
+            default: return nil
+            }
+            try await Task.sleep(for: .seconds(wait))
+        }
+        return nil
+    }
+
+    /// Where Toledo itself keeps the file at `url`.
+    private func storedPath(_ url: URL) async -> String? {
+        let link = url.absoluteString
+        if let item = link.range(of: "courses/[^/]+/contents/[^/]+(?=/attachments/)", options: .regularExpression),
+           let about = URL(string: "\(Self.site)/learn/api/v1/\(link[item])"), let data = try? await page(about).data,
+           let json = try? JSONSerialization.jsonObject(with: data) as? JSON, let details = json["contentDetail"] as? JSON,
+           let file = (details["resource/x-bb-file"] as? JSON)?["file"] as? JSON, let path = file.text("permanentUrl").flatMap({ URLComponents(string: $0)?.percentEncodedPath }) {
+            return path
+        }
+        var stored: String?
+        _ = try? await find(url) { hop in
+            if stored == nil, Self.site.hasSuffix("/" + (hop.host ?? "")), hop.path.hasPrefix("/bbcswebdav/") { stored = hop.path(percentEncoded: true) }
+        }
+        return stored
+    }
+
+    /// The last address of `url` and what is there.
+    private func page(_ url: URL) async throws -> (url: URL, data: Data) {
+        var address = url
+        let session = session
+        defer { session.finishTasksAndInvalidate() }
+        for _ in 0..<6 {
+            let (data, response) = try await session.data(for: request(address))
+            guard let response = response as? HTTPURLResponse else { throw Web.Failure() }
+            if response.statusCode == 200 { return (address, data) }
+            address = try next(after: address, response)
+        }
+        throw Web.Failure()
+    }
+
+    /// The last address of a file, such as for a player, and what it is. `onHop` hears each address on the way.
+    func find(_ url: URL, onHop: (URL) -> Void = { _ in }) async throws -> (url: URL, name: String, video: Bool, size: Int64) {
         var address = url
         let session = session
         defer { session.invalidateAndCancel() }
         for _ in 0..<6 {
+            onHop(address)
             // This gives the answer before the file itself.
             let (_, response) = try await session.bytes(for: request(address))
             guard let response = response as? HTTPURLResponse else { throw Web.Failure() }
@@ -389,7 +468,8 @@ struct Toledo {
 
     private func getData(_ link: String) async throws -> Data {
         if offline {
-            guard let data = kept?.data(link) else { throw Web.Failure() }
+            guard let data = kept?.data(link) else { throw NotKept() }
+            onRead(link)
             return data
         }
         guard let url = URL(string: link) else { throw Web.Failure() }
