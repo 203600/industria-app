@@ -13,4 +13,5 @@
     <string name="widget_magazine_description">Le dernier numéro</string>
     <string name="widget_shortcuts">Raccourcis</string>
     <string name="widget_shortcuts_description">Toledo, agenda, Alma et impression</string>
+    <string name="import_note">Notes Industria</string>
 </resources>

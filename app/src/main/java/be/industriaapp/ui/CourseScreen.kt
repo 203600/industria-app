@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -63,6 +64,7 @@ import be.industriaapp.data.ContentKind
 import be.industriaapp.data.Course
 import be.industriaapp.data.Gallery
 import be.industriaapp.data.Grade
+import be.industriaapp.data.NotKept
 import be.industriaapp.data.NotSignedIn
 import be.industriaapp.data.SiteBusy
 import be.industriaapp.data.Toledo
@@ -102,6 +104,7 @@ fun <T> Loaded(vararg keys: Any?, load: suspend () -> T, content: @Composable (T
             EmptyNote(
                 when (current.exceptionOrNull()) {
                     is NotSignedIn -> t("Your Toledo login has ended. Go back and log in again.", "Je bent uitgelogd bij Toledo. Ga terug en log opnieuw in.", "Ta session Toledo est terminée. Retourne en arrière et reconnecte-toi.")
+                    is NotKept -> t("This wasn't saved on your phone.", "Dit is niet op je telefoon bewaard.", "Ceci n'a pas été enregistré sur ton téléphone.")
                     is SiteBusy -> t("The website is busy. Wait a minute and try again.", "De website is druk bezet. Wacht een minuut en probeer opnieuw.", "Le site est surchargé. Attends une minute et réessaie.")
                     else -> t("Couldn't load this. Check your connection and try again.", "Kon dit niet laden. Controleer je verbinding en probeer opnieuw.", "Chargement impossible. Vérifie ta connexion et réessaie.")
                 },
@@ -113,10 +116,11 @@ fun <T> Loaded(vararg keys: Any?, load: suspend () -> T, content: @Composable (T
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CourseScreen(course: Course, source: CourseSource, actions: UiActions, keptAt: java.time.Instant? = null, saving: Pair<String, Int>? = null, onBack: () -> Unit) {
+fun CourseScreen(course: Course, source: CourseSource, actions: UiActions, keptAt: java.time.Instant? = null, saving: Pair<String, Int>? = null, old: Boolean = false, onBack: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     // Ids and names of the open folders, outermost first.
     var path by rememberSaveable { mutableStateOf(emptyList<List<String>>()) }
+    var deleting by remember { mutableStateOf(false) }
     val back = { if (tab == 0 && path.isNotEmpty()) path = path.dropLast(1) else onBack() }
     BackHandler { back() }
 
@@ -152,6 +156,19 @@ fun CourseScreen(course: Course, source: CourseSource, actions: UiActions, keptA
                 else t("Save all files of this course", "Alle bestanden van dit vak bewaren", "Enregistrer tous les fichiers de ce cours"),
             )
         }
+        if (old) {
+            Text(
+                t("This course is no longer on your Toledo. These are the files that were saved on your phone.", "Dit vak staat niet meer op je Toledo. Dit zijn de bestanden die op je telefoon bewaard zijn.", "Ce cours n'est plus sur ton Toledo. Voici les fichiers enregistrés sur ton téléphone."),
+                Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+            )
+            if (path.isEmpty()) TextButton({ deleting = true }, Modifier.padding(horizontal = 8.dp)) { Text(t("Delete this course from my phone", "Dit vak van mijn telefoon verwijderen", "Supprimer ce cours de mon téléphone")) }
+            if (deleting) AlertDialog(
+                { deleting = false }, title = { Text(t("Delete this course?", "Dit vak verwijderen?", "Supprimer ce cours ?")) },
+                text = { Text(t("Its saved files, announcements and grades go. You can't download them again, because the course is no longer on your Toledo. Your notes stay.", "De bewaarde bestanden, aankondigingen en punten zijn dan weg. Je kunt ze niet opnieuw downloaden, want het vak staat niet meer op je Toledo. Je notities blijven.", "Les fichiers, annonces et résultats enregistrés disparaissent. Tu ne peux plus les télécharger, car le cours n'est plus sur ton Toledo. Tes notes restent.")) },
+                confirmButton = { TextButton({ deleting = false; actions.deleteOldCourse(course); onBack() }) { Text(t("Delete", "Verwijderen", "Supprimer"), color = MaterialTheme.colorScheme.error) } },
+                dismissButton = { TextButton({ deleting = false }) { Text(t("Cancel", "Annuleren", "Annuler")) } },
+            )
+        }
         val tabs = buildList {
             add(0 to t("Content", "Inhoud", "Contenu"))
             if (!archive) add(1 to t("News", "Nieuws", "Annonces"))
@@ -161,7 +178,7 @@ fun CourseScreen(course: Course, source: CourseSource, actions: UiActions, keptA
         if (tabs.size > 1) PrimaryTabRow(tabs.indexOfFirst { it.first == tab }.coerceAtLeast(0), containerColor = MaterialTheme.colorScheme.background) {
             tabs.forEach { (i, label) -> Tab(tab == i, { tab = i }, text = { Text(label) }) }
         }
-        if (keptAt != null && !archive) Text(
+        if (keptAt != null && !archive && !old) Text(
             t("Kept on your phone on ${keptAt.day()}", "Op je telefoon bewaard op ${keptAt.day()}", "Gardé sur ton téléphone le ${keptAt.day()}"),
             Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
         )
@@ -169,7 +186,7 @@ fun CourseScreen(course: Course, source: CourseSource, actions: UiActions, keptA
             0 -> {
                 val folder = path.lastOrNull()?.first()
                 val recordings = folder == RECORDINGS
-                if (recordings) TextButton({ actions.open(Gallery.url(course.id)) }, Modifier.padding(horizontal = 8.dp)) {
+                if (recordings && !old) TextButton({ actions.open(Gallery.url(course.id)) }, Modifier.padding(horizontal = 8.dp)) {
                     Text(t("Open this list on Toledo", "Deze lijst op Toledo openen", "Ouvrir cette liste sur Toledo"))
                 }
                 Loaded(course.id, path, load = { if (recordings) source.recordings(course.id) else source.contents(course.id, folder) }) { items ->

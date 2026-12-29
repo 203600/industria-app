@@ -7,6 +7,9 @@ import be.industriaapp.data.Kept
 import be.industriaapp.data.NoRoom
 import be.industriaapp.data.NotSignedIn
 import be.industriaapp.data.SiteBusy
+import be.industriaapp.data.OldCourses
+import be.industriaapp.data.NotKept
+import be.industriaapp.data.Course
 import be.industriaapp.data.Toledo
 import be.industriaapp.data.VideoStream
 import androidx.test.core.app.ApplicationProvider
@@ -205,6 +208,39 @@ class ArchiveTest {
         assertEquals("week 1.pdf", offline.download(offline.attachmentUrl("_1_1", "d", "1"), folder.root).name)
         assertEquals("f", offline.contents("_1_1").first().title)
         assertFalse(asked.any { it.endsWith("/2/download") || "example" in it })
+        // Next year the course is gone, but its files stay, also when the space is full.
+        val lastYear = toledo.courses("_9_1").single()
+        val other = lastYear.copy(id = "_2_1", name = "B")
+        val old = OldCourses(kept)
+        old.remember(listOf(lastYear))
+        assertEquals(emptyList<Course>(), old.without(listOf(lastYear)))
+        old.remember(listOf(other), before = listOf(lastYear))
+        assertEquals(listOf(lastYear), old.without(listOf(other)))
+        val everything = ToledoSaver.everything(lastYear, "_9_1", kept, base)
+        val slides = toledo.attachmentUrl("_1_1", "d", "1")
+        assertTrue(slides in everything)
+        kept.hold(lastYear.id, everything)
+        assertTrue(kept.holds(lastYear.id))
+        val home = kept.file(slides)!!.parentFile!!.parentFile!!.parentFile!!
+        val full = Kept(home, spare = 0) { 1 }
+        val fresh = File(folder.newFolder("fresh"), "new.pdf").apply { writeText("n") }
+        val recent = File(home, "files/recent").apply { mkdirs() }
+        fresh.copyTo(File(recent, "new.pdf"))
+        full.makeRoom()
+        assertFalse(recent.exists())
+        assertEquals("week 1.pdf", full.file(slides)?.name)
+        // The course is back, and later the student deletes it.
+        old.remember(listOf(lastYear, other))
+        assertFalse(kept.holds(lastYear.id))
+        assertEquals(emptyList<Course>(), old.without(listOf(lastYear, other)))
+        val copy = Kept(folder.newFolder("copy"), spare = 0) { 1_000_000_000 }
+        home.copyRecursively(File(folder.root, "copy"), overwrite = true)
+        OldCourses(copy).forget(lastYear.id)
+        ToledoSaver.everything(lastYear, "_9_1", copy, base).forEach(copy::remove)
+        assertEquals(emptyList<Course>(), OldCourses(copy).without(listOf(other)))
+        assertNull(copy.file(slides))
+        assertThrows(NotKept::class.java) { runBlocking { Toledo({ null }, base, base, copy, offline = true).contents("_1_1") } }
+
         // Not again on the same day, and the next day only what changed.
         asked.clear()
         all(now.plusSeconds(3600))

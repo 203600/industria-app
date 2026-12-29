@@ -47,6 +47,20 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <!-- The app turns this on for tablets, and phones with a pen. -->
+        <activity
+            android:name=".ImportActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/import_note"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
+        </activity>
         <receiver
             android:name=".PlanReceiver"
             android:exported="false">

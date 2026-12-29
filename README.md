@@ -331,8 +331,11 @@ This works on Android tablets, and on Android phones that have a pen.
 1. Open a course in the **Toledo** tab and tap a PDF. It opens in the app, ready to write on.
 2. For empty pages, tap **My notes** in the **Toledo** tab or in a course, and then **New note**.
    Is a note missing from its course? In the **Toledo** tab, tap **My notes**, then the three dots next to the note, and then **Move to a course**.
+   A new note takes its name from the course or the class that is on now, and from the first text you type on it.
 3. Write with your pen. Your fingers scroll and zoom, so you can rest your hand on the screen.
 
+- **Notes from Samsung Notes:** open the note there, tap **Share**, choose **PDF file** and then **Industria**. Or tap **Import** under **My notes**
+  to choose PDF files. You can write on those pages, but not erase what you wrote in Samsung Notes.
 - **Pens:** there's a pen, a fountain pen that gets thicker when you press harder, and a highlighter. Each has five quick colours,
   65 more under the palette icon, and five sizes.
 - **Eraser:** hold the button on the S Pen while you write to erase. With the eraser tool, you choose whether it takes whole lines,
@@ -402,6 +405,8 @@ GitHub account for that.
 - The app also keeps what you open in Toledo: courses, announcements, grades and files. Videos only stay if you turn on
   **Save videos too** under the gear icon on **Home**. They
   open again without internet. Logging out of Toledo deletes all of this.
+- On Android, a course that leaves your Toledo stays in the app, under **Old** in the list of courses, with the files that were saved. You can
+  delete such a course there. Logging out of Toledo deletes them too.
 - What you write under **My notes** stays on your tablet, with a copy of the PDF that you wrote on and the pictures that you added.
   Logging out of Toledo doesn't delete your notes.
 - The app also saves the files of all your courses by itself, once a day and also on mobile data. On iPhone, this only happens

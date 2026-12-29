@@ -29,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -36,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +50,7 @@ import be.industriaapp.t
 /** What the lists of notes can do. */
 class NoteActions(
     val all: suspend () -> List<Note>, val open: (Note) -> Unit, val new: (course: String?) -> Unit,
+    val import: (course: String?) -> Unit,
     val courses: () -> List<String>, val move: (Note, course: String?) -> Unit,
     val rename: (Note, String) -> Unit, val delete: (Note) -> Unit,
 )
@@ -55,11 +58,11 @@ class NoteActions(
 val NOTES_NAME get() = t("My notes", "Mijn notities", "Mes notes de cours")
 
 @Composable
-fun NotesScreen(actions: NoteActions, onBack: () -> Unit) {
+fun NotesScreen(actions: NoteActions, course: String? = null, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     Column(Modifier.fillMaxSize()) {
-        ReaderBar(NOTES_NAME, null, onBack)
-        NoteList(actions, null)
+        ReaderBar(course ?: NOTES_NAME, null, onBack)
+        NoteList(actions, course)
     }
 }
 
@@ -70,13 +73,31 @@ fun NoteList(actions: NoteActions, course: String?) {
     val notes by produceState<List<Note>?>(null, changes, course) { value = actions.all().filter { course == null || it.course == course } }
     LazyVerticalGrid(GridCells.Adaptive(320.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Row { Button({ actions.new(course) }) { Icon(Icons.Rounded.Add, null, Modifier.padding(end = 8.dp)); Text(t("New note", "Nieuwe notitie", "Nouvelle note")) } }
+            var importing by rememberSaveable { mutableStateOf(false) }
+            if (importing) ImportDialog({ importing = false }) { importing = false; actions.import(course) }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Button({ actions.new(course) }) { Icon(Icons.Rounded.Add, null, Modifier.padding(end = 8.dp)); Text(t("New note", "Nieuwe notitie", "Nouvelle note")) }
+                OutlinedButton({ importing = true }) { Text(t("Import", "Importeren", "Importer")) }
+            }
         }
         val all = notes ?: return@LazyVerticalGrid
         if (all.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { EmptyNote(t("No notes yet. A PDF from a course shows up here once you write on it.", "Nog geen notities. Een pdf van een vak komt hier te staan zodra je erop schrijft.", "Pas encore de notes. Un PDF d'un cours apparaît ici dès que tu écris dessus.")) }
         items(all, key = { it.id }) { NoteCard(it, course == null, actions) }
     }
 }
+
+@Composable
+private fun ImportDialog(onDismiss: () -> Unit, onChoose: () -> Unit) = AlertDialog(
+    onDismiss, title = { Text(t("Import from Samsung Notes", "Importeren uit Samsung Notes", "Importer depuis Samsung Notes")) },
+    text = {
+        Text(t(
+            "1. Open the note in Samsung Notes and tap Share.\n2. Choose PDF file, and then Industria.\n\nOr save the note there as a PDF file, and choose it here. You can choose more than one.\n\nYou can write on the pages here, but you can't erase what you wrote in Samsung Notes.",
+            "1. Open de notitie in Samsung Notes en tik op Delen.\n2. Kies Pdf-bestand en dan Industria.\n\nOf bewaar de notitie daar als pdf-bestand en kies het hier. Je kunt er meer dan een kiezen.\n\nJe kunt hier op de pagina's schrijven, maar wat je in Samsung Notes schreef, kun je hier niet uitgommen.",
+            "1. Ouvre la note dans Samsung Notes et touche Partager.\n2. Choisis Fichier PDF, puis Industria.\n\nOu enregistre la note là-bas en PDF et choisis-la ici. Tu peux en choisir plusieurs.\n\nTu peux écrire sur les pages ici, mais pas effacer ce que tu as écrit dans Samsung Notes.",
+        ))
+    },
+    confirmButton = { TextButton(onChoose) { Text(t("Choose PDF files", "Pdf's kiezen", "Choisir des PDF")) } },
+    dismissButton = { TextButton(onDismiss) { Text(t("Cancel", "Annuleren", "Annuler")) } },
+)
 
 @Composable
 private fun NoteCard(note: Note, withCourse: Boolean, actions: NoteActions) {

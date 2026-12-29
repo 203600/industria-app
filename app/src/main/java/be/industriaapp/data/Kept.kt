@@ -1,5 +1,7 @@
 package be.industriaapp.data
 
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -74,18 +76,43 @@ class Kept(private val folder: File, private val spare: Long = SPARE, private va
     fun largest(): Long = minOf(room(), limit() / 4)
 
     fun removeVideos() {
-        for (place in files.listFiles().orEmpty()) if (place.listFiles().orEmpty().any { isVideo(it.name) }) place.deleteRecursively()
+        val held = held()
+        for (place in files.listFiles().orEmpty().filter { it.name !in held }) if (place.listFiles().orEmpty().any { isVideo(it.name) }) place.deleteRecursively()
     }
 
     /** Keeps to the space that the student chose. The files that weren't opened for the longest time go first. */
     fun makeRoom(newest: File? = null) {
         var room = room()
-        for (old in files.listFiles().orEmpty().filter { it != newest }.sortedBy { it.lastModified() }) {
+        if (room >= 0) return
+        val held = held()
+        for (old in files.listFiles().orEmpty().filter { it != newest && it.name !in held }.sortedBy { it.lastModified() }) {
             if (room >= 0) return
             room += old.walk().filter { it.isFile }.sumOf { it.length() }
             old.deleteRecursively()
         }
     }
+
+    /** Never makes room by removing the files from [urls], because they can't be downloaded again. [group] is what they belong to. */
+    @Synchronized
+    fun hold(group: String, urls: Collection<String>) = keep(HELD, holds().put(group, JSONArray(urls.map(::name))).toString())
+
+    fun holds(group: String) = holds().has(group)
+
+    /** The files of [group] are like any other again. */
+    @Synchronized
+    fun release(group: String) {
+        val all = holds()
+        if (all.remove(group) != null) keep(HELD, all.toString())
+    }
+
+    fun remove(url: String) {
+        File(texts, name(url)).delete()
+        File(files, name(url)).deleteRecursively()
+    }
+
+    private fun holds() = text(HELD)?.let { runCatching { JSONObject(it) }.getOrNull() } ?: JSONObject()
+
+    private fun held(): Set<String> = holds().let { all -> all.keys().asSequence().flatMap { group -> all.getJSONArray(group).let { list -> List(list.length(), list::getString) } }.toSet() }
 
     fun size(): Long = folder.walk().filter { it.isFile }.sumOf { it.length() }
 
@@ -93,6 +120,7 @@ class Kept(private val folder: File, private val spare: Long = SPARE, private va
 
     companion object {
         private const val LIMIT = 100_000_000L
+        private const val HELD = "held files"
         private const val SPARE = 1_000_000_000L
         private val videoTypes = setOf("mp4", "m4v", "mov", "avi", "mkv", "webm", "wmv", "flv", "mpg", "mpeg", "3gp", "ogv")
 

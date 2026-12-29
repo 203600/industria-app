@@ -13,6 +13,7 @@ import be.industriaapp.data.Gallery
 import be.industriaapp.data.Kept
 import be.industriaapp.data.IsVideo
 import be.industriaapp.data.NotSignedIn
+import be.industriaapp.data.OldCourses
 import be.industriaapp.data.Portal
 import be.industriaapp.data.Store
 import be.industriaapp.data.Toledo
@@ -39,6 +40,8 @@ data class ToledoState(
     /** Null until the student has logged in on this phone. Without a login now, the rest is what was kept. */
     val userId: String? = null,
     val courses: List<Course> = emptyList(),
+    /** Courses that Toledo no longer gives the student, as they were kept on the phone. */
+    val old: List<Course> = emptyList(),
     val news: List<Announcement> = emptyList(),
     val calendar: List<CalendarEntry> = emptyList(),
     val loading: Boolean = false,
@@ -62,6 +65,9 @@ data class ToledoState(
 ) {
     /** There are courses to show, maybe from an earlier time. */
     val known get() = userId != null
+
+    /** What the app has of every course, also of [old] ones. */
+    val every get() = courses + old + archive.orEmpty()
 
     /** Toledo can't be read now, so this shows what was kept on the phone. */
     val offline get() = known && (!signedIn || failed)
@@ -89,6 +95,7 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
     val api = Toledo({ cookies.getCookie(it) }, kept = kept)
     val archive = Archive({ cookies.getCookie(it) }, kept)
     val gallery = GalleryReader(application, kept)
+    private val oldCourses = OldCourses(kept)
     private val saved = Toledo({ null }, kept = kept, offline = true)
 
     private val mutable = MutableStateFlow(ToledoState())
@@ -119,20 +126,42 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
         val portal = quietly { saved.portal() }
         val userId = quietly { saved.userId() }
         val courses = userId?.let { quietly { saved.courses(it) } }
+        val old = if (courses == null) emptyList() else findOld(courses)
         val news = courses.orEmpty().take(NEWS_COURSES).mapNotNull { quietly { saved.announcements(it, NEWS_EACH) } }
         mutable.update {
             it.copy(
                 // The number of unread emails changes all the time.
-                portal = portal?.copy(unreadMail = null), userId = userId.takeIf { courses != null }, courses = courses.orEmpty(),
+                portal = portal?.copy(unreadMail = null), userId = userId.takeIf { courses != null }, courses = courses.orEmpty(), old = old,
                 news = latest(news), calendar = store.deadlines, signedIn = false, keptAt = saved.keptAt,
             )
+        }
+    }
+
+    /** The old courses that something was kept of. */
+    private suspend fun findOld(courses: List<Course>) = withContext(Dispatchers.IO) { oldCourses.without(courses) }.filter { quietly { saved.contents(it.id) } != null }
+
+    /** Holds on to the files of courses that are no longer there. */
+    private suspend fun updateOld(before: List<Course>, courses: List<Course>, userId: String): List<Course> = withContext(Dispatchers.IO) {
+        oldCourses.remember(courses, before)
+        findOld(courses).onEach { if (!kept.holds(it.id)) kept.hold(it.id, ToledoSaver.everything(it, userId, kept)) }
+    }
+
+    /** Removes what the phone has of an old course. The student's own notes stay. */
+    fun deleteOld(course: Course) {
+        val userId = state.value.userId
+        mutable.update { it.copy(old = it.old - course) }
+        viewModelScope.launch(Dispatchers.IO) {
+            val all = ToledoSaver.everything(course, userId, kept)
+            oldCourses.forget(course.id)
+            (all + Gallery.url(course.id)).forEach(kept::remove)
         }
     }
 
     private fun latest(news: List<List<Announcement>>) = news.flatten().sortedByDescending { it.posted ?: Instant.EPOCH }.take(20)
 
     /** Reads Toledo, or what was kept when that isn't possible. While Toledo is down, what was kept comes first, because it can take long to fail. */
-    suspend fun <T> read(block: suspend Toledo.() -> T): T {
+    suspend fun <T> read(old: Boolean = false, block: suspend Toledo.() -> T): T {
+        if (old) return saved.block()
         if (!state.value.offline) return try {
             api.block()
         } catch (e: IOException) {
@@ -194,13 +223,16 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
                 val userId = api.userId()
                 prefs.edit().putBoolean("used", true).apply()
                 // Someone else logged in on this phone.
-                if (state.value.userId.let { it != null && it != userId }) {
+                val sameUser = state.value.userId.let { it == null || it == userId }
+                if (!sameUser) {
                     ToledoSaver.stop(getApplication())
                     kept.clear()
                     Watched(getApplication()).clear()
                 }
+                val before = if (sameUser) state.value.courses else emptyList()
                 val courses = api.courses(userId)
-                mutable.update { it.copy(userId = userId, courses = courses, expired = false, signedIn = true, keptAt = Instant.now()) }
+                val old = updateOld(before, courses, userId)
+                mutable.update { it.copy(userId = userId, courses = courses, old = old, expired = false, signedIn = true, keptAt = Instant.now()) }
                 coroutineScope {
                     val calendar = async { quietly { api.calendar(Instant.now().minus(1, ChronoUnit.DAYS)) } }
                     val news = courses.take(NEWS_COURSES).map { async { quietly { api.announcements(it, NEWS_EACH) } } }
@@ -222,8 +254,8 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Stops with [IsVideo] when it's a video, unless the student asks for the whole [videos]. */
-    suspend fun download(url: String, name: String?, videos: Boolean = false): File {
-        val file = read { download(url, folder, name, videos) }
+    suspend fun download(url: String, name: String?, videos: Boolean = false, old: Boolean = false): File {
+        val file = read(old) { download(url, folder, name, videos) }
         // One that was kept, without internet.
         return if (!videos && Kept.isVideo(file.name)) throw IsVideo(file.name) else file
     }

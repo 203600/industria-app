@@ -123,7 +123,7 @@ class ScreensTest {
         open = { opened += it }, email = {}, dial = {}, map = {}, share = {}, addToCalendar = {},
         toggleSaved = { saved += it }, toggleDarkMode = { opened += "dark" }, changeSettings = { settings = it }, savePersonal = { personal += it }, setWiezen = { wiezen = it }, setPoepen = { poepen = it }, rememberGame = { event, value -> opened += "$event $value" }, setSongs = { songs = it }, deletePersonal = { opened += "delete $it" }, setMember = { opened += "member $it" }, eraseEverything = { opened += "erase" }, refresh = {}, connect = { _, link -> connected += link }, disconnect = {}, logOut = {}, refreshToledo = {}, logOutToledo = {},
         openLink = { opened += it }, openCourseLink = { course, url -> opened += url; linked = course }, openFile = { _, _, file -> opened += file.name },
-        play = { _, name -> opened += "play $name" }, saveCourse = { opened += "save ${it.name}" }, usedSpace = { 1_200_000_000 }, notes = notes,
+        play = { _, name -> opened += "play $name" }, deleteOldCourse = { opened += "forget ${it.name}" }, saveCourse = { opened += "save ${it.name}" }, usedSpace = { 1_200_000_000 }, notes = notes,
     )
 
     private fun lesson(title: String, day: Int, from: Int, to: Int) = CalendarEntry(
@@ -331,6 +331,28 @@ class ScreensTest {
         compose.onNodeWithText("We meet in 03.14.", substring = true).assertIsDisplayed()
     }
 
+    @Test fun oldCourses() {
+        notes = be.industriaapp.ui.NoteActions({ listOf(be.industriaapp.data.Note("1", "Summary", "Course of last year", Instant.parse("2027-02-08T10:00:00Z"))) }, {}, {}, {}, { emptyList() }, { _, _ -> }, { _, _ -> }, {})
+        show(connectedState, Tab.TOLEDO, signedIn.copy(old = listOf(signedIn.courses.first().copy(id = "_old", name = "Old course"))))
+        val list = compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction())
+        list.performScrollToNode(hasText("Old") and hasClickAction())
+        compose.onNodeWithText("Old course").assertDoesNotExist()
+        compose.onNode(hasText("Old") and hasClickAction()).performClick()
+        list.performScrollToNode(hasText("Course of last year"))
+        shot("old-courses")
+        compose.onNode(hasText("Example course A") and hasClickAction()).assertDoesNotExist()
+        compose.onNodeWithText("Course of last year").performClick()
+        compose.onNodeWithText("Summary").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").performClick()
+        list.performScrollToNode(hasText("Old course"))
+        compose.onNodeWithText("Old course").performClick()
+        compose.onNodeWithText("Slides").assertIsDisplayed()
+        shot("old-course")
+        compose.onNodeWithText("Delete this course from my phone").performClick()
+        compose.onNodeWithText("Delete").performClick()
+        assertEquals(listOf("forget Old course"), opened)
+    }
+
     @Test @Config(qualifiers = "w1280dp-h800dp-land-hdpi") fun toledoOnTablet() = tablet("tablet")
 
     @Test @Config(qualifiers = "w800dp-h1280dp-port-hdpi") fun toledoOnTabletUpright() = tablet("tablet-upright")
@@ -341,11 +363,15 @@ class ScreensTest {
             be.industriaapp.data.Note("1", "week1", course, java.time.Instant.parse("2027-02-08T10:00:00Z")),
             be.industriaapp.data.Note("2", "Note 9 Feb", "Example course B", java.time.Instant.parse("2027-02-09T10:00:00Z")),
         )
-        notes = be.industriaapp.ui.NoteActions({ all }, { opened += "open ${it.title}" }, { opened += "new $it" }, { listOf(course, "Example course B") }, { note, to -> opened += "move ${note.title} $to" }, { note, title -> opened += "rename ${note.title} $title" }, { opened += "delete ${it.title}" })
+        notes = be.industriaapp.ui.NoteActions({ all }, { opened += "open ${it.title}" }, { opened += "new $it" }, { opened += "import $it" }, { listOf(course, "Example course B") }, { note, to -> opened += "move ${note.title} $to" }, { note, title -> opened += "rename ${note.title} $title" }, { opened += "delete ${it.title}" })
         show(connectedState, Tab.TOLEDO, signedIn)
         shot("$name-toledo")
         compose.onNodeWithText("My notes").performClick()
         shot("$name-notes")
+        compose.onNodeWithText("Import").performClick()
+        shot("$name-import")
+        compose.onNodeWithText("Choose PDF files").performClick()
+        assertEquals("import null", opened.removeAt(opened.lastIndex))
         compose.onNodeWithText("Note 9 Feb").performClick()
         compose.onNodeWithText("New note").performClick()
         compose.onNodeWithContentDescription("Back").performClick()

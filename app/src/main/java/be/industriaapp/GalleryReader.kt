@@ -13,6 +13,7 @@ import android.webkit.WebViewClient
 import be.industriaapp.data.ContentItem
 import be.industriaapp.data.Gallery
 import be.industriaapp.data.Kept
+import be.industriaapp.data.NotKept
 import be.industriaapp.data.NotSignedIn
 import be.industriaapp.data.SiteBusy
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +43,9 @@ class GalleryReader(private val context: Context, private val kept: Kept) {
             withContext(Dispatchers.IO) { kept.text(url) }?.let(Gallery::recordings) ?: throw e
         }
     }
+
+    /** Without asking Toledo, for a course that the student no longer has. */
+    suspend fun saved(courseId: String): List<ContentItem> = withContext(Dispatchers.IO) { kept.text(Gallery.url(courseId)) }?.let(Gallery::recordings) ?: throw NotKept()
 
     @SuppressLint("SetJavaScriptEnabled")
     private suspend fun read(url: String): String = withContext(Dispatchers.Main) {

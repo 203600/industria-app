@@ -60,6 +60,9 @@ data class VideoFile(val url: String, val name: String, val size: Long) {
 
 class NotSignedIn : IOException("Not signed in to Toledo")
 
+/** Toledo has it, but the phone doesn't. */
+class NotKept : IOException("Not kept on this phone")
+
 class ToledoRefused(val code: Int) : IOException("Toledo answered $code") {
     /** The problem is at Toledo itself, such as during maintenance. */
     val down get() = code >= 500
@@ -68,11 +71,12 @@ class ToledoRefused(val code: Int) : IOException("Toledo answered $code") {
 /**
  * Reads the student's own Toledo data through Blackboard's documented REST API, with the login
  * that the student did on KU Leuven's page. [cookies] gives the login cookies for an address.
- * With [kept], every answer is also kept on the phone. When [offline], only what was kept is read.
+ * With [kept], every answer is also kept on the phone. When [offline], only what was kept is read, and [onRead] hears
+ * the address of each answer.
  */
 class Toledo(
     private val cookies: (String) -> String?, private val base: String = SITE, private val portalBase: String = PORTAL,
-    private val kept: Kept? = null, private val offline: Boolean = false,
+    private val kept: Kept? = null, private val offline: Boolean = false, private val onRead: (String) -> Unit = {},
 ) {
     private val api = "$base/learn/api/public"
 
@@ -201,7 +205,7 @@ class Toledo(
      * [IsVideo] without [videos], and with [NoRoom] when the file is larger than [room].
      */
     suspend fun download(url: String, folder: File, name: String? = null, videos: Boolean = true, room: Long = Long.MAX_VALUE, onProgress: (Long) -> Unit = {}): File = withContext(Dispatchers.IO) {
-        if (offline) return@withContext kept?.file(url) ?: throw IOException("Not kept on this phone")
+        if (offline) return@withContext kept?.file(url) ?: throw NotKept()
         val file = try {
             follow(url) { address, connection ->
                 val target = File(folder, safeName(name ?: guessName(address, connection)))
@@ -335,7 +339,7 @@ class Toledo(
     private suspend fun get(url: String) = JSONObject(getText(url))
 
     private suspend fun getText(url: String): String = withContext(Dispatchers.IO) {
-        if (offline) return@withContext kept?.text(url) ?: throw IOException("Not kept on this phone")
+        if (offline) return@withContext kept?.text(url)?.also { onRead(url) } ?: throw NotKept()
         val connection = connect(URL(url))
         try {
             when (val code = connection.responseCode) {
