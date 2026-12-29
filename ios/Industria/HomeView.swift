@@ -76,6 +76,7 @@ struct HomeView: View {
             Findable(title: t("Print", "Printen", "Imprimer"), detail: "Toledo", words: "printer afdrukken kopie copy scan") { openToledo(.printing) },
             Findable(title: t("Find a room", "Zoek een lokaal", "Trouver un local"), detail: "Toledo", words: "campus map kaart plan") { openToledo(.room) },
             Findable(title: t("Exams", "Examens", "Examens"), detail: "Toledo", words: "ku loket") { openToledo(.exams) },
+            Findable(title: notesName, detail: "Toledo", words: "notes notities schrijven pencil pdf") { openToledo(.notes) },
             Findable(title: t("Free shifts", "Vrije shiften", "Shifts libres"), detail: "Industria", words: "crew helpen help work") { openIndustria(shiftsPage) },
             Findable(title: t("Rewards", "Beloningen", "Récompenses"), detail: "Industria", words: "crew points punten") { openIndustria(rewardsPage) },
             Findable(title: "Agenda", detail: t("Classes, activities and your own items", "Lessen, activiteiten en je eigen items", "Cours, activités et tes éléments"), words: "lessenrooster timetable horaire kalender calendar") { tab = .agenda },
@@ -91,7 +92,7 @@ struct HomeView: View {
         ]
         all += games.map { game, name in Findable(title: name, detail: t("Games", "Spelletjes", "Jeux"), words: "spelletjes games jeux dobbelstenen kaarten bordspel 4 op een rij schaak" + (game == .poepen ? " poepen" : game == .ski ? " ski skiën skier pistes sneeuw" : "")) { open(game) } }
         all += model.exams.map { exam in Findable(title: exam.title, detail: t("Exam", "Examen", "Examen") + ", " + exam.day.relative(to: model.today), words: exam.location ?? "") { openDay(exam.day) } }
-        all += (toledo.courses.isEmpty ? toledo.archived : toledo.courses).map { course in Findable(title: course.name, detail: "Toledo", words: course.code) { openToledo(.course(course)) } }
+        all += ((toledo.courses.isEmpty ? toledo.archived : toledo.courses) + toledo.old).map { course in Findable(title: course.name, detail: "Toledo", words: course.code) { openToledo(.course(course)) } }
         all += model.upcoming.map { event in
             Findable(title: event.title, detail: [event.dateText, event.location].compactMap { $0 }.joined(separator: ", "), words: "Industria " + event.details) { selected = event }
         }

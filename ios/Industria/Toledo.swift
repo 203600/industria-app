@@ -1,12 +1,15 @@
 import Foundation
 
-struct Course: Identifiable, Hashable {
+struct Course: Identifiable, Hashable, Codable {
     let id: String
     let name: String
     let code: String
     let community: Bool
     let lastOpened: Date?
 }
+
+/// Toledo has it, but the phone doesn't.
+struct NotKept: Error {}
 
 struct Announcement: Identifiable, Hashable {
     let id: String
@@ -93,7 +96,7 @@ struct ToledoRefused: Error {
 
 /// Reads the student's own Toledo data through Blackboard's documented REST API, with the login
 /// that the student did on KU Leuven's page. With `kept`, every answer is also kept on the phone. When
-/// `offline`, only what was kept is read. The Android app has the same code in Toledo.kt.
+/// `offline`, only what was kept is read, and `onRead` hears what that was. The Android app has the same code in Toledo.kt.
 struct Toledo {
     static let site = "https://ultra.edu.kuleuven.cloud"
     /// Sends the student to KU Leuven's login page, and back here afterwards.
@@ -113,6 +116,7 @@ struct Toledo {
     var configuration = URLSessionConfiguration.ephemeral
     var kept: Kept?
     var offline = false
+    var onRead: (String) -> Void = { _ in }
 
     /// When Toledo last answered.
     var keptAt: Date? { kept?.date(api + "/v1/users/me") }
@@ -229,7 +233,7 @@ struct Toledo {
     func download(_ url: URL, to folder: URL, name: String? = nil, videos: Bool = true, room: Int? = nil, transfer: Transfer? = nil) async throws -> URL {
         let link = url.absoluteString
         if offline {
-            guard let file = kept?.file(link) else { throw Web.Failure() }
+            guard let file = kept?.file(link) else { throw NotKept() }
             return file
         }
         if !videos, let name, Kept.isVideo(name) { throw IsVideo(name: name) }
@@ -389,7 +393,8 @@ struct Toledo {
 
     private func getData(_ link: String) async throws -> Data {
         if offline {
-            guard let data = kept?.data(link) else { throw Web.Failure() }
+            guard let data = kept?.data(link) else { throw NotKept() }
+            onRead(link)
             return data
         }
         guard let url = URL(string: link) else { throw Web.Failure() }

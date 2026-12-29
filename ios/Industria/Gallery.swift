@@ -50,6 +50,9 @@ final class GalleryReader: NSObject, WKNavigationDelegate {
 
     init(kept: Kept) { self.kept = kept }
 
+    /// What was read before.
+    func saved(_ courseId: String) -> [ContentItem] { kept.data(Gallery.link(courseId)).flatMap(Gallery.answer)?.recordings ?? [] }
+
     func recordings(_ courseId: String) async throws -> [ContentItem] {
         let link = Gallery.link(courseId)
         let saved = kept.data(link).flatMap(Gallery.answer)

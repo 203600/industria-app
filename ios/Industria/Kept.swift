@@ -69,6 +69,30 @@ struct Kept: Sendable {
         return target
     }
 
+    /// Never makes room by removing the files from `links`, because they can't be downloaded again. `group` is what they belong to.
+    func hold(_ group: String, _ links: [String]) {
+        var all = holds()
+        all[group] = links.map(Self.name)
+        write(all)
+    }
+
+    func holds(_ group: String) -> Bool { holds()[group] != nil }
+
+    /// The files of `group` are like any other again.
+    func release(_ group: String) {
+        var all = holds()
+        if all.removeValue(forKey: group) != nil { write(all) }
+    }
+
+    func remove(_ link: String) {
+        for place in [texts, files] { try? FileManager.default.removeItem(at: place.appending(path: Self.name(link))) }
+    }
+
+    private static let held = "held files"
+    private func holds() -> [String: [String]] { data(Self.held).flatMap { try? JSONDecoder().decode([String: [String]].self, from: $0) } ?? [:] }
+    private func write(_ holds: [String: [String]]) { if let data = try? JSONEncoder().encode(holds) { keep(Self.held, data) } }
+    private func heldFiles() -> Set<String> { Set(holds().values.joined()) }
+
     func clear() { try? FileManager.default.removeItem(at: folder) }
 
     /// When the file from `link` was downloaded.
@@ -92,7 +116,8 @@ struct Kept: Sendable {
     func largest() -> Int { min(room(), limit() / 4) }
 
     func removeVideos() {
-        for place in Self.inside(files) where Self.inside(place).contains(where: { Self.isVideo($0.lastPathComponent) }) {
+        let held = heldFiles()
+        for place in Self.inside(files) where !held.contains(place.lastPathComponent) && Self.inside(place).contains(where: { Self.isVideo($0.lastPathComponent) }) {
             try? FileManager.default.removeItem(at: place)
         }
     }
@@ -101,7 +126,8 @@ struct Kept: Sendable {
     func makeRoom(newest: URL? = nil) {
         var room = self.room()
         guard room < 0 else { return }
-        let places = Self.inside(files).filter { $0.lastPathComponent != newest?.lastPathComponent }
+        let held = heldFiles()
+        let places = Self.inside(files).filter { $0.lastPathComponent != newest?.lastPathComponent && !held.contains($0.lastPathComponent) }
             .map { (place: $0, opened: Self.modified($0) ?? .distantPast) }.sorted { $0.opened < $1.opened }
         for old in places where room < 0 {
             room += Self.inside(old.place).map(Self.size).reduce(0, +)

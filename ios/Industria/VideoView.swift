@@ -182,11 +182,14 @@ private struct PlayerView: UIViewControllerRepresentable {
 /// The app only turns with the iPhone while a video is open.
 @MainActor
 enum Orientation {
-    fileprivate(set) static var allowed: UIInterfaceOrientationMask = .portrait
+    /// An iPad always turns.
+    private static let usual: UIInterfaceOrientationMask = UIDevice.current.userInterfaceIdiom == .pad ? .all : .portrait
+    fileprivate(set) static var allowed = usual
 
     private static var scene: UIWindowScene? { UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first }
 
     static func allow(_ orientations: UIInterfaceOrientationMask) {
+        guard usual == .portrait else { return }
         allowed = orientations
         update()
         if orientations == .portrait { scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait)) }

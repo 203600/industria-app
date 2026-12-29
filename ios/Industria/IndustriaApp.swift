@@ -66,6 +66,7 @@ private struct BottomBar: View {
                 .accessibilityIdentifier("tab \(tab)")
             }
         }
+        .frame(maxWidth: 900).frame(maxWidth: .infinity)
         // Larger text wouldn't fit six buttons next to each other.
         .dynamicTypeSize(...DynamicTypeSize.large)
         .background(.bar)
@@ -95,15 +96,17 @@ struct RootView: View {
     @State private var typing = false
 
     var body: some View {
-        @Bindable var model = model
+        @Bindable var notes = model.notes
         VStack(spacing: 0) {
             ZStack {
                 // The tabs that were opened stay alive behind the current one, so each keeps its place.
                 ForEach(AppTab.allCases.filter { $0 == tab || ($0 != .games && opened.contains($0)) }, id: \.self) { shown in
-                    screen(shown).environment(\.tabShown, shown == tab).opacity(shown == tab ? 1 : 0).allowsHitTesting(shown == tab).accessibilityHidden(shown != tab)
+                    // On an iPad, lines of text would get too long. The games use the whole screen.
+                    screen(shown).frame(maxWidth: shown == .games ? .infinity : 900).environment(\.tabShown, shown == tab).opacity(shown == tab ? 1 : 0).allowsHitTesting(shown == tab).accessibilityHidden(shown != tab)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color.page)
             if !typing { BottomBar(selected: tab, select: select) }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
@@ -129,7 +132,15 @@ struct RootView: View {
                 PortalImport { worked in Task { await model.toledo.portalLoginDone(worked) } }.frame(width: 1, height: 1).opacity(0).accessibilityHidden(true)
             }
         }
+        .fullScreenCover(item: $notes.shown, onDismiss: { model.notes.load() }) { NoteView(open: $0, shelf: model.notes) }
         .onOpenURL { url in
+            if url.isFileURL {
+                model.addNotes([url], course: nil)
+                // iOS made this copy for the app.
+                if url.pathComponents.contains("Inbox") { try? FileManager.default.removeItem(at: url) }
+                (toledoPath, tab) = ([.notes], .toledo)
+                return
+            }
             switch WidgetLink(url) {
             case .alma: (toledoPath, tab) = ([.alma], .toledo)
             case .recup: (industriaPath, tab) = ([recupPage], .industria)

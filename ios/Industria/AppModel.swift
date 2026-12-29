@@ -66,6 +66,7 @@ final class AppModel {
     }
 
     let toledo: ToledoModel
+    let notes: NoteShelf
 
     /// Fixed content for screenshots and interface tests: no network and nothing stored.
     let demo: Bool
@@ -74,6 +75,9 @@ final class AppModel {
     init(demo: Bool = false) {
         self.demo = demo
         toledo = ToledoModel(demo: demo)
+        let example = FileManager.default.temporaryDirectory.appending(path: "example notes")
+        if demo { try? FileManager.default.removeItem(at: example) }
+        notes = NoteShelf(store: demo ? NoteStore(folder: example) : .standard)
         if demo {
             func lesson(_ title: String, _ day: Int, _ from: Int, _ to: Int) -> CalendarEntry {
                 CalendarEntry(title: title, start: leuvenDate(2027, 2, day, from)!, end: leuvenDate(2027, 2, day, to)!,
@@ -256,6 +260,7 @@ final class AppModel {
             // Something that is still loading would otherwise store its result afterwards.
             while refreshing || toledo.loading { try? await Task.sleep(for: .milliseconds(100)) }
             store.erase()
+            notes.store.erase()
             Plan.schedule([])
             ToledoNews.schedule(false)
             UNUserNotificationCenter.current().removeAllDeliveredNotifications()
@@ -280,6 +285,21 @@ final class AppModel {
             let figure = try await Task.detached { try Figure.of(account.page, figures: Figure.shipped) }.value
             setAccount(account.year, admin: account.admin, figure: figure)
         } catch {}
+    }
+
+    /// The names of all courses, to put a note in.
+    var courseNames: [String] { Set(toledo.every.map(\.name)).sorted() }
+
+    /// Without a course, the class that is on now says what the note is about.
+    func newNote(course: String?) {
+        let lesson = course != nil ? nil : calendar.first { $0.source == .timetable && $0.start.addingTimeInterval(-600) <= now && now < $0.end }?.title
+        notes.new(course: course, lesson: lesson, courses: toledo.courses.map(\.name), day: now)
+    }
+
+    func addNotes(_ files: [URL], course: String?) {
+        let made = notes.add(files, course: course).count, missing = files.count - made
+        message = missing == 0 ? t("Notes added: \(made)", "Notities toegevoegd: \(made)", "Notes ajoutées : \(made)")
+            : t("Couldn't open \(missing) of \(files.count) files. Only PDFs without a password work.", "Kon \(missing) van de \(files.count) bestanden niet openen. Enkel pdf's zonder wachtwoord werken.", "Impossible d'ouvrir \(missing) fichiers sur \(files.count). Seuls les PDF sans mot de passe fonctionnent.")
     }
 
     func setMember(_ member: Bool) {
