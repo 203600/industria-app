@@ -15,6 +15,7 @@ import be.industriaapp.data.Course
 import be.industriaapp.data.IsVideo
 import be.industriaapp.data.Kept
 import be.industriaapp.data.NoRoom
+import be.industriaapp.data.NotKept
 import be.industriaapp.data.NotSignedIn
 import be.industriaapp.data.SiteBusy
 import be.industriaapp.data.Store
@@ -45,6 +46,7 @@ class ToledoSaver(
     private val saved = mutableSetOf<String>()
     private var videos = false
     private var fits = true
+    private var found: MutableList<String>? = null
 
     /** Saves the videos of a course, or everything else. False when some files were too large. */
     suspend fun save(course: Course, userId: String?, videos: Boolean = false): Boolean {
@@ -58,13 +60,19 @@ class ToledoSaver(
         return fits
     }
 
+    /** The addresses of everything that was kept of an old course. Only for a [toledo] that is offline. */
+    private suspend fun list(course: Course, userId: String?): List<String> = mutableListOf<String>().also {
+        found = it
+        save(course, userId)
+    }
+
     private suspend fun folder(course: String, id: String?, depth: Int) {
         if (depth > MAX_DEPTH) return
         val items: List<ContentItem> = skipRefused { if (Archive.has(course)) archive.contents(course, id) else toledo.contents(course, id) }.orEmpty()
         for (item in items) {
             for (link in Jsoup.parse(readableHtml(item.html)).select("a[href]")) {
                 // The text of a link isn't always the name of the file.
-                if (isToledoFile(link.attr("href")) && (videos || !Kept.isVideo(link.text()))) file(link.attr("href"), null, item)
+                if (isToledoFile(link.attr("href")) && (videos || found != null || !Kept.isVideo(link.text()))) file(link.attr("href"), null, item)
             }
             when (item.kind) {
                 ContentKind.FOLDER -> folder(course, item.id, depth + 1)
@@ -78,6 +86,10 @@ class ToledoSaver(
     }
 
     private suspend fun file(url: String, name: String?, item: ContentItem) {
+        found?.let {
+            it += url
+            return
+        }
         if (name != null && Kept.isVideo(name) != videos) return
         val date = kept.fileDate(url)
         if (date == null || item.modified?.isAfter(date) == true) {
@@ -105,6 +117,8 @@ class ToledoSaver(
         throw e
     } catch (_: IsVideo) {
         null
+    } catch (_: NotKept) {
+        null
     } catch (e: IOException) {
         if (e is ToledoRefused && !e.down) null else throw e
     }
@@ -116,6 +130,13 @@ class ToledoSaver(
         const val VIDEO_JOB = 6
 
         fun kept(context: Context) = Kept(File(context.filesDir, "toledo"), videos = { Store(context).settings.toledoSaveVideos }) { Store(context).settings.toledoSpace.let { if (it == 0) Long.MAX_VALUE else it * 1_000_000_000L } }
+
+        /** Everything of an old [course] that is in [kept]: its files, and the answers of Toledo. */
+        suspend fun everything(course: Course, userId: String?, kept: Kept, base: String = Toledo.SITE): List<String> {
+            val answers = mutableListOf<String>()
+            val toledo = Toledo({ null }, base, kept = kept, offline = true) { answers += it }
+            return ToledoSaver(toledo, Archive({ null }, kept), kept, File("unused")).list(course, userId) + answers
+        }
 
         /** The times that each course was last saved, by its id. */
         private fun times(context: Context) = context.getSharedPreferences("saved-courses", 0)

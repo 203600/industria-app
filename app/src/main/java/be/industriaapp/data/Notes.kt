@@ -1,5 +1,6 @@
 package be.industriaapp.data
 
+import be.industriaapp.t
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import org.json.JSONArray
@@ -51,7 +52,31 @@ data class NoteContent(val pages: List<NotePage>, val marks: Map<Int, List<Mark>
     }
 }
 
-data class Note(val id: String, val title: String, val course: String?, val changed: Instant)
+/** With [auto], the app made up the title, so it can still follow what the student types. */
+data class Note(val id: String, val title: String, val course: String?, val changed: Instant, val auto: Boolean = false) {
+    /** Takes its title from the first text in [content], for a note that the student didn't name. */
+    fun named(content: NoteContent): Note {
+        if (!auto) return this
+        val first = content.pages.firstNotNullOfOrNull { page -> content.marks[page.id].orEmpty().filterIsInstance<Words>().filter { it.text.isNotBlank() }.minByOrNull { it.y } } ?: return this
+        val line = first.text.trim().lineSequence().first().trim()
+        return copy(title = if (line.length <= LONGEST) line else line.take(LONGEST).substringBeforeLast(' ') + "…")
+    }
+
+    companion object {
+        private const val LONGEST = 50
+
+        /** A name for a new note about [subject], such as "Statics, 29 Dec". */
+        fun title(subject: String?, day: String, taken: Set<String>): String {
+            // Toledo puts codes behind the names of some courses.
+            val plain = subject?.replace(Regex("""\s*[\[(][A-Z0-9\-_:.]+[\])]$"""), "")?.trim()?.ifEmpty { null } ?: t("Note", "Notitie", "Note")
+            val name = "$plain, $day"
+            return if (name !in taken) name else generateSequence(2) { it + 1 }.map { "$name ($it)" }.first { it !in taken }
+        }
+
+        /** The name of a note that comes from the file [name]. Samsung Notes puts the date and time at the end. */
+        fun title(name: String) = name.removeSuffix(".pdf").removeSuffix(".PDF").replace(Regex("""_\d{6}_\d{6}$"""), "").replace('_', ' ').trim().ifEmpty { t("Note", "Notitie", "Note") }
+    }
+}
 
 /** The student's notes, each in a folder of its own. They aren't on Toledo, so logging out there leaves them. */
 class Notes(private val folder: File) {
@@ -60,7 +85,7 @@ class Notes(private val folder: File) {
     fun find(id: String): Note? {
         val about = File(File(folder, id), ABOUT)
         val json = read(about) ?: return null
-        return Note(id, json.optString("title"), json.optString("course").ifEmpty { null }, Instant.ofEpochMilli(about.lastModified()))
+        return Note(id, json.optString("title"), json.optString("course").ifEmpty { null }, Instant.ofEpochMilli(about.lastModified()), json.optBoolean("auto"))
     }
 
     /** The file that the note was written on. */
@@ -81,7 +106,7 @@ class Notes(private val folder: File) {
             val now = content.marks[page.id].orEmpty()
             if (before == null || now !== before.marks[page.id].orEmpty()) write(File(place, "page-${page.id}.json"), json(now).toString())
         }
-        write(File(place, ABOUT), JSONObject().put("title", note.title).put("course", note.course.orEmpty()).put("pages", JSONArray(content.pages.map {
+        write(File(place, ABOUT), JSONObject().put("title", note.title).put("course", note.course.orEmpty()).put("auto", note.auto).put("pages", JSONArray(content.pages.map {
             JSONObject().put("id", it.id).put("ratio", it.ratio.toDouble()).put("paper", it.paper.name).apply { if (it.pdf != null) put("pdf", it.pdf) }
         })).toString())
         changes.update { it + 1 }
@@ -96,7 +121,7 @@ class Notes(private val folder: File) {
     /** The place for a picture. Pictures stay until the note is deleted, because undo can bring them back. */
     fun picture(id: String, name: String) = File(File(folder, id), name)
 
-    fun rename(id: String, title: String) = edit(id) { put("title", title) }
+    fun rename(id: String, title: String) = edit(id) { put("title", title).put("auto", false) }
 
     fun move(id: String, course: String?) = edit(id) { put("course", course.orEmpty()) }
 

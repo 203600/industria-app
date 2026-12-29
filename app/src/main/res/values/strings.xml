@@ -14,4 +14,5 @@
     <string name="widget_magazine_description">The newest issue</string>
     <string name="widget_shortcuts">Shortcuts</string>
     <string name="widget_shortcuts_description">Toledo, agenda, Alma and printing</string>
+    <string name="import_note">Industria notes</string>
 </resources>

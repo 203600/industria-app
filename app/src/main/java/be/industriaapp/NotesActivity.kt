@@ -8,9 +8,11 @@ import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.widget.Toast
+import androidx.annotation.VisibleForTesting
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -49,6 +51,7 @@ import be.industriaapp.ui.NoteState
 import be.industriaapp.ui.NoteTools
 import be.industriaapp.ui.PdfPages
 import be.industriaapp.ui.markPicture
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -121,6 +124,7 @@ class NotesActivity : ComponentActivity() {
             }
         }
         LaunchedEffect(open.state.content) {
+            note = note.named(open.state.content)
             open.state.content.marks.values.flatten().filterIsInstance<Picture>().map { it.name }.distinct().filter { it !in pictures }.forEach { name ->
                 withContext(Dispatchers.IO) { BitmapFactory.decodeFile(notes.picture(note.id, name).path) }?.let { pictures[name] = it }
             }
@@ -133,7 +137,7 @@ class NotesActivity : ComponentActivity() {
             onPicture = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
             picture = pictures::get, added = added, onAdded = { added = null },
             onNewer = open.newer?.let { newer -> { useNewer(open, note, newer, onReload) } },
-            button = { penButton }, onRename = { note = note.copy(title = it) },
+            button = { penButton }, onRename = { note = note.copy(title = it, auto = false) },
         )
     }
 
@@ -148,7 +152,7 @@ class NotesActivity : ComponentActivity() {
         val content = notes.content(id)
         // Notes from before the app knew the course of every file.
         intent.getStringExtra(COURSE)?.let { course -> if (notes.find(id)?.course == null) notes.move(id, course) }
-        val note = notes.find(id) ?: Note(id, intent.getStringExtra(TITLE).orEmpty(), intent.getStringExtra(COURSE), Instant.now())
+        val note = notes.find(id) ?: Note(id, intent.getStringExtra(TITLE).orEmpty(), intent.getStringExtra(COURSE), Instant.now(), auto = intent.getBooleanExtra(AUTO, false))
         val newer = given?.takeIf { kept != null && (it.length() != kept.length() || !same(it, kept)) }
         Open(note, NoteState(content ?: pages?.let { NoteContent.of(it.ratios()) } ?: NoteContent.blank()), pages, pdf, newer, content)
     }
@@ -251,17 +255,43 @@ class NotesActivity : ComponentActivity() {
         private const val FILE = "file"
         private const val TITLE = "title"
         private const val COURSE = "course"
+        private const val AUTO = "auto"
         private const val LARGEST = 1600f
         private val saving = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
 
         fun notes(context: Context) = Notes(File(context.filesDir, "notes"))
 
-        fun intent(context: Context, id: String, title: String, course: String?, file: File? = null) =
-            Intent(context, NotesActivity::class.java).putExtra(ID, id).putExtra(TITLE, title).putExtra(COURSE, course).putExtra(FILE, file?.path)
+        fun intent(context: Context, id: String, title: String, course: String?, file: File? = null, auto: Boolean = false) =
+            Intent(context, NotesActivity::class.java).putExtra(ID, id).putExtra(TITLE, title).putExtra(COURSE, course).putExtra(FILE, file?.path).putExtra(AUTO, auto)
 
         /** Notes are for a tablet, or a phone with a pen. */
         fun fits(context: Context) = context.resources.configuration.smallestScreenWidthDp >= 600 ||
             InputDevice.getDeviceIds().any { InputDevice.getDevice(it)?.supportsSource(InputDevice.SOURCE_STYLUS) == true }
+
+        /** Makes a note of each PDF, such as those that Samsung Notes shares. Leaves out what isn't a PDF that opens. */
+        suspend fun import(context: Context, files: List<Uri>, course: String?): List<Note> = withContext(Dispatchers.IO) {
+            val folder = File(context.cacheDir, "downloads/import").apply { mkdirs() }
+            files.mapNotNull { uri ->
+                // Another app could otherwise point to the app's own files.
+                if (uri.scheme != "content" || uri.authority.orEmpty().substringAfter('@').startsWith(context.packageName)) return@mapNotNull null
+                val copy = File(folder, "${UUID.randomUUID()}.pdf")
+                try {
+                    val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
+                    (context.contentResolver.openInputStream(uri) ?: return@mapNotNull null).use { input -> copy.outputStream().use { input.copyTo(it) } }
+                    val content = NoteContent.of(ratios(copy).ifEmpty { return@mapNotNull null })
+                    Note(Notes.newId(), Note.title(name.orEmpty()), course, Instant.now()).also { notes(context).save(it, content, null, copy) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                } finally {
+                    copy.delete()
+                }
+            }
+        }
+
+        /** The shapes of the pages of a PDF. Tests replace it, because they can't open one. */
+        @VisibleForTesting var ratios: suspend (File) -> List<Float> = { file -> PdfPages(file).let { pages -> try { pages.ratios() } finally { pages.close() } } }
 
         /** Whether the app can show this file. Some are damaged or have a password. */
         suspend fun opens(file: File) = withContext(Dispatchers.IO) {

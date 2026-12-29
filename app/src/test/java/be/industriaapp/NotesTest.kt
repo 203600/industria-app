@@ -413,4 +413,37 @@ class NotesTest {
             assertEquals("Example course", NotesActivity.notes(context).find("test")!!.course)
         }
     }
+
+    @Test fun `a new note gets a name that says what it's about`() {
+        assertEquals("Statics, 29 Dec", Note.title("Statics [B-KUL-T1ABC]", "29 Dec", emptySet()))
+        assertEquals("Statics (part 2), 29 Dec (3)", Note.title("Statics (part 2)", "29 Dec", setOf("Statics (part 2), 29 Dec", "Statics (part 2), 29 Dec (2)")))
+        assertEquals("Note, 29 Dec", Note.title(null, "29 Dec", emptySet()))
+        assertEquals("Lecture 3", Note.title("Lecture_3_261229_152237.pdf"))
+        val note = Note("id", "Statics, 29 Dec", "Statics", Instant.now(), auto = true)
+        fun words(text: String, y: Float) = Words(text, 0, 30f, 0f, y, 100f, 50f)
+        val content = NoteContent.blank().on(0, listOf(words("Second", 300f), words("Forces in a plane\nand more", 20f)))
+        assertEquals("Forces in a plane", note.named(content).title)
+        assertEquals("Statics, 29 Dec", note.named(NoteContent.blank()).title)
+        assertEquals("Statics, 29 Dec", note.copy(auto = false).named(content).title)
+        assertTrue(note.named(NoteContent.blank().on(0, listOf(words("word ".repeat(30), 0f)))).title.length <= 51)
+    }
+
+    @Test fun `makes notes of the PDFs that another app shares`() = kotlinx.coroutines.runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val resolver = org.robolectric.Shadows.shadowOf(context.contentResolver)
+        fun uri(name: String, text: String) = android.net.Uri.parse("content://com.example.notes/$name").also { resolver.registerInputStream(it, text.byteInputStream()) }
+        val before = NotesActivity.ratios
+        NotesActivity.ratios = { if (it.readText() == "pdf") listOf(1.4f, 0.7f) else throw java.io.IOException("Not a PDF") }
+        try {
+            val own = android.net.Uri.parse("content://${context.packageName}.files/x.pdf").also { resolver.registerInputStream(it, "pdf".byteInputStream()) }
+            val made = NotesActivity.import(context, listOf(uri("a", "pdf"), uri("b", "text"), own, android.net.Uri.parse("file:///etc/hosts")), "Statics")
+            val notes = NotesActivity.notes(context)
+            val note = notes.find(made.single().id)!!
+            assertEquals("Statics", note.course)
+            assertEquals("pdf", notes.pdf(note.id)!!.readText())
+            assertEquals(listOf(1.4f, 0.7f), notes.content(note.id)!!.pages.map { it.ratio })
+        } finally {
+            NotesActivity.ratios = before
+        }
+    }
 }

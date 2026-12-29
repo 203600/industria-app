@@ -13,4 +13,5 @@
     <string name="widget_magazine_description">De nieuwste editie</string>
     <string name="widget_shortcuts">Snelkoppelingen</string>
     <string name="widget_shortcuts_description">Toledo, agenda, Alma en printen</string>
+    <string name="import_note">Industria-notities</string>
 </resources>

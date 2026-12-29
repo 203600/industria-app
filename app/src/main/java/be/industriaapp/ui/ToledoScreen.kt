@@ -35,12 +35,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -61,6 +65,7 @@ import be.industriaapp.data.Archive
 import be.industriaapp.data.CalendarSource
 import be.industriaapp.data.Course
 import be.industriaapp.data.KuLoket
+import be.industriaapp.data.Notes
 import be.industriaapp.data.Toledo
 import be.industriaapp.data.ToledoUpdate
 import be.industriaapp.data.UpdateKind
@@ -72,9 +77,14 @@ fun Instant.day(): String = atZone(ZoneId.systemDefault()).toLocalDate().short()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ToledoScreen(state: AppState, toledo: ToledoState, actions: UiActions, onCourse: (String) -> Unit, onAlma: () -> Unit, onLibraries: () -> Unit, onPrint: () -> Unit, onExams: () -> Unit, onNotes: () -> Unit) {
+fun ToledoScreen(state: AppState, toledo: ToledoState, actions: UiActions, onCourse: (String) -> Unit, onAlma: () -> Unit, onLibraries: () -> Unit, onPrint: () -> Unit, onExams: () -> Unit, onNotes: () -> Unit, showOld: Boolean, onShowOld: (Boolean) -> Unit) {
     var all by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
+    val noteChanges by Notes.changes.collectAsState()
+    // Old courses that the phone has no files of, only notes.
+    val onlyNotes by produceState(emptyList<String>(), noteChanges, toledo.every) {
+        value = actions.notes?.all?.invoke().orEmpty().mapNotNull { it.course }.distinct().sorted() - toledo.every.map { it.name }.toSet()
+    }
     var findRoom by rememberSaveable { mutableStateOf(false) }
     if (findRoom) RoomDialog(actions) { findRoom = false }
     val deadlines = toledo.calendar.filter { it.end > state.now }.take(5)
@@ -137,14 +147,26 @@ fun ToledoScreen(state: AppState, toledo: ToledoState, actions: UiActions, onCou
                     items(entries) { DayItemRow(DayItem.Entry(it), day, onEvent = {}) }
                 }
                 item { SectionTitle(t("Courses", "Vakken", "Cours")) }
-                if (toledo.courses.size > 6) item {
-                    OutlinedTextField(
-                        query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
-                        placeholder = { Text(t("Search courses", "Zoek vakken", "Chercher un cours")) }, shape = MaterialTheme.shapes.medium,
-                    )
+                item {
+                    SecondaryTabRow(if (showOld) 1 else 0, containerColor = Color.Transparent) {
+                        Tab(!showOld, { onShowOld(false) }, text = { Text(t("Current", "Huidige", "Actuels")) })
+                        Tab(showOld, { onShowOld(true) }, text = { Text(t("Old", "Oude", "Anciens")) })
+                    }
                 }
-                if (courses.isEmpty() && !toledo.loading) item { EmptyNote(t("No courses found.", "Geen vakken gevonden.", "Aucun cours trouvé.")) }
-                items(courses, key = { it.id }) { CourseRow(it) { onCourse(it.id) } }
+                if (showOld) {
+                    if (toledo.old.isEmpty() && onlyNotes.isEmpty()) item { EmptyNote(t("When a course leaves your Toledo, it stays here with your saved files and notes.", "Als een vak van je Toledo verdwijnt, blijft het hier staan met je bewaarde bestanden en notities.", "Quand un cours quitte ton Toledo, il reste ici avec tes fichiers et notes enregistrés.")) }
+                    items(toledo.old, key = { it.id }) { CourseRow(it) { onCourse(it.id) } }
+                    items(onlyNotes, key = { OLD_NOTES + it }) { CourseRow(Course(it, it, "", community = false, lastOpened = null)) { onCourse(OLD_NOTES + it) } }
+                } else {
+                    if (toledo.courses.size > 6) item {
+                        OutlinedTextField(
+                            query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
+                            placeholder = { Text(t("Search courses", "Zoek vakken", "Chercher un cours")) }, shape = MaterialTheme.shapes.medium,
+                        )
+                    }
+                    if (courses.isEmpty() && !toledo.loading) item { EmptyNote(t("No courses found.", "Geen vakken gevonden.", "Aucun cours trouvé.")) }
+                    items(courses, key = { it.id }) { CourseRow(it) { onCourse(it.id) } }
+                }
                 if (toledo.news.isNotEmpty()) {
                     item { SectionTitle(t("Announcements", "Aankondigingen", "Annonces")) }
                     items(toledo.news) { AnnouncementCard(it, true, actions) }
