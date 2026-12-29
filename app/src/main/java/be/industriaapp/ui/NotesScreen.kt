@@ -1,6 +1,8 @@
 package be.industriaapp.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +48,7 @@ import be.industriaapp.t
 /** What the lists of notes can do. */
 class NoteActions(
     val all: suspend () -> List<Note>, val open: (Note) -> Unit, val new: (course: String?) -> Unit,
+    val courses: () -> List<String>, val move: (Note, course: String?) -> Unit,
     val rename: (Note, String) -> Unit, val delete: (Note) -> Unit,
 )
 
@@ -78,6 +81,7 @@ fun NoteList(actions: NoteActions, course: String?) {
 @Composable
 private fun NoteCard(note: Note, withCourse: Boolean, actions: NoteActions) {
     var renaming by remember { mutableStateOf(false) }
+    var moving by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     Card({ actions.open(note) }, colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
@@ -91,6 +95,7 @@ private fun NoteCard(note: Note, withCourse: Boolean, actions: NoteActions) {
                 IconButton({ open = true }) { Icon(Icons.Rounded.MoreVert, t("More", "Meer", "Plus")) }
                 DropdownMenu(open, { open = false }) {
                     DropdownMenuItem({ Text(t("Rename", "Naam wijzigen", "Renommer")) }, { open = false; renaming = true })
+                    if (actions.courses().isNotEmpty()) DropdownMenuItem({ Text(t("Move to a course", "Naar een vak verplaatsen", "Déplacer vers un cours")) }, { open = false; moving = true })
                     DropdownMenuItem({ Text(t("Delete", "Verwijderen", "Supprimer"), color = MaterialTheme.colorScheme.error) }, { open = false; deleting = true })
                 }
             }
@@ -100,6 +105,17 @@ private fun NoteCard(note: Note, withCourse: Boolean, actions: NoteActions) {
         renaming = false
         if (it.isNotBlank()) actions.rename(note, it.trim())
     }
+    if (moving) AlertDialog(
+        { moving = false }, title = { Text(t("Move to a course", "Naar een vak verplaatsen", "Déplacer vers un cours")) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                for (course in actions.courses() + null) if (course != note.course) TextButton({ moving = false; actions.move(note, course) }, Modifier.fillMaxWidth()) {
+                    Text(course ?: t("No course", "Geen vak", "Aucun cours"), Modifier.fillMaxWidth())
+                }
+            }
+        },
+        confirmButton = { TextButton({ moving = false }) { Text(t("Cancel", "Annuleren", "Annuler")) } },
+    )
     if (deleting) AlertDialog(
         { deleting = false }, title = { Text(t("Delete this note?", "Deze notitie verwijderen?", "Supprimer cette note ?")) },
         text = { Text(t("Everything you wrote on \"${note.title}\" goes. You can't undo it. The file on Toledo stays.", "Alles wat je op \"${note.title}\" schreef, is dan weg. Je kunt het niet ongedaan maken. Het bestand op Toledo blijft.", "Tout ce que tu as écrit sur « ${note.title} » disparaît. C'est irréversible. Le fichier sur Toledo reste.")) },

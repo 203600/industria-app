@@ -322,6 +322,11 @@ class NotesTest {
         assertEquals("pdf", notes.pdf("id")!!.readText())
         notes.rename("id", "New name")
         assertEquals(listOf("New name" to "Example course"), notes.all().map { it.title to it.course })
+        notes.move("id", null)
+        assertNull(notes.find("id")!!.course)
+        notes.move("id", "Other course")
+        assertEquals(second.pages, notes.content("id")!!.pages)
+        assertEquals("New name" to "Other course", notes.all().single().run { title to course })
         notes.delete("id")
         assertEquals(0, notes.all().size)
     }
@@ -400,6 +405,12 @@ class NotesTest {
             assertEquals(2, notes.content("test")!!.marks.values.single().size)
             pen(Triple(211, 213, 212), 500f)
             assertEquals(1, notes.content("test")!!.marks.values.single().size)
+            notes.move("test", null)
+        }
+        // A note without a course gets one when its file is opened from there.
+        androidx.test.core.app.ActivityScenario.launch<NotesActivity>(NotesActivity.intent(context, "test", "Note 1 Jan", "Example course")).use {
+            settle()
+            assertEquals("Example course", NotesActivity.notes(context).find("test")!!.course)
         }
     }
 }

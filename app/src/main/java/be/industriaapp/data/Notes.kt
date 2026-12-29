@@ -96,10 +96,14 @@ class Notes(private val folder: File) {
     /** The place for a picture. Pictures stay until the note is deleted, because undo can bring them back. */
     fun picture(id: String, name: String) = File(File(folder, id), name)
 
-    fun rename(id: String, title: String) {
+    fun rename(id: String, title: String) = edit(id) { put("title", title) }
+
+    fun move(id: String, course: String?) = edit(id) { put("course", course.orEmpty()) }
+
+    private fun edit(id: String, change: JSONObject.() -> Unit) {
         val about = File(File(folder, id), ABOUT)
         val changed = about.lastModified()
-        write(about, (read(about) ?: return).put("title", title).toString())
+        write(about, (read(about) ?: return).apply(change).toString())
         about.setLastModified(changed)
         changes.update { it + 1 }
     }
