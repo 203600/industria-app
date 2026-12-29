@@ -146,6 +146,8 @@ class NotesActivity : ComponentActivity() {
         pages?.close()
         pages = pdf?.let(::PdfPages)
         val content = notes.content(id)
+        // Notes from before the app knew the course of every file.
+        intent.getStringExtra(COURSE)?.let { course -> if (notes.find(id)?.course == null) notes.move(id, course) }
         val note = notes.find(id) ?: Note(id, intent.getStringExtra(TITLE).orEmpty(), intent.getStringExtra(COURSE), Instant.now())
         val newer = given?.takeIf { kept != null && (it.length() != kept.length() || !same(it, kept)) }
         Open(note, NoteState(content ?: pages?.let { NoteContent.of(it.ratios()) } ?: NoteContent.blank()), pages, pdf, newer, content)

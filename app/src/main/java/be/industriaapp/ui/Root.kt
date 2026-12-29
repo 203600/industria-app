@@ -117,6 +117,8 @@ class UiActions(
     val logOutToledo: () -> Unit,
     /** A link in a text: a Toledo file is downloaded, anything else is opened. */
     val openLink: (String) -> Unit,
+    /** The same for a link in a course, so that notes on the file end up with that course. */
+    val openCourseLink: (course: String, url: String) -> Unit,
     val openFile: (courseId: String, contentId: String, file: Attachment) -> Unit,
     val play: (url: String, name: String) -> Unit,
     val saveCourse: (Course) -> Unit,
@@ -146,6 +148,7 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
         tell(t("Log in and open the file again", "Log in en open het bestand opnieuw", "Connecte-toi et rouvre le fichier"))
         page = if (Archive.isFile(url)) Archive.LOGIN else Toledo.LOGIN
     }
+    fun courseName(id: String) = toledo.state.value.run { (courses + archive.orEmpty()).find { it.id == id }?.name }
     fun download(url: String, name: String?, whole: Boolean = false, course: String? = null) {
         if (!whole && name != null && Kept.isVideo(name)) return play(url, name)
         tell(t("Opening ${name ?: "file"}…", "${name ?: "Bestand"} openen…", "Ouverture de ${name ?: "file"}…"))
@@ -192,6 +195,17 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
                 else -> check(Actions.web(context, url))
             }
         }
+        fun link(url: String, course: String?) {
+            when {
+                isToledoFile(url) -> download(url, null, course = course)
+                Archive.recording(url) != null -> play(url, t("Lesson recording", "Lesopname", "Enregistrement de cours"))
+                // The page inside the app cannot show these.
+                url.endsWith(".pdf") && url.startsWith("https://") -> check(Actions.web(context, url))
+                url.startsWith("https://") || url.startsWith("http://") -> open(url)
+                url.startsWith("mailto:") -> check(Actions.email(context, url.removePrefix("mailto:").substringBefore('?')))
+                url.startsWith("tel:") -> check(Actions.dial(context, url.removePrefix("tel:")))
+            }
+        }
         UiActions(
             open = ::open,
             email = { check(Actions.email(context, it)) },
@@ -216,18 +230,9 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
             logOut = model::logOut,
             refreshToledo = toledo::refresh,
             logOutToledo = toledo::logOut,
-            openLink = { url ->
-                when {
-                    isToledoFile(url) -> download(url, null)
-                    Archive.recording(url) != null -> play(url, t("Lesson recording", "Lesopname", "Enregistrement de cours"))
-                    // The page inside the app cannot show these.
-                    url.endsWith(".pdf") && url.startsWith("https://") -> check(Actions.web(context, url))
-                    url.startsWith("https://") || url.startsWith("http://") -> open(url)
-                    url.startsWith("mailto:") -> check(Actions.email(context, url.removePrefix("mailto:").substringBefore('?')))
-                    url.startsWith("tel:") -> check(Actions.dial(context, url.removePrefix("tel:")))
-                }
-            },
-            openFile = { course, content, file -> download(if (Archive.has(course)) file.id else toledo.api.attachmentUrl(course, content, file.id), file.name, course = toledo.state.value.run { (courses + archive.orEmpty()).find { it.id == course }?.name }) },
+            openLink = { link(it, null) },
+            openCourseLink = { course, url -> link(url, course) },
+            openFile = { course, content, file -> download(if (Archive.has(course)) file.id else toledo.api.attachmentUrl(course, content, file.id), file.name, course = courseName(course)) },
             play = ::play,
             saveCourse = { course -> toledo.save(course) { model.show(it) } },
             usedSpace = toledo::usedSpace,
@@ -238,6 +243,8 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
                     open = { context.startActivity(NotesActivity.intent(context, it.id, it.title, it.course)) },
                     new = { course -> context.startActivity(NotesActivity.intent(context, Notes.newId(), t("Note", "Notitie", "Note") + " " + LocalDate.now().short(), course)) },
                     rename = { note, title -> scope.launch(Dispatchers.IO) { notes.rename(note.id, title) } },
+                    courses = { toledo.state.value.run { (courses + archive.orEmpty()).map { it.name }.distinct().sorted() } },
+                    move = { note, course -> scope.launch(Dispatchers.IO) { notes.move(note.id, course) } },
                     delete = { note -> scope.launch(Dispatchers.IO) { notes.delete(note.id) } },
                 )
             },
@@ -283,7 +290,7 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
             properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
         ) {
             InAppWeb(
-                url, onDownload = { address, name -> download(address, name) },
+                url, onDownload = { address, name -> download(address, name, course = Regex("""/courses/(_\d+_\d+)|course_id=(_\d+_\d+)""").find(url)?.run { groupValues.drop(1).first { it.isNotEmpty() } }?.let(::courseName)) },
                 onTimetable = { page = null; model.timetableFound(it) },
                 onPrintCredit = model::printCreditFound,
                 onExams = {

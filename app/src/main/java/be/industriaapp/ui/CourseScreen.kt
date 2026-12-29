@@ -246,7 +246,7 @@ private fun ContentCard(course: Course, item: ContentItem, folder: String?, sour
     val onClick = {
         when (item.kind) {
             ContentKind.FOLDER, ContentKind.RECORDINGS -> onFolder()
-            ContentKind.LINK -> item.url?.let(actions.openLink) ?: actions.open(Toledo.courseUrl(course.id))
+            ContentKind.LINK -> item.url?.let { actions.openCourseLink(course.name, it) } ?: actions.open(Toledo.courseUrl(course.id))
             ContentKind.DOCUMENT, ContentKind.FILE -> open = !open
             // Tests, assignments and discussions need Toledo itself.
             ContentKind.TASK, ContentKind.OTHER -> actions.open(Toledo.courseUrl(course.id))
@@ -260,7 +260,7 @@ private fun ContentCard(course: Course, item: ContentItem, folder: String?, sour
                     Text(item.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 }
             }
-            if (hasBody && (open || !expands)) TeacherContent(item.html, actions.openLink, page, actions.play)
+            if (hasBody && (open || !expands)) TeacherContent(item.html, { actions.openCourseLink(course.name, it) }, page, actions.play)
             if (open && expands) {
                 Loaded(item.id, load = { source.attachments(course.id, item.id) }) { files ->
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
