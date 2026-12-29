@@ -20,6 +20,13 @@ final class PadTests: XCTestCase {
         add(attachment)
     }
 
+    /// A button in the bar at the top. For the menu there, the usual way to tap says that it can't be seen.
+    private func press(_ label: String) {
+        let button = app.navigationBars.buttons[label]
+        XCTAssertTrue(button.waitForExistence(timeout: 5), label)
+        button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    }
+
     /// Apple's tools have one too.
     private var undo: XCUIElement { app.navigationBars.buttons["Undo"] }
 
@@ -66,11 +73,11 @@ final class PadTests: XCTestCase {
         XCTAssertTrue(app.navigationBars.buttons["Redo"].isEnabled)
         app.navigationBars.buttons["Redo"].tap()
 
-        app.buttons["Pages"].tap()
+        press("Pages")
         app.buttons["Squared"].tap()
         XCTAssertTrue(app.buttons["2 / 4"].waitForExistence(timeout: 5))
 
-        app.buttons["Text and pictures"].tap()
+        press("Text and pictures")
         point(0.3, 0.3).tap()
         let text = app.textViews["note text"]
         XCTAssertTrue(text.waitForExistence(timeout: 5))
@@ -81,7 +88,7 @@ final class PadTests: XCTestCase {
         app.buttons["Larger"].tap()
         sleep(1)
         shot("ipad-text")
-        app.buttons["Write"].tap()
+        press("Write")
         app.buttons["page number"].tap()
         XCTAssertTrue(app.buttons["Page 4"].waitForExistence(timeout: 5))
         sleep(2)
@@ -91,7 +98,7 @@ final class PadTests: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(3)
         shot("ipad-write-wide")
-        app.buttons["Share as PDF"].tap()
+        press("Share as PDF")
         sleep(3)
         shot("ipad-share")
         app.terminate()
