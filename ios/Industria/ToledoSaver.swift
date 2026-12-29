@@ -96,13 +96,17 @@ final class ToledoSaver {
         }
         if let name, Kept.isVideo(name) != videos { return }
         let date = kept.fileDate(link)
-        if date.map({ $0 < modified ?? .distantPast }) ?? true {
+        // Saved before the app could turn it into a PDF. When that fails, it stays a presentation.
+        let noPDF = "no pdf of " + link
+        let slides = kept.fileName(link).map(Toledo.isSlides) == true && !Archive.isFile(url) && kept.date(noPDF) == nil
+        if slides || date.map({ $0 < modified ?? .distantPast }) ?? true {
             // Otherwise it would push out the files that the student opened.
             if kept.room() < Self.minRoom { throw NoRoom() }
             do {
                 // Asking for the size takes an extra request, so only for videos.
                 let room = videos ? kept.largest() : nil
                 guard let file = try await skipRefused({ try await toledo.download(url, to: folder, name: name, videos: videos, room: room) }) else { return }
+                if Toledo.isSlides(file.lastPathComponent) { kept.keep(noPDF, Data()) }
                 // It was too large to keep.
                 if file.deletingLastPathComponent().lastPathComponent == folder.lastPathComponent { try? FileManager.default.removeItem(at: file) }
             } catch is NoRoom {

@@ -112,6 +112,39 @@ final class ToledoTests: XCTestCase {
         XCTAssertEqual(file.lastPathComponent, ".._week 1.pdf")
     }
 
+    /// The PDF of Toledo's viewer, or the presentation when there is none.
+    func testOpensPresentationsAsPDF() async throws {
+        let toledo = toledo()
+        let folder = FileManager.default.temporaryDirectory.appending(path: "slides-test")
+        let url = toledo.attachmentURL("_1_1", "_8_1", "_7_1")!
+        let render = "?locale=en_GB&isInlineRender=true&xythos-download=true&render=inline"
+        let viewer = "/ui/1/index.html?&hash=h1&tenantId=t1&status=converting&originalUrl=https%3A%2F%2Fx.example%2F1%3Fa%3Db"
+        Stub.answers[url.path] = .json("pptx")
+        var file = try await toledo.download(url, to: folder, name: "Week 1.2.pptx")
+        XCTAssertEqual(file.lastPathComponent, "Week 1.2.pptx")
+
+        Stub.answers["/learn/api/v1/courses/_1_1/contents/_8_1"] = .json(#"{"contentDetail":{"resource/x-bb-file":{"file":{"permanentUrl":"/bbcswebdav/pid-5/xid-7"}}}}"#)
+        for path in ["/bbcswebdav/pid-5/xid-7", "/bbcswebdav/pid-6/xid-8"] {
+            Stub.answers[path + render] = Stub.Answer(status: 302, headers: ["Location": viewer], body: "")
+        }
+        Stub.answers[viewer] = .json("<html></html>")
+        Stub.answers["/api/v1/tenants/t1/documents/h1?url=https%3A%2F%2Fx.example%2F1%3Fa%3Db"] = .json(#"{"status":"converting","urls":{"poll":"/poll/1"}}"#)
+        Stub.answers["/poll/1"] = .json(#"{"status":"done","urls":{"pdf":"https://files.example/converted.pdf"}}"#)
+        Stub.answers["/converted.pdf"] = .json("%PDF slides")
+        file = try await toledo.download(url, to: folder, name: "Week 1.2.pptx")
+        XCTAssertEqual(file.lastPathComponent, "Week 1.2.pdf")
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "%PDF slides")
+
+        // A link in a text, where only the site knows the name.
+        Stub.answers["/bbcswebdav/pid-6/xid-8?key=1"] = Stub.Answer(headers: ["Content-Disposition": "attachment; filename=\"Old.PPT\""], body: "ppt")
+        file = try await toledo.download(URL(string: Toledo.site + "/bbcswebdav/pid-6/xid-8?key=1")!, to: folder)
+        XCTAssertEqual(file.lastPathComponent, "Old.pdf")
+
+        Stub.answers["/poll/1"] = .json(#"{"status":"failed"}"#)
+        file = try await toledo.download(url, to: folder, name: "Week 1.2.pptx")
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "pptx")
+    }
+
     func testSaysWhenTheLoginHasEnded() async {
         do {
             _ = try await toledo(cookie: nil).userId()

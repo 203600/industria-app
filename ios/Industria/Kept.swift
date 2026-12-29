@@ -96,6 +96,8 @@ struct Kept: Sendable {
     func clear() { try? FileManager.default.removeItem(at: folder) }
 
     /// When the file from `link` was downloaded.
+    func fileName(_ link: String) -> String? { Self.inside(files.appending(path: Self.name(link))).first?.lastPathComponent }
+
     func fileDate(_ link: String) -> Date? { Self.inside(files.appending(path: Self.name(link))).first.flatMap(Self.modified) }
 
     func size() -> Int {
