@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Draw
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.HistoryEdu
 import androidx.compose.material.icons.rounded.LocalLibrary
@@ -71,7 +72,7 @@ fun Instant.day(): String = atZone(ZoneId.systemDefault()).toLocalDate().short()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ToledoScreen(state: AppState, toledo: ToledoState, actions: UiActions, onCourse: (String) -> Unit, onAlma: () -> Unit, onLibraries: () -> Unit, onPrint: () -> Unit, onExams: () -> Unit) {
+fun ToledoScreen(state: AppState, toledo: ToledoState, actions: UiActions, onCourse: (String) -> Unit, onAlma: () -> Unit, onLibraries: () -> Unit, onPrint: () -> Unit, onExams: () -> Unit, onNotes: () -> Unit) {
     var all by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var findRoom by rememberSaveable { mutableStateOf(false) }
@@ -105,6 +106,17 @@ fun ToledoScreen(state: AppState, toledo: ToledoState, actions: UiActions, onCou
                         Column {
                             Text(t("Exams", "Examens", "Examens"), style = MaterialTheme.typography.titleMedium)
                             Text(next?.let { "${it.title}, ${it.countdown(state.today)}" } ?: t("Your schedule and a countdown", "Je rooster en hoelang je nog hebt", "Ton horaire et un compte à rebours"))
+                        }
+                    }
+                }
+            }
+            if (actions.notes != null) item {
+                Card(onNotes, Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    Row(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Draw, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Column {
+                            Text(NOTES_NAME, style = MaterialTheme.typography.titleMedium)
+                            Text(t("Write on empty pages, or open a PDF from a course to write on it", "Schrijf op lege pagina's, of open een pdf van een vak om erop te schrijven", "Écris sur des pages vides, ou ouvre un PDF d'un cours pour écrire dessus"))
                         }
                     }
                 }

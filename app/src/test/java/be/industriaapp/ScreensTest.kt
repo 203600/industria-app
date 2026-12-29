@@ -116,11 +116,12 @@ class ScreensTest {
     private var wiezen by mutableStateOf(be.industriaapp.data.WiezenGame())
     private var songs by mutableStateOf(emptyList<be.industriaapp.data.Song>())
     private var poepen by mutableStateOf(be.industriaapp.data.PoepenGame())
-    private val actions = UiActions(
+    private var notes: be.industriaapp.ui.NoteActions? = null
+    private val actions get() = UiActions(
         open = { opened += it }, email = {}, dial = {}, map = {}, share = {}, addToCalendar = {},
         toggleSaved = { saved += it }, toggleDarkMode = { opened += "dark" }, changeSettings = { settings = it }, savePersonal = { personal += it }, setWiezen = { wiezen = it }, setPoepen = { poepen = it }, rememberGame = { event, value -> opened += "$event $value" }, setSongs = { songs = it }, deletePersonal = { opened += "delete $it" }, setMember = { opened += "member $it" }, eraseEverything = { opened += "erase" }, refresh = {}, connect = { _, link -> connected += link }, disconnect = {}, logOut = {}, refreshToledo = {}, logOutToledo = {},
         openLink = { opened += it }, openFile = { _, _, file -> opened += file.name },
-        play = { _, name -> opened += "play $name" }, saveCourse = { opened += "save ${it.name}" }, usedSpace = { 1_200_000_000 },
+        play = { _, name -> opened += "play $name" }, saveCourse = { opened += "save ${it.name}" }, usedSpace = { 1_200_000_000 }, notes = notes,
     )
 
     private fun lesson(title: String, day: Int, from: Int, to: Int) = CalendarEntry(
@@ -324,6 +325,39 @@ class ScreensTest {
         compose.onNodeWithText("News").performClick()
         compose.onNodeWithText("Room change").performClick()
         compose.onNodeWithText("We meet in 03.14.", substring = true).assertIsDisplayed()
+    }
+
+    @Test @Config(qualifiers = "w1280dp-h800dp-land-hdpi") fun toledoOnTablet() = tablet("tablet")
+
+    @Test @Config(qualifiers = "w800dp-h1280dp-port-hdpi") fun toledoOnTabletUpright() = tablet("tablet-upright")
+
+    private fun tablet(name: String) {
+        val course = "Example course A"
+        val all = listOf(
+            be.industriaapp.data.Note("1", "week1", course, java.time.Instant.parse("2027-02-08T10:00:00Z")),
+            be.industriaapp.data.Note("2", "Note 9 Feb", "Example course B", java.time.Instant.parse("2027-02-09T10:00:00Z")),
+        )
+        notes = be.industriaapp.ui.NoteActions({ all }, { opened += "open ${it.title}" }, { opened += "new $it" }, { note, title -> opened += "rename ${note.title} $title" }, { opened += "delete ${it.title}" })
+        show(connectedState, Tab.TOLEDO, signedIn)
+        shot("$name-toledo")
+        compose.onNodeWithText("My notes").performClick()
+        shot("$name-notes")
+        compose.onNodeWithText("Note 9 Feb").performClick()
+        compose.onNodeWithText("New note").performClick()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(hasText(course) and hasClickAction())
+        compose.onNode(hasText(course) and hasClickAction()).performClick()
+        compose.onNodeWithText("Slides").performClick()
+        compose.onNodeWithText("Week 1").performClick()
+        shot("$name-course")
+        compose.onNodeWithText("week1.pdf").performClick()
+        compose.onNodeWithText("My notes").performClick()
+        compose.onNodeWithText("Note 9 Feb").assertDoesNotExist()
+        compose.onNodeWithText("New note").performClick()
+        compose.onNodeWithContentDescription("More").performClick()
+        compose.onNodeWithText("Delete").performClick()
+        compose.onNodeWithText("Delete").performClick()
+        assertEquals(listOf("open Note 9 Feb", "new null", "week1.pdf", "new $course", "delete week1"), opened)
     }
 
     @Test fun readsTeachersText() {

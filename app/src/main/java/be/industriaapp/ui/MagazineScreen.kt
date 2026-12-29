@@ -1,6 +1,7 @@
 package be.industriaapp.ui
 
 import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import androidx.activity.compose.BackHandler
@@ -51,6 +52,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import be.industriaapp.data.IndustriaPage
 import be.industriaapp.data.Issue
@@ -132,6 +134,25 @@ class PdfPages(file: File) : Pages {
                 val bitmap = Bitmap.createBitmap(width, width * it.height / it.width, Bitmap.Config.ARGB_8888)
                 bitmap.eraseColor(android.graphics.Color.WHITE)
                 it.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                bitmap
+            }
+        }
+    }
+
+    /** The height of each page, for a width of 1. */
+    suspend fun ratios(): List<Float> = withContext(Dispatchers.IO) {
+        lock.withLock { (0 until count).map { renderer.openPage(it).use { page -> page.height / page.width.toFloat() } } }
+    }
+
+    /** The [part] of a page that is [width] wide as a whole. */
+    suspend fun draw(page: Int, width: Int, part: IntRect): Bitmap = withContext(Dispatchers.IO) {
+        lock.withLock {
+            check(!closed)
+            renderer.openPage(page).use {
+                val bitmap = Bitmap.createBitmap(part.width, part.height, Bitmap.Config.ARGB_8888)
+                bitmap.eraseColor(android.graphics.Color.WHITE)
+                val scale = width / it.width.toFloat()
+                it.render(bitmap, null, Matrix().apply { setScale(scale, scale); postTranslate(-part.left.toFloat(), -part.top.toFloat()) }, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                 bitmap
             }
         }

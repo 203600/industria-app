@@ -13,8 +13,8 @@ android {
         applicationId = "be.industriaapp"
         minSdk = 26
         targetSdk = 36
-        versionCode = 87
-        versionName = "0.57.0"
+        versionCode = 88
+        versionName = "0.58.0"
     }
 
     signingConfigs {
@@ -67,6 +67,10 @@ dependencies {
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("org.jsoup:jsoup:1.21.2")
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0") {
+        // Only for files that are protected with a certificate.
+        exclude(group = "org.bouncycastle")
+    }
     implementation("net.sf.biweekly:biweekly:0.6.8") {
         exclude(group = "com.fasterxml.jackson.core")
         exclude(group = "org.freemarker")

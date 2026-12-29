@@ -152,10 +152,14 @@ fun CourseScreen(course: Course, source: CourseSource, actions: UiActions, keptA
                 else t("Save all files of this course", "Alle bestanden van dit vak bewaren", "Enregistrer tous les fichiers de ce cours"),
             )
         }
-        if (!archive) PrimaryTabRow(tab, containerColor = MaterialTheme.colorScheme.background) {
-            listOf(t("Content", "Inhoud", "Contenu"), t("News", "Nieuws", "Annonces"), t("Grades", "Punten", "Notes")).forEachIndexed { i, label ->
-                Tab(tab == i, { tab = i }, text = { Text(label) })
-            }
+        val tabs = buildList {
+            add(0 to t("Content", "Inhoud", "Contenu"))
+            if (!archive) add(1 to t("News", "Nieuws", "Annonces"))
+            if (!archive) add(2 to t("Grades", "Punten", "Notes"))
+            if (actions.notes != null) add(NOTES_TAB to NOTES_NAME)
+        }
+        if (tabs.size > 1) PrimaryTabRow(tabs.indexOfFirst { it.first == tab }.coerceAtLeast(0), containerColor = MaterialTheme.colorScheme.background) {
+            tabs.forEach { (i, label) -> Tab(tab == i, { tab = i }, text = { Text(label) }) }
         }
         if (keptAt != null && !archive) Text(
             t("Kept on your phone on ${keptAt.day()}", "Op je telefoon bewaard op ${keptAt.day()}", "Gardé sur ton téléphone le ${keptAt.day()}"),
@@ -182,6 +186,7 @@ fun CourseScreen(course: Course, source: CourseSource, actions: UiActions, keptA
             1 -> Loaded(course.id, load = { source.announcements(course) }) { news ->
                 CourseList(news, t("No announcements in this course.", "Geen aankondigingen in dit vak.", "Aucune annonce dans ce cours.")) { AnnouncementCard(it, false, actions) }
             }
+            NOTES_TAB -> actions.notes?.let { NoteList(it, course.name) }
             else -> Loaded(course.id, load = { source.grades(course.id) }) { grades ->
                 CourseList(grades, t("No grades in this course yet.", "Nog geen punten in dit vak.", "Pas encore de notes dans ce cours.")) { GradeRow(it) }
             }
@@ -199,6 +204,8 @@ private fun <T> CourseList(entries: List<T>, empty: String, row: @Composable (T)
         items(entries) { row(it) }
     }
 }
+
+private const val NOTES_TAB = 3
 
 /** Stands for the lesson recordings in the path, where folders have an id from Blackboard. */
 private const val RECORDINGS = "recordings of the course"
