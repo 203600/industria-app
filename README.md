@@ -345,8 +345,10 @@ This works on Android tablets, and on Android phones that have a pen.
 - **Text and pictures:** type text, or add a picture from your tablet.
 - **Pages:** add lined, squared, dotted or plain pages, also between the pages of a PDF. Tap the page number to see all pages.
 - **Other apps:** the share icon sends the PDF with your notes on it to Samsung Notes or another app.
+- **All notes of a course:** open **My notes** in the course and tap **Export as zip** to save or share one zip with a PDF of each note.
+  Under **My notes** in the **Toledo** tab, the zip has all your notes, in a folder per course.
 
-Notes save by themselves, on your tablet only. Removing the app deletes them, so share a note as a PDF to keep a copy.
+Notes save by themselves, on your tablet only. Removing the app deletes them, so export them now and then to keep a copy.
 Other files, such as PowerPoint, still open in another app.
 
 ## Questions

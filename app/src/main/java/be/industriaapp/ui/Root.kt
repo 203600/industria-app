@@ -47,6 +47,7 @@ import be.industriaapp.StartPage
 import be.industriaapp.TimetableImportState
 import be.industriaapp.ToledoModel
 import be.industriaapp.ToledoState
+import be.industriaapp.NoteExport
 import be.industriaapp.NotesActivity
 import be.industriaapp.VideoActivity
 import be.industriaapp.data.Archive
@@ -75,6 +76,8 @@ import be.industriaapp.data.Toledo
 import be.industriaapp.t
 import be.industriaapp.ImportActivity
 import be.industriaapp.data.Note
+import java.io.IOException
+import java.io.File
 import java.time.LocalDateTime
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
@@ -150,6 +153,39 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
     var importFor by rememberSaveable { mutableStateOf<String?>(null) }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { files ->
         if (files.isNotEmpty()) scope.launch { model.show(ImportActivity.message(NotesActivity.import(context.applicationContext, files, importFor).size, files.size)) }
+    }
+    // The zip with notes that waits for a place, and what isn't in it.
+    var zip by rememberSaveable { mutableStateOf<String?>(null) }
+    var zipMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    val zipSaver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { place ->
+        val file = zip?.let(::File)
+        if (place != null && file != null) scope.launch {
+            val saved = withContext(Dispatchers.IO) { runCatching { context.contentResolver.openOutputStream(place, "wt")!!.use { out -> file.inputStream().use { it.copyTo(out) } } }.isSuccess }
+            model.show(listOfNotNull(if (saved) t("Saved ${file.name}", "${file.name} is opgeslagen", "${file.name} est enregistré") else t("Couldn't save the zip", "Kon de zip niet opslaan", "Impossible d'enregistrer le zip"), zipMessage).joinToString("\n"))
+        }
+    }
+    var zipping by remember { mutableStateOf(false) }
+    fun exportNotes(course: String?, share: Boolean) {
+        if (zipping) return
+        zipping = true
+        tell(t("Making the zip…", "Zip maken…", "Création du zip…"))
+        scope.launch {
+            try {
+                val result = NoteExport.zip(context.applicationContext, NotesActivity.notes(context), course)
+                zipMessage = NoteExport.message(result)
+                if (share) {
+                    zipMessage?.let(model::show)
+                    Actions.shareZip(context, result.zip)
+                } else {
+                    zip = result.zip.path
+                    zipSaver.launch(result.zip.name)
+                }
+            } catch (_: IOException) {
+                model.show(t("Couldn't make the zip. Is your tablet full?", "Kon de zip niet maken. Is je tablet vol?", "Impossible de créer le zip. Ta tablette est-elle pleine ?"))
+            } finally {
+                zipping = false
+            }
+        }
     }
     LaunchedEffect(Unit) { ImportActivity.offer(context) }
     fun play(url: String, name: String) = player.launch(VideoActivity.intent(context, url, name))
@@ -270,6 +306,7 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
                     courses = { toledo.state.value.every.map { it.name }.distinct().sorted() },
                     move = { note, course -> scope.launch(Dispatchers.IO) { notes.move(note.id, course) } },
                     delete = { note -> scope.launch(Dispatchers.IO) { notes.delete(note.id) } },
+                    export = ::exportNotes,
                 )
             },
         )

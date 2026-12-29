@@ -53,6 +53,8 @@ class NoteActions(
     val import: (course: String?) -> Unit,
     val courses: () -> List<String>, val move: (Note, course: String?) -> Unit,
     val rename: (Note, String) -> Unit, val delete: (Note) -> Unit,
+    /** Makes a zip of the notes of a course, or of all of them, and shares or saves it. */
+    val export: (course: String?, share: Boolean) -> Unit = { _, _ -> },
 )
 
 val NOTES_NAME get() = t("My notes", "Mijn notities", "Mes notes de cours")
@@ -77,6 +79,14 @@ fun NoteList(actions: NoteActions, course: String?) {
             if (importing) ImportDialog({ importing = false }) { importing = false; actions.import(course) }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Button({ actions.new(course) }) { Icon(Icons.Rounded.Add, null, Modifier.padding(end = 8.dp)); Text(t("New note", "Nieuwe notitie", "Nouvelle note")) }
                 OutlinedButton({ importing = true }) { Text(t("Import", "Importeren", "Importer")) }
+                if (!notes.isNullOrEmpty()) Box {
+                    var exporting by remember { mutableStateOf(false) }
+                    OutlinedButton({ exporting = true }) { Text(t("Export as zip", "Exporteren als zip", "Exporter en zip")) }
+                    DropdownMenu(exporting, { exporting = false }) {
+                        DropdownMenuItem({ Text(t("Save", "Opslaan", "Enregistrer")) }, { exporting = false; actions.export(course, false) })
+                        DropdownMenuItem({ Text(t("Share", "Delen", "Partager")) }, { exporting = false; actions.export(course, true) })
+                    }
+                }
             }
         }
         val all = notes ?: return@LazyVerticalGrid

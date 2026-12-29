@@ -50,6 +50,11 @@ object Actions {
 
     fun hasSamsungNotes(context: Context) = context.packageManager.resolveActivity(Intent(Intent.ACTION_SEND).setType("application/pdf").setPackage(SAMSUNG_NOTES), 0) != null
 
+    fun shareZip(context: Context, file: File): Boolean {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+        return start(context, Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/zip").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null))
+    }
+
     fun sharePdf(context: Context, file: File, app: String? = null): Boolean {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
         val send = Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).setPackage(app)

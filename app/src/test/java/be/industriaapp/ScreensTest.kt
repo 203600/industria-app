@@ -363,7 +363,7 @@ class ScreensTest {
             be.industriaapp.data.Note("1", "week1", course, java.time.Instant.parse("2027-02-08T10:00:00Z")),
             be.industriaapp.data.Note("2", "Note 9 Feb", "Example course B", java.time.Instant.parse("2027-02-09T10:00:00Z")),
         )
-        notes = be.industriaapp.ui.NoteActions({ all }, { opened += "open ${it.title}" }, { opened += "new $it" }, { opened += "import $it" }, { listOf(course, "Example course B") }, { note, to -> opened += "move ${note.title} $to" }, { note, title -> opened += "rename ${note.title} $title" }, { opened += "delete ${it.title}" })
+        notes = be.industriaapp.ui.NoteActions({ all }, { opened += "open ${it.title}" }, { opened += "new $it" }, { opened += "import $it" }, { listOf(course, "Example course B") }, { note, to -> opened += "move ${note.title} $to" }, { note, title -> opened += "rename ${note.title} $title" }, { opened += "delete ${it.title}" }) { from, share -> opened += "export $from $share" }
         show(connectedState, Tab.TOLEDO, signedIn)
         shot("$name-toledo")
         compose.onNodeWithText("My notes").performClick()
@@ -383,6 +383,10 @@ class ScreensTest {
         compose.onNodeWithText("week1.pdf").performClick()
         compose.onNodeWithText("My notes").performClick()
         compose.onNodeWithText("Note 9 Feb").assertDoesNotExist()
+        compose.onNodeWithText("Export as zip").performClick()
+        shot("$name-export")
+        compose.onNodeWithText("Save").performClick()
+        assertEquals("export $course false", opened.removeAt(opened.lastIndex))
         compose.onNodeWithText("New note").performClick()
         compose.onNodeWithContentDescription("More").performClick()
         compose.onNodeWithText("Move to a course").performClick()
