@@ -143,7 +143,7 @@ class NotesActivity : ComponentActivity() {
 
     private suspend fun open(id: String): Open = withContext(Dispatchers.IO) {
         // Everything that was written before has to be there.
-        saving.launch {}.join()
+        settle()
         val given = intent.getStringExtra(FILE)?.let(::File)?.takeIf { it.exists() }
         val kept = notes.pdf(id)
         val pdf = kept ?: given
@@ -258,6 +258,9 @@ class NotesActivity : ComponentActivity() {
         private const val AUTO = "auto"
         private const val LARGEST = 1600f
         private val saving = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+
+        /** Waits until everything that was written is saved. */
+        suspend fun settle() = saving.launch {}.join()
 
         fun notes(context: Context) = Notes(File(context.filesDir, "notes"))
 

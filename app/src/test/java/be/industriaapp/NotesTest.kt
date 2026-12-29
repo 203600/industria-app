@@ -376,6 +376,42 @@ class NotesTest {
         assertTrue(runCatching { NotePdf.write(context, content, locked, target) { null } }.exceptionOrNull() is NotePdf.Protected)
     }
 
+    @Test fun `makes a zip of the notes of a course`() = kotlinx.coroutines.runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.app.Application>()
+        PDFBoxResourceLoader.init(context)
+        val notes = Notes(folder.newFolder())
+        fun pdf(name: String, locked: Boolean = false) = folder.newFile(name).also { file ->
+            PDDocument().use {
+                it.addPage(PDPage(PDRectangle(300f, 400f)))
+                if (locked) it.protect(StandardProtectionPolicy("owner", "", AccessPermission().apply { setCanModify(false) }))
+                it.save(file)
+            }
+        }
+        val written = NoteContent(listOf(NotePage(0, 0, 4f / 3))).on(0, listOf(stroke(50 to 50, 250 to 50))).addPage(0, Paper.LINED)
+        notes.save(Note("1", "Week 1/2", "Statics", Instant.now()), written, null, pdf("a.pdf"))
+        notes.save(Note("2", "week 1/2", "Statics", Instant.now()), NoteContent.blank().on(0, listOf(Words("Hi", 0, 30f, 0f, 0f, 100f, 50f))), null, null)
+        notes.save(Note("3", "Locked.pdf", "Statics", Instant.now()), written, null, pdf("b.pdf", locked = true))
+        notes.save(Note("4", "Other", null, Instant.now()), NoteContent.blank(), null, null)
+        notes.save(Note("5", "Broken", "Chemistry", Instant.now()), written, null, folder.newFile("c.pdf").apply { writeText("no pdf") })
+
+        fun pages(zip: File) = java.util.zip.ZipFile(zip).use { file -> file.entries().toList().associate { entry -> entry.name to PDDocument.load(file.getInputStream(entry)).use { it.numberOfPages } } }
+        val one = NoteExport.zip(context, notes, "Statics")
+        assertEquals("Statics.zip", one.zip.name)
+        val names = pages(one.zip)
+        assertEquals(3, one.count)
+        assertEquals(setOf("Locked.pdf"), names.keys.filter { it.startsWith("L") }.toSet())
+        // Two names that Windows would take for the same one.
+        assertEquals(1, names.keys.count { it.endsWith(" (2).pdf") })
+        assertEquals(listOf(1, 1, 2), names.values.sorted())
+        assertEquals(listOf("Locked.pdf"), one.plain)
+        assertEquals("Protected files, so without your writing: Locked.pdf", NoteExport.message(one))
+
+        val all = NoteExport.zip(context, notes, null)
+        assertEquals(setOf("Statics", "No course"), pages(all.zip).keys.map { it.substringBefore('/') }.toSet())
+        assertEquals(listOf("Broken"), all.missing)
+        assertEquals(4, all.count)
+    }
+
     @Test fun `saves by itself, also with the button of an older Samsung tablet`() {
         val context = ApplicationProvider.getApplicationContext<android.app.Application>()
         fun settle() = repeat(20) { Thread.sleep(20); compose.waitForIdle() }
