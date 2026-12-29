@@ -7,6 +7,7 @@ a newer version. You can dismiss that.
 
 | Version | Date | What's new | Android | iPhone |
 | --- | --- | --- | --- | --- |
+| 0.60.0 | 29 December 2026 | Export the notes of a course as a zip. | [Download](https://github.com/203600/industria-app/raw/3d4d1b742236/downloads/Industria-Android.apk) |  |
 | 0.59.0 | 29 December 2026 | Courses that leave your Toledo stay in the app under Old, notes from Samsung Notes can be imported as PDF, and new notes get a clearer name. | [Download](https://github.com/203600/industria-app/raw/a6709707b2d0/downloads/Industria-Android.apk) |  |
 | 0.58.1 | 29 December 2026 | Notes on a file always show up in the course, and you can move a note to a course. | [Download](https://github.com/203600/industria-app/raw/86026e316350/downloads/Industria-Android.apk) |  |
 | 0.58.0 | 29 December 2026 | Take notes on a tablet with a pen: on the PDFs of your courses and on empty pages. | [Download](https://github.com/203600/industria-app/raw/d7fb0e966342/downloads/Industria-Android.apk) |  |
