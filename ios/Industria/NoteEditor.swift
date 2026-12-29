@@ -38,7 +38,8 @@ final class NoteEditor: NSObject, PKCanvasViewDelegate, UIGestureRecognizerDeleg
     /// It's in the list of notes. Opening a file doesn't make it a note yet.
     @ObservationIgnored private var kept: Bool
     @ObservationIgnored private var changed = false
-    @ObservationIgnored private var loading = false
+    /// The app itself put this on the canvas, which PencilKit may tell later.
+    @ObservationIgnored private var composed: PKDrawing?
     @ObservationIgnored private var saving: Task<Void, Never>?
     @ObservationIgnored private var size = CGSize.zero
     @ObservationIgnored private var dragged: (item: NoteItem, page: Int, start: CGPoint, resizing: Bool)?
@@ -103,11 +104,10 @@ final class NoteEditor: NSObject, PKCanvasViewDelegate, UIGestureRecognizerDeleg
 
     /// Puts the drawings of the pages below each other on the canvas.
     private func compose(_ drawing: (Int) -> PKDrawing) {
-        loading = true
         var all = PKDrawing()
         for (page, frame) in zip(note.pages, frames) { all.append(drawing(page.id).transformed(using: CGAffineTransform(translationX: 0, y: frame.minY))) }
+        composed = all
         canvas.drawing = all
-        loading = false
     }
 
     /// The strokes of each page, by its id. A stroke belongs to the page where its middle is.
@@ -208,7 +208,8 @@ final class NoteEditor: NSObject, PKCanvasViewDelegate, UIGestureRecognizerDeleg
     }
 
     func canvasViewDrawingDidChange(_ view: PKCanvasView) {
-        guard !loading else { return }
+        if view.drawing == composed { return }
+        composed = nil
         touch()
     }
 
