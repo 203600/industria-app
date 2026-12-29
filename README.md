@@ -25,6 +25,8 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 - See the lesson recordings of a course as a list with pictures, instead of Toledo's Media Gallery page.
 - Watch course videos and lesson recordings in the app's own media player. It goes on where you stopped, remembers your
   speed, shows subtitles when a video has them, and can keep playing in a small window over other apps.
+- On an Android tablet, write on the PDFs of your courses and on empty pages, with an S Pen or another pen. See
+  [Take notes on a tablet](#take-notes-on-a-tablet).
 - Share a video as an MP4 file with the share button in the player. For a lesson recording, you choose a sharp or a small
   file. Lessons are meant for your own study, so only pass one on when the teacher agrees.
 - See what's new in all your courses in one list, and get a notification when something is added.
@@ -320,6 +322,29 @@ A short tour shows you around the first time. You can skip it.
 - **iPhone:** press and hold an empty spot on your Home Screen, tap **Edit > Add Widget** and look for
   **Industria**. We haven't tried this on a real iPhone yet.
 
+## Take notes on a tablet
+
+This works on Android tablets, and on Android phones that have a pen.
+
+<img src="docs/notes-tablet.png" alt="Writing on a slide" width="600">
+
+1. Open a course in the **Toledo** tab and tap a PDF. It opens in the app, ready to write on.
+2. For empty pages, tap **My notes** in the **Toledo** tab or in a course, and then **New note**.
+3. Write with your pen. Your fingers scroll and zoom, so you can rest your hand on the screen.
+
+- **Pens:** there's a pen, a fountain pen that gets thicker when you press harder, and a highlighter. Each has five quick colours,
+  65 more under the palette icon, and five sizes.
+- **Eraser:** hold the button on the S Pen while you write to erase. With the eraser tool, you choose whether it takes whole lines,
+  only what you touch, or only highlighter.
+- **Neat shapes:** draw a line, triangle, rectangle or circle and keep the pen still at the end.
+- **Select:** draw a line around something to move it, make it larger, give it another colour, copy it or delete it.
+- **Text and pictures:** type text, or add a picture from your tablet.
+- **Pages:** add lined, squared, dotted or plain pages, also between the pages of a PDF. Tap the page number to see all pages.
+- **Other apps:** the share icon sends the PDF with your notes on it to Samsung Notes or another app.
+
+Notes save by themselves, on your tablet only. Removing the app deletes them, so share a note as a PDF to keep a copy.
+Other files, such as PowerPoint, still open in another app.
+
 ## Questions
 
 **Does it cost anything?** No.
@@ -372,10 +397,12 @@ GitHub account for that.
 **What stays on your phone**
 
 - The app keeps your logins, timetable, exams, deadlines, sign-ups, shifts, membership, print credit, own agenda items,
-  songs, game scores, chosen game figure and settings on your phone.
+  songs, game scores, chosen game figure, notes and settings on your phone.
 - The app also keeps what you open in Toledo: courses, announcements, grades and files. Videos only stay if you turn on
   **Save videos too** under the gear icon on **Home**. They
   open again without internet. Logging out of Toledo deletes all of this.
+- What you write under **My notes** stays on your tablet, with a copy of the PDF that you wrote on and the pictures that you added.
+  Logging out of Toledo doesn't delete your notes.
 - The app also saves the files of all your courses by itself, once a day and also on mobile data. On iPhone, this only happens
   while the app is open. You can turn this
   off, or use Wi-Fi only, under the gear icon on **Home**. You also choose there how much space the files may take: 10 GB,
@@ -392,7 +419,7 @@ GitHub account for that.
 **Erasing your data**
 
 - **Everything:** tap the gear icon on **Home**, scroll down to **Your data** and tap **Erase all my data**.
-- Logging out of Toledo deletes your courses, grades and Toledo files, but leaves your timetable, exams and print credit on your phone.
+- Logging out of Toledo deletes your courses, grades and Toledo files, but leaves your timetable, exams, print credit and own notes on your phone. You delete a note with the three dots next to it.
 - Removing the app also removes its data. On iPhone, delete old backups too if you want everything gone. The app's own
   settings can't reach those.
 

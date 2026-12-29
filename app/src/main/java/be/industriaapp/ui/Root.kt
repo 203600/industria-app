@@ -47,6 +47,7 @@ import be.industriaapp.StartPage
 import be.industriaapp.TimetableImportState
 import be.industriaapp.ToledoModel
 import be.industriaapp.ToledoState
+import be.industriaapp.NotesActivity
 import be.industriaapp.VideoActivity
 import be.industriaapp.data.Archive
 import be.industriaapp.data.Attachment
@@ -58,6 +59,7 @@ import be.industriaapp.data.KuLoket
 import be.industriaapp.data.IsVideo
 import be.industriaapp.data.Kept
 import be.industriaapp.data.NotSignedIn
+import be.industriaapp.data.Notes
 import be.industriaapp.data.PersonalItem
 import be.industriaapp.data.Recup
 import be.industriaapp.data.RecupList
@@ -72,6 +74,8 @@ import be.industriaapp.data.Toledo
 import be.industriaapp.t
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
@@ -119,6 +123,8 @@ class UiActions(
     /** How many bytes the files from Toledo take. */
     val usedSpace: suspend () -> Long,
     val openedToledo: () -> Unit = {},
+    /** Only where the student can write. */
+    val notes: NoteActions? = null,
 )
 
 @Composable
@@ -140,12 +146,17 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
         tell(t("Log in and open the file again", "Log in en open het bestand opnieuw", "Connecte-toi et rouvre le fichier"))
         page = if (Archive.isFile(url)) Archive.LOGIN else Toledo.LOGIN
     }
-    fun download(url: String, name: String?, whole: Boolean = false) {
+    fun download(url: String, name: String?, whole: Boolean = false, course: String? = null) {
         if (!whole && name != null && Kept.isVideo(name)) return play(url, name)
         tell(t("Opening ${name ?: "file"}…", "${name ?: "Bestand"} openen…", "Ouverture de ${name ?: "file"}…"))
         scope.launch {
             val opened = try {
-                Actions.file(context, toledo.download(url, name, whole))
+                toledo.download(url, name, whole).let { file ->
+                    if (file.extension.lowercase() == "pdf" && NotesActivity.fits(context) && NotesActivity.opens(file)) {
+                        context.startActivity(NotesActivity.intent(context, Notes.idOf(url), file.name.removeSuffix(".pdf"), course, file))
+                        true
+                    } else Actions.file(context, file)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: IsVideo) {
@@ -216,11 +227,20 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
                     url.startsWith("tel:") -> check(Actions.dial(context, url.removePrefix("tel:")))
                 }
             },
-            openFile = { course, content, file -> download(if (Archive.has(course)) file.id else toledo.api.attachmentUrl(course, content, file.id), file.name) },
+            openFile = { course, content, file -> download(if (Archive.has(course)) file.id else toledo.api.attachmentUrl(course, content, file.id), file.name, course = toledo.state.value.run { (courses + archive.orEmpty()).find { it.id == course }?.name }) },
             play = ::play,
             saveCourse = { course -> toledo.save(course) { model.show(it) } },
             usedSpace = toledo::usedSpace,
             openedToledo = toledo::checkToledo,
+            notes = if (!NotesActivity.fits(context)) null else NotesActivity.notes(context).let { notes ->
+                NoteActions(
+                    all = { withContext(Dispatchers.IO) { notes.all() } },
+                    open = { context.startActivity(NotesActivity.intent(context, it.id, it.title, it.course)) },
+                    new = { course -> context.startActivity(NotesActivity.intent(context, Notes.newId(), t("Note", "Notitie", "Note") + " " + LocalDate.now().short(), course)) },
+                    rename = { note, title -> scope.launch(Dispatchers.IO) { notes.rename(note.id, title) } },
+                    delete = { note -> scope.launch(Dispatchers.IO) { notes.delete(note.id) } },
+                )
+            },
         )
     }
     val source = remember(toledo) {
@@ -307,7 +327,7 @@ fun IndustriaScaffold(
     var addExam by rememberSaveable { mutableStateOf(false) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var agendaDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
-    // Inside the Toledo tab: a course id, ALMA, LIBRARIES, PRINT, EXAMS, or null for the overview.
+    // Inside the Toledo tab: a course id, ALMA, LIBRARIES, PRINT, EXAMS, NOTES, or null for the overview.
     var toledoPage by rememberSaveable { mutableStateOf<String?>(null) }
     var game by rememberSaveable { mutableStateOf<String?>(null) }
     val games = remember { GamesState() }
@@ -415,8 +435,9 @@ fun IndustriaScaffold(
                         toledoPage == LIBRARIES -> LibrariesScreen(state, actions, onBack = { toledoPage = null })
                         toledoPage == PRINT -> PrintScreen(state, actions, onBack = { toledoPage = null })
                         toledoPage == EXAMS -> ExamsScreen(state, actions, onPersonal = { openPersonal = it }, onAdd = { addExam = true }, onBack = { toledoPage = null })
+                        toledoPage == NOTES && actions.notes != null -> NotesScreen(actions.notes, onBack = { toledoPage = null })
                         course != null -> key(course.id) { CourseScreen(course, source, actions, toledo.keptAt.takeIf { toledo.offline }, toledo.saving, onBack = { toledoPage = null }) }
-                        else -> ToledoScreen(state, toledo, actions, onCourse = { toledoPage = it }, onAlma = { toledoPage = ALMA }, onLibraries = { toledoPage = LIBRARIES }, onPrint = { toledoPage = PRINT }, onExams = { toledoPage = EXAMS })
+                        else -> ToledoScreen(state, toledo, actions, onCourse = { toledoPage = it }, onAlma = { toledoPage = ALMA }, onLibraries = { toledoPage = LIBRARIES }, onPrint = { toledoPage = PRINT }, onExams = { toledoPage = EXAMS }, onNotes = { toledoPage = NOTES })
                     }
                 }
                 Tab.GAMES -> GamesScreen(state.wiezen, actions.setWiezen, state.poepen, actions.setPoepen, game, games, state.figureGames(actions)) { game = it }
@@ -469,6 +490,7 @@ private fun findables(
         Findable("Mail", "KU Leuven", "outlook e-mail") { actions.open(Links.MAIL) },
         Findable("KU Loket", "KU Leuven") { actions.open(Links.KU_LOKET) },
     )
+    val notes = if (actions.notes == null) emptyList() else listOf(Findable(NOTES_NAME, "Toledo", "notities schrijven pen notes cahier write") { onToledo(NOTES) })
     val games = listOf(
         PICKER to t("Finger picker", "Vingerkiezer", "Doigt au hasard"), WIEZEN to "Wiezen", POEPEN to t("Oh Hell", "Boerenbridge", "L'ascenseur"), MEXICO to "Mexico",
         BOMB to t("Ticking bomb", "Tikkende bom", "Bombe à retardement"), UNDERCOVER to "Undercover",
@@ -486,10 +508,11 @@ private fun findables(
         .map { Findable(it.title, t("Your shift", "Jouw shift", "Ton shift") + ", " + it.start.toLocalDate().relative(state.today)) { onDay(it.start.toLocalDate()) } }
     val personal = state.personal.filter { !it.exam }.map { Findable(it.title, t("Personal", "Persoonlijk", "Personnel"), it.location.orEmpty()) { onPersonal(it.id) } }
     val lyrics = (songs + state.songs).map { Findable(it.title, t("Songbook", "Liederboek", "Chansonnier"), it.text) { onIndustria(SONG + it.title) } }
-    return screens + games + exams + courses + events + shifts + entries + personal + associationPages(onIndustria, actions.open) + news + updates + lyrics
+    return screens + notes + games + exams + courses + events + shifts + entries + personal + associationPages(onIndustria, actions.open) + news + updates + lyrics
 }
 
 private const val ALMA = "alma"
 private const val LIBRARIES = "libraries"
 private const val PRINT = "print"
 private const val EXAMS = "exams"
+private const val NOTES = "notes"

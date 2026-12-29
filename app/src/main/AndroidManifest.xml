@@ -42,6 +42,11 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
             android:exported="false"
             android:supportsPictureInPicture="true" />
+        <activity
+            android:name=".NotesActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <receiver
             android:name=".PlanReceiver"
             android:exported="false">
@@ -160,6 +165,7 @@
     <queries>
         <package android:name="be.kuleuven.icts.authenticator" />
         <package android:name="com.microsoft.office.outlook" />
+        <package android:name="com.samsung.android.app.notes" />
         <intent>
             <action android:name="android.support.customtabs.action.CustomTabsService" />
         </intent>

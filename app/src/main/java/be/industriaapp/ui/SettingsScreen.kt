@@ -305,9 +305,9 @@ private fun DataCard(actions: UiActions) {
     var asking by remember { mutableStateOf(false) }
     SettingsCard {
         Text(t(
-            "Logging out of Toledo doesn't remove your timetable, exams and print credit from this phone. This button does.",
-            "Als je uitlogt bij Toledo, blijven je lessenrooster, examens en printkrediet op deze telefoon staan. Met deze knop wis je alles.",
-            "Quand tu te déconnectes de Toledo, ton horaire, tes examens et ton crédit d'impression restent sur ce téléphone. Ce bouton efface tout.",
+            "Logging out of Toledo doesn't remove your timetable, exams, print credit and own notes from this phone. This button does.",
+            "Als je uitlogt bij Toledo, blijven je lessenrooster, examens, printkrediet en eigen notities op deze telefoon staan. Met deze knop wis je alles.",
+            "Quand tu te déconnectes de Toledo, ton horaire, tes examens, ton crédit d'impression et tes notes de cours restent sur ce téléphone. Ce bouton efface tout.",
         ))
         OutlinedButton({ asking = true }) { Text(t("Erase all my data", "Wis al mijn gegevens", "Effacer toutes mes données"), color = MaterialTheme.colorScheme.error) }
         TextButton({ actions.openLink(AppUpdate.PRIVACY) }) { Text(t("How the app handles your data", "Hoe de app met je gegevens omgaat", "Comment l'appli traite tes données")) }
@@ -317,9 +317,9 @@ private fun DataCard(actions: UiActions) {
         title = { Text(t("Erase everything?", "Alles wissen?", "Tout effacer ?")) },
         text = {
             Text(t(
-                "This removes your logins, timetable, exams, own agenda items, songs, scores and settings from this phone. You can't undo it. The app then closes. Nothing changes in Toledo or your Industria account.",
-                "Dit verwijdert je logins, lessenrooster, examens, eigen agenda-items, liederen, scores en instellingen van deze telefoon. Je kunt het niet ongedaan maken. De app sluit daarna. In Toledo en je Industria-account verandert er niets.",
-                "Cela supprime tes connexions, ton horaire, tes examens, tes propres éléments, chansons, scores et réglages de ce téléphone. C'est irréversible. L'appli se ferme ensuite. Rien ne change dans Toledo ni dans ton compte Industria.",
+                "This removes your logins, timetable, exams, own agenda items, notes, songs, scores and settings from this phone. You can't undo it. The app then closes. Nothing changes in Toledo or your Industria account.",
+                "Dit verwijdert je logins, lessenrooster, examens, eigen agenda-items, notities, liederen, scores en instellingen van deze telefoon. Je kunt het niet ongedaan maken. De app sluit daarna. In Toledo en je Industria-account verandert er niets.",
+                "Cela supprime tes connexions, ton horaire, tes examens, tes propres éléments, tes notes de cours, tes chansons, scores et réglages de ce téléphone. C'est irréversible. L'appli se ferme ensuite. Rien ne change dans Toledo ni dans ton compte Industria.",
             ))
         },
         confirmButton = {

@@ -46,6 +46,16 @@ object Actions {
         return start(context, Intent.createChooser(send, null))
     }
 
+    const val SAMSUNG_NOTES = "com.samsung.android.app.notes"
+
+    fun hasSamsungNotes(context: Context) = context.packageManager.resolveActivity(Intent(Intent.ACTION_SEND).setType("application/pdf").setPackage(SAMSUNG_NOTES), 0) != null
+
+    fun sharePdf(context: Context, file: File, app: String? = null): Boolean {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+        val send = Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).setPackage(app)
+        return start(context, if (app == null) Intent.createChooser(send, null) else send)
+    }
+
     fun share(context: Context, event: IndustriaEvent) = start(
         context,
         Intent.createChooser(

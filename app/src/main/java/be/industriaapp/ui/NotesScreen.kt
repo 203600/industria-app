@@ -1,0 +1,109 @@
+package be.industriaapp.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Draw
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import be.industriaapp.data.Note
+import be.industriaapp.data.Notes
+import be.industriaapp.t
+
+/** What the lists of notes can do. */
+class NoteActions(
+    val all: suspend () -> List<Note>, val open: (Note) -> Unit, val new: (course: String?) -> Unit,
+    val rename: (Note, String) -> Unit, val delete: (Note) -> Unit,
+)
+
+val NOTES_NAME get() = t("My notes", "Mijn notities", "Mes notes de cours")
+
+@Composable
+fun NotesScreen(actions: NoteActions, onBack: () -> Unit) {
+    BackHandler(onBack = onBack)
+    Column(Modifier.fillMaxSize()) {
+        ReaderBar(NOTES_NAME, null, onBack)
+        NoteList(actions, null)
+    }
+}
+
+/** All notes, or those of one [course]. */
+@Composable
+fun NoteList(actions: NoteActions, course: String?) {
+    val changes by Notes.changes.collectAsState()
+    val notes by produceState<List<Note>?>(null, changes, course) { value = actions.all().filter { course == null || it.course == course } }
+    LazyVerticalGrid(GridCells.Adaptive(320.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Row { Button({ actions.new(course) }) { Icon(Icons.Rounded.Add, null, Modifier.padding(end = 8.dp)); Text(t("New note", "Nieuwe notitie", "Nouvelle note")) } }
+        }
+        val all = notes ?: return@LazyVerticalGrid
+        if (all.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { EmptyNote(t("No notes yet. A PDF from a course shows up here once you write on it.", "Nog geen notities. Een pdf van een vak komt hier te staan zodra je erop schrijft.", "Pas encore de notes. Un PDF d'un cours apparaît ici dès que tu écris dessus.")) }
+        items(all, key = { it.id }) { NoteCard(it, course == null, actions) }
+    }
+}
+
+@Composable
+private fun NoteCard(note: Note, withCourse: Boolean, actions: NoteActions) {
+    var renaming by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+    Card({ actions.open(note) }, colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Draw, null, tint = MaterialTheme.colorScheme.primary)
+            Column(Modifier.weight(1f)) {
+                Text(note.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(listOfNotNull(note.course.takeIf { withCourse }, note.changed.day()).joinToString(", "), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
+            Box {
+                var open by remember { mutableStateOf(false) }
+                IconButton({ open = true }) { Icon(Icons.Rounded.MoreVert, t("More", "Meer", "Plus")) }
+                DropdownMenu(open, { open = false }) {
+                    DropdownMenuItem({ Text(t("Rename", "Naam wijzigen", "Renommer")) }, { open = false; renaming = true })
+                    DropdownMenuItem({ Text(t("Delete", "Verwijderen", "Supprimer"), color = MaterialTheme.colorScheme.error) }, { open = false; deleting = true })
+                }
+            }
+        }
+    }
+    if (renaming) TextDialog(note.title, t("Name of this note", "Naam van deze notitie", "Nom de cette note"), 1, { renaming = false }) {
+        renaming = false
+        if (it.isNotBlank()) actions.rename(note, it.trim())
+    }
+    if (deleting) AlertDialog(
+        { deleting = false }, title = { Text(t("Delete this note?", "Deze notitie verwijderen?", "Supprimer cette note ?")) },
+        text = { Text(t("Everything you wrote on \"${note.title}\" goes. You can't undo it. The file on Toledo stays.", "Alles wat je op \"${note.title}\" schreef, is dan weg. Je kunt het niet ongedaan maken. Het bestand op Toledo blijft.", "Tout ce que tu as écrit sur « ${note.title} » disparaît. C'est irréversible. Le fichier sur Toledo reste.")) },
+        confirmButton = { TextButton({ deleting = false; actions.delete(note) }) { Text(t("Delete", "Verwijderen", "Supprimer"), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton({ deleting = false }) { Text(t("Cancel", "Annuleren", "Annuler")) } },
+    )
+}
