@@ -9,7 +9,7 @@ To install the app, see the [README](README.md).
   refresh the app shows the activities in `data/Snapshot.kt`.
 - The tiles in the Industria tab are in `ui/AssociationScreen.kt`. Their pages come live from the public content feed of industria.be, see `data/IndustriaPages.kt`.
 - Timetables come from the student's personal iCal link. Both apps read it from KU Loket after the
-  login (`data/KuLoket.kt`). Exams come from KU Loket too (`data/Exams.kt`). The link stays in the app's private storage.
+  login (`data/KuLoket.kt`). Exams come from KU Loket too (`data/Exams.kt`). The addresses of the buildings are in `app/src/main/resources/buildings.txt`, taken from KU Leuven's public campus guide. The link stays in the app's private storage.
 - Students log in to Toledo and Industria on those sites' own pages inside the app. The app never
   reads or stores passwords. The login cookies stay in the app's private storage.
 - Toledo data comes from the Blackboard Learn REST API, with the student's own login

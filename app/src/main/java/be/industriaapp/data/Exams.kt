@@ -49,6 +49,9 @@ data class Exam(
     val personalId: Long? = null,
 ) {
     val day: LocalDate get() = start.toLocalDate()
+    val places: List<Place> get() = Place.all(location)
+    /** False when KU Loket's room lacks its number, so that nobody can find it. */
+    val placed: Boolean get() = personalId != null || location == null || places.all { it.number != null }
     val over: LocalDateTime get() = if (allDay) day.plusDays(1).atStartOfDay() else end ?: start.plusHours(3)
 
     companion object {
@@ -67,19 +70,12 @@ data class Exam(
             val day = day(o.text("examDate").orEmpty()) ?: return null
             val from = time(o.text("examBegtime"))
             val to = time(o.text("examEndtime"))
-            val places = o.optJSONObject("toLocation")?.optJSONArray("results")?.objects().orEmpty()
-                .mapNotNull(::place)
+            val places = o.optJSONObject("toLocation")?.optJSONArray("results")?.objects().orEmpty().mapNotNull(Place::read)
             return Exam(
                 title, day.atTime(from ?: LocalTime.MIDNIGHT), to?.takeIf { from != null && it > from }?.let(day::atTime),
-                (places.ifEmpty { listOfNotNull(o.text("groupInfo")) }).distinct().joinToString("; ").ifEmpty { null },
+                Place.join(places.ifEmpty { listOfNotNull(o.text("groupInfo")) }),
                 o.text("evaluationText"), from == null,
             )
-        }
-
-        /** The name of a room alone, such as "Grote aula", doesn't say where it is. */
-        private fun place(room: JSONObject): String? {
-            val parts = listOfNotNull(room.text("roomName"), room.text("mnemonic"), room.text("buildingName")).distinctBy { it.lowercase() }
-            return parts.filter { part -> parts.none { it != part && it.contains(part, ignoreCase = true) } }.joinToString(", ").ifEmpty { null }
         }
 
         private fun JSONArray.objects() = List(length()) { getJSONObject(it) }

@@ -6,6 +6,7 @@ import be.industriaapp.data.Findable
 import be.industriaapp.data.HomeSection
 import be.industriaapp.data.PersonalItem
 import be.industriaapp.data.Plan
+import be.industriaapp.data.Place
 import be.industriaapp.data.PlanKind
 import be.industriaapp.data.Search
 import be.industriaapp.data.Settings
@@ -13,6 +14,7 @@ import be.industriaapp.data.Songs
 import java.io.File
 import java.time.LocalDate
 import java.time.LocalDateTime
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,12 +28,12 @@ class ExamsTest {
         val answer = """{"d":{"results":[
             {"moduleCode":"X2","moduleTitle":"Later","examDate":"20270120","examBegtime":"PT00H00M00S","examEndtime":"PT00H00M00S","groupInfo":"See Toledo"},
             {"moduleCode":"X1","moduleTitle":"Example","evaluationText":"Written","examDate":"/Date(1799712000000)/","examBegtime":"PT09H00M00S","examEndtime":"PT12H30M00S",
-             "toLocation":{"results":[{"roomName":"Large hall","mnemonic":"GT 00.01.02","buildingName":"Campus X"},{"roomName":"Campus X A102","mnemonic":"a102","buildingName":"Campus X"}]}},
+             "toLocation":{"results":[{"roomName":"aula","mnemonic":"MSI1","roomNumber":"00.20","street":"Erasmusplein 2"},{"roomName":"X1 01.02 (lab)","mnemonic":"X1","roomNumber":"01.02","buildingName":"Campus X","city":"Aalst"}]}},
             {"moduleCode":"X3","moduleTitle":"No date yet","examDate":null}]}}"""
         val exams = Exam.parse(answer)!!
         assertEquals(
             listOf(
-                Exam("Example", LocalDateTime.of(2027, 1, 12, 9, 0), LocalDateTime.of(2027, 1, 12, 12, 30), "Large hall, GT 00.01.02, Campus X; Campus X A102", "Written"),
+                Exam("Example", LocalDateTime.of(2027, 1, 12, 9, 0), LocalDateTime.of(2027, 1, 12, 12, 30), "MSI1 - 00.20 (aula); X1 01.02 (lab), Campus X, Aalst", "Written"),
                 Exam("Later", LocalDateTime.of(2027, 1, 20, 0, 0), null, "See Toledo", allDay = true),
             ), exams,
         )
@@ -39,6 +41,28 @@ class ExamsTest {
         assertEquals(emptyList<Exam>(), Exam.parse("""{"d":{"results":[]}}"""))
         assertEquals(null, Exam.parse("Log in"))
         assertEquals(null, Exam.parse("""{"error":{"code":"x"}}"""))
+    }
+
+    @Test fun roomsSayWhereTheyAre() {
+        fun room(json: String) = Place.read(JSONObject(json))
+        // However KU Loket spreads the room over its fields, this is how its own page writes it.
+        val same = listOf(
+            """{"roomName":"aula","mnemonic":"AV","roomNumber":"01.12"}""",
+            """{"roomName":"aula","mnemonic":"AV 01.12"}""",
+            """{"roomName":"aula","buildingNumber":"122-20","roomNumber":"010012","roomId":"122-20-010012"}""",
+            """{"__metadata":{"uri":"https://x/LocationSet('122-20-010012')"},"roomName":"aula","mnemonic":""}""",
+            """{"roomName":"aula","somethingNew":"AV","another":{"number":"01.12"}}""",
+        )
+        assertEquals(List(same.size) { "AV - 01.12 (aula)" }, same.map(::room))
+        assertEquals("AV - 01.12 (aula)", room("""{"roomName":"AV - 01.12 (aula)"}"""))
+        assertEquals("aula", room("""{"roomName":"aula","mnemonic":"","buildingName":null}"""))
+        Lang.use("en")
+        val (first, second) = Place.all("AV - 01.12 (aula); GT - 03.14.01 (lab)")
+        assertEquals("Auditoriacomplex, Parkstraat 49, 3000 Leuven", first.building!!.let { "${it.name}, ${it.address}" })
+        assertEquals("https://www.kuleuven.be/kulag/en/lokaal/122-20-010012/onderwijs", first.page)
+        assertEquals("https://www.kuleuven.be/kulag/en/lokaal/861-02-031401/onderwijs", second.page)
+        val day = LocalDateTime.of(2027, 1, 21, 8, 30)
+        assertEquals(listOf(false, true, true), listOf("aula", "AV - 01.12 (aula)", null).map { Exam("X", day, null, it).placed })
     }
 
     @Test fun examsBelongToAPeriod() {

@@ -806,7 +806,7 @@ class ScreensTest {
     }
 
     private val examState = fresh.copy(
-        loketExams = listOf(be.industriaapp.data.Exam("Example exam", LocalDateTime.of(2027, 2, 21, 9, 0), LocalDateTime.of(2027, 2, 21, 12, 0), "Large hall, GT 03.14.01, Campus Groep T", "Written"), be.industriaapp.data.Exam("Example exam in June", LocalDateTime.of(2027, 6, 14, 9, 0), null)),
+        loketExams = listOf(be.industriaapp.data.Exam("Example exam", LocalDateTime.of(2027, 2, 21, 9, 0), LocalDateTime.of(2027, 2, 21, 12, 0), "AV - 01.12 (aula)", "Written"), be.industriaapp.data.Exam("Example exam in June", LocalDateTime.of(2027, 6, 14, 9, 0), null)),
         personal = listOf(be.industriaapp.data.PersonalItem(7, "Example oral", LocalDateTime.of(2027, 2, 24, 14, 0), LocalDateTime.of(2027, 2, 24, 15, 0), exam = true)),
         phone = listOf(CalendarEntry("Dentist", LocalDateTime.of(2027, 2, 9, 17, 0), LocalDateTime.of(2027, 2, 9, 17, 30), null, CalendarSource.PHONE)),
     )
@@ -820,9 +820,21 @@ class ScreensTest {
         compose.onNodeWithText("in 15 days").assertExists()
         compose.onNodeWithText("Exam period of January 2027").assertExists()
         compose.onNodeWithText("Exam period of June 2027").assertExists()
+        compose.onNodeWithText("Auditoriacomplex, Parkstraat 49, 3000 Leuven").assertExists()
+        compose.onNodeWithText("Map").assertExists()
+        compose.onNodeWithText("Room in the campus guide").assertExists()
+        compose.onNodeWithText("Some places are incomplete", substring = true).assertDoesNotExist()
         shot("exams")
         compose.onNodeWithText("Example oral").performClick()
         compose.onNodeWithText("This is an exam").assertExists()
+    }
+
+    @Test fun incompleteExamPlaces() {
+        show(examState.copy(loketExams = examState.loketExams.map { it.copy(location = "aula") }))
+        compose.onAllNodes(hasScrollToNodeAction())[0].performScrollToNode(hasText("In 12 days"))
+        compose.onNodeWithText("In 12 days").performClick()
+        compose.onAllNodes(hasScrollToNodeAction())[0].performScrollToNode(hasText("Some places are incomplete", substring = true))
+        shot("exams-incomplete")
     }
 
     @Test fun phoneCalendarInAgenda() {

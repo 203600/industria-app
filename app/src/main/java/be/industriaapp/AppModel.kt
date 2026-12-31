@@ -307,10 +307,10 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         if (!link.isNullOrEmpty()) connect(CalendarSource.TIMETABLE, link)
     }
 
-    /** Looks for the exams in KU Loket, at most twice a day. */
-    fun importExams() {
+    /** Looks for the exams in KU Loket, at most twice a day unless [now]. */
+    fun importExams(now: Boolean = false) {
         val checked = store.examsChecked
-        if (checked != null && Duration.between(checked, Instant.now()) < Duration.ofHours(12)) return
+        if (!now && checked != null && Duration.between(checked, Instant.now()) < Duration.ofHours(12)) return
         mutable.update { it.copy(examImport = true) }
     }
 
