@@ -167,7 +167,7 @@ class ToledoTest {
 
     @Test fun `shows deadlines at the time they are due`() = runBlocking {
         answer(
-            "$api/v1/calendars/items?since=2027-02-01T00:00:00Z&until=2027-05-24T00:00:00Z&limit=200",
+            "$api/v1/calendars/items?since=2027-02-01T00:00:00Z&until=2027-05-17T00:00:00Z&limit=200",
             """{"results":[{"id":"1","type":"GradebookColumn","title":"Report","calendarName":"Dynamics",
               "start":"2027-02-16T10:00:00.000Z","end":"2027-02-16T22:59:00.000Z"}]}""",
         )

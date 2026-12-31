@@ -44,6 +44,8 @@ data class ToledoState(
     val old: List<Course> = emptyList(),
     val news: List<Announcement> = emptyList(),
     val calendar: List<CalendarEntry> = emptyList(),
+    /** Toledo answered, but not with the deadlines. */
+    val calendarFailed: Boolean = false,
     val loading: Boolean = false,
     /** The student was logged in before, but Toledo ended the session. */
     val expired: Boolean = false,
@@ -238,7 +240,7 @@ class ToledoModel(application: Application) : AndroidViewModel(application) {
                     val news = courses.take(NEWS_COURSES).map { async { quietly { api.announcements(it, NEWS_EACH) } } }
                     val allNews = latest(news.awaitAll().filterNotNull())
                     calendar.await()?.let { store.deadlines = it }
-                    mutable.update { it.copy(news = allNews, calendar = calendar.await() ?: it.calendar) }
+                    mutable.update { it.copy(news = allNews, calendar = calendar.await() ?: it.calendar, calendarFailed = calendar.await() == null) }
                 }
                 ToledoSaver.schedule(getApplication())
             } catch (e: CancellationException) {

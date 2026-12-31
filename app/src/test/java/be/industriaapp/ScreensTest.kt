@@ -295,6 +295,13 @@ class ScreensTest {
         shot("toledo-kept-course")
     }
 
+    @Test fun deadlinesFailed() {
+        show(fresh, Tab.TOLEDO, signedIn.copy(calendar = emptyList(), calendarFailed = true))
+        compose.onAllNodes(hasScrollToNodeAction())[0].performScrollToNode(hasText("Couldn't get your deadlines", substring = true))
+        compose.onNodeWithText("Nothing due in the coming weeks.").assertDoesNotExist()
+        shot("toledo-deadlines-failed")
+    }
+
     private val signedIn = ToledoState(
         userId = "_9_1", news = news,
         courses = listOf(Course("_1_1", "Example course A", "A", false, null), Course("_2_1", "Example community", "B", true, null), Course("_3_1", "Example course C", "C", false, null), Course("_4_1", "Example course D", "D", false, null)),
