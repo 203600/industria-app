@@ -478,14 +478,21 @@ private struct Store {
     }
 
     var exams: [Exam] {
-        get { defaults.data(forKey: "exams").flatMap { try? JSONDecoder().decode([Exam].self, from: $0) } ?? [] }
+        get {
+            let exams = defaults.data(forKey: "exams").flatMap { try? JSONDecoder().decode([Exam].self, from: $0) } ?? []
+            return exams.map { exam in
+                var exam = exam
+                exam.location = Place.corrected(exam.location)
+                return exam
+            }
+        }
         nonmutating set { defaults.set(try? JSONEncoder().encode(newValue), forKey: "exams") }
     }
 
     /// Has a new name since the app reads the whole place of an exam, so that it asks KU Loket again after the update.
     var examsChecked: Date? {
-        get { defaults.object(forKey: "examsChecked3") as? Date }
-        nonmutating set { defaults.set(newValue, forKey: "examsChecked3") }
+        get { defaults.object(forKey: "examsChecked4") as? Date }
+        nonmutating set { defaults.set(newValue, forKey: "examsChecked4") }
     }
 
     var songs: [Song] {
