@@ -52,6 +52,7 @@ import be.industriaapp.AlmaWidget
 import be.industriaapp.AppState
 import be.industriaapp.LibraryWidget
 import be.industriaapp.MagazineWidget
+import be.industriaapp.DeadlinesWidget
 import be.industriaapp.PlanWidget
 import be.industriaapp.RecupWidget
 import be.industriaapp.ShortcutsWidget
@@ -372,6 +373,7 @@ private fun PhoneCalendarCard(settings: Settings, actions: UiActions) {
 
 private fun widgets() = listOf(
     t("Your agenda", "Je agenda", "Ton agenda") to PlanWidget::class.java,
+    t("Deadlines", "Deadlines", "Échéances") to DeadlinesWidget::class.java,
     t("Alma menu", "Menu van Alma", "Menu d'Alma") to AlmaWidget::class.java,
     t("Next activity", "Volgende activiteit", "Prochaine activité") to ActivityWidget::class.java,
     t("Recup parties", "Feestjes in Recup", "Soirées au Recup") to RecupWidget::class.java,

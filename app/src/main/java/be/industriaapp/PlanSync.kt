@@ -19,6 +19,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import android.webkit.CookieManager
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import be.industriaapp.data.CalendarParser
@@ -27,6 +28,7 @@ import be.industriaapp.data.Plan
 import be.industriaapp.data.PlanItem
 import be.industriaapp.data.PlanKind
 import be.industriaapp.data.Store
+import be.industriaapp.data.Toledo
 import be.industriaapp.data.Web
 import be.industriaapp.ui.clock
 import be.industriaapp.ui.relative
@@ -34,8 +36,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 /** Keeps the widget and the reminders in step with what is stored on the phone. Call off the main thread. */
 object PlanSync {
@@ -79,11 +83,15 @@ object PlanSync {
         val widgets = AppWidgetManager.getInstance(context)
         val ids = widgets.getAppWidgetIds(ComponentName(context, PlanWidget::class.java))
         val redraw = alarm(context, PlanReceiver.REDRAW)
-        if (ids.isEmpty()) {
+        val deadlineIds = InfoWidget.DEADLINES.ids(context)
+        if (ids.isEmpty() && deadlineIds.isEmpty()) {
             alarms.cancel(redraw)
         } else {
             ids.forEach { widgets.updateAppWidget(it, widget(context, items, now, store.darkMode, widgets.getAppWidgetOptions(it))) }
-            // The widget changes when something ends and at midnight.
+            val deadlines = InfoWidget.deadlines(store.deadlines, now)
+            store.setWidget(InfoWidget.DEADLINES.name, deadlines.write())
+            deadlineIds.forEach { widgets.updateAppWidget(it, InfoWidget.DEADLINES.draw(context, deadlines, store.darkMode, widgets.getAppWidgetOptions(it))) }
+            // The widgets change when something ends and at midnight. The first deadline is also in the agenda by then.
             val change = minOf(items.minOfOrNull { it.over } ?: LocalDateTime.MAX, now.toLocalDate().plusDays(1).atStartOfDay())
             alarms.set(AlarmManager.RTC, change.millis() + 1000, redraw)
         }
@@ -177,7 +185,7 @@ val PlanKind.label
         PlanKind.EXAM -> t("Exam", "Examen", "Examen")
     }
 
-private val PlanKind.color
+val PlanKind.color
     get() = when (this) {
         PlanKind.CLASS -> 0xFF4C74E6
         PlanKind.SHIFT, PlanKind.ACTIVITY -> 0xFFD23850
@@ -207,13 +215,15 @@ class PlanReceiver : BroadcastReceiver() {
     }
 }
 
-class PlanWidget : AppWidgetProvider() {
+open class PlanWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
         inBackground { PlanSync.updateQuietly(context.applicationContext) }
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
         inBackground { PlanSync.updateQuietly(context.applicationContext) }
 }
+
+class DeadlinesWidget : PlanWidget()
 
 class RefreshJob : JobService() {
     private var work: Job? = null
@@ -223,6 +233,8 @@ class RefreshJob : JobService() {
             val store = Store(applicationContext)
             // Without an answer the last timetable stays.
             runCatching { store.link(CalendarSource.TIMETABLE)?.let { store.setFeed(CalendarSource.TIMETABLE, Web().calendar(it)) } }
+            // Only works while the login to Toledo is still good. Otherwise the last deadlines stay.
+            runCatching { CookieManager.getInstance().let { cookies -> store.deadlines = Toledo({ cookies.getCookie(it) }).calendar(Instant.now().minus(1, ChronoUnit.DAYS)) } }
             PlanSync.updateQuietly(applicationContext)
             jobFinished(params, false)
         }

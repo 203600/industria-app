@@ -8,6 +8,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
+import be.industriaapp.ui.clock
 import be.industriaapp.data.CalendarEntry
 import be.industriaapp.data.CalendarSource
 import be.industriaapp.data.HomeSection
@@ -77,6 +78,32 @@ class PlanTest {
         assertEquals("Today", view.findViewById<TextView>(R.id.day).text)
         val empty = PlanSync.widget(context, emptyList(), now, false, Bundle()).apply(context, FrameLayout(context))
         assertNull(empty.findViewById<View>(R.id.title))
+    }
+
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    @Test fun `draws the deadlines widget`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        fun due(title: String, at: LocalDateTime) = CalendarEntry(title, at, at, "Course", CalendarSource.TOLEDO)
+        val far = now.plusDays(60)
+        val info = InfoWidget.deadlines(listOf(due("Far", far), due("Over", now.minusHours(1)), due("Soon", now.plusDays(1))), now)
+        // Also what is due after the two weeks of the agenda widget.
+        assertEquals(listOf("Soon", "Far"), info.rows.map { it.title })
+        assertEquals("Tomorrow ${now.clock()} · Course", info.rows.first().detail)
+        val view = InfoWidget.DEADLINES.draw(context, info, false, Bundle()).apply(context, FrameLayout(context))
+        assertEquals("Deadlines", view.findViewById<TextView>(R.id.day).text)
+        assertEquals("Soon", view.findViewById<TextView>(R.id.title).text)
+        val empty = InfoWidget.DEADLINES.draw(context, InfoWidget.deadlines(emptyList(), now), true, Bundle()).apply(context, FrameLayout(context))
+        assertNull(empty.findViewById<View>(R.id.title))
+        val big = Bundle().apply { putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 240) }
+        for (dark in listOf(false, true)) {
+            val shown = InfoWidget.DEADLINES.draw(context, InfoWidget.deadlines(List(4) { due("Example report ${it + 1}", now.plusDays(1L + 9 * it)) }, now), dark, big).apply(context, FrameLayout(context))
+            shown.measure(View.MeasureSpec.makeMeasureSpec(640, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(480, View.MeasureSpec.EXACTLY))
+            shown.layout(0, 0, 640, 480)
+            val image = android.graphics.Bitmap.createBitmap(640, 480, android.graphics.Bitmap.Config.ARGB_8888)
+            shown.draw(android.graphics.Canvas(image))
+            java.io.File("build/screens").mkdirs()
+            java.io.File("build/screens/widget-deadlines-$dark.png").outputStream().use { image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        }
     }
 
     @Test fun `draws the information widgets`() {
