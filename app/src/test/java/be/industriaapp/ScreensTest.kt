@@ -806,7 +806,7 @@ class ScreensTest {
     }
 
     private val examState = fresh.copy(
-        loketExams = listOf(be.industriaapp.data.Exam("Example exam", LocalDateTime.of(2027, 2, 21, 9, 0), LocalDateTime.of(2027, 2, 21, 12, 0), "GT 03.14.01", "Written"), be.industriaapp.data.Exam("Example exam in June", LocalDateTime.of(2027, 6, 14, 9, 0), null)),
+        loketExams = listOf(be.industriaapp.data.Exam("Example exam", LocalDateTime.of(2027, 2, 21, 9, 0), LocalDateTime.of(2027, 2, 21, 12, 0), "Large hall, GT 03.14.01, Campus Groep T", "Written"), be.industriaapp.data.Exam("Example exam in June", LocalDateTime.of(2027, 6, 14, 9, 0), null)),
         personal = listOf(be.industriaapp.data.PersonalItem(7, "Example oral", LocalDateTime.of(2027, 2, 24, 14, 0), LocalDateTime.of(2027, 2, 24, 15, 0), exam = true)),
         phone = listOf(CalendarEntry("Dentist", LocalDateTime.of(2027, 2, 9, 17, 0), LocalDateTime.of(2027, 2, 9, 17, 30), null, CalendarSource.PHONE)),
     )

@@ -26,12 +26,12 @@ class ExamsTest {
         val answer = """{"d":{"results":[
             {"moduleCode":"X2","moduleTitle":"Later","examDate":"20270120","examBegtime":"PT00H00M00S","examEndtime":"PT00H00M00S","groupInfo":"See Toledo"},
             {"moduleCode":"X1","moduleTitle":"Example","evaluationText":"Written","examDate":"/Date(1799712000000)/","examBegtime":"PT09H00M00S","examEndtime":"PT12H30M00S",
-             "toLocation":{"results":[{"roomName":"A101"},{"roomName":"A102"}]}},
+             "toLocation":{"results":[{"roomName":"Large hall","mnemonic":"GT 00.01.02","buildingName":"Campus X"},{"roomName":"Campus X A102","mnemonic":"a102","buildingName":"Campus X"}]}},
             {"moduleCode":"X3","moduleTitle":"No date yet","examDate":null}]}}"""
         val exams = Exam.parse(answer)!!
         assertEquals(
             listOf(
-                Exam("Example", LocalDateTime.of(2027, 1, 12, 9, 0), LocalDateTime.of(2027, 1, 12, 12, 30), "A101, A102", "Written"),
+                Exam("Example", LocalDateTime.of(2027, 1, 12, 9, 0), LocalDateTime.of(2027, 1, 12, 12, 30), "Large hall, GT 00.01.02, Campus X; Campus X A102", "Written"),
                 Exam("Later", LocalDateTime.of(2027, 1, 20, 0, 0), null, "See Toledo", allDay = true),
             ), exams,
         )

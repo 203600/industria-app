@@ -7,16 +7,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -66,13 +69,19 @@ private fun ExamCard(exam: Exam, today: LocalDate, onPersonal: (Long) -> Unit) {
         { exam.personalId?.let(onPersonal) }, Modifier.fillMaxWidth(), enabled = exam.personalId != null,
         colors = tint(ExamColor).let { CardDefaults.cardColors(it, MaterialTheme.colorScheme.onSurface, it, MaterialTheme.colorScheme.onSurface) },
     ) {
-        Row(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(exam.title, style = MaterialTheme.typography.titleMedium)
-                Text(exam.whenText())
-                listOfNotNull(exam.note, exam.location).joinToString(" · ").ifEmpty { null }?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        Column(Modifier.padding(16.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(exam.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Text(exam.countdown(today), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
-            Text(exam.countdown(today), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(exam.whenText())
+            exam.location?.let {
+                Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(6.dp)) {
+                    Icon(Icons.Rounded.LocationOn, t("Place", "Plaats", "Lieu"), Modifier.size(20.dp))
+                    Text(it)
+                }
+            }
+            exam.note?.let { Text(it, Modifier.padding(top = 4.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
         }
     }
 }
