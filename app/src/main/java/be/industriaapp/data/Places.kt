@@ -14,11 +14,12 @@ class Place(val text: String) {
     val building: Building? = parts?.let { (code) -> BUILDINGS.find { it.code == code } }
 
     /** The room's own page in the campus guide, with its plan and photos. */
-    val page: String? get() = building?.let { "https://www.kuleuven.be/kulag/${if (Lang.code == "nl") "nl" else "en"}/lokaal/${it.number}-${digits(number!!)}/onderwijs" }
+    val page: String? get() = building?.takeIf { NUMBER.matches(number!!) }?.let { "https://www.kuleuven.be/kulag/${if (Lang.code == "nl") "nl" else "en"}/lokaal/${it.number}-${digits(number!!)}/onderwijs" }
 
     companion object {
-        private val SHAPE = Regex("""^(\S+) - (\d\d\.\d\d(?:\.\d\d)?)(?![\d.])""")
-        private val NUMBER = Regex("""(?<![\d.:])\d\d\.\d\d(?:\.\d\d)?(?![\d.:])""")
+        /** Most numbers are like 00.20, and 00.2.02 or 03.13.05 at Groep T. A few have letters, such as 03.B040. */
+        private val SHAPE = Regex("""^(\S+) - (\d\d\.[\w.]+)""")
+        private val NUMBER = Regex("""(?<![\d.:])\d\d\.(?:\d{1,2}\.)?\d\d(?![\d.:])""")
         private val ROOM_ID = Regex("""(?<!\d)(\d{3}-\d\d)-(\d{6})(?!\d)""")
         private const val BETWEEN = "; "
 
@@ -32,24 +33,28 @@ class Place(val text: String) {
 
         fun join(places: List<String>) = places.distinct().joinToString(BETWEEN).ifEmpty { null }
 
-        /** The guide leaves the dots out and fills the number up to six digits: 00.20 is 000020. */
+        /** The guide leaves the dots out, and writes 00.20 as 000020. */
         private fun digits(number: String) = number.split('.').let { if (it.size == 2) "${it[0]}00${it[1]}" else it.joinToString("") }
+
+        /** 0.61.2 and 0.61.3 took the ICTS in the name of a PC room for its building. */
+        fun corrected(location: String?) = location?.replace(Regex("""(^|; )ICTS - (?=\S+ \(ICTS)"""), "$1")
 
         private fun dots(digits: String) = digits.chunked(2).let { (a, b, c) -> if (b == "00") "$a.$c" else "$a.$b.$c" }
 
         /**
-         * A room in KU Loket's answer. KU Loket spreads a room over several fields, not always the same ones,
-         * so this looks for the building and the number in all of them.
+         * A room in KU Loket's answer. It gives the building's code as mnemonic, the number and the name. In case
+         * that changes, this also looks in the other fields, but never takes a building from the room's name.
          */
         fun read(room: JSONObject): String? {
             val texts = texts(room)
             val name = room.text("roomName")
+            val mnemonic = room.text("mnemonic")
             val id = ROOM_ID.find(room.toString())?.destructured
-            val number = (listOfNotNull(room.text("roomNumber")) + texts).firstNotNullOfOrNull { NUMBER.find(it)?.value } ?: id?.let { (_, digits) -> dots(digits) }
-            val building = id?.let { (building) -> BUILDINGS.find { it.number == building } }
-                ?: texts.firstNotNullOfOrNull { text -> BUILDINGS.find { it.number == text || it.code == text } }
-                ?: texts.firstNotNullOfOrNull { text -> text.split(' ').first().let { code -> BUILDINGS.find { it.code == code } } }
-            val code = building?.code ?: room.text("mnemonic")
+            val number = room.text("roomNumber")?.takeIf { '.' in it } ?: texts.firstNotNullOfOrNull { NUMBER.find(it)?.value } ?: id?.let { (_, digits) -> dots(digits) }
+            val building = if (mnemonic != null) mnemonic.substringBefore(' ').let { code -> BUILDINGS.find { it.code == code } }
+            else id?.let { (building) -> BUILDINGS.find { it.number == building } }
+                ?: texts.filter { it != name }.firstNotNullOfOrNull { text -> BUILDINGS.find { it.number == text || it.code == text } }
+            val code = building?.code ?: mnemonic
             val address = listOfNotNull(room.text("buildingName"), room.text("street"), room.text("city")).takeIf { building == null }.orEmpty()
             val kind = name?.takeIf { it != number && it != code }
             val head = when {

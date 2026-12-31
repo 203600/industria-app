@@ -112,7 +112,7 @@ object Libraries {
 /** Rooms on Campus Groep T, on KU Leuven's own campus guide. */
 object Rooms {
     const val BUILDING = "https://www.kuleuven.be/kulag/nl/gebouw/861-02"
-    private val number = Regex("""(?<![\d.])(\d{2})\.(\d{2})\.(\d{2})(?![\d.])""")
+    private val number = Regex("""(?<![\d.])(\d{2})\.(\d{1,2})\.(\d{2})(?![\d.])""")
 
     /** The guide's page for the room in [text], such as "GT 03.13.05". Null when it names no room at Groep T. */
     fun page(text: String): String? {

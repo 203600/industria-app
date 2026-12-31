@@ -98,7 +98,7 @@ data class Exam(
 
         fun read(json: String?): List<Exam> = runCatching {
             JSONArray(json!!).objects().map { o ->
-                Exam(o.getString("title"), LocalDateTime.parse(o.getString("start")), o.text("end")?.let(LocalDateTime::parse), o.text("location"), o.text("note"), o.getBoolean("allDay"))
+                Exam(o.getString("title"), LocalDateTime.parse(o.getString("start")), o.text("end")?.let(LocalDateTime::parse), Place.corrected(o.text("location")), o.text("note"), o.getBoolean("allDay"))
             }
         }.getOrDefault(emptyList())
     }

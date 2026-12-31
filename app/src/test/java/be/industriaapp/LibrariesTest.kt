@@ -29,6 +29,7 @@ class LibrariesTest {
 
     @Test fun `finds rooms at Groep T`() {
         assertEquals("https://www.kuleuven.be/kulag/nl/lokaal/861-02-031305/onderwijs", Rooms.page("GT 03.13.05"))
+        assertEquals("https://www.kuleuven.be/kulag/nl/lokaal/861-02-00202/onderwijs", Rooms.page("GT 00.2.02"))
         assertNull(Rooms.page("200K 00.06"))
         assertNull(Rooms.page("Atrium"))
     }
