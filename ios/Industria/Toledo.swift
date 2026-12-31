@@ -215,10 +215,11 @@ struct Toledo {
         return shown?.text("text") ?? grade.text("text") ?? score.map(short)
     }
 
-    /// Deadlines and other calendar items. Blackboard allows at most 16 weeks per request.
+    /// Deadlines and other calendar items. Blackboard refuses more than 16 weeks per request, counted in Belgian
+    /// time, so 16 whole weeks are an hour too long when summer time starts in between.
     func calendar(from: Date) async throws -> [CalendarEntry] {
         let format = ISO8601DateFormatter()
-        let since = format.string(from: from), until = format.string(from: from.addingTimeInterval(16 * 7 * 86_400))
+        let since = format.string(from: from), until = format.string(from: from.addingTimeInterval(15 * 7 * 86_400))
         return try await pages("\(api)/v1/calendars/items?since=\(since)&until=\(until)&limit=200").compactMap {
             guard let end = $0.time("end") else { return nil }
             let deadline = $0.text("type") == "GradebookColumn"

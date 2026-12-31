@@ -90,7 +90,7 @@ final class ToledoTests: XCTestCase {
     }
 
     func testShowsDeadlinesWhenTheyAreDue() async throws {
-        Stub.answers["\(api)/v1/calendars/items?since=2027-02-01T00:00:00Z&until=2027-05-24T00:00:00Z&limit=200"] = .json("""
+        Stub.answers["\(api)/v1/calendars/items?since=2027-02-01T00:00:00Z&until=2027-05-17T00:00:00Z&limit=200"] = .json("""
         {"results":[{"type":"GradebookColumn","title":"Report","calendarName":"Dynamics",
         "start":"2027-02-16T10:00:00.000Z","end":"2027-02-16T22:59:00.000Z"}]}
         """)
