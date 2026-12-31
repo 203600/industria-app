@@ -7,6 +7,7 @@ a newer version. You can dismiss that.
 
 | Version | Date | What's new | Android | iPhone |
 | --- | --- | --- | --- | --- |
+| 0.61.1 | 31 December 2026 | Exams show the full location: the room, its number and the building. | [Download](https://github.com/203600/industria-app/raw/faeea188e113/downloads/Industria-Android.apk) |  |
 | 0.61.0 | 29 December 2026 | PowerPoints from Toledo open as a PDF, so you can write on them. | [Download](https://github.com/203600/industria-app/raw/95b4faeb0df7/downloads/Industria-Android.apk) | [Download](https://github.com/203600/industria-app/raw/488735bf68a6/downloads/Industria-iPhone.ipa) |
 | 0.60.0 | 29 December 2026 | Export the notes of a course as a zip. | [Download](https://github.com/203600/industria-app/raw/3d4d1b742236/downloads/Industria-Android.apk) |  |
 | 0.59.0 | 29 December 2026 | Courses that leave your Toledo stay in the app under Old, notes from Samsung Notes can be imported as PDF, and new notes get a clearer name. | [Download](https://github.com/203600/industria-app/raw/a6709707b2d0/downloads/Industria-Android.apk) |  |
