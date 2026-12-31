@@ -103,6 +103,7 @@ final class PlanTests: XCTestCase {
 
     func testFindsRooms() {
         XCTAssertEqual(Rooms.page("GT 03.13.05"), "https://www.kuleuven.be/kulag/nl/lokaal/861-02-031305/onderwijs")
+        XCTAssertEqual(Rooms.page("GT 00.2.02"), "https://www.kuleuven.be/kulag/nl/lokaal/861-02-00202/onderwijs")
         XCTAssertNil(Rooms.page("200K 00.06"))
     }
 

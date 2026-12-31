@@ -107,7 +107,7 @@ enum Rooms {
 
     /// The guide's page for the room in `text`, such as "GT 03.13.05". Nil when it names no room at Groep T.
     static func page(_ text: String) -> String? {
-        guard let range = text.range(of: #"(?<![\d.])\d{2}\.\d{2}\.\d{2}(?![\d.])"#, options: .regularExpression) else { return nil }
+        guard let range = text.range(of: #"(?<![\d.])\d{2}\.\d{1,2}\.\d{2}(?![\d.])"#, options: .regularExpression) else { return nil }
         return "https://www.kuleuven.be/kulag/nl/lokaal/861-02-\(text[range].replacingOccurrences(of: ".", with: ""))/onderwijs"
     }
 }

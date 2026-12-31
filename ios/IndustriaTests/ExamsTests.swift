@@ -32,12 +32,24 @@ final class ExamsTests: XCTestCase {
             #"{"roomName":"aula","somethingNew":"AV","another":{"number":"01.12"}}"#,
             #"{"roomName":"AV - 01.12 (aula)"}"#,
         ] { XCTAssertEqual(try room(json), "AV - 01.12 (aula)", json) }
+        // As KU Loket answers for Groep T and for a PC room, whose name must not be read as the building ICTS.
+        func real(_ code: String, _ number: String, _ name: String) throws -> String? { try room(#"{"mnemonic":"\#(code)","roomNumber":"\#(number)","roomName":"\#(name)","buildingName":"","buildingNumber":"","street":"","city":""}"#) }
+        XCTAssertEqual(try real("GT", "00.2.02", "Grote aula"), "GT - 00.2.02 (Grote aula)")
+        XCTAssertEqual(try real("VHI", "01.24", "ICTS PC-klas F1 (31pc)"), "VHI - 01.24 (ICTS PC-klas F1 (31pc))")
+        XCTAssertEqual(try real("NEW", "01.24", "ICTS PC-klas F1 (31pc)"), "NEW - 01.24 (ICTS PC-klas F1 (31pc))")
+        XCTAssertEqual(try real("", "", "ICTS PC-klas F1 (31pc)"), "ICTS PC-klas F1 (31pc)")
+        XCTAssertEqual(Place.corrected("ICTS - 01.24 (ICTS PC-klas F1 (31pc)); GT - 00.2.02 (x)"), "01.24 (ICTS PC-klas F1 (31pc)); GT - 00.2.02 (x)")
+        XCTAssertEqual(Place.corrected("ICTS - 00.10 (aula)"), "ICTS - 00.10 (aula)")
         XCTAssertEqual(try room(#"{"roomName":"aula","mnemonic":"","buildingName":null}"#), "aula")
         Lang.use("en")
         let places = Place.all("AV - 01.12 (aula); GT - 03.14.01 (lab)")
         XCTAssertEqual(places.first?.building?.name, "Auditoriacomplex")
         XCTAssertEqual(places.first?.building?.address, "Parkstraat 49, 3000 Leuven")
         XCTAssertEqual(places.map(\.page), ["https://www.kuleuven.be/kulag/en/lokaal/122-20-010012/onderwijs", "https://www.kuleuven.be/kulag/en/lokaal/861-02-031401/onderwijs"])
+        let more = Place.all("GT - 00.2.02 (Grote aula); VHI - 01.24 (ICTS PC-klas F1 (31pc)); NEW - 03.B040 (lab)")
+        XCTAssertEqual(more.map(\.page), ["https://www.kuleuven.be/kulag/en/lokaal/861-02-00202/onderwijs", "https://www.kuleuven.be/kulag/en/lokaal/108-01-010024/onderwijs", nil])
+        XCTAssertEqual(more[1].building?.name, "Van Den Heuvelinstituut")
+        XCTAssertEqual(more[2].number, "03.B040")
         XCTAssertEqual(["aula", "AV - 01.12 (aula)", nil].map { Exam(title: "X", start: leuvenDate(2027, 1, 21)!, location: $0).placed }, [false, true, true])
     }
 

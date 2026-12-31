@@ -12,7 +12,8 @@ struct Place: Hashable {
 
     init(_ text: String) {
         self.text = text
-        let match = text.firstMatch(of: /^(\S+) - (\d\d\.\d\d(?:\.\d\d)?)(?![\d.])/)
+        // Most numbers are like 00.20, and 00.2.02 or 03.13.05 at Groep T. A few have letters, such as 03.B040.
+        let match = text.firstMatch(of: /^(\S+) - (\d\d\.[\w.]+)/)
         code = match.map { String($0.1) }
         number = match.map { String($0.2) }
     }
@@ -21,8 +22,8 @@ struct Place: Hashable {
 
     /// The room's own page in the campus guide, with its plan and photos.
     var page: String? {
-        guard let building, let number else { return nil }
-        // The guide leaves the dots out and fills the number up to six digits: 00.20 is 000020.
+        guard let building, let number, Self.roomNumber(number) == number else { return nil }
+        // The guide leaves the dots out, and writes 00.20 as 000020.
         let parts = number.components(separatedBy: ".")
         let digits = parts.count == 2 ? parts[0] + "00" + parts[1] : parts.joined()
         return "https://www.kuleuven.be/kulag/\(Lang.shared.code == "nl" ? "nl" : "en")/lokaal/\(building.number)-\(digits)/onderwijs"
@@ -45,28 +46,38 @@ struct Place: Hashable {
         return once.isEmpty ? nil : once.joined(separator: between)
     }
 
-    /// A room in KU Loket's answer. KU Loket spreads a room over several fields, not always the same ones,
-    /// so this looks for the building and the number in all of them.
+    /// 0.61.2 and 0.61.3 took the ICTS in the name of a PC room for its building.
+    static func corrected(_ location: String?) -> String? {
+        location?.replacingOccurrences(of: #"(^|; )ICTS - (?=\S+ \(ICTS)"#, with: "$1", options: .regularExpression)
+    }
+
+    /// A room in KU Loket's answer. It gives the building's code as mnemonic, the number and the name. In case
+    /// that changes, this also looks in the other fields, but never takes a building from the room's name.
     static func read(_ room: [String: Any]) -> String? {
         func field(_ key: String) -> String? {
             guard let text = (room[key] as? String)?.trimmingCharacters(in: .whitespaces), !text.isEmpty else { return nil }
             return text
         }
-        let texts = readable(room), name = field("roomName")
+        let texts = readable(room), name = field("roomName"), mnemonic = field("mnemonic")
         let id = strings(room).lazy.compactMap { $0.firstMatch(of: /(\d{3}-\d\d)-(\d{6})(?:\D|$)/) }.first
-        var number = ([field("roomNumber")].compactMap { $0 } + texts).lazy.compactMap(roomNumber).first
+        var number = field("roomNumber").flatMap { $0.contains(".") ? $0 : nil } ?? texts.lazy.compactMap(roomNumber).first
         if number == nil, let digits = id.map({ Array($0.2) }) {
             let a = String(digits[0...1]), b = String(digits[2...3]), c = String(digits[4...5])
             number = b == "00" ? "\(a).\(c)" : "\(a).\(b).\(c)"
         }
-        var building = id.flatMap { id in buildings.first { $0.number == String(id.1) } }
-        if building == nil { building = texts.lazy.compactMap { text in buildings.first { $0.number == text || $0.code == text } }.first }
-        if building == nil { building = texts.lazy.compactMap { text in buildings.first { $0.code == text.components(separatedBy: " ")[0] } }.first }
+        var building: Building?
+        if let mnemonic {
+            let code = mnemonic.components(separatedBy: " ")[0]
+            building = buildings.first { $0.code == code }
+        } else {
+            building = id.flatMap { id in buildings.first { $0.number == String(id.1) } }
+            if building == nil { building = texts.filter { $0 != name }.lazy.compactMap { text in buildings.first { $0.number == text || $0.code == text } }.first }
+        }
         if number == nil && building == nil {
             let all = [name].compactMap { $0 } + texts.filter { $0 != name }
             return all.isEmpty ? nil : all.joined(separator: ", ")
         }
-        let code = building?.code ?? field("mnemonic")
+        let code = building?.code ?? mnemonic
         let kind = name == number || name == code ? nil : name
         let head: String
         if let kind, let number, kind.contains(number) {
@@ -79,7 +90,7 @@ struct Place: Hashable {
     }
 
     private static func roomNumber(_ text: String) -> String? {
-        text.range(of: #"(?<![\d.:])\d\d\.\d\d(?:\.\d\d)?(?![\d.:])"#, options: .regularExpression).map { String(text[$0]) }
+        text.range(of: #"(?<![\d.:])\d\d\.(?:\d{1,2}\.)?\d\d(?![\d.:])"#, options: .regularExpression).map { String(text[$0]) }
     }
 
     private static func strings(_ value: Any) -> [String] {
