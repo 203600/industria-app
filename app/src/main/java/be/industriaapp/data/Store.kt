@@ -123,8 +123,8 @@ class Store(context: Context) {
 
     /** Has a new name since the app reads the whole place of an exam, so that it asks KU Loket again after the update. */
     var examsChecked: Instant?
-        get() = prefs.getLong("examsChecked3", 0).takeIf { it > 0 }?.let(Instant::ofEpochMilli)
-        set(value) = prefs.edit { putLong("examsChecked3", value?.toEpochMilli() ?: 0) }
+        get() = prefs.getLong("examsChecked4", 0).takeIf { it > 0 }?.let(Instant::ofEpochMilli)
+        set(value) = prefs.edit { putLong("examsChecked4", value?.toEpochMilli() ?: 0) }
 
     /** Songs that the student added. */
     var songs: List<Song>

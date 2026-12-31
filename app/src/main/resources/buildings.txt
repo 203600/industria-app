@@ -8,6 +8,7 @@
 104-01|BIB|Bibliotheek|Mgr. Ladeuzeplein 21, 3000 Leuven
 106-01|STUK|Arenberginstituut - Stuk|Naamsestraat 96, 3000 Leuven
 107-16|AP|Auditoria J.Monnet-M.Weber|Parkstraat 51, 3000 Leuven
+108-01|VHI|Van Den Heuvelinstituut|Dekenstraat 2, 3000 Leuven
 109-01|MTC1|Maria-Theresiacollege|Sint-Michielsstraat 6, 3000 Leuven
 109-02|GRAU|Grote Aula|Sint-Michielsstraat 6, 3000 Leuven
 109-03|AUG|Augustinusvleugel|Sint-Michielsstraat 6, 3000 Leuven
@@ -24,6 +25,7 @@
 115-02|HIW2|Hoger Instituut Wijsbegeerte - Woning President|Kardinaal Mercierplein 2, 3000 Leuven
 116-01|CPR|College van Premonstreit|Naamsestraat 61, 3000 Leuven
 117-01|CLT|Centrum voor Levende Talen|Dekenstraat 4, 3000 Leuven
+117-04|ILT|Instituut Levende Talen|Dekenstraat 6, 3000 Leuven
 118-01|MSI1|Mgr. Sencie Instituut|Erasmusplein 2, 3000 Leuven
 118-02|MSI2|F.Verbiestproject|Blijde-Inkomststraat 3, 3000 Leuven
 118-04|LETT|Erasmushuis|Blijde-Inkomststraat 21, 3000 Leuven
@@ -31,7 +33,10 @@
 122-01|SW|Fac.Sociale Wetensch. - Alma2|Parkstraat 45, 3000 Leuven
 122-20|AV|Auditoriacomplex|Parkstraat 49, 3000 Leuven
 122-31|KDC|Kadoc|Vlamingenstraat 39, 3000 Leuven
+124-03|JHP|Joris Helleputte gebouw|Minderbroedersstraat 8, 3000 Leuven
 125-01|VDA|Van Dalecollege|Naamsestraat 80, 3000 Leuven
+125-03|BETH|Huis Bethlehem|Schapenstraat 34, 3000 Leuven
+125-13|ARDP|Terrein Redingen|Redingenstraat, 3000 Leuven
 126-01|ZZKL|Zwartzustersklooster|Schapenstraat 80-82, 3000 Leuven
 150-71|KTKL|Kartuizerklooster|Tervuursevest 242C, 3000 Leuven
 151-01|UZRA|UZ-Kuithoek-a|Kapucijnenvoer 7 blok a, 3000 Leuven
@@ -44,6 +49,7 @@
 172-32|HOGC|Hogenheuvelcollege|Naamsestraat 69, 3000 Leuven
 175-01|PACO|Pauscollege Adrianus VI|Hogeschoolplein 3, 3000 Leuven
 176-01|HGC|Heilige-Geestcollege|Naamsestraat 40, 3000 Leuven
+183-23|HOCO|Hollands College|Pater Damiaanplein 9, 3000 Leuven
 184-03|REN|Huis Renaer|Charles Deberiotstraat 36, 3000 Leuven
 185-01|SL13|Sint-Jozefshuis|Tiensestraat 120-124, 3000 Leuven
 185-02|PI|Leo XIII - Pedagogisch Instituut|Andreas Vesaliusstraat 2, 3000 Leuven
@@ -135,6 +141,7 @@
 816-04|CDNN|De Nayer blok N|Jan Pieter de Nayerlaan 5, 2860 Sint-Katelijne-Waver
 816-10|CDNL|De Nayer blok L|Jan Pieter de Nayerlaan 5, 2860 Sint-Katelijne-Waver
 823-01|STLP|Sint-Lucas Brussel|Paleizenstraat 65, 1030 Schaarbeek
+823-03|STL9|Herenwoning|Lefrancqstraat 9, 1030 Schaarbeek
 828-01|SLBA|Sint-Lukas A blok|Paleizenstraat 70, 1030 Schaarbeek
 828-02|SLBB|Sint-Lukas B blok|Paleizenstraat 70, 1030 Schaarbeek
 828-03|SLBC|Sint-Lukas C blok|Paleizenstraat 70, 1030 Schaarbeek
