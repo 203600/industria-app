@@ -402,6 +402,8 @@ final class ScreensTests: XCTestCase {
         what.typeText("Example physics")
         app.buttons["Save"].tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Example physics'")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Auditoriacomplex, Parkstraat 49, 3000 Leuven"].exists)
+        XCTAssertTrue(app.buttons["Room in the campus guide"].exists)
         shot("exams")
 
         app.buttons["tab home"].tap()

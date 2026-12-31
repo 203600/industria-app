@@ -40,6 +40,10 @@ struct Exam: Codable, Equatable, Identifiable {
     var day: Date { leuvenCalendar.startOfDay(for: start) }
     var over: Date { allDay ? leuvenCalendar.date(byAdding: .day, value: 1, to: day)! : end ?? start.addingTimeInterval(3 * 3600) }
 
+    var places: [Place] { Place.all(location) }
+    /// False when KU Loket's room lacks its number, so that nobody can find it.
+    var placed: Bool { personalId != nil || location == nil || places.allSatisfy { $0.number != nil } }
+
     func countdown(_ today: Date) -> String {
         switch day.daysAfter(today) {
         case 0: return t("today", "vandaag", "aujourd'hui")
@@ -70,19 +74,9 @@ struct Exam: Codable, Equatable, Identifiable {
         func at(_ key: String) -> Date? { text(fields, key).flatMap(minutes).flatMap { leuvenCalendar.date(bySettingHour: $0 / 60, minute: $0 % 60, second: 0, of: day) } }
         let from = at("examBegtime"), to = at("examEndtime")
         let rooms = ((fields["toLocation"] as? [String: Any])?["results"] as? [[String: Any]] ?? [])
-            .compactMap(place)
-        var places: [String] = []
-        for place in rooms.isEmpty ? [text(fields, "groupInfo")].compactMap({ $0 }) : rooms where !places.contains(place) { places.append(place) }
+            .compactMap(Place.read)
         return Exam(title: title, start: from ?? day, end: from.flatMap { from in to.flatMap { $0 > from ? $0 : nil } },
-                    location: places.isEmpty ? nil : places.joined(separator: "; "), note: text(fields, "evaluationText"), allDay: from == nil)
-    }
-
-    /// The name of a room alone, such as "Grote aula", doesn't say where it is.
-    private static func place(_ room: [String: Any]) -> String? {
-        var parts: [String] = []
-        for part in ["roomName", "mnemonic", "buildingName"].compactMap({ text(room, $0) }) where !parts.contains(where: { $0.lowercased() == part.lowercased() }) { parts.append(part) }
-        let whole = parts.filter { part in !parts.contains { $0 != part && $0.lowercased().contains(part.lowercased()) } }
-        return whole.isEmpty ? nil : whole.joined(separator: ", ")
+                    location: Place.join(rooms.isEmpty ? [text(fields, "groupInfo")].compactMap { $0 } : rooms), note: text(fields, "evaluationText"), allDay: from == nil)
     }
 
     /// SAP writes a day as /Date(milliseconds)/ in UTC, or as 20270112.
@@ -112,6 +106,7 @@ extension Color {
 struct ExamsView: View {
     @Environment(AppModel.self) private var model
     @Binding var page: WebPage?
+    @Environment(\.openURL) private var openURL
     @State private var editing: PersonalItem?
 
     var body: some View {
@@ -132,6 +127,12 @@ struct ExamsView: View {
                         }
                     }
                 }
+                if missing {
+                    Text(model.examImport ? t("Looking up the full places in KU Loket…", "De volledige plaatsen worden opgezocht in KU Loket…", "Recherche des lieux complets dans KU Loket…")
+                        : t("Some places are incomplete. Get them again from KU Loket, where you may have to log in.",
+                            "Sommige plaatsen zijn onvolledig. Haal ze opnieuw op uit KU Loket, waar je misschien moet inloggen.",
+                            "Certains lieux sont incomplets. Récupère-les à nouveau depuis KU Loket, où tu devras peut-être te connecter.")).foregroundStyle(.secondary)
+                }
                 Button { page = WebPage(KuLoket.exams) } label: {
                     Text(t("Get them from KU Loket", "Ophalen uit KU Loket", "Récupérer depuis KU Loket")).foregroundStyle(Color(.systemBackground)).frame(maxWidth: .infinity)
                 }
@@ -147,7 +148,10 @@ struct ExamsView: View {
         .background(Color.page)
         .navigationTitle(t("Exams", "Examens", "Examens")).navigationBarTitleDisplayMode(.inline)
         .sheet(item: $editing) { PersonalItemEditor(item: $0) }
+        .onAppear { if missing { model.importExams(now: true) } }
     }
+
+    private var missing: Bool { model.exams.contains { !$0.placed } }
 
     /// The periods that have exams, soonest first.
     private var periods: [ExamPeriod] {
@@ -163,12 +167,28 @@ struct ExamsView: View {
                 Text(exam.countdown(model.today)).font(.headline)
             }
             Text(exam.whenText)
-            if let place = exam.location { Label(place, systemImage: "mappin.and.ellipse").font(.subheadline) }
+            ForEach(exam.places, id: \.self) { row($0) }
             if let note = exam.note { Text(note).font(.footnote).foregroundStyle(.secondary) }
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.exam.opacity(0.13)).background(Color.card).clipShape(RoundedRectangle(cornerRadius: 18))
-        .accessibilityElement(children: .combine)
+    }
+
+    /// A room with its building's address, and the ways to find it.
+    @ViewBuilder private func row(_ place: Place) -> some View {
+        Label {
+            VStack(alignment: .leading) {
+                Text(place.text).bold()
+                if let building = place.building { Text("\(building.name), \(building.address)") }
+            }
+        } icon: { Image(systemName: "mappin.and.ellipse") }.font(.subheadline)
+        if let building = place.building {
+            HStack {
+                Button(t("Map", "Kaart", "Carte")) { openURL(URL(string: mapLink("\(building.name), \(building.address)"))!) }
+                if let link = place.page { Button(t("Room in the campus guide", "Lokaal in de campusgids", "Salle dans le guide")) { page = WebPage(link) } }
+            }
+            .buttonStyle(.bordered).font(.subheadline)
+        }
     }
 }
 
@@ -188,6 +208,7 @@ struct NextExam: View {
                     Text(countdown.prefix(1).uppercased() + countdown.dropFirst()).font(.title.bold())
                     Text(next.title).font(.headline)
                     Text(next.whenText)
+                    if let place = next.location { Text(place) }
                     if more > 0 { Text(more == 1 ? t("And 1 more in this exam period", "Daarna nog 1 in deze examenperiode", "Et encore 1 dans cette session") : t("And \(more) more in this exam period", "Daarna nog \(more) in deze examenperiode", "Et encore \(more) dans cette session")) }
                 }
                 .multilineTextAlignment(.leading).foregroundStyle(.white).padding(16).frame(maxWidth: .infinity, alignment: .leading)

@@ -11,8 +11,8 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.61.1"
-    CURRENT_PROJECT_VERSION: "78"
+    MARKETING_VERSION: "0.61.2"
+    CURRENT_PROJECT_VERSION: "79"
 targets:
   Industria:
     type: application
@@ -22,6 +22,9 @@ targets:
       - Widgets/WidgetInfo.swift
       # The Android app has the same songbook.
       - path: ../app/src/main/assets/songs.json
+        buildPhase: resources
+      # The addresses of KU Leuven's buildings, also the same.
+      - path: ../app/src/main/resources/buildings.txt
         buildPhase: resources
       - path: ../app/src/main/assets/gallery.js
         buildPhase: resources
