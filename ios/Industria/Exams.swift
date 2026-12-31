@@ -70,11 +70,19 @@ struct Exam: Codable, Equatable, Identifiable {
         func at(_ key: String) -> Date? { text(fields, key).flatMap(minutes).flatMap { leuvenCalendar.date(bySettingHour: $0 / 60, minute: $0 % 60, second: 0, of: day) } }
         let from = at("examBegtime"), to = at("examEndtime")
         let rooms = ((fields["toLocation"] as? [String: Any])?["results"] as? [[String: Any]] ?? [])
-            .compactMap { text($0, "roomName") ?? text($0, "mnemonic") ?? text($0, "buildingName") }
+            .compactMap(place)
         var places: [String] = []
         for place in rooms.isEmpty ? [text(fields, "groupInfo")].compactMap({ $0 }) : rooms where !places.contains(place) { places.append(place) }
         return Exam(title: title, start: from ?? day, end: from.flatMap { from in to.flatMap { $0 > from ? $0 : nil } },
-                    location: places.isEmpty ? nil : places.joined(separator: ", "), note: text(fields, "evaluationText"), allDay: from == nil)
+                    location: places.isEmpty ? nil : places.joined(separator: "; "), note: text(fields, "evaluationText"), allDay: from == nil)
+    }
+
+    /// The name of a room alone, such as "Grote aula", doesn't say where it is.
+    private static func place(_ room: [String: Any]) -> String? {
+        var parts: [String] = []
+        for part in ["roomName", "mnemonic", "buildingName"].compactMap({ text(room, $0) }) where !parts.contains(where: { $0.lowercased() == part.lowercased() }) { parts.append(part) }
+        let whole = parts.filter { part in !parts.contains { $0 != part && $0.lowercased().contains(part.lowercased()) } }
+        return whole.isEmpty ? nil : whole.joined(separator: ", ")
     }
 
     /// SAP writes a day as /Date(milliseconds)/ in UTC, or as 20270112.
@@ -148,15 +156,15 @@ struct ExamsView: View {
     }
 
     private func row(_ exam: Exam) -> some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(exam.title).font(.headline)
-                Text(exam.whenText)
-                let place = [exam.note, exam.location].compactMap { $0 }.joined(separator: " · ")
-                if !place.isEmpty { Text(place).font(.subheadline).foregroundStyle(.secondary) }
+                Spacer(minLength: 0)
+                Text(exam.countdown(model.today)).font(.headline)
             }
-            Spacer(minLength: 0)
-            Text(exam.countdown(model.today)).font(.headline)
+            Text(exam.whenText)
+            if let place = exam.location { Label(place, systemImage: "mappin.and.ellipse").font(.subheadline) }
+            if let note = exam.note { Text(note).font(.footnote).foregroundStyle(.secondary) }
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.exam.opacity(0.13)).background(Color.card).clipShape(RoundedRectangle(cornerRadius: 18))
