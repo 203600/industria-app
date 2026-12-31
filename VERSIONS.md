@@ -7,7 +7,7 @@ a newer version. You can dismiss that.
 
 | Version | Date | What's new | Android | iPhone |
 | --- | --- | --- | --- | --- |
-| 0.61.3 | 31 December 2026 | Your Toledo deadlines show again. | [Download](https://github.com/203600/industria-app/raw/f2b54beee63b/downloads/Industria-Android.apk) |  |
+| 0.61.3 | 31 December 2026 | Your Toledo deadlines show again. | [Download](https://github.com/203600/industria-app/raw/f2b54beee63b/downloads/Industria-Android.apk) | [Download](https://github.com/203600/industria-app/raw/ff4a1269a449/downloads/Industria-iPhone.ipa) |
 | 0.61.2 | 31 December 2026 | Exams show the building, room number and address, with buttons for the map and the campus guide. | [Download](https://github.com/203600/industria-app/raw/a0d9dc8cb6b7/downloads/Industria-Android.apk) | [Download](https://github.com/203600/industria-app/raw/6e5107dc73a5/downloads/Industria-iPhone.ipa) |
 | 0.61.1 | 31 December 2026 | Exams show the full location: the room, its number and the building. | [Download](https://github.com/203600/industria-app/raw/faeea188e113/downloads/Industria-Android.apk) |  |
 | 0.61.0 | 29 December 2026 | PowerPoints from Toledo open as a PDF, so you can write on them. | [Download](https://github.com/203600/industria-app/raw/95b4faeb0df7/downloads/Industria-Android.apk) | [Download](https://github.com/203600/industria-app/raw/488735bf68a6/downloads/Industria-iPhone.ipa) |
