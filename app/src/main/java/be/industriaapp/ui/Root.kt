@@ -132,6 +132,8 @@ class UiActions(
     /** How many bytes the files from Toledo take. */
     val usedSpace: suspend () -> Long,
     val openedToledo: () -> Unit = {},
+    /** Asks KU Loket for the exams again. */
+    val findExams: () -> Unit = {},
     /** Only where the student can write. */
     val notes: NoteActions? = null,
 )
@@ -293,6 +295,7 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
             saveCourse = { course -> toledo.save(course) { model.show(it) } },
             usedSpace = toledo::usedSpace,
             openedToledo = toledo::checkToledo,
+            findExams = { model.importExams(now = true) },
             notes = if (!NotesActivity.fits(context)) null else NotesActivity.notes(context).let { notes ->
                 NoteActions(
                     all = { withContext(Dispatchers.IO) { notes.all() } },

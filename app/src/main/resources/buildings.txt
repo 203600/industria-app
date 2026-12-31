@@ -1,0 +1,155 @@
+101-01|ODHK|voormalig Institut Electromécanique|Vlamingenstraat 83, 3000 Leuven
+103-01|DV1|College De Valk|Tiensestraat 41, 3000 Leuven
+103-03|DV3|De Valk 3|Tiensestraat 41, 3000 Leuven
+103-04|HHH|Herbert-Hooverhuis|Herbert Hooverplein 9, 3000 Leuven
+103-07|DV7|College De Valk-Poorthuis|Tiensestraat 41, 3000 Leuven
+103-09|DV9|Internationaal Huis|Tiensestraat 45, 3000 Leuven
+103-40|FPC|Huis Jeanne Devos|Leopold Vanderkelenstraat 32, 3000 Leuven
+104-01|BIB|Bibliotheek|Mgr. Ladeuzeplein 21, 3000 Leuven
+106-01|STUK|Arenberginstituut - Stuk|Naamsestraat 96, 3000 Leuven
+107-16|AP|Auditoria J.Monnet-M.Weber|Parkstraat 51, 3000 Leuven
+109-01|MTC1|Maria-Theresiacollege|Sint-Michielsstraat 6, 3000 Leuven
+109-02|GRAU|Grote Aula|Sint-Michielsstraat 6, 3000 Leuven
+109-03|AUG|Augustinusvleugel|Sint-Michielsstraat 6, 3000 Leuven
+109-20|COVE|Collegium Veteranorum|Sint-Michielsstraat 2-4, 3000 Leuven
+109-30|BIGO|Maurits Sabbebibliotheek|Charles Deberiotstraat 26, 3000 Leuven
+109-51|PDS|Rector P.De Somer-Aula|Charles Deberiotstraat 24, 3000 Leuven
+110-01|PSI|Psychologisch Instituut|Tiensestraat 102, 3000 Leuven
+110-14|URG|Uitbreiding Rechtsgeleerdheid|Blijde-Inkomststraat 17, 3000 Leuven
+111-01|VESA|Vesalius Aula|Andreas Vesaliusstraat 11, 3000 Leuven
+112-01|HAL|Universiteitshal|Naamsestraat 22, 3000 Leuven
+113-01|KOL|Kolenmuseum|Charles Deberiotstraat 32, 3000 Leuven
+114-01|AGOR|Leercentrum AGORA|Edward Van Evenstraat 4, 3000 Leuven
+115-01|HIW1|Hoger Instituut Wijsbegeerte|Kardinaal Mercierplein 2, 3000 Leuven
+115-02|HIW2|Hoger Instituut Wijsbegeerte - Woning President|Kardinaal Mercierplein 2, 3000 Leuven
+116-01|CPR|College van Premonstreit|Naamsestraat 61, 3000 Leuven
+117-01|CLT|Centrum voor Levende Talen|Dekenstraat 4, 3000 Leuven
+118-01|MSI1|Mgr. Sencie Instituut|Erasmusplein 2, 3000 Leuven
+118-02|MSI2|F.Verbiestproject|Blijde-Inkomststraat 3, 3000 Leuven
+118-04|LETT|Erasmushuis|Blijde-Inkomststraat 21, 3000 Leuven
+120-01|ZI|Instituut voor Dierkunde|Charles Deberiotstraat 40, 3000 Leuven
+122-01|SW|Fac.Sociale Wetensch. - Alma2|Parkstraat 45, 3000 Leuven
+122-20|AV|Auditoriacomplex|Parkstraat 49, 3000 Leuven
+122-31|KDC|Kadoc|Vlamingenstraat 39, 3000 Leuven
+125-01|VDA|Van Dalecollege|Naamsestraat 80, 3000 Leuven
+126-01|ZZKL|Zwartzustersklooster|Schapenstraat 80-82, 3000 Leuven
+150-71|KTKL|Kartuizerklooster|Tervuursevest 242C, 3000 Leuven
+151-01|UZRA|UZ-Kuithoek-a|Kapucijnenvoer 7 blok a, 3000 Leuven
+154-23|ANAT|Theatrum Anatomicum|Minderbroedersstraat 50, 3000 Leuven
+157-02|UZRC|UZ-Voor-zijbouw Torengebouw-c|Kapucijnenvoer 33 blok c, 3000 Leuven
+159-01|COPA|Copal|Tervuursestraat 56, 3000 Leuven
+171-01|AMC|Amerikaans College|Naamsestraat 100-100A, 3000 Leuven
+172-22|HOGM|Huis De Munter|Naamsestraat 69, 3000 Leuven
+172-23|HOGS|Huis Van tSestich|Naamsestraat 69, 3000 Leuven
+172-32|HOGC|Hogenheuvelcollege|Naamsestraat 69, 3000 Leuven
+175-01|PACO|Pauscollege Adrianus VI|Hogeschoolplein 3, 3000 Leuven
+176-01|HGC|Heilige-Geestcollege|Naamsestraat 40, 3000 Leuven
+184-03|REN|Huis Renaer|Charles Deberiotstraat 36, 3000 Leuven
+185-01|SL13|Sint-Jozefshuis|Tiensestraat 120-124, 3000 Leuven
+185-02|PI|Leo XIII - Pedagogisch Instituut|Andreas Vesaliusstraat 2, 3000 Leuven
+185-03|STAN|Sint-Annahuis|Tiensestraat 112, 3000 Leuven
+187-02|KERK|Kerk Sint-Jan De Doper|Groot Begijnhof 2, 3000 Leuven
+187-15|FCL|De Infirmerie - Faculty Club|Groot Begijnhof 14-15, 3000 Leuven
+190-01|RW14|Residentie Waterview 14|Engels Plein 14, 3000 Leuven
+190-02|RW28|Residentie Waterview 28|Engels plein 28, 3000 Leuven
+310-21|DBP|Don Boscopeda|Paul Van Ostaijenlaan 21, 3001 Heverlee
+331-01|LAND|Landbouwinstituut Hoofdgebouw|Kasteelpark Arenberg 20, 3001 Heverlee
+331-10|GEHU|Geel Huis|Kasteelpark Arenberg 11, 3001 Heverlee
+331-20|LAGE|Biosystemen I|Kasteelpark Arenberg 30, 3001 Heverlee
+331-60|SEG|Biosystemen II|Willem de Croylaan 42, 3001 Heverlee
+331-79|CBA1|Terrein Celestijnenklooster|Willem de Croylaan 6, 3001 Heverlee
+331-80|CBA|Celestijnenklooster - CBA|Willem de Croylaan 6, 3001 Heverlee
+334-10|MTM|Materiaalkunde|Kasteelpark Arenberg 44, 3001 Heverlee
+334-30|BOKU|Instituut Burgerlijke Bouwkunde|Kasteelpark Arenberg 40, 3001 Heverlee
+335-01|ELEC|Elektrotechnisch Instituut|Kasteelpark Arenberg 10, 3001 Heverlee
+336-01|PLTK|Plantkunde|Kasteelpark Arenberg 31, 3001 Heverlee
+337-01|TI|Thermotechnisch Instituut|Kasteelpark Arenberg 41, 3001 Heverlee
+339-20|FD40|Facilitaire Diensten|Willem de Croylaan 40, 3001 Heverlee
+339-22|CMAG|Centraal Magazijn|Willem de Croylaan 36, 3001 Heverlee
+390-71|ICTS|Administratief Complex - blok A|Willem de Croylaan 52a, 3001 Heverlee
+390-72|LUD1|Administratief Complex - blok B|Willem de Croylaan 52b, 3001 Heverlee
+390-74|FD54|Administratief Complex - blok D|Willem de Croylaan 54, 3001 Heverlee
+390-75|FD56|Administratief Complex - blok E|Willem de Croylaan, 3001 Heverlee
+390-76|FD58|Administratief Complex - blok F|Willem de Croylaan 58, 3001 Heverlee
+391-11|C300|Instituut voor Mechanica|Celestijnenlaan 300, 3001 Heverlee
+391-21|PW|Chemische Ingenieurstechnieken|Willem de Croylaan 46, 3001 Heverlee
+397-41|JEZU|Jezuïetenhof|Kapeldreef 46D, 3001 Heverlee
+402-18|ON2|Ghb - Onderwijs en Navorsing 2|ON2 Herestraat 49, 3000 Leuven
+402-19|ON1|Ghb - Onderwijs en Navorsing 1|ON1 Herestraat 49, 3000 Leuven
+402-23|GHB|Ghb. Fase III CDG blok 44|UZ Herestraat 49, 3000 Leuven
+402-28|ON6|Ghb - Onderwijs en Navorsing 6|ON6 Herestraat, 3000 Leuven
+404-21|ONB|Ghb. Fase III CDG blok 41-44|UZ Herestraat 49, 3000 Leuven
+404-23|CDG|Ghb. Fase III CDG blok 42|UZ Herestraat 49, 3000 Leuven
+404-24|ON4|Ghb - Onderwijs en Navorsing 4|ON4 Herestraat 49, 3000 Leuven
+404-28|ON5|Ghb - Onderwijs en Navorsing 5|ON5 Herestraat 49, 3000 Leuven
+405-15|ALO|Alma leercentrum onderwijstoren|ON ALO Herestraat 49, 3000 Leuven
+432-01|KAST|Arenbergkasteel|Kasteelpark Arenberg 1, 3001 Heverlee
+433-01|GYMN|Gymnasium - Zwembad|Tervuursevest 101, 3001 Heverlee
+433-02|TSH|Topsporthal|Tervuursevest 101, 3001 Heverlee
+433-10|SPUY|De Spuye|Tervuursevest 101, 3001 Heverlee
+433-20|IAH|Indoor Atletiekhal|Tervuursevest 101, 3001 Heverlee
+433-22|AMFI|Amfitheater|Tervuursevest 101, 3001 Heverlee
+433-30|GBDN|Sporthal De Nayer|Tervuursevest 101, 3001 Heverlee
+438-01|OMOL|S.R.O. Oude Molen|Kasteelpark Arenberg 51, 3001 Heverlee
+438-02|MOLE|Auditorium Oude Molen|Kasteelpark Arenberg 50, 3001 Heverlee
+479-01|VEST|De Vesten|Tervuursevest 107, 3001 Heverlee
+488-44|ALM3|Alma 3 Arenbergwoonwijk|Studentenwijk Arenberg 1, 3001 Heverlee
+490-11|200B|Instituut voor Wiskunde|Celestijnenlaan 200b, 3001 Heverlee
+490-12|200A|Computerwetenschappen|Celestijnenlaan 200a, 3001 Heverlee
+490-13|200K|Auditoria K|Celestijnenlaan 200k, 3001 Heverlee
+490-14|200L|Auditoria L|Celestijnenlaan 200l, 3001 Heverlee
+490-15|200M|Auditoria M|Celestijnenlaan 200m, 3001 Heverlee
+490-16|200N|Auditoria N|Celestijnenlaan 200n, 3001 Heverlee
+490-17|200S|Seminarielokalen|Celestijnenlaan 200s, 3001 Heverlee
+490-18|DEM|De Moete|Celestijnenlaan 200p, 3001 Heverlee
+490-19|200I|Impuls|Celestijnenlaan 200i, 3001 Heverlee
+490-92|PKAP|Parking Kapeldreef|Kapeldreef, 3001 Heverlee
+492-11|200G|Kandidatuur Scheikunde|Celestijnenlaan 200g, 3001 Heverlee
+492-22|BIOS|Leuven Bioscience Centre|Celestijnenlaan 200R, 3001 Heverlee
+492-51|QDV|Quadrivium|Celestijnenlaan 200, 3001 Heverlee
+493-11|200C|Kandidatuur Natuurkunde|Celestijnenlaan 200c, 3001 Heverlee
+493-12|200E|Geo-instituut|Celestijnenlaan 200e, 3001 Heverlee
+493-21|200D|Instituut Natuurkunde navorsing|Celestijnenlaan 200d, 3001 Heverlee
+600-00|SPINA|De Spina|Etienne Sabbelaan 53, 8500 Kortrijk
+610-52|STUD|Studentencentrum|Etienne Sabbelaan 57, 8500 Kortrijk
+610-55|COR|Studentenresidentie De Corona|Etienne Sabbelaan 53A, 8500 Kortrijk
+610-81|SRSP|Studentenresidentie Spoelberg|Maandagweg 52A, 8500 Kortrijk
+620-01|IICK|Innovatie- en Incubatiecentrum Kortrijk|Etienne Sabbelaan 51, 8500 Kortrijk
+630-00|A|Gebouw A|Etienne Sabbelaan 53, 8500 Kortrijk
+640-00|B|Gebouw B|Etienne Sabbelaan 53, 8500 Kortrijk
+645-00|C|Gebouw C|Etienne Sabbelaan 53, 8500 Kortrijk
+650-00|E|Gebouw E|Etienne Sabbelaan 53, 8500 Kortrijk
+801-01|GLA|Geel A blok|Kleinhoefstraat 4, 2440 Geel
+801-02|GLB|Geel B blok|Kleinhoefstraat 4, 2440 Geel
+801-04|GLD|Geel D blok|Kleinhoefstraat 4, 2440 Geel
+801-05|GLE|Geel E blok|Kleinhoefstraat 4, 2440 Geel
+801-06|GLF|Geel F blok|Kleinhoefstraat 4, 2440 Geel
+801-07|GLG|Geel G blok|Kleinhoefstraat 4, 2440 Geel
+801-15|GLO|Geel O blok|Kleinhoefstraat 4, 2440 Geel
+801-19|GLS|Geel S blok|Kleinhoefstraat 4, 2440 Geel
+806-01|CAR|Campus Antwerpen - Carolus|Hendrik Conscienceplein 8, 2000 Antwerpen
+808-51|SJCM|Campus Antwerpen - Sint-Jacob|Sint-Jacobsmarkt 49-51, 2000 Antwerpen
+816-01|CDNA|De Nayer blok A - G|Jan Pieter de Nayerlaan 5, 2860 Sint-Katelijne-Waver
+816-02|CDNK|De Nayer blok K|Jan Pieter de Nayerlaan 5, 2860 Sint-Katelijne-Waver
+816-03|CDNM|De Nayer blok M|Jan Pieter de Nayerlaan 5, 2860 Sint-Katelijne-Waver
+816-04|CDNN|De Nayer blok N|Jan Pieter de Nayerlaan 5, 2860 Sint-Katelijne-Waver
+816-10|CDNL|De Nayer blok L|Jan Pieter de Nayerlaan 5, 2860 Sint-Katelijne-Waver
+823-01|STLP|Sint-Lucas Brussel|Paleizenstraat 65, 1030 Schaarbeek
+828-01|SLBA|Sint-Lukas A blok|Paleizenstraat 70, 1030 Schaarbeek
+828-02|SLBB|Sint-Lukas B blok|Paleizenstraat 70, 1030 Schaarbeek
+828-03|SLBC|Sint-Lukas C blok|Paleizenstraat 70, 1030 Schaarbeek
+831-01|HER1|Hermes 1|Stormstraat 2, 1000 Brussel
+831-02|HER2|Hermes 2|Stormstraat 2, 1000 Brussel
+831-03|HER3|Hermes 3|Warmoesberg 43, 1000 Brussel
+831-04|TSER|T'Serclaes|Warmoesberg 26, 1000 Brussel
+831-05|ERGE|Erasmus|Stormstraat 1, 1000 Brussel
+832-01|TENO|Terranova|Blekerijstraat 23-29, 1000 Brussel
+841-01|DIEA|Diepenbeek B blok A-B-C-D-E|Agoralaan gebouw B bus 1, 3590 Diepenbeek
+856-01|SLGD|Sint-Lucas Gent - Residentie|Alexianenplein 1, 9000 Gent
+856-05|SLGC|Sint-Lucas Gent - Hoofdgebouw|Alexianenplein 2, 9000 Gent
+856-10|SLGF|Sint-Lucas Gent - Abdij|Hoogstraat 51, 9000 Gent
+856-12|SLGE|Sint-Lucas Gent - Hoogstraat 41|Hoogstraat 41, 9000 Gent
+856-15|SLGS|Sint-Lucas Gent - Sint-Niklaasstraat|Sint-Niklaasstraat 27, 9000 Gent
+856-30|SLGL|Sint-Lucas Gent - Leiekaai|Leiekaai 18, 9000 Gent
+861-02|GT|Campus Groep T|Andreas Vesaliusstraat 13, 3000 Leuven
+891-02|KUCB|Campus Brugge|Spoorwegstraat 12, 8200 Sint-Michiels
