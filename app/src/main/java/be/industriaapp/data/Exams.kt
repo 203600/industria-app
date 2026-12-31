@@ -68,12 +68,18 @@ data class Exam(
             val from = time(o.text("examBegtime"))
             val to = time(o.text("examEndtime"))
             val places = o.optJSONObject("toLocation")?.optJSONArray("results")?.objects().orEmpty()
-                .mapNotNull { it.text("roomName") ?: it.text("mnemonic") ?: it.text("buildingName") }
+                .mapNotNull(::place)
             return Exam(
                 title, day.atTime(from ?: LocalTime.MIDNIGHT), to?.takeIf { from != null && it > from }?.let(day::atTime),
-                (places.ifEmpty { listOfNotNull(o.text("groupInfo")) }).distinct().joinToString(", ").ifEmpty { null },
+                (places.ifEmpty { listOfNotNull(o.text("groupInfo")) }).distinct().joinToString("; ").ifEmpty { null },
                 o.text("evaluationText"), from == null,
             )
+        }
+
+        /** The name of a room alone, such as "Grote aula", doesn't say where it is. */
+        private fun place(room: JSONObject): String? {
+            val parts = listOfNotNull(room.text("roomName"), room.text("mnemonic"), room.text("buildingName")).distinctBy { it.lowercase() }
+            return parts.filter { part -> parts.none { it != part && it.contains(part, ignoreCase = true) } }.joinToString(", ").ifEmpty { null }
         }
 
         private fun JSONArray.objects() = List(length()) { getJSONObject(it) }
