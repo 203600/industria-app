@@ -152,7 +152,9 @@ struct ToledoView: View {
             if toledo.known {
                 if toledo.signedIn && toledo.failed { Text(toledo.down ? downTitle + ". " + downText : t("Couldn't refresh Toledo. Pull down to try again.", "Kon Toledo niet vernieuwen. Trek omlaag om opnieuw te proberen.", "Impossible d'actualiser Toledo. Tire vers le bas pour réessayer.")).foregroundStyle(.secondary) }
                 SectionTitle("Deadlines")
-                if deadlines.isEmpty { Text(t("Nothing due in the coming weeks.", "De komende weken hoef je niets in te dienen.", "Rien à remettre dans les prochaines semaines.")).foregroundStyle(.secondary) }
+                if toledo.calendarFailed {
+                    Text(t("Couldn't get your deadlines from Toledo. Pull down to try again.", "Kon je deadlines niet ophalen uit Toledo. Trek omlaag om opnieuw te proberen.", "Impossible de récupérer tes échéances de Toledo. Tire vers le bas pour réessayer.")).foregroundStyle(.secondary)
+                } else if deadlines.isEmpty { Text(t("Nothing due in the coming weeks.", "De komende weken hoef je niets in te dienen.", "Rien à remettre dans les prochaines semaines.")).foregroundStyle(.secondary) }
                 ForEach(Array(deadlines.enumerated()), id: \.element.id) { index, entry in
                     if index == 0 || entry.start.daysAfter(deadlines[index - 1].start) != 0 {
                         Text(entry.start.relative(to: model.today)).font(.subheadline).foregroundStyle(.secondary)

@@ -16,6 +16,8 @@ final class ToledoModel {
     var linkCourse: String?
     private(set) var news: [Announcement] = []
     private(set) var calendar: [CalendarEntry] = []
+    /// Toledo answered, but not with the deadlines.
+    private(set) var calendarFailed = false
     private(set) var loading = false
     /// The student was logged in before, but Toledo ended the session.
     private(set) var expired = false
@@ -282,7 +284,9 @@ final class ToledoModel {
                 return await group.reduce(into: []) { $0 += $1 }
             }
             news = Self.latest(all)
-            if let items = await items {
+            let found = await items
+            calendarFailed = found == nil
+            if let items = found {
                 calendar = items
                 Self.savedDeadlines = items
             }
