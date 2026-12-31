@@ -84,7 +84,7 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 
 | | Android | iPhone |
 | --- | --- | --- |
-| Widgets | agenda, Alma, next activity, Recup, libraries, T-magazine and shortcuts | Alma, next activity, Recup and T-magazine |
+| Widgets | agenda, deadlines, Alma, next activity, Recup, libraries, T-magazine and shortcuts | Alma, next activity, Recup and T-magazine |
 | Reminders | update by themselves | open the app at least once a week to keep them up to date |
 | Notes | on tablets, and phones with a pen | on iPads |
 | After installing | keeps working | has to be renewed every 7 days |

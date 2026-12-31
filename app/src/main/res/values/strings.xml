@@ -2,6 +2,8 @@
     <string name="app_name" translatable="false">Industria</string>
     <string name="widget_name">Next in your agenda</string>
     <string name="widget_description">Your next classes, shifts and deadlines</string>
+    <string name="widget_deadlines">Deadlines</string>
+    <string name="widget_deadlines_description">All your Toledo deadlines</string>
     <string name="widget_alma">Alma menu</string>
     <string name="widget_alma_description">What your Alma restaurant serves</string>
     <string name="widget_activity">Next activity</string>

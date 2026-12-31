@@ -19,12 +19,16 @@ import android.view.View
 import android.widget.RemoteViews
 import androidx.core.graphics.drawable.toBitmap
 import be.industriaapp.data.Alma
+import be.industriaapp.data.CalendarEntry
 import be.industriaapp.data.IndustriaPages
 import be.industriaapp.data.Libraries
 import be.industriaapp.data.Magazine
+import be.industriaapp.data.Plan
+import be.industriaapp.data.PlanKind
 import be.industriaapp.data.RecupList
 import be.industriaapp.data.Store
 import be.industriaapp.data.snapshotEvents
+import be.industriaapp.ui.clock
 import be.industriaapp.ui.dateText
 import be.industriaapp.ui.relative
 import coil.imageLoader
@@ -90,7 +94,9 @@ object StartPage {
 /** The widgets that show information from a website. [hours] is how long that information stays good. */
 enum class InfoWidget(val provider: Class<out AppWidgetProvider>, val hours: Long) {
     ALMA(AlmaWidget::class.java, 6), ACTIVITY(ActivityWidget::class.java, 0), RECUP(RecupWidget::class.java, 6),
-    LIBRARY(LibraryWidget::class.java, 0), MAGAZINE(MagazineWidget::class.java, 12);
+    LIBRARY(LibraryWidget::class.java, 0), MAGAZINE(MagazineWidget::class.java, 12),
+    /** Made from what is on the phone, see [PlanSync]. */
+    DEADLINES(DeadlinesWidget::class.java, 0);
 
     fun ids(context: Context): IntArray = AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, provider))
 
@@ -146,6 +152,7 @@ enum class InfoWidget(val provider: Class<out AppWidgetProvider>, val hours: Lon
                 save(context, issue.cover)
                 WidgetInfo("T-magazine", listOf(WidgetInfo.Row(issue.title, null)), StartPage.MAGAZINE, now)
             }
+            DEADLINES -> deadlines(store.deadlines, now)
         }
     }
 
@@ -180,7 +187,7 @@ enum class InfoWidget(val provider: Class<out AppWidgetProvider>, val hours: Lon
                     R.id.rows,
                     RemoteViews(context.packageName, R.layout.widget_item).apply {
                         setViewVisibility(R.id.time, View.GONE)
-                        setInt(R.id.bar, "setBackgroundColor", if (this@InfoWidget == RECUP) YELLOW else BLUE)
+                        setInt(R.id.bar, "setBackgroundColor", when (this@InfoWidget) { RECUP -> YELLOW; DEADLINES -> PlanKind.DEADLINE.color; else -> BLUE })
                         setTextViewText(R.id.title, row.title)
                         setTextViewText(R.id.place, row.detail.orEmpty())
                         setTextColor(R.id.title, text)
@@ -189,7 +196,11 @@ enum class InfoWidget(val provider: Class<out AppWidgetProvider>, val hours: Lon
                 )
             }
             if (info == null) addView(R.id.rows, line(loading(), quiet))
-            if (info?.rows?.isEmpty() == true) addView(R.id.rows, line(if (this@InfoWidget == ALMA) t("No menu yet", "Nog geen menu", "Pas encore de menu") else t("Nothing in the list yet", "Nog niets in de lijst", "Rien dans la liste pour le moment"), quiet))
+            if (info?.rows?.isEmpty() == true) addView(R.id.rows, line(when (this@InfoWidget) {
+                ALMA -> t("No menu yet", "Nog geen menu", "Pas encore de menu")
+                DEADLINES -> t("Nothing due in the coming weeks", "De komende weken niets in te dienen", "Rien à remettre dans les prochaines semaines")
+                else -> t("Nothing in the list yet", "Nog niets in de lijst", "Rien dans la liste pour le moment")
+            }, quiet))
         }
     }
 
@@ -198,6 +209,16 @@ enum class InfoWidget(val provider: Class<out AppWidgetProvider>, val hours: Lon
     companion object {
         private const val YELLOW = 0xFFE0DE4C.toInt()
         private const val BLUE = 0xFF4C74E6.toInt()
+
+        /** All the deadlines that Toledo gave, not only those of the next two weeks as in the agenda widget. */
+        fun deadlines(calendar: List<CalendarEntry>, now: LocalDateTime) = WidgetInfo(
+            t("Deadlines", "Deadlines", "Échéances"),
+            Plan.items(calendar, emptyList(), emptyList(), emptyList(), now, days = 16 * 7).map {
+                val time = if (it.allDay) "" else " ${it.start.clock()}"
+                WidgetInfo.Row(it.title, listOfNotNull(it.start.toLocalDate().relative(now.toLocalDate()) + time, it.location).joinToString(" · "))
+            },
+            StartPage.TOLEDO, now,
+        )
 
         /** Draws the widgets with what is on the phone. Call off the main thread. */
         fun drawAll(context: Context) {

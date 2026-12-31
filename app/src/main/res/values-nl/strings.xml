@@ -1,6 +1,8 @@
 <resources>
     <string name="widget_name">Volgende in je agenda</string>
     <string name="widget_description">Je volgende lessen, shiften en deadlines</string>
+    <string name="widget_deadlines">Deadlines</string>
+    <string name="widget_deadlines_description">Al je deadlines van Toledo</string>
     <string name="widget_alma">Menu van Alma</string>
     <string name="widget_alma_description">Wat jouw Alma serveert</string>
     <string name="widget_activity">Volgende activiteit</string>
