@@ -8,17 +8,37 @@ final class ExamsTests: XCTestCase {
         {"d":{"results":[
             {"moduleCode":"X2","moduleTitle":"Later","examDate":"20270120","examBegtime":"PT00H00M00S","examEndtime":"PT00H00M00S","groupInfo":"See Toledo"},
             {"moduleCode":"X1","moduleTitle":"Example","evaluationText":"Written","examDate":"/Date(1799712000000)/","examBegtime":"PT09H00M00S","examEndtime":"PT12H30M00S",
-             "toLocation":{"results":[{"roomName":"A101"},{"roomName":"A102"}]}},
+             "toLocation":{"results":[{"roomName":"aula","mnemonic":"MSI1","roomNumber":"00.20","street":"Erasmusplein 2"},{"roomName":"X1 01.02 (lab)","mnemonic":"X1","roomNumber":"01.02","buildingName":"Campus X","city":"Aalst"}]}},
             {"moduleCode":"X3","moduleTitle":"No date yet","examDate":null}]}}
         """
         let exams = try XCTUnwrap(Exam.parse(answer))
         XCTAssertEqual(exams, [
-            Exam(title: "Example", start: leuvenDate(2027, 1, 12, 9)!, end: leuvenDate(2027, 1, 12, 12)!.addingTimeInterval(1800), location: "A101, A102", note: "Written"),
+            Exam(title: "Example", start: leuvenDate(2027, 1, 12, 9)!, end: leuvenDate(2027, 1, 12, 12)!.addingTimeInterval(1800), location: "MSI1 - 00.20 (aula); X1 01.02 (lab), Campus X, Aalst", note: "Written"),
             Exam(title: "Later", start: leuvenDate(2027, 1, 20)!, location: "See Toledo", allDay: true),
         ])
         XCTAssertEqual(Exam.parse(#"{"d":{"results":[]}}"#), [])
         XCTAssertNil(Exam.parse("Log in"))
         XCTAssertNil(Exam.parse(#"{"error":{"code":"x"}}"#))
+    }
+
+    /// However KU Loket spreads the room over its fields, this is how its own page writes it.
+    func testRoomsSayWhereTheyAre() throws {
+        func room(_ json: String) throws -> String? { Place.read(try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])) }
+        for json in [
+            #"{"roomName":"aula","mnemonic":"AV","roomNumber":"01.12"}"#,
+            #"{"roomName":"aula","mnemonic":"AV 01.12"}"#,
+            #"{"roomName":"aula","buildingNumber":"122-20","roomNumber":"010012","roomId":"122-20-010012"}"#,
+            #"{"__metadata":{"uri":"https://x/LocationSet('122-20-010012')"},"roomName":"aula","mnemonic":""}"#,
+            #"{"roomName":"aula","somethingNew":"AV","another":{"number":"01.12"}}"#,
+            #"{"roomName":"AV - 01.12 (aula)"}"#,
+        ] { XCTAssertEqual(try room(json), "AV - 01.12 (aula)", json) }
+        XCTAssertEqual(try room(#"{"roomName":"aula","mnemonic":"","buildingName":null}"#), "aula")
+        Lang.use("en")
+        let places = Place.all("AV - 01.12 (aula); GT - 03.14.01 (lab)")
+        XCTAssertEqual(places.first?.building?.name, "Auditoriacomplex")
+        XCTAssertEqual(places.first?.building?.address, "Parkstraat 49, 3000 Leuven")
+        XCTAssertEqual(places.map(\.page), ["https://www.kuleuven.be/kulag/en/lokaal/122-20-010012/onderwijs", "https://www.kuleuven.be/kulag/en/lokaal/861-02-031401/onderwijs"])
+        XCTAssertEqual(["aula", "AV - 01.12 (aula)", nil].map { Exam(title: "X", start: leuvenDate(2027, 1, 21)!, location: $0).placed }, [false, true, true])
     }
 
     func testExamsBelongToAPeriod() {

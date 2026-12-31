@@ -67,7 +67,7 @@ private func title(of page: String) -> String {
         ?? page.replacingOccurrences(of: "-en$", with: "", options: .regularExpression).replacingOccurrences(of: "-", with: " ").capitalized
 }
 
-private func mapLink(_ place: String) -> String {
+func mapLink(_ place: String) -> String {
     "https://maps.apple.com/?q=" + place.addingPercentEncoding(withAllowedCharacters: .alphanumerics)!
 }
 

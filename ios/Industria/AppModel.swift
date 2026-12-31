@@ -87,7 +87,7 @@ final class AppModel {
             events = snapshotEvents
             savedIds = []
             printCredit = PrintCredit(amount: "€2.35", at: leuvenDate(2027, 2, 8, 17, 30)!)
-            loketExams = [Exam(title: "Example course B", start: leuvenDate(2027, 2, 21, 9)!, end: leuvenDate(2027, 2, 21, 12), location: "GT 01.02", note: "Written"),
+            loketExams = [Exam(title: "Example course B", start: leuvenDate(2027, 2, 21, 9)!, end: leuvenDate(2027, 2, 21, 12), location: "AV - 01.12 (aula)", note: "Written"),
                            Exam(title: "Example course C", start: leuvenDate(2027, 6, 14, 9)!, end: leuvenDate(2027, 6, 14, 12))]
             Lang.use(ProcessInfo.processInfo.arguments.contains("-dutch") ? "nl" : "en")
             links = [.timetable: URL(string: "https://example.com/demo.ics")!]
@@ -328,10 +328,10 @@ final class AppModel {
         if let link, !link.isEmpty { await connect(.timetable, link) }
     }
 
-    /// Looks for the exams in KU Loket, at most twice a day.
-    func importExams() {
+    /// Looks for the exams in KU Loket, at most twice a day unless `now`.
+    func importExams(now: Bool = false) {
         guard !demo else { return }
-        if let checked = store.examsChecked, Date().timeIntervalSince(checked) < 12 * 3600 { return }
+        if !now, let checked = store.examsChecked, Date().timeIntervalSince(checked) < 12 * 3600 { return }
         examImport = true
     }
 
@@ -482,9 +482,10 @@ private struct Store {
         nonmutating set { defaults.set(try? JSONEncoder().encode(newValue), forKey: "exams") }
     }
 
+    /// Has a new name since the app reads the whole place of an exam, so that it asks KU Loket again after the update.
     var examsChecked: Date? {
-        get { defaults.object(forKey: "examsChecked") as? Date }
-        nonmutating set { defaults.set(newValue, forKey: "examsChecked") }
+        get { defaults.object(forKey: "examsChecked3") as? Date }
+        nonmutating set { defaults.set(newValue, forKey: "examsChecked3") }
     }
 
     var songs: [Song] {
