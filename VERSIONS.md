@@ -7,6 +7,7 @@ a newer version. You can dismiss that.
 
 | Version | Date | What's new | Android | iPhone |
 | --- | --- | --- | --- | --- |
+| 0.64.1 | 1 January 2027 | Pimpampet: no more questions where you have to make something up, and the arrow no longer covers the letter. | [Download](https://github.com/203600/industria-app/raw/eed8a6e763f6/downloads/Industria-Android.apk) |  |
 | 0.64.0 | 1 January 2027 | Pimpampet has 217 questions instead of 75, and you can name the players in Mexico. | [Download](https://github.com/203600/industria-app/raw/4c8a36326986/downloads/Industria-Android.apk) |  |
 | 0.63.0 | 1 January 2027 | Two new games: Pimpampet and Circle of Death. | [Download](https://github.com/203600/industria-app/raw/efd29a8e6030/downloads/Industria-Android.apk) | [Download](https://github.com/203600/industria-app/raw/327e6d371b1d/downloads/Industria-iPhone.ipa) |
 | 0.62.0 | 31 December 2026 | A widget with all your Toledo deadlines. | [Download](https://github.com/203600/industria-app/raw/7253f71c11f9/downloads/Industria-Android.apk) |  |
