@@ -40,7 +40,7 @@ final class AppModel {
     var mexico = Mexico()
     var pimpampet: Pimpampet?
     var circle: CircleGame?
-    /// The players of Pimpampet and Circle of Death.
+    /// The players of Mexico, Pimpampet and Circle of Death.
     var partyNames = Array(repeating: "", count: 4)
     var undercover: Undercover?
     var undercoverSetup = UndercoverSetup()

@@ -1,12 +1,32 @@
 import SwiftUI
 
+func playerName(_ names: [String], _ index: Int) -> String {
+    let name = index < names.count ? names[index].trimmingCharacters(in: .whitespaces) : ""
+    return name.isEmpty ? t("Player \(index + 1)", "Speler \(index + 1)", "Joueur \(index + 1)") : name
+}
+
+/// The names of the first `count` players.
+struct NameFields: View {
+    @Environment(AppModel.self) private var model
+    let count: Int
+
+    var body: some View {
+        ForEach(0..<count, id: \.self) { index in
+            TextField(playerName([], index), text: Binding(
+                get: { index < model.partyNames.count ? model.partyNames[index] : "" },
+                set: { text in
+                    while model.partyNames.count <= index { model.partyNames.append("") }
+                    model.partyNames[index] = String(text.prefix(16))
+                }))
+        }
+    }
+}
+
 /// How many play and their names, for a form, with the button to start before the names, so that nobody has to fill them in first.
 struct PlayerNames: View {
     @Environment(AppModel.self) private var model
     let explanation: String
     let start: ([String]) -> Void
-
-    private static func player(_ index: Int) -> String { t("Player \(index + 1)", "Speler \(index + 1)", "Joueur \(index + 1)") }
 
     var body: some View {
         let names = model.partyNames
@@ -15,21 +35,14 @@ struct PlayerNames: View {
                 get: { names.count },
                 set: { count in model.partyNames = (0..<count).map { $0 < names.count ? names[$0] : "" } }), in: 2...16)
             Button(t("Start", "Starten", "Commencer")) {
-                start(names.enumerated().map { index, name in
-                    let name = name.trimmingCharacters(in: .whitespaces)
-                    return name.isEmpty ? Self.player(index) : name
-                })
+                start(names.indices.map { playerName(names, $0) })
             }
             .bold()
         } header: {
             Text(explanation).font(.body).textCase(nil).foregroundStyle(Color.primary)
         }
         Section(t("Names", "Namen", "Noms")) {
-            ForEach(names.indices, id: \.self) { index in
-                TextField(Self.player(index), text: Binding(
-                    get: { index < model.partyNames.count ? model.partyNames[index] : "" },
-                    set: { text in if index < model.partyNames.count { model.partyNames[index] = String(text.prefix(16)) } }))
-            }
+            NameFields(count: names.count)
         }
     }
 }

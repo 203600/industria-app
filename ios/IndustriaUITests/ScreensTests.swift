@@ -286,11 +286,18 @@ final class ScreensTests: XCTestCase {
         app.buttons["tab games"].tap()
         openGame("Mexico")
         XCTAssertTrue(app.buttons["Throw"].waitForExistence(timeout: 5))
+        let name = app.textFields["Player 1"]
+        for _ in 0..<3 where !name.isHittable { app.swipeUp() }
+        name.tap()
+        name.typeText("Example A\n")
+        shot("mexico-names")
+        for _ in 0..<3 where !app.buttons["Throw"].isHittable { app.swipeDown() }
         app.buttons["Throw"].tap()
         let end = app.buttons["End turn"]
         wait(for: [expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: end)], timeout: 10)
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Die '")).firstMatch.tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label ENDSWITH ', kept'")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Example A"].firstMatch.exists)
         shot("mexico")
         end.tap()
         app.navigationBars.buttons.firstMatch.tap()
