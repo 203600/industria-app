@@ -45,7 +45,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 @Composable
-private fun KeepScreenOn(on: Boolean) {
+fun KeepScreenOn(on: Boolean) {
     val view = LocalView.current
     DisposableEffect(on) {
         view.keepScreenOn = on

@@ -23,6 +23,7 @@ import be.industriaapp.data.Web
 import be.industriaapp.ui.CrewSource
 import be.industriaapp.data.Exam
 import be.industriaapp.data.PhoneCalendars
+import be.industriaapp.data.CircleRule
 import be.industriaapp.data.PoepenGame
 import be.industriaapp.data.Song
 import be.industriaapp.data.WiezenGame
@@ -82,6 +83,8 @@ data class AppState(
     /** The number of the figure that was last chosen for a game, or -1. */
     val character: Int = -1,
     val poepen: PoepenGame = PoepenGame(),
+    /** The rules of Circle of Death that the student changed. */
+    val circleRules: Map<Int, CircleRule> = emptyMap(),
     /** From KU Loket, also the ones that are over. */
     val loketExams: List<Exam> = emptyList(),
     val examImport: Boolean = false,
@@ -133,6 +136,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
             skiTimes = store.skiTimes,
             character = store.character,
             poepen = store.poepen,
+            circleRules = store.circleRules,
             loketExams = store.exams,
             songs = store.songs,
             linked = CalendarSource.entries.filter { store.link(it) != null }.toSet(),
@@ -337,6 +341,11 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     fun setSongs(songs: List<Song>) {
         store.songs = songs
         mutable.update { it.copy(songs = songs) }
+    }
+
+    fun setCircleRules(rules: Map<Int, CircleRule>) {
+        store.circleRules = rules
+        mutable.update { it.copy(circleRules = rules) }
     }
 
     fun setPoepen(game: PoepenGame) {

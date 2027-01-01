@@ -63,6 +63,8 @@ This is a test version. It is not an official app of Industria or KU Leuven.
 - **Finger picker:** everyone puts a finger on the screen, and the app picks someone, makes teams or decides the order.
 - **Mexico:** shake your phone to throw the dice.
 - **Undercover:** find out who got a different word.
+- **Pimpampet:** spin the disc, and be the first to answer the question with a word that starts with that letter.
+- **Circle of Death:** take a card from the circle and do what it says, by the usual rules or your own.
 - **Ticking bomb:** name something and pass the phone on before it explodes.
 - **Four in a row and chess:** play against a friend on the same phone, or against the phone itself.
 - **Score counters** for kleurenwiezen, plain wiezen and Oh Hell (boerenbridge).

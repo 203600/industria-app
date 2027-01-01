@@ -19,10 +19,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
+import androidx.compose.material.icons.rounded.Abc
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.DownhillSkiing
 import androidx.compose.material.icons.rounded.FormatListNumbered
+import androidx.compose.material.icons.rounded.LocalBar
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.TheaterComedy
 import androidx.compose.material.icons.rounded.Timer
@@ -70,9 +72,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import be.industriaapp.data.ChessGame
+import be.industriaapp.data.CircleGame
+import be.industriaapp.data.CircleRule
 import be.industriaapp.data.FourInARow
 import be.industriaapp.data.Mexico
 import be.industriaapp.data.PickMode
+import be.industriaapp.data.Pimpampet
 import be.industriaapp.data.PoepenGame
 import be.industriaapp.data.Undercover
 import be.industriaapp.data.WiezenGame
@@ -88,6 +93,10 @@ const val WIEZEN = "wiezen"
 
 const val POEPEN = "poepen"
 const val BOMB = "bomb"
+const val PIMPAMPET = "pimpampet"
+const val PIMPAMPET_NAME = "Pimpampet"
+const val CIRCLE = "circle"
+const val CIRCLE_NAME = "Circle of Death"
 const val MEXICO = "mexico"
 const val UNDERCOVER = "undercover"
 const val FOUR = "four"
@@ -99,6 +108,10 @@ const val SKI = "ski"
 class GamesState {
     var bombCategories by mutableStateOf(emptySet<String>())
     var mexico by mutableStateOf(Mexico())
+    var pimpampet by mutableStateOf<Pimpampet?>(null)
+    var circle by mutableStateOf<CircleGame?>(null)
+    /** The players of Pimpampet and Circle of Death. */
+    var names by mutableStateOf(List(4) { "" })
     var undercover by mutableStateOf<Undercover?>(null)
     var undercoverSetup by mutableStateOf(UndercoverSetup())
     var four by mutableStateOf(FourInARow())
@@ -110,6 +123,7 @@ class GamesState {
 /** [page] is the open game, or null for the list of games. */
 @Composable
 fun GamesScreen(
+    circleRules: Map<Int, CircleRule>, onCircleRules: (Map<Int, CircleRule>) -> Unit,
     wiezen: WiezenGame, onWiezen: (WiezenGame) -> Unit, poepen: PoepenGame, onPoepen: (PoepenGame) -> Unit,
     page: String?, games: GamesState, figureGames: Map<String, FigureGame>, onPage: (String?) -> Unit,
 ) {
@@ -120,6 +134,8 @@ fun GamesScreen(
         WIEZEN -> WiezenScreen(wiezen, onWiezen) { onPage(null) }
         POEPEN -> PoepenScreen(poepen, onPoepen) { onPage(null) }
         BOMB -> BombScreen(games.bombCategories, { games.bombCategories = it }) { onPage(null) }
+        PIMPAMPET -> PimpampetScreen(games.names, games.pimpampet, { games.names = it }, { games.pimpampet = it }) { onPage(null) }
+        CIRCLE -> CircleScreen(games.names, games.circle, circleRules, { games.names = it }, { games.circle = it }, onCircleRules) { onPage(null) }
         MEXICO -> MexicoScreen(games.mexico, { games.mexico = it }) { onPage(null) }
         UNDERCOVER -> UndercoverScreen(games.undercoverSetup, games.undercover, { games.undercoverSetup = it }, { games.undercover = it }) { onPage(null) }
         FOUR -> FourScreen(games.four, games.fourOpponent, { games.fourOpponent = it }, { games.four = it }) { onPage(null) }
@@ -139,6 +155,8 @@ fun GamesScreen(
                     GameApp(UNDERCOVER, "Undercover", Icons.Rounded.TheaterComedy),
                     GameApp(MEXICO, "Mexico", Icons.Rounded.Casino),
                     GameApp(BOMB, t("Ticking bomb", "Tikkende bom", "Bombe à retardement"), Icons.Rounded.Timer),
+                    GameApp(PIMPAMPET, PIMPAMPET_NAME, Icons.Rounded.Abc),
+                    GameApp(CIRCLE, CIRCLE_NAME, Icons.Rounded.LocalBar),
                 ))
             }
             item {
@@ -159,12 +177,12 @@ fun GamesScreen(
 
 private class GameApp(val page: String, val name: String, val icon: ImageVector)
 
-/** A few games as small apps next to each other, with the name below, like on the home screen of a phone. */
+/** Games as small apps, four next to each other, with the name below, like on the home screen of a phone. */
 @Composable
 private fun GameGroup(title: String, color: Color, onPage: (String) -> Unit, games: List<GameApp>) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
     Text(title, Modifier.padding(top = 10.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-    Row(Modifier.fillMaxWidth()) {
-        for (game in games) Column(
+    for (row in games.chunked(4)) Row(Modifier.fillMaxWidth()) {
+        for (game in row) Column(
             Modifier.weight(1f).clip(MaterialTheme.shapes.medium).clickable(role = Role.Button) { onPage(game.page) }.padding(vertical = 6.dp),
             Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally,
         ) {
@@ -173,7 +191,7 @@ private fun GameGroup(title: String, color: Color, onPage: (String) -> Unit, gam
             }
             Text(game.name, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
         }
-        repeat(4 - games.size) { Spacer(Modifier.weight(1f)) }
+        repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
     }
 }
 
