@@ -148,7 +148,7 @@ struct MexicoView: View {
             ForEach(0..<game.players, id: \.self) { index in
                 GridRow {
                     Text(player(index))
-                    Text(game.scores[index].map(Mexico.label) ?? "–").foregroundStyle(game.losers.contains(index) ? Color.logoRed : .primary)
+                    Text(game.scores[index].map(Mexico.label) ?? "–").foregroundStyle(game.losers.contains(index) ? Color.logoRed : .primary).frame(maxWidth: .infinity)
                     Text("\(game.lost[index])").gridColumnAlignment(.trailing)
                 }
                 .fontWeight(index == game.turn && !game.finished ? .bold : .regular)
