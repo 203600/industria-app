@@ -829,6 +829,18 @@ class ScreensTest {
         compose.onNodeWithText("Example A: 0").assertExists()
     }
 
+    /** Dutch has one letter more, so the colours don't come out even. */
+    @Test fun pimpampetInDutch() {
+        Lang.use("nl")
+        show(fresh.copy(darkMode = true), Tab.GAMES)
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Pimpampet"))
+        compose.onNodeWithText("Pimpampet").performClick()
+        compose.onNodeWithText("Starten").performClick()
+        compose.onNodeWithText("Draaien").performClick()
+        compose.onNodeWithText("Wie was het eerst?").assertExists()
+        shot("pimpampet-dutch")
+    }
+
     @Test fun circleOfDeath() {
         show(fresh, Tab.GAMES)
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Circle of Death"))

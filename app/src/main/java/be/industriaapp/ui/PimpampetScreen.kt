@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -187,16 +188,22 @@ private fun Disc(letters: String, turned: () -> Float) {
     val measurer = rememberTextMeasurer()
     val style = TextStyle(Color.White, 17.sp, FontWeight.Bold)
     Canvas(Modifier.size(270.dp)) {
-        val r = size.width / 2
-        val step = 360f / letters.length
-        rotate(turned()) {
-            letters.forEachIndexed { i, letter ->
-                drawArc(if (i % 2 == 0) NavyBright else LogoRed, -90 + step * (i - 0.5f), step + 0.3f, useCenter = true)
-                val text = measurer.measure(letter.toString(), style)
-                rotate(step * i) { drawText(text, topLeft = Offset(r - text.size.width / 2f, r * 0.06f)) }
+        // Smaller than the canvas, so that the pointer stays off the letter.
+        inset(size.width * 0.035f) {
+            val r = size.width / 2
+            val step = 360f / letters.length
+            rotate(turned()) {
+                letters.forEachIndexed { i, letter ->
+                    // With an odd number of letters, two of the same colour would meet.
+                    val color = if (i == letters.lastIndex && i % 2 == 0) Color(0xFF64748B) else if (i % 2 == 0) NavyBright else LogoRed
+                    drawArc(color, -90 + step * (i - 0.5f), step + 0.3f, useCenter = true)
+                    val text = measurer.measure(letter.toString(), style)
+                    rotate(step * i) { drawText(text, topLeft = Offset(r - text.size.width / 2f, r * 0.07f)) }
+                }
             }
+            drawCircle(Color.White, r * 0.7f)
         }
-        drawCircle(Color.White, r * 0.7f)
+        val r = size.width / 2
         drawPath(Path().apply { moveTo(r - r * 0.09f, 0f); lineTo(r + r * 0.09f, 0f); lineTo(r, r * 0.11f); close() }, Color(0xFFFACC15))
     }
 }
