@@ -131,6 +131,10 @@ class Store(context: Context) {
         get() = Songs.read(prefs.getString("songs", null))
         set(value) = prefs.edit { putString("songs", Songs.write(value)) }
 
+    var circleRules: Map<Int, CircleRule>
+        get() = CircleGame.read(prefs.getString("circleRules", null))
+        set(value) = prefs.edit { putString("circleRules", CircleGame.write(value)) }
+
     var poepen: PoepenGame
         get() = PoepenGame.read(prefs.getString("poepen", null))
         set(value) = prefs.edit { putString("poepen", value.write()) }

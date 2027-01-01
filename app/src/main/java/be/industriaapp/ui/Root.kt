@@ -68,6 +68,7 @@ import be.industriaapp.data.RecupList
 import be.industriaapp.data.Settings
 import be.industriaapp.data.Figure
 import be.industriaapp.data.Findable
+import be.industriaapp.data.CircleRule
 import be.industriaapp.data.PoepenGame
 import be.industriaapp.data.Song
 import be.industriaapp.data.Songs
@@ -114,6 +115,7 @@ class UiActions(
     val deletePersonal: (Long) -> Unit,
     val setWiezen: (WiezenGame) -> Unit,
     val setPoepen: (PoepenGame) -> Unit,
+    val setCircleRules: (Map<Int, CircleRule>) -> Unit,
     val rememberGame: (event: String, value: String) -> Unit,
     val setSongs: (List<Song>) -> Unit,
     val refresh: () -> Unit,
@@ -279,6 +281,7 @@ fun IndustriaRoot(model: AppModel, toledo: ToledoModel) {
             deletePersonal = model::deletePersonal,
             setWiezen = model::setWiezen,
             setPoepen = model::setPoepen,
+            setCircleRules = model::setCircleRules,
             rememberGame = model::remember,
             setSongs = model::setSongs,
             refresh = { model.refresh() },
@@ -522,7 +525,7 @@ fun IndustriaScaffold(
                         else -> ToledoScreen(state, toledo, actions, onCourse = { toledoPage = it }, onAlma = { toledoPage = ALMA }, onLibraries = { toledoPage = LIBRARIES }, onPrint = { toledoPage = PRINT }, onExams = { toledoPage = EXAMS }, onNotes = { toledoPage = NOTES }, showOld, { showOld = it })
                     }
                 }
-                Tab.GAMES -> GamesScreen(state.wiezen, actions.setWiezen, state.poepen, actions.setPoepen, game, games, state.figureGames(actions)) { game = it }
+                Tab.GAMES -> GamesScreen(state.circleRules, actions.setCircleRules, state.wiezen, actions.setWiezen, state.poepen, actions.setPoepen, game, games, state.figureGames(actions)) { game = it }
                 Tab.INDUSTRIA -> AssociationScreen(
                     state, actions, industriaPages, crew, industriaPath, onEvent = { openEvent = it }, onRun = { game = RUN; tab = Tab.GAMES },
                     onPath = {
@@ -575,9 +578,9 @@ private fun findables(
     val notes = if (actions.notes == null) emptyList() else listOf(Findable(NOTES_NAME, "Toledo", "notities schrijven pen notes cahier write") { onToledo(NOTES) })
     val games = listOf(
         PICKER to t("Finger picker", "Vingerkiezer", "Doigt au hasard"), WIEZEN to "Wiezen", POEPEN to t("Oh Hell", "Boerenbridge", "L'ascenseur"), MEXICO to "Mexico",
-        BOMB to t("Ticking bomb", "Tikkende bom", "Bombe à retardement"), UNDERCOVER to "Undercover",
+        BOMB to t("Ticking bomb", "Tikkende bom", "Bombe à retardement"), UNDERCOVER to "Undercover", PIMPAMPET to PIMPAMPET_NAME, CIRCLE to CIRCLE_NAME,
         FOUR to t("Four in a row", "Vier op een rij", "Puissance 4"), CHESS to t("Chess", "Schaken", "Échecs"), RUN to RUN_NAME, SKI to SKI_NAME,
-    ).map { (page, name) -> Findable(name, Tab.GAMES.label, "spelletjes games jeux dobbelstenen kaarten bordspel 4 op een rij schaak" + when (page) { POEPEN -> " poepen"; SKI -> " ski skiën skier pistes sneeuw"; else -> "" }) { onGame(page) } }
+    ).map { (page, name) -> Findable(name, Tab.GAMES.label, "spelletjes games jeux dobbelstenen kaarten bordspel 4 op een rij schaak" + when (page) { POEPEN -> " poepen"; PIMPAMPET -> " pim pam pet letter woord"; CIRCLE -> " kings kingsen ring of fire drankspel"; SKI -> " ski skiën skier pistes sneeuw"; else -> "" }) { onGame(page) } }
     val exams = state.exams.map { Findable(it.title, t("Exam", "Examen", "Examen") + ", " + it.day.relative(state.today), it.location.orEmpty()) { onDay(it.day) } }
     val events = state.upcoming.map { Findable(it.title, listOfNotNull(it.dateText(), it.location).joinToString(", "), "$industria ${it.description}") { onEvent(it.id) } }
     val courses = (toledo.courses.ifEmpty { toledo.archived } + toledo.old).map { Findable(it.name, "Toledo", it.code) { onToledo(it.id) } }

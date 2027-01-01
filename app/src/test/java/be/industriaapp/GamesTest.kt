@@ -2,8 +2,11 @@ package be.industriaapp
 
 import be.industriaapp.data.Bomb
 import be.industriaapp.data.Bid
+import be.industriaapp.data.CircleGame
+import be.industriaapp.data.CircleRule
 import be.industriaapp.data.Mexico
 import be.industriaapp.data.PickMode
+import be.industriaapp.data.Pimpampet
 import be.industriaapp.data.PoepenGame
 import be.industriaapp.data.PoepenRound
 import be.industriaapp.data.Role
@@ -167,6 +170,63 @@ class GamesTest {
         assertEquals(all.size, all.toSet().size)
         assertEquals(all.last(), Bomb.category(all.dropLast(1).toSet()))
         assertTrue(Bomb.category(all.toSet()) in all)
+    }
+
+    @Test fun pimpampet() {
+        listOf("en", "nl", "fr").forEach { language ->
+            Lang.use(language)
+            val all = Pimpampet.questions
+            assertEquals(all.size, all.toSet().size)
+            assertEquals(all.last(), Pimpampet.question(all.dropLast(1).toSet()))
+            repeat(200) { assertTrue(Pimpampet.letter('B').let { it != 'B' && it in Pimpampet.letters }) }
+        }
+        Lang.use("en")
+        val start = Pimpampet.start(listOf("A", "B")).copy(letter = 'K')
+        var game = start.give(1)
+        assertEquals(listOf(listOf(0, 1), null, 'K'), listOf(game.cards, game.letter, game.lastLetter))
+        assertTrue(game.question != start.question)
+        // A wrong tap gives the same question and letter back.
+        assertEquals(start, game.before)
+        assertEquals(listOf(0, 1), game.give(null).cards)
+        repeat(8) { game = game.give(1) }
+        assertEquals(null, game.winner)
+        game = game.give(1)
+        assertEquals(1, game.winner)
+        assertEquals(listOf(listOf(0, 0), null, null), game.again().let { listOf(it.cards, it.winner, it.before) })
+        // Every question comes once before one comes back.
+        game = Pimpampet.start(listOf("A", "B"))
+        val seen = List(Pimpampet.questions.size) { game.question.also { game = game.give(null) } }
+        assertEquals(seen.size, seen.toSet().size)
+        assertEquals(1, game.used.size)
+    }
+
+    @Test fun circleOfDeath() {
+        listOf("en", "nl", "fr").forEach { language ->
+            Lang.use(language)
+            assertEquals(13, CircleGame.rules.map { it.title }.toSet().size)
+        }
+        Lang.use("en")
+        var game = CircleGame.start(listOf("A", "B", "C"))
+        assertEquals(52, game.circle.toSet().size)
+        fun take(rank: Int) { game = game.take(game.circle.indexOfFirst { it?.rank == rank }) }
+        take(5)
+        take(8)
+        game = game.note("with C")
+        take(5)
+        assertEquals(listOf(0, 2, 49), listOf(game.turn, game.drawer, game.circle.count { it != null }))
+        assertEquals(mapOf(5 to 2), game.masters)
+        assertEquals(listOf(1 to "with C"), game.notes.values.toList())
+        // Nothing happens where a card is gone.
+        assertEquals(game, game.take(game.circle.indexOf(null)))
+        repeat(3) { take(13) }
+        assertEquals(false, game.lastKing)
+        take(13)
+        assertTrue(game.lastKing)
+        repeat(60) { game = game.takeAny() }
+        assertTrue(game.circle.all { it == null })
+        val rules = mapOf(6 to CircleRule("Example", "Do \"this\""))
+        assertEquals(rules, CircleGame.read(CircleGame.write(rules)))
+        assertEquals(emptyMap<Int, CircleRule>(), CircleGame.read(null))
     }
 
     @Test fun shakingNeedsTwoHardMoves() {

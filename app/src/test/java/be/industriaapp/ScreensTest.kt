@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.center
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasAnyDescendant
@@ -116,12 +117,13 @@ class ScreensTest {
     private var settings = Settings()
     private var wiezen by mutableStateOf(be.industriaapp.data.WiezenGame())
     private var songs by mutableStateOf(emptyList<be.industriaapp.data.Song>())
+    private var circleRules by mutableStateOf(emptyMap<Int, be.industriaapp.data.CircleRule>())
     private var poepen by mutableStateOf(be.industriaapp.data.PoepenGame())
     private var linked: String? = null
     private var notes: be.industriaapp.ui.NoteActions? = null
     private val actions get() = UiActions(
         open = { opened += it }, email = {}, dial = {}, map = {}, share = {}, addToCalendar = {},
-        toggleSaved = { saved += it }, toggleDarkMode = { opened += "dark" }, changeSettings = { settings = it }, savePersonal = { personal += it }, setWiezen = { wiezen = it }, setPoepen = { poepen = it }, rememberGame = { event, value -> opened += "$event $value" }, setSongs = { songs = it }, deletePersonal = { opened += "delete $it" }, setMember = { opened += "member $it" }, eraseEverything = { opened += "erase" }, refresh = {}, connect = { _, link -> connected += link }, disconnect = {}, logOut = {}, refreshToledo = {}, logOutToledo = {},
+        toggleSaved = { saved += it }, toggleDarkMode = { opened += "dark" }, changeSettings = { settings = it }, savePersonal = { personal += it }, setWiezen = { wiezen = it }, setCircleRules = { circleRules = it }, setPoepen = { poepen = it }, rememberGame = { event, value -> opened += "$event $value" }, setSongs = { songs = it }, deletePersonal = { opened += "delete $it" }, setMember = { opened += "member $it" }, eraseEverything = { opened += "erase" }, refresh = {}, connect = { _, link -> connected += link }, disconnect = {}, logOut = {}, refreshToledo = {}, logOutToledo = {},
         openLink = { opened += it }, openCourseLink = { course, url -> opened += url; linked = course }, openFile = { _, _, file -> opened += file.name },
         play = { _, name -> opened += "play $name" }, deleteOldCourse = { opened += "forget ${it.name}" }, saveCourse = { opened += "save ${it.name}" }, usedSpace = { 1_200_000_000 }, notes = notes,
     )
@@ -148,7 +150,7 @@ class ScreensTest {
     private fun show(state: AppState, tab: Tab = Tab.HOME, toledo: ToledoState = ToledoState()) =
         compose.setContent { IndustriaTheme(state.darkMode) {
             val colors = CourseColors(toledo.courses.map { it.name }, state.calendar.map { it.title })
-            CompositionLocalProvider(LocalCourseColors provides colors) { IndustriaScaffold(state.copy(poepen = poepen, songs = songs), toledo, source, actions, { if ("magazine" in it) IndustriaPages.parse(MAGAZINE_PAGE)!! else if ("media" in it) IndustriaPages.parse(MEDIA_PAGE)!! else industriaPage }, { recup }, startTab = tab, crew = crew) }
+            CompositionLocalProvider(LocalCourseColors provides colors) { IndustriaScaffold(state.copy(poepen = poepen, circleRules = circleRules, songs = songs), toledo, source, actions, { if ("magazine" in it) IndustriaPages.parse(MAGAZINE_PAGE)!! else if ("media" in it) IndustriaPages.parse(MEDIA_PAGE)!! else industriaPage }, { recup }, startTab = tab, crew = crew) }
         } }
 
     private fun shot(name: String) {
@@ -794,6 +796,68 @@ class ScreensTest {
         compose.mainClock.advanceTimeBy(2850)
         shot("picker-one")
         area.performTouchInput { up(0); up(1) }
+    }
+
+    @Test fun pimpampet() {
+        show(fresh, Tab.GAMES)
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Pimpampet"))
+        compose.onNodeWithText("Pimpampet").performClick()
+        compose.onNodeWithText("Player 1").performTextInput("Example A")
+        shot("pimpampet-setup")
+        compose.onNodeWithText("Start").performClick()
+        compose.onNodeWithText("Example A: 0").assertIsNotEnabled()
+        shot("pimpampet-question")
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Spin").performClick()
+        compose.mainClock.advanceTimeBy(500)
+        shot("pimpampet-spinning")
+        compose.mainClock.advanceTimeBy(4000)
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithText("Who was first?").assertExists()
+        shot("pimpampet")
+        compose.onNodeWithText("Example A: 0").performClick()
+        compose.onNodeWithText("Example A: 1").assertIsNotEnabled()
+        compose.onNodeWithText("Undo").performScrollTo().performClick()
+        repeat(10) {
+            if (it > 0) compose.onNodeWithText("Spin").performScrollTo().performClick()
+            compose.waitForIdle()
+            compose.onNodeWithText("Example A: $it").performScrollTo().performClick()
+        }
+        compose.onNodeWithText("Won by").assertExists()
+        shot("pimpampet-won")
+        compose.onNodeWithText("Play again").performClick()
+        compose.onNodeWithText("Example A: 0").assertExists()
+    }
+
+    @Test fun circleOfDeath() {
+        show(fresh, Tab.GAMES)
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Circle of Death"))
+        compose.onNodeWithText("Circle of Death").performClick()
+        shot("circle-setup")
+        compose.onNodeWithText("Never have I ever").performScrollTo()
+        shot("circle-rules")
+        compose.onNodeWithText("Never have I ever").performClick()
+        compose.onNodeWithText("Name").performTextReplacement("Example rule")
+        shot("circle-edit")
+        compose.onNodeWithText("Save").performScrollTo().performClick()
+        compose.onNodeWithText("Example rule").assertExists()
+        assertEquals(setOf(6), circleRules.keys)
+        compose.onNodeWithText("Start").performScrollTo().performClick()
+        shot("circle-start")
+        // A tap on the circle takes the card there, a tap in the middle does nothing.
+        compose.onNodeWithTag("circle").performTouchInput { click(center) }
+        compose.onNodeWithText("Player 1 takes a card").assertExists()
+        compose.onNodeWithTag("circle").performTouchInput { click(percentOffset(0.5f, 0.06f)) }
+        compose.onNodeWithTag("card").assertExists()
+        repeat(20) { compose.onNodeWithText("Player ${(it + 1) % 4 + 1} takes a card").performScrollTo().performClick() }
+        compose.onNodeWithTag("circle").performScrollTo()
+        shot("circle")
+        repeat(31) { compose.onNodeWithText("takes a card", substring = true).performScrollTo().performClick() }
+        compose.onNodeWithText("takes a card", substring = true).assertDoesNotExist()
+        compose.onNodeWithTag("circle").performScrollTo()
+        shot("circle-empty")
+        compose.onNodeWithText("Play again").performScrollTo().performClick()
+        compose.onNodeWithText("Player 1 takes a card").assertExists()
     }
 
     @Test fun bomb() {
