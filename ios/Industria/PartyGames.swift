@@ -137,8 +137,8 @@ struct PimpampetView: View {
             .padding(.vertical, 26).padding(.horizontal, 18).frame(maxWidth: .infinity)
             .background(Color.navyBright, in: RoundedRectangle(cornerRadius: 18))
         ZStack {
-            Canvas { context, size in Self.disc(&context, size, letters) }.rotationEffect(.degrees(turned)).accessibilityHidden(true)
-            Circle().fill(.white).frame(width: 189, height: 189)
+            Canvas { context, size in Self.disc(&context, size, letters) }.frame(width: 251, height: 251).rotationEffect(.degrees(turned)).accessibilityHidden(true)
+            Circle().fill(.white).frame(width: 176, height: 176)
             Path { $0.move(to: CGPoint(x: 123, y: 0)); $0.addLine(to: CGPoint(x: 147, y: 0)); $0.addLine(to: CGPoint(x: 135, y: 15)); $0.closeSubpath() }.fill(Color(hex: 0xFACC15))
             Text(spinning ? String(top(letters)) : game.letter.map { String($0) } ?? "?").font(.system(size: 80, weight: .black)).foregroundStyle(Color.logoRed)
         }
@@ -192,13 +192,15 @@ struct PimpampetView: View {
     private static func disc(_ context: inout GraphicsContext, _ size: CGSize, _ letters: [Character]) {
         let r = size.width / 2, middle = CGPoint(x: r, y: r), step = Self.step(letters)
         for index in letters.indices {
+            // With an odd number of letters, two of the same colour would meet.
+            let color: Color = index == letters.count - 1 && index % 2 == 0 ? Color(hex: 0x64748B) : index % 2 == 0 ? .navyBright : .logoRed
             let from = -90 + step * (Double(index) - 0.5)
             let part = Path {
                 $0.move(to: middle)
                 $0.addArc(center: middle, radius: r, startAngle: .degrees(from), endAngle: .degrees(from + step + 0.3), clockwise: false)
                 $0.closeSubpath()
             }
-            context.fill(part, with: .color(index % 2 == 0 ? .navyBright : .logoRed))
+            context.fill(part, with: .color(color))
         }
         for (index, letter) in letters.enumerated() {
             var turned = context
