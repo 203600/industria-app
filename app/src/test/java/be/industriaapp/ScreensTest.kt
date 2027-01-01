@@ -968,8 +968,10 @@ class ScreensTest {
         show(fresh, Tab.GAMES)
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Mexico"))
         compose.onNodeWithText("Mexico").performClick()
+        compose.onAllNodes(hasSetTextAction())[1].performScrollTo().performTextInput("Example B")
+        shot("mexico-names")
         fun roll() {
-            compose.onNodeWithText("Throw").performClick()
+            compose.onNodeWithText("Throw").performScrollTo().performClick()
             compose.mainClock.advanceTimeBy(1500)
         }
         roll()
@@ -986,7 +988,13 @@ class ScreensTest {
             compose.onNodeWithText("Done").performClick()
         }
         compose.onNodeWithText("Next round").assertExists()
+        compose.onNodeWithText("Example B").assertExists()
         shot("mexico-end")
+        compose.onNodeWithText("Change names").performScrollTo().performClick()
+        compose.onAllNodes(hasSetTextAction())[1].performTextReplacement("Example C")
+        shot("mexico-renaming")
+        compose.onNodeWithText("Save names").performScrollTo().performClick()
+        compose.onNodeWithText("Example C").assertExists()
     }
 
     @Test fun fourInARow() {

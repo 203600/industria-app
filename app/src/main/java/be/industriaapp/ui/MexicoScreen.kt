@@ -42,13 +42,14 @@ import be.industriaapp.t
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 
-private fun player(index: Int) = t("Player ${index + 1}", "Speler ${index + 1}", "Joueur ${index + 1}")
-
 /** What the dice show while they roll. */
 private class Tumble(val dice: List<Int>, val angles: List<Float>)
 
 @Composable
-fun MexicoScreen(game: Mexico, onGame: (Mexico) -> Unit, onBack: () -> Unit) {
+fun MexicoScreen(names: List<String>, game: Mexico, onNames: (List<String>) -> Unit, onGame: (Mexico) -> Unit, onBack: () -> Unit) {
+    fun player(index: Int) = playerName(names, index)
+    /** Changing the names during a game. Before it, the fields are always there. */
+    var naming by remember { mutableStateOf(false) }
     var rolling by remember { mutableStateOf(false) }
     var tumble by remember { mutableStateOf<Tumble?>(null) }
     val haptics = LocalHapticFeedback.current
@@ -139,8 +140,13 @@ fun MexicoScreen(game: Mexico, onGame: (Mexico) -> Unit, onBack: () -> Unit) {
                     Text(t("Number of players", "Aantal spelers", "Nombre de joueurs"), Modifier.weight(1f))
                     Stepper(game.players, 2..12, t("players", "spelers", "joueurs")) { onGame(Mexico(List(it) { 0 })) }
                 }
+                NameFields(names, game.players, onNames)
             } else {
-                OutlinedButton({ onGame(Mexico(game.lost.map { 0 })) }, enabled = !rolling) { Text(t("New game", "Nieuw spel", "Nouvelle partie")) }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton({ onGame(Mexico(game.lost.map { 0 })); naming = false }, Modifier.weight(1f), enabled = !rolling) { Text(t("New game", "Nieuw spel", "Nouvelle partie")) }
+                    OutlinedButton({ naming = !naming }, Modifier.weight(1f)) { Text(if (naming) t("Save names", "Namen bewaren", "Enregistrer les noms") else t("Change names", "Namen wijzigen", "Changer les noms")) }
+                }
+                if (naming) NameFields(names, game.players, onNames)
             }
             Text(
                 t(
