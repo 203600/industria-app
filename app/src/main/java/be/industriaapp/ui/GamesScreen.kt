@@ -110,7 +110,7 @@ class GamesState {
     var mexico by mutableStateOf(Mexico())
     var pimpampet by mutableStateOf<Pimpampet?>(null)
     var circle by mutableStateOf<CircleGame?>(null)
-    /** The players of Pimpampet and Circle of Death. */
+    /** The players of Mexico, Pimpampet and Circle of Death. */
     var names by mutableStateOf(List(4) { "" })
     var undercover by mutableStateOf<Undercover?>(null)
     var undercoverSetup by mutableStateOf(UndercoverSetup())
@@ -136,7 +136,7 @@ fun GamesScreen(
         BOMB -> BombScreen(games.bombCategories, { games.bombCategories = it }) { onPage(null) }
         PIMPAMPET -> PimpampetScreen(games.names, games.pimpampet, { games.names = it }, { games.pimpampet = it }) { onPage(null) }
         CIRCLE -> CircleScreen(games.names, games.circle, circleRules, { games.names = it }, { games.circle = it }, onCircleRules) { onPage(null) }
-        MEXICO -> MexicoScreen(games.mexico, { games.mexico = it }) { onPage(null) }
+        MEXICO -> MexicoScreen(games.names, games.mexico, { games.names = it }, { games.mexico = it }) { onPage(null) }
         UNDERCOVER -> UndercoverScreen(games.undercoverSetup, games.undercover, { games.undercoverSetup = it }, { games.undercover = it }) { onPage(null) }
         FOUR -> FourScreen(games.four, games.fourOpponent, { games.fourOpponent = it }, { games.four = it }) { onPage(null) }
         CHESS -> ChessScreen(games.chess, games.chessOpponent, { games.chessOpponent = it }, { games.chess = it }) { onPage(null) }

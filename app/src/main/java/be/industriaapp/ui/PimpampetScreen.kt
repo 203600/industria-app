@@ -77,7 +77,9 @@ fun PimpampetScreen(names: List<String>, game: Pimpampet?, onNames: (List<String
 
 private fun player(i: Int) = t("Player ${i + 1}", "Speler ${i + 1}", "Joueur ${i + 1}")
 
-fun playerNames(names: List<String>) = names.mapIndexed { i, name -> name.trim().ifEmpty { player(i) } }
+fun playerName(names: List<String>, i: Int) = names.getOrElse(i) { "" }.trim().ifEmpty { player(i) }
+
+fun playerNames(names: List<String>) = names.indices.map { playerName(names, it) }
 
 /** How many play and their names, with [start] in between, so that nobody has to fill in the names first. */
 @Composable
@@ -87,12 +89,16 @@ fun PlayerNames(names: List<String>, range: IntRange, onNames: (List<String>) ->
         Stepper(names.size, range, t("players", "spelers", "joueurs")) { n -> onNames(List(n) { names.getOrElse(it) { "" } }) }
     }
     start()
-    names.forEachIndexed { i, name ->
-        OutlinedTextField(
-            name, { text -> onNames(names.mapIndexed { j, old -> if (j == i) text.take(16) else old }) }, Modifier.fillMaxWidth(),
-            singleLine = true, label = { Text(player(i)) }, shape = MaterialTheme.shapes.medium,
-        )
-    }
+    NameFields(names, names.size, onNames)
+}
+
+/** The names of the first [count] players. */
+@Composable
+fun NameFields(names: List<String>, count: Int, onNames: (List<String>) -> Unit) = repeat(count) { i ->
+    OutlinedTextField(
+        names.getOrElse(i) { "" }, { text -> onNames(List(maxOf(names.size, i + 1)) { j -> if (j == i) text.take(16) else names.getOrElse(j) { "" } }) }, Modifier.fillMaxWidth(),
+        singleLine = true, label = { Text(player(i)) }, shape = MaterialTheme.shapes.medium,
+    )
 }
 
 @Composable
