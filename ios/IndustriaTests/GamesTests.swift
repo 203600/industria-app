@@ -154,4 +154,62 @@ final class GamesTests: XCTestCase {
         XCTAssertEqual(Bomb.category(Set(all.dropLast())), all.last)
         XCTAssertTrue(all.contains(Bomb.category(Set(all))))
     }
+
+    func testPimpampet() {
+        let all = Pimpampet.questions
+        XCTAssertEqual(Set(all).count, all.count)
+        XCTAssertEqual(Pimpampet.question(Set(all.dropLast())), all.last)
+        for _ in 0..<200 { XCTAssertNotEqual(Pimpampet.letter(after: "B"), "B") }
+        var game = Pimpampet(["A", "B"])
+        let question = game.question
+        game.letter = "K"
+        game.give(1)
+        XCTAssertEqual(game.cards, [0, 1])
+        XCTAssertNil(game.letter)
+        XCTAssertEqual(game.lastLetter, "K")
+        XCTAssertNotEqual(game.question, question)
+        // A wrong tap gives the same question and letter back.
+        game.undo()
+        XCTAssertEqual(game.cards, [0, 0])
+        XCTAssertEqual(game.question, question)
+        XCTAssertEqual(game.letter, "K")
+        game.give(nil)
+        XCTAssertEqual(game.cards, [0, 0])
+        for _ in 0..<9 { game.give(1) }
+        XCTAssertNil(game.winner)
+        game.give(1)
+        XCTAssertEqual(game.winner, 1)
+        game.again()
+        XCTAssertEqual(game.cards, [0, 0])
+        XCTAssertTrue(game.before.isEmpty)
+    }
+
+    func testCircleOfDeath() {
+        XCTAssertEqual(Set(CircleGame.rules.map(\.title)).count, 13)
+        var game = CircleGame(["A", "B", "C"])
+        XCTAssertEqual(Set(game.circle).count, 52)
+        func take(_ rank: Int) { game.take(game.circle.firstIndex { $0?.rank == rank }!) }
+        take(5)
+        take(8)
+        game.note("with C")
+        take(5)
+        XCTAssertEqual([game.turn, game.drawer, game.circle.filter { $0 != nil }.count], [0, 2, 49])
+        XCTAssertEqual(game.masters, [5: 2])
+        XCTAssertEqual(Array(game.notes.values), [CircleGame.Note(player: 1, text: "with C")])
+        // Nothing happens where a card is gone.
+        let before = game
+        game.take(game.circle.firstIndex { $0 == nil }!)
+        XCTAssertEqual(game, before)
+        for _ in 0..<3 { take(13) }
+        XCTAssertFalse(game.lastKing)
+        take(13)
+        XCTAssertTrue(game.lastKing)
+        for _ in 0..<60 { game.takeAny() }
+        XCTAssertTrue(game.empty)
+        // The top is the first card, and a quarter further is the fourteenth.
+        let full = CircleGame(["A", "B"]).circle
+        XCTAssertEqual(CircleView.place(CGPoint(x: 165, y: 20), 330, full), 0)
+        XCTAssertEqual(CircleView.place(CGPoint(x: 310, y: 165), 330, full), 13)
+        XCTAssertNil(CircleView.place(CGPoint(x: 165, y: 165), 330, full))
+    }
 }
