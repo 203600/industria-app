@@ -330,6 +330,35 @@ final class ScreensTests: XCTestCase {
         shot("bomb-boom")
     }
 
+    func testPartyGames() {
+        app.buttons["tab games"].tap()
+        XCTAssertTrue(app.buttons["Pimpampet"].waitForExistence(timeout: 5))
+        shot("games")
+        openGame("Pimpampet")
+        XCTAssertTrue(app.buttons["Start"].waitForExistence(timeout: 5))
+        app.buttons["Start"].tap()
+        XCTAssertTrue(app.buttons["Spin"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Player 1: 0"].isEnabled)
+        app.buttons["Spin"].tap()
+        XCTAssertTrue(app.staticTexts["Who was first?"].waitForExistence(timeout: 10))
+        shot("pimpampet")
+        app.buttons["Player 1: 0"].tap()
+        XCTAssertTrue(app.buttons["Player 1: 1"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+
+        openGame("Circle of Death")
+        XCTAssertTrue(app.buttons["Start"].waitForExistence(timeout: 5))
+        shot("circle-rules")
+        app.buttons["Start"].tap()
+        for player in 1...4 {
+            let take = app.buttons["Player \(player) takes a card"]
+            XCTAssertTrue(take.waitForExistence(timeout: 5))
+            take.tap()
+        }
+        XCTAssertTrue(app.buttons["Player 1 takes a card"].waitForExistence(timeout: 5))
+        shot("circle")
+    }
+
     func testEraseEverything() {
         app.buttons["Settings"].tap()
         let erase = app.buttons["Erase all my data"]

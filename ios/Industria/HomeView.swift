@@ -87,10 +87,10 @@ struct HomeView: View {
         ]
         let games: [(Game, String)] = [
             (.picker, t("Finger picker", "Vingerkiezer", "Doigt au hasard")), (.wiezen, "Wiezen"), (.poepen, t("Oh Hell", "Boerenbridge", "L'ascenseur")), (.mexico, "Mexico"),
-            (.bomb, t("Ticking bomb", "Tikkende bom", "Bombe à retardement")), (.undercover, "Undercover"),
+            (.bomb, t("Ticking bomb", "Tikkende bom", "Bombe à retardement")), (.undercover, "Undercover"), (.pimpampet, pimpampetName), (.circle, circleName),
             (.four, t("Four in a row", "Vier op een rij", "Puissance 4")), (.chess, t("Chess", "Schaken", "Échecs")), (.run, runName), (.ski, skiName),
         ]
-        all += games.map { game, name in Findable(title: name, detail: t("Games", "Spelletjes", "Jeux"), words: "spelletjes games jeux dobbelstenen kaarten bordspel 4 op een rij schaak" + (game == .poepen ? " poepen" : game == .ski ? " ski skiën skier pistes sneeuw" : "")) { open(game) } }
+        all += games.map { game, name in Findable(title: name, detail: t("Games", "Spelletjes", "Jeux"), words: "spelletjes games jeux dobbelstenen kaarten bordspel 4 op een rij schaak" + (game == .poepen ? " poepen" : game == .pimpampet ? " pim pam pet letter woord" : game == .circle ? " kings kingsen ring of fire drankspel" : game == .ski ? " ski skiën skier pistes sneeuw" : "")) { open(game) } }
         all += model.exams.map { exam in Findable(title: exam.title, detail: t("Exam", "Examen", "Examen") + ", " + exam.day.relative(to: model.today), words: exam.location ?? "") { openDay(exam.day) } }
         all += ((toledo.courses.isEmpty ? toledo.archived : toledo.courses) + toledo.old).map { course in Findable(title: course.name, detail: "Toledo", words: course.code) { openToledo(.course(course)) } }
         all += model.upcoming.map { event in
