@@ -1,7 +1,5 @@
 import SwiftUI
 
-private func player(_ index: Int) -> String { t("Player \(index + 1)", "Speler \(index + 1)", "Joueur \(index + 1)") }
-
 private let shaken = Notification.Name("be.industriaapp.shaken")
 
 /// iOS tells the window when someone shakes the phone. SwiftUI has nothing for it.
@@ -18,7 +16,12 @@ struct MexicoView: View {
     @State private var tumble: (dice: [Int], angles: [Double])?
     @State private var rolling = false
 
+    /// Changing the names during a game. Before it, the fields are always there.
+    @State private var naming = false
+
     private var game: Mexico { model.mexico }
+
+    private func player(_ index: Int) -> String { playerName(model.partyNames, index) }
 
     private func roll() { if game.canThrow { rolling = true } }
 
@@ -67,8 +70,18 @@ struct MexicoView: View {
                 if game == Mexico(lost: game.lost.map { _ in 0 }) {
                     Stepper(t("Number of players: \(game.players)", "Aantal spelers: \(game.players)", "Nombre de joueurs : \(game.players)"),
                             value: Binding(get: { game.players }, set: { model.mexico = Mexico(lost: Array(repeating: 0, count: $0)) }), in: 2...12)
+                    NameFields(count: game.players).textFieldStyle(.roundedBorder)
                 } else {
-                    Button(t("New game", "Nieuw spel", "Nouvelle partie")) { model.mexico = Mexico(lost: game.lost.map { _ in 0 }) }.disabled(rolling)
+                    HStack {
+                        Button(t("New game", "Nieuw spel", "Nouvelle partie")) {
+                            model.mexico = Mexico(lost: game.lost.map { _ in 0 })
+                            naming = false
+                        }
+                        .disabled(rolling)
+                        Spacer()
+                        Button(naming ? t("Save names", "Namen bewaren", "Enregistrer les noms") : t("Change names", "Namen wijzigen", "Changer les noms")) { naming.toggle() }
+                    }
+                    if naming { NameFields(count: game.players).textFieldStyle(.roundedBorder) }
                 }
                 Text(t(
                     "The highest die counts for ten, so 6 and 4 make 64. Doubles are worth more: 11 is 100 and 66 is 600. 2 and 1 is Mexico and beats everything. Whoever starts decides how often the others may throw. The lowest throw loses. Tied players both lose.",

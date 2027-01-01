@@ -1,12 +1,32 @@
 import SwiftUI
 
+func playerName(_ names: [String], _ index: Int) -> String {
+    let name = index < names.count ? names[index].trimmingCharacters(in: .whitespaces) : ""
+    return name.isEmpty ? t("Player \(index + 1)", "Speler \(index + 1)", "Joueur \(index + 1)") : name
+}
+
+/// The names of the first `count` players.
+struct NameFields: View {
+    @Environment(AppModel.self) private var model
+    let count: Int
+
+    var body: some View {
+        ForEach(0..<count, id: \.self) { index in
+            TextField(playerName([], index), text: Binding(
+                get: { index < model.partyNames.count ? model.partyNames[index] : "" },
+                set: { text in
+                    while model.partyNames.count <= index { model.partyNames.append("") }
+                    model.partyNames[index] = String(text.prefix(16))
+                }))
+        }
+    }
+}
+
 /// How many play and their names, for a form, with the button to start before the names, so that nobody has to fill them in first.
 struct PlayerNames: View {
     @Environment(AppModel.self) private var model
     let explanation: String
     let start: ([String]) -> Void
-
-    private static func player(_ index: Int) -> String { t("Player \(index + 1)", "Speler \(index + 1)", "Joueur \(index + 1)") }
 
     var body: some View {
         let names = model.partyNames
@@ -15,21 +35,14 @@ struct PlayerNames: View {
                 get: { names.count },
                 set: { count in model.partyNames = (0..<count).map { $0 < names.count ? names[$0] : "" } }), in: 2...16)
             Button(t("Start", "Starten", "Commencer")) {
-                start(names.enumerated().map { index, name in
-                    let name = name.trimmingCharacters(in: .whitespaces)
-                    return name.isEmpty ? Self.player(index) : name
-                })
+                start(names.indices.map { playerName(names, $0) })
             }
             .bold()
         } header: {
             Text(explanation).font(.body).textCase(nil).foregroundStyle(Color.primary)
         }
         Section(t("Names", "Namen", "Noms")) {
-            ForEach(names.indices, id: \.self) { index in
-                TextField(Self.player(index), text: Binding(
-                    get: { index < model.partyNames.count ? model.partyNames[index] : "" },
-                    set: { text in if index < model.partyNames.count { model.partyNames[index] = String(text.prefix(16)) } }))
-            }
+            NameFields(count: names.count)
         }
     }
 }
@@ -124,8 +137,8 @@ struct PimpampetView: View {
             .padding(.vertical, 26).padding(.horizontal, 18).frame(maxWidth: .infinity)
             .background(Color.navyBright, in: RoundedRectangle(cornerRadius: 18))
         ZStack {
-            Canvas { context, size in Self.disc(&context, size, letters) }.rotationEffect(.degrees(turned)).accessibilityHidden(true)
-            Circle().fill(.white).frame(width: 189, height: 189)
+            Canvas { context, size in Self.disc(&context, size, letters) }.frame(width: 251, height: 251).rotationEffect(.degrees(turned)).accessibilityHidden(true)
+            Circle().fill(.white).frame(width: 176, height: 176)
             Path { $0.move(to: CGPoint(x: 123, y: 0)); $0.addLine(to: CGPoint(x: 147, y: 0)); $0.addLine(to: CGPoint(x: 135, y: 15)); $0.closeSubpath() }.fill(Color(hex: 0xFACC15))
             Text(spinning ? String(top(letters)) : game.letter.map { String($0) } ?? "?").font(.system(size: 80, weight: .black)).foregroundStyle(Color.logoRed)
         }
@@ -179,13 +192,15 @@ struct PimpampetView: View {
     private static func disc(_ context: inout GraphicsContext, _ size: CGSize, _ letters: [Character]) {
         let r = size.width / 2, middle = CGPoint(x: r, y: r), step = Self.step(letters)
         for index in letters.indices {
+            // With an odd number of letters, two of the same colour would meet.
+            let color: Color = index == letters.count - 1 && index % 2 == 0 ? Color(hex: 0x64748B) : index % 2 == 0 ? .navyBright : .logoRed
             let from = -90 + step * (Double(index) - 0.5)
             let part = Path {
                 $0.move(to: middle)
                 $0.addArc(center: middle, radius: r, startAngle: .degrees(from), endAngle: .degrees(from + step + 0.3), clockwise: false)
                 $0.closeSubpath()
             }
-            context.fill(part, with: .color(index % 2 == 0 ? .navyBright : .logoRed))
+            context.fill(part, with: .color(color))
         }
         for (index, letter) in letters.enumerated() {
             var turned = context
