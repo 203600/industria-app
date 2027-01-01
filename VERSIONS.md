@@ -7,6 +7,7 @@ a newer version. You can dismiss that.
 
 | Version | Date | What's new | Android | iPhone |
 | --- | --- | --- | --- | --- |
+| 0.63.0 | 1 January 2027 | Two new games: Pimpampet and Circle of Death. | [Download](https://github.com/203600/industria-app/raw/efd29a8e6030/downloads/Industria-Android.apk) |  |
 | 0.62.0 | 31 December 2026 | A widget with all your Toledo deadlines. | [Download](https://github.com/203600/industria-app/raw/7253f71c11f9/downloads/Industria-Android.apk) |  |
 | 0.61.4 | 31 December 2026 | Exams in PC rooms show the right building, and rooms at Groep T are complete. | [Download](https://github.com/203600/industria-app/raw/ba811503b374/downloads/Industria-Android.apk) | [Download](https://github.com/203600/industria-app/raw/ee602f476dac/downloads/Industria-iPhone.ipa) |
 | 0.61.3 | 31 December 2026 | Your Toledo deadlines show again. | [Download](https://github.com/203600/industria-app/raw/f2b54beee63b/downloads/Industria-Android.apk) | [Download](https://github.com/203600/industria-app/raw/ff4a1269a449/downloads/Industria-iPhone.ipa) |
